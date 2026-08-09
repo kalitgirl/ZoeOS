@@ -1,0 +1,21 @@
+{
+  "version": "0.10.0",
+  "overall": "pass",
+  "scope": "skill_execution_receipts",
+  "tests": {
+    "v09_live_preflight_api_preserved": "pass",
+    "blocked_executor_not_called": "pass",
+    "blocked_web_no_fake_phone": "pass",
+    "permission_block_distinct": "pass",
+    "successful_execution_receipt": "pass",
+    "failed_execution_receipt": "pass",
+    "web_phone_only_during_real_execution": "pass",
+    "event_hook_failure_isolated": "pass",
+    "python_compile": "pass",
+    "zip_crc": "pass"
+  },
+  "preserved": {
+    "visual_runtime": "v0.8.2 retained unchanged",
+    "zoeforge_jobs": "retained unchanged"
+  }
+}
