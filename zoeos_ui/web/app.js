@@ -25,6 +25,19 @@ const anchorMap = {
   safe_corner: { x: 82, y: 100 },
 };
 
+const autonomousFidgets = [
+  'hair_play',
+  'look_around',
+  'boot_tap',
+  'weight_shift',
+  'private_smile',
+  'sleeve_adjust',
+  'pendant_touch',
+  'nail_check',
+  'small_sigh',
+  'thinking',
+];
+
 let currentAnchor = 'center';
 let currentGesture = 'idle';
 let speechTimer;
@@ -44,8 +57,8 @@ function setStatus({ state, gesture, emotion, anchor, speaking, prop } = {}) {
 }
 
 function clearGestureClasses() {
-  [...avatar.classList].forEach((c) => {
-    if (c.startsWith('g-')) avatar.classList.remove(c);
+  [...avatar.classList].forEach((className) => {
+    if (className.startsWith('g-')) avatar.classList.remove(className);
   });
 }
 
@@ -68,7 +81,7 @@ function gesture(name = 'idle', duration = 1800, notify = true) {
   setStatus({ state: name === 'idle' ? 'idle' : 'gesture', gesture: name });
 
   if (notify) {
-    const semanticEvent = name === 'celebrate' ? 'success' : name;
+    const semanticEvent = name === 'celebrate' ? 'success' : (name === 'heart' ? 'private_smile' : name);
     postEvent(semanticEvent).catch(() => {});
   }
 
@@ -77,6 +90,7 @@ function gesture(name = 'idle', duration = 1800, notify = true) {
       clearGestureClasses();
       currentGesture = 'idle';
       setStatus({ state: 'idle', gesture: 'idle' });
+      if (notify) postEvent('idle').catch(() => {});
     }, duration);
   }
 }
@@ -93,6 +107,7 @@ function walkTo(name = 'center', notify = true) {
   setTimeout(() => {
     avatar.classList.remove('walking');
     setStatus({ state: 'idle', anchor: currentAnchor });
+    if (notify) postEvent('idle').catch(() => {});
   }, 1250);
 }
 
@@ -108,7 +123,7 @@ function chooseVoice() {
   const voices = speechSynthesis.getVoices();
   const preferences = [/samantha/i, /ava/i, /zoe/i, /victoria/i, /female/i, /en-GB/i, /en-US/i];
   for (const preference of preferences) {
-    const voice = voices.find((v) => preference.test(`${v.name} ${v.lang}`));
+    const voice = voices.find((candidate) => preference.test(`${candidate.name} ${candidate.lang}`));
     if (voice) return voice;
   }
   return voices[0] || null;
@@ -186,7 +201,10 @@ $$('[data-fill]').forEach((button) => button.addEventListener('click', () => {
   input.focus();
 }));
 $('#heartBtn').addEventListener('click', () => gesture('heart', 1900));
-$('#randomGestureBtn').addEventListener('click', () => gesture(['wave','nod','thinking','celebrate','flirty','laugh'][Math.floor(Math.random() * 6)]));
+$('#randomGestureBtn').addEventListener('click', () => {
+  const pool = ['wave', 'nod', 'point', 'thinking', 'celebrate', 'flirty', 'laugh', 'stretch', 'hair_play', 'hat_straighten'];
+  gesture(pool[Math.floor(Math.random() * pool.length)]);
+});
 
 const views = {
   projects: ['Workspace', 'Projects', 'Projects live inside the same ZoeOS shell. The ChatBox and Zoe remain available while project content changes.'],
@@ -272,8 +290,8 @@ if (SpeechRecognition) {
 function scheduleIdle() {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    if (!avatar.classList.contains('speaking') && currentGesture === 'idle') {
-      gesture(Math.random() > .55 ? 'thinking' : 'flirty', 1500);
+    if (!avatar.classList.contains('speaking') && currentGesture === 'idle' && !drag) {
+      gesture(autonomousFidgets[Math.floor(Math.random() * autonomousFidgets.length)], 1500 + Math.random() * 800);
     }
     scheduleIdle();
   }, 9000 + Math.random() * 9000);
@@ -282,6 +300,11 @@ function scheduleIdle() {
 fetch('/api/state')
   .then((response) => response.json())
   .then((state) => { if (state.avatar) setStatus(state.avatar); })
+  .catch(() => {});
+
+fetch('/api/avatar/capabilities')
+  .then((response) => response.json())
+  .then((capabilities) => { window.ZoeAvatarCapabilities = capabilities; })
   .catch(() => {});
 
 walkTo('center', false);
