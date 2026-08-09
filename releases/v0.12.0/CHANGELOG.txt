@@ -1,0 +1,23 @@
+ZoeOS v0.12.0 — Model-backed Cognitive Core ChatBox
+====================================================
+- Replaced the live server's deterministic `/api/chat` development responder with `ZoeCognitiveSession`.
+- Added a server-side, SDK-free Responses-compatible Cognitive transport using `OPENAI_API_KEY`.
+- Added `ZOEOS_OPENAI_MODEL` and `ZOEOS_OPENAI_BASE_URL` overrides with `gpt-5` as the default configured model.
+- Added a truthful local fallback when no external Cognitive provider is configured; it does not impersonate the full model.
+- Added deterministic ChatBox intent routing before free-form model conversation.
+- Connected ZoeForge v1.1 to the ChatBox through the existing readiness and execution-receipt lifecycle.
+- Registered skills without a real ChatBox executor now report that they are not connected instead of returning fake success.
+- Kept local embodied commands such as wave/nod/point independent of model calls.
+- Added `/api/cognitive/health` and `/api/cognitive/learning`.
+- Connected ChatBox-triggered skill receipts to the v0.11 privacy-minimized execution-learning ledger.
+- Preserved the rule that execution-learning signals are advisory only and cannot bypass permissions, health, dependencies or readiness.
+- Made the SHA-256 execution-learning ledger safe for concurrent `ThreadingHTTPServer` requests with a process-local re-entrant lock.
+- Added `ZOEOS_LIVE_WEB_AVAILABLE` runtime configuration while preserving the real-ready-started-web-only phone animation rule.
+- Removed hard-coded dashboard CPU/memory percentages and fake notification examples; the UI now reports live Cognitive provider, avatar rig, ZoeForge, execution-learning and skill-connection state from ZoeOS APIs.
+- Preserved v0.11 execution learning, v0.10 execution receipts, v0.9 readiness checks, v0.8 automatic skill discovery, ZoeForge v1.1 and the v0.8.2 canonical WebGL avatar runtime.
+- Added v0.12 regression coverage for provider parsing, secret isolation, truthful fallback, skill-before-model routing, unavailable-skill truthfulness, avatar-local commands, model failure behavior, execution-learning integration, concurrent ledger integrity and visual-runtime Cognitive Session wiring.
+
+Still intentionally not claimed as complete:
+- ZoeVoiceGen production speech runner is not yet the primary avatar audio engine.
+- Zoe Animation Studio, Live Web Research and Multimodal File Understanding are registered but do not yet have production ChatBox execution bindings.
+- The current canonical avatar remains the identity-preserving 2.5D WebGL mesh rather than an artist-authored Live2D/Spine/3D rig.

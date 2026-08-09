@@ -1,34 +1,12 @@
-# ZoeOS v0.8.2
+# ZoeOS v0.12.0
 
-ZoeOS is one application with one primary ChatBox and one persistent Zoe avatar. Cognitive Core selects and chains internal skills so the user asks Zoe what to do without switching between separate applications.
+ZoeOS is one application with one primary ChatBox and one persistent Zoe avatar. Zoe's Cognitive Core owns conversation, routes requests into ready ZoeOS skills, preserves execution truth through receipts, and keeps the same Zoe visible while the workspace changes.
 
-Current registered skill families include Zoe Animation Studio, ZoeVoiceGen, ZoeForge, Live Web Research, and Multimodal File Understanding.
+Current registered skill families include Zoe Animation Studio, ZoeVoiceGen, ZoeForge, Live Web Research, and Multimodal File Understanding. Registration does **not** imply a skill is executable from the ChatBox: v0.12 reports that distinction explicitly and never invents a successful action.
 
-## v0.8 Skill Extensibility
+## Run ZoeOS
 
-New Zoe abilities are discovered from validated manifests under `skills/`. Adding a valid skill does not require editing the central registry.
-
-Every skill must preserve the single-ChatBox interface, declare its inputs, outputs, permissions, internet requirements and tests, and pass manifest validation before ZoeOS registers it.
-
-See `SKILL_MANIFEST_SCHEMA.json` and `skills/README.md`.
-
-## v0.8.1 Visual Avatar Shell
-
-v0.8.1 introduced the executable ZoeOS visual shell and persistent animated Zoe runtime while preserving v0.8 automatic skill discovery.
-
-Zoe has semantic state for emotion, attention, gestures, speaking and safe UI anchors. She stays mounted while the workspace changes, relocates between safe positions, supports drag-and-snap placement, and keeps the bottom ChatBox as the primary interaction surface.
-
-## v0.8.2 Canonical Mesh Rig
-
-v0.8.2 upgrades the browser avatar from mostly whole-character CSS motion to a dependency-free WebGL 2.5D deformation rig. The renderer uses the exact approved canonical Zoe texture at `zoeos_ui/assets/zoe_body.svg`; it does not generate a replacement face or character.
-
-The canonical texture is subdivided into a 20 x 36 mesh and deformed every animation frame. Approximate joint regions cover the head, torso, left/right arms, left/right legs and side hair. This gives Zoe visible breathing, posture drift, alternating walking cadence, arm movement, head tilts/nods, leg motion and hair inertia while preserving the approved character artwork.
-
-Canonical gestures and fidgets now have runtime states including wave, point, nod, thinking, celebration, playful/flirty acting, laugh, comfort, listening, shy acting, typing, stretching, hair play, sleeve adjustment, hat straightening, pendant touch, nail checking, weight shift, boot tap, arm fold/unfold, sigh, look-around and private-smile behavior. A static-image fallback remains available when WebGL cannot initialize, and reduced-motion preferences are respected.
-
-### Run ZoeOS
-
-Requires Python 3.10+ and no third-party packages for the local visual shell.
+Requires Python 3.10+ for the local shell.
 
 ```bash
 python run_zoeos.py
@@ -40,26 +18,107 @@ Then open:
 http://127.0.0.1:8765
 ```
 
-Useful development commands include `hello Zoe, wave`, `think about this`, `celebrate`, `move left`, and `move right`. The gesture dock also exposes direct animation controls. `GET /api/avatar/capabilities` reports the semantic gesture and anchor contract used by the renderer.
+Without an external model provider, Zoe starts in a truthful local fallback mode. Her avatar, local commands, runtime health and connected skills remain available, but she tells you that the full conversational model is not configured.
 
-### Working in v0.8.2
+## Enable model-backed Cognitive Core conversation
 
-- One primary ChatBox across the application.
-- Zoe remains visibly present across Home, Projects, Creations, Memory, Tools and Settings.
-- Canonical Zoe texture preserved through WebGL mesh deformation rather than character regeneration.
-- Safe-anchor relocation with animated walking cadence and drag/snap positioning.
-- Autonomous nonverbal fidgets while Zoe is idle.
-- Browser text-to-speech with visible speaking and mouth-motion hooks.
-- Optional browser speech recognition when available.
-- Real-web-only smartphone state preserved. Fake searching-phone animation remains forbidden.
-- Static avatar fallback when WebGL is unavailable and reduced-motion handling when requested by the OS/browser.
-- Renderer-neutral `ZoeVisualRuntime` and semantic avatar controller remain compatible with a future Live2D, Spine, Rive or 3D renderer.
-- v0.8 automatic skill discovery and manifest validation remain intact.
+Set the API key in the **server environment**, never in browser JavaScript:
 
-## Production boundary
+```bash
+export OPENAI_API_KEY="your-key"
+python run_zoeos.py
+```
 
-`POST /api/chat` still uses a deterministic development adapter. It proves the complete ChatBox -> response -> gesture -> speech loop without pretending that the production Cognitive Core language-model transport has already been attached. `ZoeVisualRuntime.chat()` remains the connection point for that transport.
+Optional configuration:
 
-The v0.8.2 rig is a working 2.5D deformation system, not an artist-authored Live2D/Spine skeletal model. It now creates independent approximate motion around major body regions, but the single canonical texture limits true hand articulation, independent eye/blink artwork, detailed mouth shapes, occlusion-aware limb layering and physical hair/cloth simulation. Those can be upgraded later without replacing ZoeOS's state, skill, ChatBox or character-identity architecture.
+```bash
+export ZOEOS_OPENAI_MODEL="gpt-5"
+export ZOEOS_OPENAI_BASE_URL="https://api.openai.com/v1"
+```
 
-See `ZOEOS_SYSTEM_MANIFEST.json`, `docs/architecture/AVATAR_RUNTIME.md`, `character/ZoeOS_Character_Manifest_v1.0.json`, `tests/smoke_test_v082_mesh_rig.py`, and `releases/v0.8.2/CHANGELOG.txt`.
+ZoeOS uses the Responses-compatible `/responses` endpoint directly through Python's standard library, so the local shell does not require the OpenAI Python SDK. The API key is not returned by `/api/state`, `/api/cognitive/health`, chat responses, or browser assets.
+
+## v0.12 Cognitive Core ChatBox
+
+`POST /api/chat` is now attached to `ZoeCognitiveSession` rather than the old deterministic development responder.
+
+Each ChatBox turn follows this order:
+
+1. Detect an explicit local avatar command such as wave, nod or point when appropriate.
+2. Detect requests that match registered ZoeOS skill families.
+3. For a connected skill, run readiness/permission/health checks and execute it through the existing receipt lifecycle.
+4. If a registered skill has no ChatBox executor yet, say so instead of pretending it ran.
+5. For normal conversation, call the configured Cognitive Core model transport.
+6. Drive Zoe's visible gesture/emotion state from the resulting turn.
+
+ZoeForge v1.1 is currently connected to the ChatBox execution path. Requests to generate Zoe's canonical 3D model route into the real ZoeForge runner and return the real execution receipt. Other registered skills remain visible in the capability map and will be connected as their production runners land.
+
+Useful runtime endpoints:
+
+```text
+GET  /api/health
+GET  /api/state
+GET  /api/avatar/capabilities
+GET  /api/cognitive/health
+GET  /api/cognitive/learning
+POST /api/chat
+POST /api/avatar/event
+POST /api/zoeforge/generate
+GET  /api/zoeforge/status
+GET  /api/zoeforge/artifact
+```
+
+## Execution truth and learning
+
+v0.10 introduced auditable skill execution receipts. v0.11 added the privacy-minimized, SHA-256 hash-chained execution-learning ledger. v0.12 connects ChatBox-triggered skill executions to that same ledger.
+
+The ledger stores control/outcome metadata such as skill ID, execution status, blockers, warnings and error class. It deliberately does not store the user prompt, execution payload, result-summary contents or full runtime error text.
+
+The threaded ZoeOS server now serializes ledger reads/appends with a process-local re-entrant lock so concurrent requests cannot interleave hash-chain sequence writes. Learning signals are advisory only and can never grant permissions, bypass health/readiness checks or rewrite execution truth.
+
+## Zoe's persistent avatar
+
+The v0.8.2 identity-preserving WebGL 2.5D rig remains the active visual runtime. It deforms Zoe's approved canonical texture instead of generating a replacement character.
+
+Zoe remains visible across Home, Projects, Creations, Memory, Tools and Settings and supports:
+
+- breathing and subtle posture movement
+- alternating walking cadence between safe UI anchors
+- drag/snap relocation
+- speaking/body-motion hooks
+- wave, point, nod, thinking, celebration, playful/flirty acting, laugh, comfort and listening
+- autonomous fidgets including hair play, sleeve/hat/pendant adjustments, nail checks, weight shifts, boot taps, sighs and look-around behavior
+- browser text-to-speech and optional browser speech recognition
+- static fallback if WebGL cannot initialize
+- reduced-motion preferences
+
+The smartphone/search state remains restricted to genuine ready, started web execution. Offline or blocked requests cannot trigger a fake search animation.
+
+## ZoeForge
+
+ZoeForge v1.1 uses the canonical `zoe-nautical-v1` multiview job and a real Hunyuan3D-2mv backend when configured. It can run against a local CUDA installation or a private GPU worker. It never renames a GLB to pretend a USDZ conversion succeeded.
+
+See `skills/zoeforge/README.md` for GPU configuration.
+
+## Skill extensibility
+
+Skills are discovered from validated manifests under `skills/`. Adding a valid skill does not require editing the central registry. Every skill declares its inputs, outputs, permissions, dependencies, internet requirement, status and tests.
+
+A discovered skill still has to pass runtime readiness and have a real execution binding before Cognitive Core may claim it performed an action.
+
+See `SKILL_MANIFEST_SCHEMA.json` and `skills/README.md`.
+
+## Current production boundary
+
+v0.12 removes the biggest ChatBox placeholder: normal conversation can now use a real model provider, and connected skills can execute from the same ChatBox with real receipts.
+
+Still to be connected as production runners are available:
+
+- ZoeVoiceGen as the primary speech/audio engine instead of browser TTS
+- Zoe Animation Studio's production renderer from ChatBox execution
+- live-web and multimodal-file executors behind their registered skill manifests
+- a higher-detail artist-authored Live2D/Spine/Rive/3D character rig if/when those authored assets replace the current canonical mesh texture
+
+None of those missing runners are presented as already working.
+
+See `ZOEOS_SYSTEM_MANIFEST.json`, `docs/architecture/COGNITIVE_CHAT.md`, `docs/architecture/EXECUTION_LEARNING.md`, `docs/architecture/AVATAR_RUNTIME.md`, and `tests/smoke_test_v0120.py`.

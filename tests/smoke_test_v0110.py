@@ -115,7 +115,11 @@ assert receipt["status"] == "succeeded"
 system_manifest = json.loads(
     (Path(__file__).resolve().parents[1] / "ZOEOS_SYSTEM_MANIFEST.json").read_text(encoding="utf-8")
 )
-assert system_manifest["version"] == "0.11.0"
+version = tuple(int(part) for part in system_manifest["version"].split(".")[:3])
+assert version >= (0, 11, 0)
+assert system_manifest["cognitive_core"]["execution_learning_ledger"] is True
+assert system_manifest["cognitive_core"]["execution_learning_integrity"] == "sha256_hash_chain"
+assert system_manifest["cognitive_core"]["execution_learning_privacy_minimized"] is True
 assert system_manifest["zoeforge"]["engine"] == "ZoeForge v1.1 / Hunyuan3D-2mv"
 assert system_manifest["zoeforge"]["fake_generation_forbidden"] is True
 
@@ -130,5 +134,6 @@ print(json.dumps({
     "tampered_learning_fails_closed":"pass",
     "tampered_append_fails_closed":"pass",
     "ledger_hook_failure_does_not_rewrite_receipt":"pass",
+    "v011_or_later_manifest_compatibility":"pass",
     "zoeforge_v11_manifest_preserved":"pass"
 }, indent=2))

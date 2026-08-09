@@ -15,14 +15,11 @@ class RuntimeMessage:
 
 
 class ZoeVisualRuntime:
-    """Stateful bridge between ZoeOS events and the visual renderer.
+    """Stateful bridge between ZoeOS cognition and the persistent avatar UI."""
 
-    The bridge is renderer-neutral. The v0.8.1 browser shell consumes it now;
-    a future Live2D, Spine, Rive or 3D renderer can consume the same state.
-    """
-
-    def __init__(self, avatar: AvatarActivityController | None = None):
+    def __init__(self, avatar: AvatarActivityController | None = None, cognitive_session=None):
         self.avatar = avatar or AvatarActivityController()
+        self.cognitive_session = cognitive_session
         self._messages: list[RuntimeMessage] = []
         self._lock = RLock()
 
@@ -30,11 +27,19 @@ class ZoeVisualRuntime:
     def _now() -> str:
         return datetime.now(timezone.utc).isoformat()
 
+    def attach_cognitive_session(self, session):
+        self.cognitive_session = session
+        return session
+
     def snapshot(self) -> dict:
         with self._lock:
             return {
                 "avatar": self.avatar.current.to_dict(),
-                "messages": [asdict(m) for m in self._messages[-12:]],
+                "messages": [asdict(m) for m in self._messages[-24:]],
+                "cognitive": self.cognitive_session.health() if self.cognitive_session is not None else {
+                    "ok": False,
+                    "mode": "legacy_test_adapter",
+                },
                 "timestamp": self._now(),
             }
 
@@ -44,18 +49,35 @@ class ZoeVisualRuntime:
             return {"ok": True, "avatar": state.to_dict(), "timestamp": self._now()}
 
     def chat(self, text: str) -> dict:
-        """Development chat adapter for the complete UI/avatar loop.
-
-        This deliberately does not impersonate the production Cognitive Core
-        language-model transport. It gives the visual shell a deterministic
-        end-to-end path until that transport is attached here.
-        """
         clean = " ".join((text or "").strip().split())[:4000]
         if not clean:
             return {"ok": False, "error": "empty_message"}
+
         with self._lock:
             self._messages.append(RuntimeMessage("user", clean, self._now()))
-            response, event, emotion = self._development_reply(clean.lower())
+
+            if self.cognitive_session is not None:
+                history = [asdict(message) for message in self._messages[-24:]]
+                turn = self.cognitive_session.respond(clean, history=history)
+                response = turn.message or "I’m here."
+                self.avatar.on_event(turn.event or "nod", emotion=turn.emotion or "calm")
+                self._messages.append(RuntimeMessage("zoe", response, self._now()))
+                return {
+                    "ok": bool(turn.ok),
+                    "message": response,
+                    "avatar": self.avatar.current.to_dict(),
+                    "cognitive_provider": turn.provider,
+                    "cognitive_model": turn.model,
+                    "skill_id": turn.skill_id,
+                    "execution_receipt": turn.execution_receipt,
+                    "provider_error": turn.provider_error,
+                    "metadata": turn.metadata,
+                    "development_adapter": False,
+                }
+
+            # Kept only for unit/regression construction that instantiates the
+            # visual runtime without the actual server-side Cognitive Session.
+            response, event, emotion = self._legacy_test_reply(clean.lower())
             self.avatar.on_event(event, emotion=emotion)
             self._messages.append(RuntimeMessage("zoe", response, self._now()))
             return {
@@ -66,7 +88,7 @@ class ZoeVisualRuntime:
             }
 
     @staticmethod
-    def _development_reply(low: str) -> tuple[str, str, str]:
+    def _legacy_test_reply(low: str) -> tuple[str, str, str]:
         if "wave" in low or "hello" in low or low.startswith("hi"):
             return "Hi, Kali. I’m right here. 💜", "wave", "happy"
         if "celebrate" in low or "worked" in low or "success" in low:
@@ -81,4 +103,4 @@ class ZoeVisualRuntime:
             return "Scooting left so I’m out of your way.", "nod", "playful"
         if "right" in low:
             return "Moving over. I can work around the interface without disappearing.", "nod", "playful"
-        return "I heard you. The visual shell is connected and ready for the Cognitive Core adapter.", "nod", "calm"
+        return "I heard you. The visual shell is connected.", "nod", "calm"
