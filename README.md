@@ -1,14 +1,21 @@
-# ZoeOS Cognitive Integration v0.6.0
+# ZoeOS v0.7.0
 
-ZoeOS v0.6 adds a non-executing change-plan safety gate between cognitive
-self-development planning and a trusted build workflow.
+ZoeOS is being built as one application with one primary ChatBox and one persistent Zoe interface. Cognitive Core is the shared brain and selects/chains skills automatically rather than requiring the user to open separate feature apps.
 
-It preserves the v0.5 state-aware next-step planner and v0.4 deterministic
-release promotion, while rejecting unsafe scope such as path traversal,
-absolute paths, secret-like files, Git workflow/control paths, dependency
-payloads, excessive file sets and command execution.
+Current registered skill families include Zoe Animation Studio, ZoeVoiceGen, ZoeForge, live web research, and multimodal file understanding. These are represented by manifests/contracts in v0.7; the full production engines for Animation Studio, ZoeVoiceGen, and ZoeForge are not yet complete implementations in this repository.
 
-This repository mirror was reconstructed from the tested v0.6.0 source state
-recorded in the development conversation because the original chat attachment
-was no longer mountable at GitHub-sync time. The repository release bundle is
-freshly rebuilt and independently checksummed.
+## Core interaction rules
+
+- One primary ChatBox for all requests.
+- Zoe remains the user-facing interface while skills run internally.
+- Internet retrieval is available whenever connectivity and permission allow.
+- Zoe's smartphone avatar state is shown only while a real live web tool is active.
+- Documents, photos/images, audio, video, archives, code, and data can become attachment context for prompt enrichment.
+- Uploaded material defaults to conversation-scoped context unless explicitly registered for persistent project memory.
+- New abilities are added through skill manifests/registry entries and tests instead of creating separate user-facing apps.
+
+## Self-development safety
+
+ZoeOS preserves deterministic release promotion, project-state inspection, development outcome learning hooks, and a dry-run change-plan validator. Planning and learning cannot override failed validation or rejected scope.
+
+See `ZOEOS_SYSTEM_MANIFEST.json`, `SKILL_REGISTRY.json`, `docs/architecture/ONE_APP_ARCHITECTURE.md`, and `tests/smoke_test_v070.py` for the current architecture and validation contract.
