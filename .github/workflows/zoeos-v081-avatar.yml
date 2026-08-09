@@ -1,0 +1,65 @@
+name: ZoeOS v0.8.1 avatar validation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - feature/zoe-avatar-ui-v081
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Compile Python
+        run: python -m compileall -q zoeos_integration zoeos_ui run_zoeos.py
+
+      - name: Run ZoeOS regression smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in tests/smoke_test_v*.py; do
+            echo "==> $test"
+            python "$test"
+          done
+
+      - name: Check browser runtime syntax
+        run: node --check zoeos_ui/web/app.js
+
+      - name: Exercise local visual API
+        shell: bash
+        run: |
+          set -euo pipefail
+          python run_zoeos.py --port 8765 > /tmp/zoeos-ui.log 2>&1 &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:8765/api/health > /tmp/health.json; then break; fi
+            sleep .25
+          done
+          python - <<'PY'
+          import json, urllib.request
+          health=json.load(open('/tmp/health.json'))
+          assert health == {'ok': True, 'service': 'zoeos-ui', 'version': '0.8.1'}
+          state=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/state'))
+          assert state['avatar']['state'] == 'idle'
+          req=urllib.request.Request(
+              'http://127.0.0.1:8765/api/avatar/event',
+              data=json.dumps({'event_type':'wave'}).encode(),
+              headers={'Content-Type':'application/json'},
+              method='POST')
+          waved=json.load(urllib.request.urlopen(req))
+          assert waved['avatar']['gesture'] == 'wave'
+          print(json.dumps({'health':'pass','state_api':'pass','avatar_event_api':'pass'}, indent=2))
+          PY
