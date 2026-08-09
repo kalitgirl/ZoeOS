@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -123,14 +123,20 @@
     "vc_first": true,
     "voice_isolation_is_core_preprocessing": true,
     "target_speaker_singer_extraction_planned": true,
-    "tts_modes": ["native_tts", "quick_clone_tts"],
+    "tts_modes": [
+      "native_tts",
+      "quick_clone_tts"
+    ],
     "native_tts_is_avatar_default": true,
     "quick_clone_authorised_reference_only": true,
     "quick_clone_reference_max_seconds": 30,
     "reference_quality_validation": true,
     "provenance_json": true,
     "synthetic_audio_marking_optional": true,
-    "runtime_backends": ["private_http", "local_command"],
+    "runtime_backends": [
+      "private_http",
+      "local_command"
+    ],
     "http_environment_variable": "ZOEVOICEGEN_URL",
     "http_token_environment_variable": "ZOEVOICEGEN_TOKEN",
     "command_environment_variable": "ZOEVOICEGEN_COMMAND",
