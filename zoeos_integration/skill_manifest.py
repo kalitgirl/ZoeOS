@@ -7,7 +7,7 @@ VALID_STATUS={"registered","experimental","disabled"}
 class SkillManifest:
     schema_version:int; skill_id:str; name:str; family:str; description:str; user_surface:str; status:str; independent_app:bool
     inputs:tuple[str,...]; outputs:tuple[str,...]; requires_internet:bool; permissions:tuple[str,...]; tests:tuple[str,...]
-    entrypoint:str|None=None; metadata:dict|None=None
+    entrypoint:str|None=None; dependencies:tuple[str,...]=(); metadata:dict|None=None
     def to_dict(self): return asdict(self)
 class SkillManifestError(ValueError): pass
 def validate_manifest(data,source="manifest"):
@@ -24,9 +24,10 @@ def validate_manifest(data,source="manifest"):
         if not isinstance(data.get(k),list):e.append(k+"_must_be_list")
     if not isinstance(data.get("requires_internet"),bool):e.append("requires_internet_must_be_bool")
     if not data.get("tests"):e.append("tests_required")
+    if "dependencies" in data and not isinstance(data.get("dependencies"),list):e.append("dependencies_must_be_list")
     if e:raise SkillManifestError(source+":"+",".join(e))
     return SkillManifest(2,sid,data["name"],data["family"],data["description"],data["user_surface"],data["status"],False,
       tuple(data["inputs"]),tuple(data["outputs"]),data["requires_internet"],tuple(data["permissions"]),tuple(data["tests"]),
-      data.get("entrypoint"),data.get("metadata") or {})
+      data.get("entrypoint"),tuple(data.get("dependencies") or ()),data.get("metadata") or {})
 def load_manifest(path):
     p=Path(path); return validate_manifest(json.loads(p.read_text()),str(p))
