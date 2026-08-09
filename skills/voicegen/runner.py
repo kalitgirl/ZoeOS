@@ -377,55 +377,66 @@ class ZoeVoiceGenRunner:
             raise RuntimeError(health.get("error") or "voicegen_backend_not_ready")
         artifact_id, output_path, request_path, payload = self._prepare(clean, selected_mode, reference, mark)
         backend = health["backend"]
-        if backend == "http":
-            backend_metadata = self._run_http(payload, output_path)
-        elif backend == "command":
-            backend_metadata = self._run_command(request_path, output_path)
-        else:
-            raise RuntimeError("voicegen_backend_not_ready")
-        audio = self._validate_output(output_path)
-        provenance = {
-            "schema_version": 1,
-            "artifact_id": artifact_id,
-            "created_at": _now(),
-            "project": "ZoeVoiceGen",
-            "project_version": "1.2",
-            "operation": "tts",
-            "mode": selected_mode,
-            "voice_id": self.voice_id,
-            "backend": backend,
-            "engine": backend_metadata.get("engine"),
-            "model": backend_metadata.get("model"),
-            "text_sha256": _sha256_bytes(clean.encode("utf-8")),
-            "text_character_count": len(clean),
-            "reference_sha256": reference.sha256 if reference else None,
-            "reference_duration_seconds": reference.duration_seconds if reference else None,
-            "synthetic_marking_requested": mark,
-            "synthetic_marking_applied": bool(backend_metadata.get("synthetic_marking_applied", False)),
-            "audio": audio,
-        }
-        provenance_path = self.provenance_root / f"{artifact_id}.provenance.json"
-        provenance_path.write_text(json.dumps(provenance, ensure_ascii=False, indent=2), encoding="utf-8")
         try:
-            request_path.unlink()
-        except OSError:
-            pass
-        return {
-            "ok": True,
-            "artifact_id": artifact_id,
-            "mode": selected_mode,
-            "voice_id": self.voice_id,
-            "backend": backend,
-            "engine": backend_metadata.get("engine"),
-            "model": backend_metadata.get("model"),
-            "audio_format": "wav",
-            "duration_seconds": audio["duration_seconds"],
-            "sample_rate": audio["sample_rate"],
-            "channels": audio["channels"],
-            "synthetic_marking_requested": mark,
-            "synthetic_marking_applied": bool(backend_metadata.get("synthetic_marking_applied", False)),
-            "provenance_id": artifact_id + ".provenance",
-        }
+            if backend == "http":
+                backend_metadata = self._run_http(payload, output_path)
+            elif backend == "command":
+                backend_metadata = self._run_command(request_path, output_path)
+            else:
+                raise RuntimeError("voicegen_backend_not_ready")
+
+            audio = self._validate_output(output_path)
+            provenance = {
+                "schema_version": 1,
+                "artifact_id": artifact_id,
+                "created_at": _now(),
+                "project": "ZoeVoiceGen",
+                "project_version": "1.2",
+                "operation": "tts",
+                "mode": selected_mode,
+                "voice_id": self.voice_id,
+                "backend": backend,
+                "engine": backend_metadata.get("engine"),
+                "model": backend_metadata.get("model"),
+                "text_sha256": _sha256_bytes(clean.encode("utf-8")),
+                "text_character_count": len(clean),
+                "reference_sha256": reference.sha256 if reference else None,
+                "reference_duration_seconds": reference.duration_seconds if reference else None,
+                "synthetic_marking_requested": mark,
+                "synthetic_marking_applied": bool(backend_metadata.get("synthetic_marking_applied", False)),
+                "audio": audio,
+            }
+            provenance_path = self.provenance_root / f"{artifact_id}.provenance.json"
+            provenance_path.write_text(json.dumps(provenance, ensure_ascii=False, indent=2), encoding="utf-8")
+            return {
+                "ok": True,
+                "artifact_id": artifact_id,
+                "mode": selected_mode,
+                "voice_id": self.voice_id,
+                "backend": backend,
+                "engine": backend_metadata.get("engine"),
+                "model": backend_metadata.get("model"),
+                "audio_format": "wav",
+                "duration_seconds": audio["duration_seconds"],
+                "sample_rate": audio["sample_rate"],
+                "channels": audio["channels"],
+                "synthetic_marking_requested": mark,
+                "synthetic_marking_applied": bool(backend_metadata.get("synthetic_marking_applied", False)),
+                "provenance_id": artifact_id + ".provenance",
+            }
+        except Exception:
+            try:
+                output_path.unlink()
+            except OSError:
+                pass
+            raise
+        finally:
+            # Request JSON contains raw TTS text and must be ephemeral on both
+            # successful and failed executions. Provenance stores only hashes.
+            try:
+                request_path.unlink()
+            except OSError:
+                pass
 
     def artifact_path(self, artifact_id: str) -> Path | None:
         if not artifact_id.startswith("voice_") or not artifact_id[6:].isalnum():
