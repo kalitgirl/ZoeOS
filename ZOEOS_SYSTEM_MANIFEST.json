@@ -1,0 +1,42 @@
+{
+  "name": "ZoeOS",
+  "version": "0.7.0",
+  "product_model": "single_app_single_chatbox",
+  "interface": {
+    "primary": "chatbox",
+    "avatar_always_present": true,
+    "manual_feature_switching_required": false
+  },
+  "cognitive_core": {
+    "role": "shared_brain",
+    "selects_skills": true,
+    "chains_skills": true,
+    "memory_shared": true
+  },
+  "internet": {
+    "use_when_available_and_permitted": true,
+    "states": [
+      "online",
+      "degraded",
+      "offline"
+    ],
+    "fake_search_animation_forbidden": true
+  },
+  "uploads": {
+    "multimodal": true,
+    "categories": [
+      "documents",
+      "images",
+      "audio",
+      "video",
+      "archives",
+      "code_and_data"
+    ],
+    "prompt_enrichment": true,
+    "default_persistence": "conversation"
+  },
+  "extensibility": {
+    "mechanism": "skill_registry",
+    "new_skills_require_manifest_and_tests": true
+  }
+}
