@@ -1,0 +1,42 @@
+{
+  "state": {
+    "control_files_ok": true,
+    "missing_control_files": [],
+    "prior_outcome_count": 0,
+    "failure_counts": {},
+    "required_validation": [
+      "v04_release_gate_regression",
+      "v05_state_snapshot",
+      "v05_learning_influences_ranking",
+      "v06_safe_change_plan_accepts",
+      "v06_path_escape_rejected",
+      "v06_secret_path_rejected",
+      "v06_command_execution_rejected",
+      "v06_excessive_scope_rejected"
+    ]
+  },
+  "recommended": {
+    "proposal_id": "add_project_state_snapshot",
+    "title": "Add canonical project-state snapshot",
+    "reason": "A compact machine-readable snapshot will let ZoeOS compare expected and actual project state before proposing edits.",
+    "risk": "low",
+    "success_condition": "Snapshot generation is deterministic and detects a changed/missing control file.",
+    "required_inputs": [],
+    "blocked_by": [],
+    "score": 80,
+    "executable": false
+  },
+  "alternatives": [
+    {
+      "proposal_id": "add_dry_run_change_plan",
+      "title": "Add dry-run change-plan validator",
+      "reason": "Before editing, ZoeOS should validate scope, touched files and required tests.",
+      "risk": "low",
+      "success_condition": "Unsafe or unrelated target files are rejected in a deterministic test.",
+      "required_inputs": [],
+      "blocked_by": [],
+      "score": 75,
+      "executable": false
+    }
+  ]
+}
