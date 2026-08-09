@@ -1,0 +1,14 @@
+{
+  "version": "0.8.0",
+  "overall": "pass",
+  "tests": {
+    "v0.7_regression": "pass",
+    "v0.8_auto_discovery": "pass",
+    "v0.8_duplicate_id_rejected": "pass",
+    "v0.8_independent_app_rejected": "pass",
+    "v0.8_drop_in_skill_without_central_edit": "pass",
+    "v0.8_offline_filter_preserved": "pass",
+    "python_compile": "pass",
+    "zip_crc": "pass"
+  }
+}
