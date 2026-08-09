@@ -1,0 +1,10 @@
+{
+  "version": "0.6.0",
+  "overall": "pass",
+  "tests": [
+    "smoke_test_v050.py",
+    "smoke_test_v060.py"
+  ],
+  "module_compile": "pass",
+  "mirror_rebuild": true
+}
