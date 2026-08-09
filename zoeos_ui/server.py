@@ -3,11 +3,13 @@ from __future__ import annotations
 import argparse
 import json
 import mimetypes
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from skills.zoeforge.runner import ZoeForgeRunner
+from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession
 from zoeos_integration.connectivity import ConnectivityState
 from zoeos_integration.orchestrator import ZoeOrchestrator
 from zoeos_integration.skill_registry import SkillRegistry
@@ -20,8 +22,45 @@ ASSETS = ROOT / "assets"
 RUNTIME = ZoeVisualRuntime()
 ZOEFORGE = ZoeForgeRunner()
 SKILL_REGISTRY, SKILL_IDS = SkillRegistry.discover(PROJECT_ROOT / "skills")
-ORCHESTRATOR = ZoeOrchestrator(SKILL_REGISTRY, ConnectivityState(False), RUNTIME.avatar)
+
+
+def _env_true(name: str, default: bool = False) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+CONNECTIVITY = ConnectivityState(_env_true("ZOEOS_LIVE_WEB_AVAILABLE", False))
+ORCHESTRATOR = ZoeOrchestrator(SKILL_REGISTRY, CONNECTIVITY, RUNTIME.avatar)
 VERSION = str(json.loads((PROJECT_ROOT / "ZOEOS_SYSTEM_MANIFEST.json").read_text())["version"])
+
+
+def _forge_preflight(job_id: str = "zoe-nautical-v1") -> dict:
+    return ZOEFORGE.preflight(job_id)
+
+
+def _forge_healthy() -> bool:
+    return bool(_forge_preflight().get("ok"))
+
+
+def _forge_payload(_message: str) -> dict:
+    return {"job_id": "zoe-nautical-v1"}
+
+
+COGNITIVE = ZoeCognitiveSession(
+    SKILL_REGISTRY,
+    ORCHESTRATOR,
+    bindings={
+        "forge": SkillBinding(
+            executor=lambda payload: ZOEFORGE.submit(payload.get("job_id", "zoe-nautical-v1")),
+            permissions=frozenset({"files.read", "workspace.write", "process.execute"}),
+            health=_forge_healthy,
+            payload_builder=_forge_payload,
+        )
+    },
+)
+RUNTIME.attach_cognitive_session(COGNITIVE)
 
 
 def _json(handler: BaseHTTPRequestHandler, status: int, payload: dict):
@@ -48,11 +87,13 @@ class ZoeHandler(BaseHTTPRequestHandler):
             return _json(self, 200, RUNTIME.snapshot())
         if parsed.path == "/api/avatar/capabilities":
             return _json(self, 200, {"ok": True, **RUNTIME.avatar.capabilities()})
+        if parsed.path == "/api/cognitive/health":
+            return _json(self, 200, COGNITIVE.health())
         if parsed.path == "/api/health":
             return _json(self, 200, {"ok": True, "service": "zoeos-ui", "version": VERSION})
         if parsed.path == "/api/zoeforge/health":
             job_id = str(query.get("job_id", ["zoe-nautical-v1"])[0])
-            result = ZOEFORGE.preflight(job_id)
+            result = _forge_preflight(job_id)
             return _json(self, 200 if result.get("ok") else 503, result)
         if parsed.path == "/api/zoeforge/status":
             job_id = str(query.get("job_id", ["zoe-nautical-v1"])[0])
@@ -88,10 +129,10 @@ class ZoeHandler(BaseHTTPRequestHandler):
                 return _json(self, 400, {"ok": False, "error": str(exc)})
         if parsed.path == "/api/chat":
             result = RUNTIME.chat(str(body.get("message", "")))
-            return _json(self, 200 if result.get("ok") else 400, result)
+            return _json(self, 400 if result.get("error") == "empty_message" else 200, result)
         if parsed.path == "/api/zoeforge/generate":
             job_id = str(body.get("job_id", "zoe-nautical-v1"))
-            preflight = ZOEFORGE.preflight(job_id)
+            preflight = _forge_preflight(job_id)
             healthy = set(SKILL_IDS)
             if not preflight.get("ok"):
                 healthy.discard("forge")
