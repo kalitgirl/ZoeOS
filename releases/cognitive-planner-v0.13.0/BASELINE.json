@@ -1,0 +1,9 @@
+{
+  "repository": "kalitgirl/ZoeOS",
+  "verified_live_commit": "f986a621de2e0b489bf72f706654af096faf46ba",
+  "verified_system_version": "0.12.0",
+  "verified_github_actions_run_id": 31339499926,
+  "verified_smoke_result_path": "releases/v0.12.0/SMOKE_TEST_RESULT.json",
+  "scope": "cognitive next-step planner only",
+  "merged_commit": "dae5efffdebdfae04662e2c62f31f50e1b17896f"
+}
