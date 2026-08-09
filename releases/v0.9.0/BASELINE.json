@@ -1,0 +1,8 @@
+{
+  "live_repo": "kalitgirl/ZoeOS",
+  "live_baseline_commit": "e0f5a0f63853a7e2fd2c90efd8ef77b5eebc5150",
+  "live_baseline_version": "0.8.2",
+  "verified_core_source_artifact": "ZoeOS_v0.8.0_FINAL.zip",
+  "verified_core_source_sha256": "c06e42f4ab82fc6b27b79d5727b1f3531fb8d22512e767944985642dcd1ae047",
+  "note": "v0.8.1/v0.8.2 visual runtime retained unchanged; v0.9 touches the cognitive skill runtime only. The live core files touched by v0.9 were checked before update and matched the v0.8 core baseline."
+}
