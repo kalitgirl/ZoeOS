@@ -1,12 +1,12 @@
-# ZoeOS Cognitive Chat Runtime v0.12
+# ZoeOS Cognitive Chat Runtime v0.13
 
-ZoeOS v0.12 connects the single primary ChatBox to a real Cognitive Core session. The visual shell no longer depends on the deterministic development reply adapter in production server startup.
+ZoeOS v0.12 connected the single primary ChatBox to a real Cognitive Core session. v0.13 extends the same execution architecture to ZoeVoiceGen while preserving the rule that a registered capability is not treated as executed until its concrete runtime passes readiness and returns a real receipt.
 
 ## Turn pipeline
 
-A ChatBox turn follows this runtime sequence:
+A ChatBox turn follows:
 
-`ChatBox -> ZoeVisualRuntime -> ZoeCognitiveSession -> local command / skill execution / model transport -> avatar event -> speech renderer`
+`ChatBox -> ZoeVisualRuntime -> ZoeCognitiveSession -> local command / skill execution / model transport -> avatar event -> preferred ZoeVoiceGen speech / browser fallback`
 
 The ordering is deliberate. Host-side action routing happens before free-form model conversation so a language model cannot convert an unavailable tool into an invented successful action.
 
@@ -16,47 +16,50 @@ Simple embodied commands such as wave, nod, point, laugh and stretch can resolve
 
 ### 2. Skill intent routing
 
-`ZoeCognitiveSession` detects supported skill families from explicit `/skill <id>` commands and conservative intent patterns. The current router recognizes ZoeForge, Animation, ZoeVoiceGen, Live Web Research and File Understanding intents when those skill IDs are present in the discovered registry.
+`ZoeCognitiveSession` detects supported skill families from explicit `/skill <id>` commands and conservative intent patterns. The router recognizes ZoeForge, Zoe Animation Studio, ZoeVoiceGen, Live Web Research and File Understanding intents when those skill IDs are present in the discovered registry.
 
 Detection does not equal permission to execute.
 
 ### 3. Execution binding
 
-A skill must have a host-supplied `SkillBinding` containing a real executor plus its declared runtime permissions and optional health/payload functions.
+A skill must have a host-supplied `SkillBinding` containing a real executor plus its runtime permissions and optional health/payload functions.
 
 If a skill is registered but has no ChatBox binding, Zoe reports that its executor is not connected. She does not claim the action happened.
 
-ZoeForge is the first production ChatBox binding. It routes the canonical `zoe-nautical-v1` job into the real `ZoeForgeRunner`.
+Current concrete bindings:
+
+- `forge` -> `ZoeForgeRunner`, canonical `zoe-nautical-v1` job.
+- `voice` -> `ZoeVoiceGenRunner`, native TTS and validated Quick Clone TTS runtime contract when its configured backend is healthy.
+
+For ZoeVoiceGen, voice-isolation and voice-conversion intents are recognized but intentionally fail with `voice_operation_not_connected` until those backend operations exist. Browser Quick Clone is also not exposed until a safe authorised-reference file flow exists.
 
 ### 4. Readiness and receipts
 
-Connected skills execute through the existing `ZoeOrchestrator.execute_skill()` path. The existing readiness checks remain authoritative:
+Connected skills execute through `ZoeOrchestrator.execute_skill()`. Readiness remains authoritative:
 
 - enabled state
 - internet availability when required
 - explicit permissions
 - dependency readiness
-- runtime health
+- runtime health.
 
-Every attempt returns the existing execution receipt state: `blocked`, `succeeded`, or `failed`.
+Every attempt returns `blocked`, `succeeded`, or `failed`. The model does not overwrite those outcomes.
 
-The model does not overwrite these outcomes.
+A configured but unhealthy ZoeVoiceGen engine is therefore blocked before execution. An unconfigured voice engine cannot produce a fabricated audio success.
 
 ### 5. Execution learning
 
-v0.12 feeds ChatBox-triggered skill receipts into the v0.11 `ExecutionLearningLedger`.
+ChatBox-triggered skill receipts feed the privacy-minimized v0.11 `ExecutionLearningLedger`.
 
-The ledger remains privacy-minimized and stores execution control/outcome metadata rather than user prompts, payload contents, result summaries or full runtime error messages. Its SHA-256 hash chain remains the integrity source of truth.
+The ledger stores control/outcome metadata rather than user prompts, payload contents, result summaries or complete runtime error strings. Its SHA-256 hash chain remains the integrity source of truth, and a process-local `RLock` prevents concurrent server requests from interleaving sequence/hash writes.
 
-Because ZoeOS uses `ThreadingHTTPServer`, v0.12 adds a process-local `RLock` around ledger verification/read/append/summarize operations so concurrent HTTP requests cannot interleave sequence/hash-chain writes.
-
-Recurring blocker/failure signals may be included in Cognitive Core planning instructions as **advisory diagnostics only**. They cannot grant permissions, bypass readiness or health checks, or change execution receipts.
+Recurring blocker/failure signals may enter Cognitive Core planning instructions as **advisory diagnostics only**. They cannot grant permissions, bypass readiness/health checks, or change receipts.
 
 ### 6. Model-backed conversation
 
 If no local command or skill action consumes the turn, `ZoeCognitiveSession` calls its configured `CognitiveTransport`.
 
-The default external implementation is `OpenAIResponsesTransport`. It uses the server-side Responses-compatible endpoint with Python's standard library and therefore does not require an OpenAI Python SDK dependency.
+The default external implementation is `OpenAIResponsesTransport`. It uses the server-side Responses-compatible endpoint with Python's standard library and does not require a Python SDK dependency.
 
 Configuration:
 
@@ -66,9 +69,17 @@ export ZOEOS_OPENAI_MODEL="gpt-5"                 # optional
 export ZOEOS_OPENAI_BASE_URL="https://api.openai.com/v1"  # optional
 ```
 
-The API key remains server-side. It is not returned by ZoeOS health/state/chat APIs or shipped in browser assets.
+The provider key remains server-side and is not returned by ZoeOS health/state/chat APIs or shipped in browser assets.
 
-If no provider key is configured, `LocalFallbackTransport` remains available. It explicitly tells the user that full model-backed conversation is not configured rather than impersonating the external Cognitive Core.
+If no provider key is configured, `LocalFallbackTransport` explicitly reports that full model-backed conversation is unavailable instead of impersonating it.
+
+### 7. Speech output
+
+After Cognitive Core produces Zoe's text, the avatar's browser speech path prefers ZoeVoiceGen native TTS through `/api/voice/tts`.
+
+If a real ZoeVoiceGen backend returns a validated WAV, its playback drives the same utterance start/end callbacks already used for Zoe's speaking animation. If the engine is unavailable or playback fails, the UI falls back to the browser speech-synthesis engine and labels the degraded mode explicitly.
+
+See `VOICE_RUNTIME.md` for the full backend, provenance and reference-validation contract.
 
 ## Cognitive APIs
 
@@ -76,17 +87,18 @@ If no provider key is configured, `LocalFallbackTransport` remains available. It
 
 Reports:
 
-- active transport/provider mode
+- active model transport/provider mode
 - configured model name where applicable
 - discovered skill IDs
 - actual ChatBox execution bindings and their health
-- execution-learning ledger integrity and summary
+- execution-learning integrity and summary
+- current ZoeVoiceGen output health.
 
 It does not return provider secrets.
 
 ### `GET /api/cognitive/learning`
 
-Reports the integrity state, privacy-minimized execution summary and advisory learning signals from the current ledger.
+Reports the integrity state, privacy-minimized execution summary and advisory learning signals.
 
 ### `POST /api/chat`
 
@@ -100,19 +112,20 @@ The response contains Zoe's text, semantic avatar state, active cognitive provid
 
 ## Web-search avatar rule
 
-The pre-existing rule remains unchanged: Zoe's smartphone/search visual state may only appear around a **ready, actually started web execution**. Merely mentioning search, being offline, or failing preflight must not display a fake web-search animation.
+Zoe's smartphone/search visual state may only appear around a **ready, actually started web execution**. Merely mentioning search, being offline, or failing preflight must not display a fake web-search animation.
 
 ## UI truthfulness
 
-v0.12 removes hard-coded dashboard CPU/memory percentages and fake notification examples from the main shell. The dashboard now reads actual ZoeOS APIs to display:
+The dashboard reads ZoeOS APIs rather than hard-coded demo metrics. It reports:
 
 - Cognitive Core provider/fallback status
+- ZoeVoiceGen vs browser-TTS output mode
 - avatar renderer status
 - ZoeForge readiness
 - execution-ledger integrity/count
 - registered vs ChatBox-connected skills
-- recent in-memory conversation count
+- recent in-memory conversation count.
 
 ## Remaining executor work
 
-A registered manifest is intentionally not treated as a working execution engine. As of v0.12, ZoeForge has a production ChatBox binding. ZoeVoiceGen, Zoe Animation Studio, Live Web Research and Multimodal File Understanding still require their concrete production runners to be connected before Zoe may claim those actions were performed.
+A registered manifest is intentionally not treated as a working execution engine. As of v0.13, ZoeForge and the ZoeVoiceGen TTS runtime have ChatBox bindings. Zoe Animation Studio, Live Web Research and Multimodal File Understanding still need their production execution bindings. ZoeVoiceGen VC/isolation also still needs its concrete engine operations behind the new voice runtime boundary.
