@@ -1,0 +1,17 @@
+{
+  "version": "0.7.0",
+  "overall": "pass",
+  "tests": {
+    "smoke_test_v060.py": {
+      "returncode": 0,
+      "stdout": "{\n  \"v06_change_plan\": \"pass\",\n  \"v06_negative_scope\": \"pass\"\n}",
+      "stderr": ""
+    },
+    "smoke_test_v070.py": {
+      "returncode": 0,
+      "stdout": "{\n  \"single_chat_skill_registry\": \"pass\",\n  \"real_web_event_phone_avatar\": \"pass\",\n  \"offline_no_fake_phone\": \"pass\",\n  \"multimodal_prompt_enrichment\": \"pass\"\n}",
+      "stderr": ""
+    }
+  },
+  "module_compile": "pass"
+}
