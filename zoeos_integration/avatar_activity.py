@@ -45,15 +45,36 @@ class AvatarActivityController:
         "thinking": "thinking",
         "typing": "typing",
         "success": "celebrate",
+        "celebrate": "celebrate",
         "failure": "concerned",
+        "concerned": "concerned",
         "wave": "wave",
         "nod": "nod",
         "point": "point",
         "laugh": "laugh",
         "comfort": "comfort",
         "flirt": "flirty",
+        "flirty": "flirty",
         "shy": "shy",
         "listen": "listen",
+        "stretch": "stretch",
+        "hair_play": "hair_play",
+        "hair_tuck": "hair_play",
+        "sleeve_adjust": "sleeve_adjust",
+        "sweater_hem_adjust": "sleeve_adjust",
+        "hat_straighten": "hat_straighten",
+        "pendant_touch": "pendant_touch",
+        "nail_check": "nail_check",
+        "weight_shift": "weight_shift",
+        "leg_cross_uncross": "weight_shift",
+        "boot_swing": "boot_tap",
+        "boot_tap": "boot_tap",
+        "arms_fold_unfold": "arms_fold_unfold",
+        "small_sigh": "small_sigh",
+        "look_around": "look_around",
+        "lean_inspect": "listen",
+        "private_smile": "private_smile",
+        "chin_on_hand": "thinking",
     }
 
     def __init__(self):
@@ -67,6 +88,22 @@ class AvatarActivityController:
         self.current = AvatarActivity(**data)
         self._changed_at = monotonic()
         return self.current
+
+    def capabilities(self):
+        return {
+            "anchors": sorted(self.VALID_ANCHORS),
+            "events": sorted(self.GESTURE_BY_EVENT),
+            "gestures": sorted(set(self.GESTURE_BY_EVENT.values()) | {"walk", "talk", "phone", "heart"}),
+            "semantic_state": [
+                "emotion",
+                "attention",
+                "intensity",
+                "speaking",
+                "interruptible",
+                "anchor",
+                "gesture",
+            ],
+        }
 
     def set_anchor(self, anchor: str):
         if anchor not in self.VALID_ANCHORS:

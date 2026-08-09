@@ -42,7 +42,8 @@ for relative in required:
     assert (ROOT / relative).exists(), relative
 
 manifest = json.loads((ROOT / "ZOEOS_SYSTEM_MANIFEST.json").read_text())
-assert manifest["version"] == "0.8.1"
+version = tuple(int(part) for part in manifest["version"].split(".")[:3])
+assert version >= (0, 8, 1)
 assert manifest["interface"]["avatar_always_present"] is True
 assert manifest["interface"]["visual_shell"] == "zoeos_ui"
 assert manifest["internet"]["fake_search_animation_forbidden"] is True

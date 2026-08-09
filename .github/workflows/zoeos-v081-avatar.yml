@@ -1,10 +1,11 @@
-name: ZoeOS v0.8.1 avatar validation
+name: ZoeOS avatar validation
 
 on:
   pull_request:
   push:
     branches:
       - feature/zoe-avatar-ui-v081
+      - feature/zoe-mesh-rig-v082
 
 permissions:
   contents: read
@@ -35,7 +36,12 @@ jobs:
           done
 
       - name: Check browser runtime syntax
-        run: node --check zoeos_ui/web/app.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check zoeos_ui/web/app.js
+          node --check zoeos_ui/web/rig.js
+          node --check zoeos_ui/web/rig-status.js
 
       - name: Exercise local visual API
         shell: bash
@@ -50,10 +56,13 @@ jobs:
           done
           python - <<'PY'
           import json, urllib.request
+          expected=json.load(open('ZOEOS_SYSTEM_MANIFEST.json'))['version']
           health=json.load(open('/tmp/health.json'))
-          assert health == {'ok': True, 'service': 'zoeos-ui', 'version': '0.8.1'}
+          assert health == {'ok': True, 'service': 'zoeos-ui', 'version': expected}
           state=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/state'))
           assert state['avatar']['state'] == 'idle'
+          capabilities=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/avatar/capabilities'))
+          assert capabilities['ok'] and 'wave' in capabilities['gestures'] and 'hair_play' in capabilities['events']
           req=urllib.request.Request(
               'http://127.0.0.1:8765/api/avatar/event',
               data=json.dumps({'event_type':'wave'}).encode(),
@@ -61,5 +70,5 @@ jobs:
               method='POST')
           waved=json.load(urllib.request.urlopen(req))
           assert waved['avatar']['gesture'] == 'wave'
-          print(json.dumps({'health':'pass','state_api':'pass','avatar_event_api':'pass'}, indent=2))
+          print(json.dumps({'health':'pass','state_api':'pass','capabilities_api':'pass','avatar_event_api':'pass'}, indent=2))
           PY

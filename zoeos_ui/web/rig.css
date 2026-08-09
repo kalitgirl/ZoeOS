@@ -1,0 +1,112 @@
+.zoe-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+}
+
+.avatar.rig-ready .zoe-canvas { opacity: 1; }
+.avatar.rig-ready .zoe-body { opacity: 0; }
+.avatar[data-rig="static-fallback"] .zoe-body { opacity: 1; }
+
+/* Mesh-supported motions happen inside the texture deformation renderer. */
+.avatar.rig-ready.g-wave,
+.avatar.rig-ready.g-point,
+.avatar.rig-ready.g-nod,
+.avatar.rig-ready.g-thinking,
+.avatar.rig-ready.g-celebrate,
+.avatar.rig-ready.g-flirty,
+.avatar.rig-ready.g-laugh,
+.avatar.rig-ready.g-comfort,
+.avatar.rig-ready.g-listen,
+.avatar.rig-ready.g-shy,
+.avatar.rig-ready.g-typing,
+.avatar.rig-ready.g-stretch,
+.avatar.rig-ready.g-look_around,
+.avatar.rig-ready.g-boot_tap,
+.avatar.rig-ready.g-hair_play,
+.avatar.rig-ready.g-sleeve_adjust,
+.avatar.rig-ready.g-hat_straighten,
+.avatar.rig-ready.g-pendant_touch,
+.avatar.rig-ready.g-nail_check,
+.avatar.rig-ready.g-weight_shift,
+.avatar.rig-ready.g-arms_fold_unfold,
+.avatar.rig-ready.g-small_sigh,
+.avatar.rig-ready.g-private_smile {
+  animation-name: none;
+}
+
+.avatar.rig-ready.walking {
+  animation: walkRigBob .36s ease-in-out infinite alternate;
+}
+
+.avatar.rig-ready.speaking:not(.walking) {
+  animation: talkRigBob .42s ease-in-out infinite alternate;
+}
+
+/* Static-image fallback still communicates every canonical gesture visibly. */
+.avatar[data-rig="static-fallback"].g-hair_play,
+.avatar[data-rig="static-fallback"].g-hat_straighten,
+.avatar[data-rig="static-fallback"].g-pendant_touch,
+.avatar[data-rig="static-fallback"].g-nail_check,
+.avatar[data-rig="static-fallback"].g-private_smile {
+  animation: fallbackTilt 1.3s ease-in-out;
+}
+
+.avatar[data-rig="static-fallback"].g-sleeve_adjust,
+.avatar[data-rig="static-fallback"].g-arms_fold_unfold,
+.avatar[data-rig="static-fallback"].g-typing {
+  animation: fallbackHands .34s ease-in-out 4 alternate;
+}
+
+.avatar[data-rig="static-fallback"].g-weight_shift,
+.avatar[data-rig="static-fallback"].g-boot_tap {
+  animation: fallbackWeight .35s ease-in-out 4 alternate;
+}
+
+.avatar[data-rig="static-fallback"].g-small_sigh {
+  animation: fallbackSigh 1.4s ease-in-out;
+}
+
+.avatar[data-rig="static-fallback"].g-look_around,
+.avatar[data-rig="static-fallback"].g-listen {
+  animation: fallbackLook 1.4s ease-in-out;
+}
+
+@keyframes walkRigBob {
+  to { transform: translate(-50%,-100%) translateY(-4px); }
+}
+
+@keyframes talkRigBob {
+  to { transform: translate(-50%,-100%) translateY(-2px); }
+}
+
+@keyframes fallbackTilt {
+  45% { transform: translate(-50%,-100%) rotate(-2deg) translateY(-2px); }
+}
+
+@keyframes fallbackHands {
+  to { transform: translate(-50%,-100%) rotate(.7deg) translateY(-3px); }
+}
+
+@keyframes fallbackWeight {
+  to { transform: translate(-48.8%,-100%) rotate(.5deg); }
+}
+
+@keyframes fallbackSigh {
+  50% { transform: translate(-50%,-99.4%) scale(.997); }
+}
+
+@keyframes fallbackLook {
+  50% { transform: translate(-50%,-100%) rotate(1.8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar.rig-ready.walking,
+  .avatar.rig-ready.speaking,
+  .avatar[data-rig="static-fallback"] { animation: none !important; }
+}
