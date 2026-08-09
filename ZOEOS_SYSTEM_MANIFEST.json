@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.12.0",
+  "version": "0.14.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -12,7 +12,9 @@
     "avatar_speech_animation": true,
     "avatar_gesture_runtime": true,
     "avatar_drag_snap_safe_anchors": true,
+    "zoevoicegen_preferred_speech_output": true,
     "browser_tts_available": true,
+    "browser_tts_is_fallback": true,
     "browser_speech_input_optional": true
   },
   "cognitive_core": {
@@ -113,6 +115,42 @@
     "strict_one_character": true,
     "fake_generation_forbidden": true,
     "chat_execution_connected": true
+  },
+  "zoevoicegen": {
+    "registered_skill_id": "voice",
+    "project_version": "1.2",
+    "entrypoint": "skills.voicegen.runner:main",
+    "vc_first": true,
+    "voice_isolation_is_core_preprocessing": true,
+    "target_speaker_singer_extraction_planned": true,
+    "tts_modes": [
+      "native_tts",
+      "quick_clone_tts"
+    ],
+    "native_tts_is_avatar_default": true,
+    "quick_clone_authorised_reference_only": true,
+    "quick_clone_reference_max_seconds": 30,
+    "reference_quality_validation": true,
+    "provenance_json": true,
+    "synthetic_audio_marking_optional": true,
+    "runtime_backends": [
+      "private_http",
+      "local_command"
+    ],
+    "http_environment_variable": "ZOEVOICEGEN_URL",
+    "http_token_environment_variable": "ZOEVOICEGEN_TOKEN",
+    "command_environment_variable": "ZOEVOICEGEN_COMMAND",
+    "voice_id_environment_variable": "ZOEVOICEGEN_VOICE_ID",
+    "tts_mode_environment_variable": "ZOEVOICEGEN_TTS_MODE",
+    "synthetic_marking_environment_variable": "ZOEVOICEGEN_SYNTHETIC_MARKING",
+    "health_api": "/api/voice/health",
+    "tts_api": "/api/voice/tts",
+    "audio_api": "/api/voice/audio",
+    "provenance_api": "/api/voice/provenance",
+    "chat_execution_connected": true,
+    "automatic_avatar_speech_connected": true,
+    "browser_tts_fallback": true,
+    "fake_audio_success_forbidden": true
   },
   "character": {
     "canonical_manifest": "character/ZoeOS_Character_Manifest_v1.0.json",

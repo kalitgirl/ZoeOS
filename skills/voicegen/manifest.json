@@ -3,15 +3,27 @@
   "skill_id": "voice",
   "name": "ZoeVoiceGen",
   "family": "ZoeVoiceGen",
-  "description": "Voice isolation, conversion, TTS and singing/voice model workflows.",
+  "description": "Canonical ZoeVoiceGen v1.2 voice isolation, conversion, native TTS and authorised Quick Clone TTS workflows.",
   "user_surface": "single_chatbox",
   "status": "registered",
   "independent_app": false,
   "inputs": ["audio", "text"],
-  "outputs": ["audio", "voice_model"],
+  "outputs": ["audio", "voice_model", "provenance"],
   "requires_internet": false,
   "permissions": ["files.read", "models.use"],
-  "tests": ["tests/smoke_test_v080.py"],
-  "entrypoint": null,
-  "metadata": {}
+  "tests": ["tests/smoke_test_v080.py", "tests/smoke_test_v0140_voice.py"],
+  "entrypoint": "skills.voicegen.runner:main",
+  "metadata": {
+    "project_version": "1.2",
+    "vc_first": true,
+    "voice_isolation_preprocessing": true,
+    "target_speaker_singer_extraction_planned": true,
+    "tts_modes": ["native_tts", "quick_clone_tts"],
+    "quick_clone_requires_authorised_reference": true,
+    "quick_clone_reference_max_seconds": 30,
+    "provenance_json": true,
+    "synthetic_audio_marking_optional": true,
+    "runtime_backends": ["private_http", "local_command"],
+    "browser_tts_is_fallback_not_zoevoicegen": true
+  }
 }

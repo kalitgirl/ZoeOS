@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080714">
-  <title>ZoeOS v0.12.0</title>
+  <title>ZoeOS v0.14.0</title>
   <link rel="stylesheet" href="/web/styles.css">
   <link rel="stylesheet" href="/web/persistence.css">
   <link rel="stylesheet" href="/web/rig.css">
@@ -13,7 +13,7 @@
 <body>
 <div class="app-shell">
   <aside class="sidebar glass">
-    <div class="brand">Zoe<span>OS</span><small>v0.12.0</small></div>
+    <div class="brand">Zoe<span>OS</span><small>v0.14.0</small></div>
     <nav aria-label="ZoeOS">
       <button class="nav-item active" data-view="home"><span>⌂</span> Home</button>
       <button class="nav-item" data-view="projects"><span>▣</span> Projects</button>
@@ -39,6 +39,7 @@
       <article class="system-status glass">
         <h3>Runtime Status</h3>
         <div class="runtime-status-row"><span>Cognitive</span><b id="cognitiveProviderStatus">Checking…</b></div>
+        <div class="runtime-status-row"><span>Voice</span><b id="voiceOutputStatus">Checking…</b></div>
         <div class="runtime-status-row"><span>Avatar</span><b id="avatarRigStatus">Loading…</b></div>
         <div class="runtime-status-row"><span>ZoeForge</span><b id="forgeHealthMini">Checking…</b></div>
         <div class="runtime-status-row"><span>Learning</span><b id="learningStatus">Checking…</b></div>
@@ -72,6 +73,7 @@
         <div class="session-card-live">
           <span id="sessionMessages">0 messages</span>
           <small id="sessionProvider">Cognitive provider: checking…</small>
+          <small id="sessionVoice">Voice output: checking…</small>
           <small id="sessionLearning">Execution ledger: checking…</small>
         </div>
       </article>
@@ -81,7 +83,7 @@
       <article class="activity-card glass">
         <header><h3>Cognitive Activity</h3><small id="activityLiveLabel">● Runtime</small></header>
         <div class="waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="stats runtime-stats"><span id="providerStat">…<small>Provider</small></span><span id="ledgerStat">…<small>Ledger</small></span><span id="zoeActivity">87%<small>Zoe</small></span></div>
+        <div class="stats runtime-stats"><span id="providerStat">…<small>Provider</small></span><span id="voiceStat">…<small>Voice</small></span><span id="zoeActivity">idle<small>Zoe</small></span></div>
       </article>
     </section>
 
@@ -95,6 +97,7 @@
     <button class="send" aria-label="Send">↑</button>
   </form>
 </div>
+<script src="/web/voice-output.js"></script>
 <script src="/web/app.js"></script>
 <script src="/web/rig.js"></script>
 <script src="/web/rig-status.js"></script>

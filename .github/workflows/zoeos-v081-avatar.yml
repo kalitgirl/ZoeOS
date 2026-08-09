@@ -7,6 +7,8 @@ on:
       - feature/zoe-avatar-ui-v081
       - feature/zoe-mesh-rig-v082
       - feature/zoe-cognitive-chat-v012
+      - feature/zoevoicegen-avatar-v013
+      - feature/zoevoicegen-avatar-v014
 
 permissions:
   contents: read
@@ -40,6 +42,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          node --check zoeos_ui/web/voice-output.js
           node --check zoeos_ui/web/app.js
           node --check zoeos_ui/web/rig.js
           node --check zoeos_ui/web/rig-status.js
@@ -50,7 +53,9 @@ jobs:
         run: |
           set -euo pipefail
           grep -q 'id="cognitiveProviderStatus"' zoeos_ui/web/index.html
+          grep -q 'id="voiceOutputStatus"' zoeos_ui/web/index.html
           grep -q 'id="skillConnectionList"' zoeos_ui/web/index.html
+          grep -q '/web/voice-output.js' zoeos_ui/web/index.html
           grep -q '/web/cognitive-status.js' zoeos_ui/web/index.html
           if grep -q '<span>CPU</span>' zoeos_ui/web/index.html; then
             echo 'Hard-coded CPU dashboard telemetry must not return'
@@ -61,10 +66,12 @@ jobs:
             exit 1
           fi
 
-      - name: Exercise local ZoeOS APIs
+      - name: Exercise local ZoeOS APIs without external backends
         shell: bash
         env:
           OPENAI_API_KEY: ""
+          ZOEVOICEGEN_URL: ""
+          ZOEVOICEGEN_COMMAND: ""
         run: |
           set -euo pipefail
           rm -rf .zoeos_runtime
@@ -76,75 +83,105 @@ jobs:
             sleep .25
           done
           python - <<'PY'
-          import json, urllib.request
+          import json, urllib.error, urllib.request
+
+          def get_json(url, expected_status=200):
+              try:
+                  response=urllib.request.urlopen(url)
+                  status=response.status
+                  data=json.load(response)
+              except urllib.error.HTTPError as exc:
+                  status=exc.code
+                  data=json.loads(exc.read().decode())
+              assert status == expected_status, (url, status, data)
+              return data
+
+          def post_json(url, payload, expected_status=200):
+              req=urllib.request.Request(
+                  url,
+                  data=json.dumps(payload).encode(),
+                  headers={'Content-Type':'application/json'},
+                  method='POST')
+              try:
+                  response=urllib.request.urlopen(req)
+                  status=response.status
+                  data=json.load(response)
+              except urllib.error.HTTPError as exc:
+                  status=exc.code
+                  data=json.loads(exc.read().decode())
+              assert status == expected_status, (url, status, data)
+              return data
 
           expected=json.load(open('ZOEOS_SYSTEM_MANIFEST.json'))['version']
           health=json.load(open('/tmp/health.json'))
           assert health == {'ok': True, 'service': 'zoeos-ui', 'version': expected}
 
-          state=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/state'))
+          state=get_json('http://127.0.0.1:8765/api/state')
           assert state['avatar']['state'] == 'idle'
           assert state['cognitive']['ok'] is True
           assert state['cognitive']['transport']['provider'] == 'local_fallback'
 
-          capabilities=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/avatar/capabilities'))
+          capabilities=get_json('http://127.0.0.1:8765/api/avatar/capabilities')
           assert capabilities['ok'] and 'wave' in capabilities['gestures'] and 'hair_play' in capabilities['events']
 
-          cognitive=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/cognitive/health'))
+          cognitive=get_json('http://127.0.0.1:8765/api/cognitive/health')
           assert cognitive['ok'] is True
           assert cognitive['transport']['provider'] == 'local_fallback'
           assert cognitive['execution_learning']['verification']['ok'] is True
           assert 'forge' in cognitive['executor_bindings']
+          assert 'voice' in cognitive['executor_bindings']
+          assert cognitive['executor_bindings']['voice']['executor_connected'] is True
+          assert cognitive['executor_bindings']['voice']['healthy'] is False
+          assert cognitive['voice_output']['ok'] is False
 
-          req=urllib.request.Request(
-              'http://127.0.0.1:8765/api/avatar/event',
-              data=json.dumps({'event_type':'wave'}).encode(),
-              headers={'Content-Type':'application/json'},
-              method='POST')
-          waved=json.load(urllib.request.urlopen(req))
+          voice=get_json('http://127.0.0.1:8765/api/voice/health', 503)
+          assert voice['error'] == 'voicegen_backend_not_configured'
+          assert voice['browser_tts_fallback_is_external'] is True
+
+          waved=post_json('http://127.0.0.1:8765/api/avatar/event', {'event_type':'wave'})
           assert waved['avatar']['gesture'] == 'wave'
 
-          chat_req=urllib.request.Request(
-              'http://127.0.0.1:8765/api/chat',
-              data=json.dumps({'message':'hello Zoe'}).encode(),
-              headers={'Content-Type':'application/json'},
-              method='POST')
-          chat=json.load(urllib.request.urlopen(chat_req))
+          chat=post_json('http://127.0.0.1:8765/api/chat', {'message':'hello Zoe'})
           assert chat['development_adapter'] is False
           assert chat['cognitive_provider'] == 'local_fallback'
           assert 'OPENAI_API_KEY' in chat['message']
 
-          wave_req=urllib.request.Request(
-              'http://127.0.0.1:8765/api/chat',
-              data=json.dumps({'message':'wave'}).encode(),
-              headers={'Content-Type':'application/json'},
-              method='POST')
-          wave_chat=json.load(urllib.request.urlopen(wave_req))
+          wave_chat=post_json('http://127.0.0.1:8765/api/chat', {'message':'wave'})
           assert wave_chat['cognitive_provider'] == 'local_avatar_command'
           assert wave_chat['avatar']['gesture'] == 'wave'
 
-          animation_req=urllib.request.Request(
-              'http://127.0.0.1:8765/api/chat',
-              data=json.dumps({'message':'animate this character'}).encode(),
-              headers={'Content-Type':'application/json'},
-              method='POST')
-          animation_chat=json.load(urllib.request.urlopen(animation_req))
+          animation_chat=post_json('http://127.0.0.1:8765/api/chat', {'message':'animate this character'})
           assert animation_chat['skill_id'] == 'animation'
           assert animation_chat['ok'] is False
           assert 'not connected' in animation_chat['message'].lower()
 
-          learning=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/cognitive/learning'))
+          voice_chat=post_json('http://127.0.0.1:8765/api/chat', {'message':'tts: hello from Zoe'})
+          assert voice_chat['skill_id'] == 'voice'
+          assert voice_chat['ok'] is False
+          assert voice_chat['execution_receipt']['status'] == 'blocked'
+          assert 'health_check_not_passing' in voice_chat['execution_receipt']['blockers']
+
+          voice_tts=post_json('http://127.0.0.1:8765/api/voice/tts', {'text':'hello'}, 503)
+          assert voice_tts['ok'] is False
+          assert voice_tts['fallback'] == 'browser_tts'
+          assert 'voicegen_backend_not_configured' in voice_tts['error']
+
+          learning=get_json('http://127.0.0.1:8765/api/cognitive/learning')
           assert learning['ok'] is True
           assert learning['verification']['ok'] is True
+          assert learning['summary']['record_count'] >= 1
 
           print(json.dumps({
               'health':'pass',
               'state_api':'pass',
               'capabilities_api':'pass',
               'cognitive_health_api':'pass',
+              'voice_health_truthful_when_unconfigured':'pass',
               'local_fallback_chat':'pass',
               'avatar_chat_command':'pass',
-              'unconnected_skill_truthfulness':'pass',
+              'unconnected_animation_truthfulness':'pass',
+              'voice_skill_blocked_without_backend':'pass',
+              'voice_api_browser_fallback_signal':'pass',
               'execution_learning_api':'pass'
           }, indent=2))
           PY

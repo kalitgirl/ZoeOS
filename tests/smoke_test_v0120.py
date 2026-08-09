@@ -58,7 +58,6 @@ class FakeHTTPResponse:
         return json.dumps(self.payload).encode("utf-8")
 
 
-# OpenAI Responses transport is server-side, SDK-free and parses response text.
 transport = OpenAIResponsesTransport(
     api_key="test-secret-key",
     model="gpt-5",
@@ -89,7 +88,6 @@ fallback = LocalFallbackTransport()
 fallback_reply = fallback.generate([{"role": "user", "content": "hello"}], instructions="x")
 assert fallback_reply.ok and "OPENAI_API_KEY" in fallback_reply.text
 
-# Chat routing executes connected skills before free-form model conversation.
 forge = SkillSpec(
     "forge", "ZoeForge", "ZoeForge", "3D generation",
     metadata={"permissions": ["files.read", "workspace.write", "process.execute"], "status": "registered"},
@@ -166,7 +164,6 @@ assert not failed_turn.ok
 assert failed_turn.provider_error == "simulated_down"
 assert "not going to invent" in failed_turn.message
 
-# The threaded server can append learning receipts without corrupting the hash chain.
 threaded_ledger = ExecutionLearningLedger(tmp / "threaded.jsonl")
 
 
@@ -194,7 +191,6 @@ for thread in threads:
 threaded_check = threaded_ledger.verify_integrity()
 assert threaded_check.ok and threaded_check.record_count == 12
 
-# The visual runtime uses the attached Cognitive Session rather than the legacy adapter.
 runtime = ZoeVisualRuntime(avatar, session)
 runtime_reply = runtime.chat("hello Zoe")
 assert runtime_reply["development_adapter"] is False
@@ -202,7 +198,8 @@ assert runtime_reply["cognitive_provider"] == "fake_model"
 assert runtime_reply["message"] == "I’m connected through the Cognitive Core."
 
 manifest = json.loads((ROOT / "ZOEOS_SYSTEM_MANIFEST.json").read_text())
-assert manifest["version"] == "0.12.0"
+version = tuple(int(part) for part in manifest["version"].split(".")[:3])
+assert version >= (0, 12, 0)
 assert manifest["cognitive_core"]["model_backed_chat_transport"] is True
 assert manifest["cognitive_core"]["fake_skill_success_forbidden"] is True
 assert manifest["cognitive_core"]["execution_learning_thread_safe"] is True
@@ -223,6 +220,7 @@ print(json.dumps({
     "v012_execution_learning_hook": "pass",
     "v012_thread_safe_hash_ledger": "pass",
     "v012_visual_runtime_cognitive_session": "pass",
+    "v012_or_later_manifest_compatibility": "pass",
     "v011_execution_learning_preserved": "pass",
     "v010_execution_receipts_preserved": "pass",
     "v082_avatar_runtime_preserved": "pass"

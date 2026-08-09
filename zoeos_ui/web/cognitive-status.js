@@ -5,6 +5,7 @@
   const cognitiveMode = $('#cognitiveMode');
   const providerPill = $('#providerPill');
   const cognitiveProviderStatus = $('#cognitiveProviderStatus');
+  const voiceOutputStatus = $('#voiceOutputStatus');
   const avatarRigStatus = $('#avatarRigStatus');
   const forgeHealthMini = $('#forgeHealthMini');
   const learningStatus = $('#learningStatus');
@@ -12,9 +13,10 @@
   const skillConnectionList = $('#skillConnectionList');
   const sessionMessages = $('#sessionMessages');
   const sessionProvider = $('#sessionProvider');
+  const sessionVoice = $('#sessionVoice');
   const sessionLearning = $('#sessionLearning');
   const providerStat = $('#providerStat');
-  const ledgerStat = $('#ledgerStat');
+  const voiceStat = $('#voiceStat');
   const zoeActivity = $('#zoeActivity');
   const avatarState = $('#avatarState');
   const avatar = $('#zoeAvatar');
@@ -35,6 +37,28 @@
       return transport.model ? `OpenAI · ${transport.model}` : 'OpenAI Responses';
     }
     return provider.replaceAll('_', ' ');
+  }
+
+  function voiceLabel(voice = {}) {
+    if (voice.ok) {
+      const engine = String(voice.engine || 'ZoeVoiceGen');
+      const backend = String(voice.backend || '').replaceAll('_', ' ');
+      return backend ? `${engine} · ${backend}` : engine;
+    }
+    return 'Browser TTS fallback';
+  }
+
+  function updateVoiceStatus(voice) {
+    const ready = Boolean(voice && voice.ok);
+    const label = voiceLabel(voice || {});
+    if (voiceOutputStatus) {
+      voiceOutputStatus.textContent = label;
+      setClass(voiceOutputStatus, ready ? 'ready' : 'limited');
+    }
+    if (sessionVoice) {
+      sessionVoice.textContent = `Voice output: ${label}`;
+    }
+    if (voiceStat) voiceStat.childNodes[0].nodeValue = ready ? 'ZoeVoiceGen' : 'Browser TTS';
   }
 
   function updateAvatarState() {
@@ -99,15 +123,17 @@
 
   async function refreshRuntimeStatus() {
     clearTimeout(refreshTimer);
-    const [stateResult, cognitiveResult, forgeResult] = await Promise.allSettled([
+    const [stateResult, cognitiveResult, forgeResult, voiceResult] = await Promise.allSettled([
       readJson('/api/state'),
       readJson('/api/cognitive/health'),
       readJson('/api/zoeforge/health?job_id=zoe-nautical-v1'),
+      readJson('/api/voice/health'),
     ]);
 
     const state = stateResult.status === 'fulfilled' ? stateResult.value : null;
     const cognitive = cognitiveResult.status === 'fulfilled' ? cognitiveResult.value : null;
     const forge = forgeResult.status === 'fulfilled' ? forgeResult.value : null;
+    const voice = voiceResult.status === 'fulfilled' ? voiceResult.value : null;
 
     if (cognitive) {
       const transport = cognitive.transport || {};
@@ -139,14 +165,12 @@
           learningStatus.textContent = `${count} verified receipts`;
           setClass(learningStatus, 'ready');
         }
-        if (ledgerStat) ledgerStat.childNodes[0].nodeValue = `${count} verified`;
         if (sessionLearning) sessionLearning.textContent = `Execution ledger: ${count} verified receipts`;
       } else {
         if (learningStatus) {
           learningStatus.textContent = 'Integrity check failed';
           setClass(learningStatus, 'failed');
         }
-        if (ledgerStat) ledgerStat.childNodes[0].nodeValue = 'check failed';
         if (sessionLearning) sessionLearning.textContent = 'Execution ledger: integrity check failed';
       }
     } else {
@@ -160,6 +184,8 @@
         setClass(cognitiveProviderStatus, 'failed');
       }
     }
+
+    updateVoiceStatus(voice || { ok: false });
 
     if (forgeHealthMini) {
       if (forge && forge.ok) {
@@ -198,6 +224,18 @@
       setTimeout(refreshRuntimeStatus, 900);
     });
   }
+  window.addEventListener('zoevoice:mode', (event) => {
+    const mode = event.detail?.mode;
+    if (mode === 'zoevoicegen') {
+      updateVoiceStatus({
+        ok: true,
+        engine: event.detail?.engine || 'ZoeVoiceGen',
+        backend: event.detail?.backend || 'runtime',
+      });
+    } else if (mode === 'browser_tts') {
+      updateVoiceStatus({ ok: false });
+    }
+  });
 
   updateAvatarState();
   refreshRuntimeStatus().catch(() => {
