@@ -1,0 +1,18 @@
+{
+  "version": "0.9.0",
+  "overall": "pass",
+  "scope": "cognitive_skill_runtime_patch",
+  "tests": {
+    "v07_regression": "pass",
+    "v08_auto_discovery_regression": "pass",
+    "v09_offline_blocks_web_skill": "pass",
+    "v09_permission_gate": "pass",
+    "v09_health_gate": "pass",
+    "v09_dependency_gate_and_cycle_protection": "pass",
+    "v09_orchestrator_preflight": "pass",
+    "python_compile": "pass",
+    "zip_crc": "pass",
+    "release_promotion_gate": "pass"
+  },
+  "visual_runtime": "v0.8.2 files retained unchanged by this patch"
+}
