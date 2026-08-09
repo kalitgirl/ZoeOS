@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -20,6 +20,9 @@
     "selects_skills": true,
     "chains_skills": true,
     "memory_shared": true,
+    "model_backed_chat_transport": true,
+    "skill_intent_router": true,
+    "chat_skill_execution_receipts": true,
     "preflights_skills_before_invocation": true,
     "readiness_checks": ["internet", "permissions", "health", "dependencies", "enabled_state"],
     "skill_execution_receipts": true,
@@ -27,13 +30,32 @@
     "execution_event_hook_is_advisory": true,
     "execution_learning_ledger": true,
     "execution_learning_integrity": "sha256_hash_chain",
-    "execution_learning_privacy_minimized": true
+    "execution_learning_privacy_minimized": true,
+    "execution_learning_thread_safe": true,
+    "learning_signals_are_advisory_only": true,
+    "fake_skill_success_forbidden": true,
+    "provider_secrets_server_side_only": true
+  },
+  "cognitive_transport": {
+    "primary_protocol": "openai_responses",
+    "primary_endpoint": "https://api.openai.com/v1/responses",
+    "api_key_environment_variable": "OPENAI_API_KEY",
+    "model_environment_variable": "ZOEOS_OPENAI_MODEL",
+    "default_model": "gpt-5",
+    "base_url_environment_variable": "ZOEOS_OPENAI_BASE_URL",
+    "sdk_dependency_required": false,
+    "local_fallback": true,
+    "local_fallback_claims_full_model": false,
+    "health_api": "/api/cognitive/health",
+    "learning_api": "/api/cognitive/learning",
+    "chat_api": "/api/chat"
   },
   "internet": {
     "use_when_available_and_permitted": true,
     "states": ["online", "degraded", "offline"],
     "fake_search_animation_forbidden": true,
-    "phone_animation_requires_ready_started_web_execution": true
+    "phone_animation_requires_ready_started_web_execution": true,
+    "live_web_environment_variable": "ZOEOS_LIVE_WEB_AVAILABLE"
   },
   "uploads": {
     "multimodal": true,
@@ -60,7 +82,8 @@
     "status_api": "/api/zoeforge/status",
     "outputs": ["glb", "usdz", "validation_reports"],
     "strict_one_character": true,
-    "fake_generation_forbidden": true
+    "fake_generation_forbidden": true,
+    "chat_execution_connected": true
   },
   "character": {
     "canonical_manifest": "character/ZoeOS_Character_Manifest_v1.0.json",
