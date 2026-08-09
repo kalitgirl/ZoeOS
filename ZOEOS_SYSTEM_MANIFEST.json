@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -21,23 +21,47 @@
     "chains_skills": true,
     "memory_shared": true,
     "preflights_skills_before_invocation": true,
-    "readiness_checks": ["internet", "permissions", "health", "dependencies", "enabled_state"],
+    "readiness_checks": [
+      "internet",
+      "permissions",
+      "health",
+      "dependencies",
+      "enabled_state"
+    ],
     "skill_execution_receipts": true,
-    "execution_statuses": ["blocked", "succeeded", "failed"],
+    "execution_statuses": [
+      "blocked",
+      "succeeded",
+      "failed"
+    ],
     "execution_event_hook_is_advisory": true,
     "execution_learning_ledger": true,
     "execution_learning_integrity": "sha256_hash_chain",
-    "execution_learning_privacy_minimized": true
+    "execution_learning_privacy_minimized": true,
+    "execution_learning_guides_next_step_planner": true,
+    "learning_planner_mode": "advisory_ranking_only",
+    "corrupt_learning_data_can_influence_planning": false
   },
   "internet": {
     "use_when_available_and_permitted": true,
-    "states": ["online", "degraded", "offline"],
+    "states": [
+      "online",
+      "degraded",
+      "offline"
+    ],
     "fake_search_animation_forbidden": true,
     "phone_animation_requires_ready_started_web_execution": true
   },
   "uploads": {
     "multimodal": true,
-    "categories": ["documents", "images", "audio", "video", "archives", "code_and_data"],
+    "categories": [
+      "documents",
+      "images",
+      "audio",
+      "video",
+      "archives",
+      "code_and_data"
+    ],
     "prompt_enrichment": true,
     "default_persistence": "conversation"
   },
@@ -58,7 +82,11 @@
     "canonical_job": "skills/zoeforge/jobs/zoe-nautical-v1",
     "generation_api": "/api/zoeforge/generate",
     "status_api": "/api/zoeforge/status",
-    "outputs": ["glb", "usdz", "validation_reports"],
+    "outputs": [
+      "glb",
+      "usdz",
+      "validation_reports"
+    ],
     "strict_one_character": true,
     "fake_generation_forbidden": true
   },
@@ -76,9 +104,24 @@
     "renderer": "webgl_mesh_deformation",
     "deforms_canonical_texture": true,
     "static_fallback": true,
-    "mesh": {"columns": 20, "rows": 36},
-    "approximate_joint_regions": ["head", "left_arm", "right_arm", "left_leg", "right_leg", "hair"],
+    "mesh": {
+      "columns": 20,
+      "rows": 36
+    },
+    "approximate_joint_regions": [
+      "head",
+      "left_arm",
+      "right_arm",
+      "left_leg",
+      "right_leg",
+      "hair"
+    ],
     "renderer_swap_ready": true,
-    "future_renderers": ["Live2D", "Spine2D", "Rive", "3D"]
+    "future_renderers": [
+      "Live2D",
+      "Spine2D",
+      "Rive",
+      "3D"
+    ]
   }
 }
