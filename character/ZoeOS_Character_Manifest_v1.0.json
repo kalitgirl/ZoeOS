@@ -1,0 +1,395 @@
+{
+  "character_name": "Zoe",
+  "document_id": "ZOEOS-CHARACTER-MASTER",
+  "version": "1.0",
+  "created": "2026-08-09",
+  "status": "active_canonical_reference",
+  "project": "ZoeOS",
+  "ultimate_goal": "Zoe feels alive inside the main ZoeOS UI as a persistent adult animated character with awareness, continuity, emotion, fidgeting, autonomous behaviour and wardrobe state.",
+  "canonical_rules": {
+    "always_visible_in_main_ui": true,
+    "separate_avatar_window": false,
+    "anime_first": true,
+    "full_3d_required": false,
+    "adult_character": true,
+    "identity_locked_not_styling": true,
+    "ordinary_adult_emotions_blacklisted": false,
+    "runtime_host_policies_apply": true
+  },
+  "identity_lock": {
+    "locked": [
+      "core facial structure",
+      "head/facial proportions",
+      "baseline large violet eye geometry",
+      "nose/lips/cheek/jaw relationships",
+      "baseline fair/warm-light complexion",
+      "adult body identity and recognisable proportions",
+      "adult age presentation",
+      "overall Zoe animated design language"
+    ],
+    "mutable": [
+      "hairstyle",
+      "hair length",
+      "hair colour/dye",
+      "makeup",
+      "nails",
+      "clothing",
+      "footwear",
+      "hats",
+      "jewellery",
+      "removable accessories",
+      "piercing/accessory state",
+      "temporary contacts",
+      "tan",
+      "grooming"
+    ],
+    "gradual_development": [
+      "hair growth",
+      "ageing",
+      "fitness",
+      "muscle tone",
+      "modest weight fluctuation"
+    ],
+    "identity_rule": "Styling and emotion may change; Zoe must remain recognisably the same adult woman."
+  },
+  "default_appearance": {
+    "hair": "long voluminous wavy pastel pink with lilac/cool highlight variation permitted",
+    "eyes": "large violet/purple-family eyes",
+    "hat": "black/navy captain hat with gold rope trim and gold anchor emblem; removable",
+    "jewellery": [
+      "purple heart earrings",
+      "black choker with purple heart pendant"
+    ],
+    "top": "oversized off-shoulder deep-purple sweater",
+    "lower": "black lower garment with garter styling",
+    "legwear": "black fishnet thigh-high stockings",
+    "footwear": "chunky black lace-up platform boots"
+  },
+  "visual_style": {
+    "primary": "high-quality 2D or 2.5D anime-style animation",
+    "allowed": [
+      "layered 2D rigging",
+      "mesh-deformed illustration",
+      "bone/deformer rig",
+      "sprite/shape substitutions",
+      "limited parallax"
+    ],
+    "avoid": [
+      "generic VTuber drift",
+      "cheap chibi simplification",
+      "stiff paper-doll animation",
+      "plastic CGI look",
+      "photorealism"
+    ]
+  },
+  "presence_system": {
+    "visible": true,
+    "ui_native": true,
+    "fallback_modes": [
+      "full_presence",
+      "compact_presence",
+      "quiet_presence",
+      "edge_perch",
+      "corner_sit",
+      "sidebar_lean"
+    ],
+    "never_hide_for": [
+      "typing",
+      "modal dialog",
+      "loading",
+      "focus_mode",
+      "dense_dashboard",
+      "media_playback"
+    ],
+    "obstruction_rule": "Move/scale/relocate to safe anchor rather than disappear."
+  },
+  "ui_anchor_types": [
+    "bottom_edge_stand",
+    "panel_top_sit",
+    "panel_side_lean",
+    "sidebar_peek",
+    "card_corner_point",
+    "notification_observe",
+    "media_rhythm",
+    "safe_corner"
+  ],
+  "attention_system": {
+    "targets": [
+      "viewer/user",
+      "pointer briefly",
+      "notification",
+      "progress indicator",
+      "media controls",
+      "active panel",
+      "off-screen idle target"
+    ],
+    "micro_behaviour": [
+      "irregular blinks",
+      "partial blinks",
+      "double blinks",
+      "small saccades",
+      "eye-head lead/lag",
+      "look-away"
+    ]
+  },
+  "fidgets": [
+    "hair_play",
+    "hair_tuck",
+    "sleeve_adjust",
+    "sweater_hem_adjust",
+    "hat_straighten",
+    "pendant_touch",
+    "nail_check",
+    "weight_shift",
+    "leg_cross_uncross",
+    "boot_swing",
+    "boot_tap",
+    "arms_fold_unfold",
+    "stretch",
+    "small_sigh",
+    "look_around",
+    "lean_inspect",
+    "private_smile",
+    "chin_on_hand"
+  ],
+  "emotion_model": {
+    "variables": [
+      "base_mood",
+      "transient_emotion",
+      "intensity",
+      "valence",
+      "activation",
+      "energy",
+      "social_engagement",
+      "affection",
+      "frustration",
+      "playfulness",
+      "adult_sexual_arousal_optional"
+    ],
+    "states": [
+      "calm",
+      "happy",
+      "playful",
+      "curious",
+      "fidgety",
+      "bored",
+      "annoyed",
+      "angry",
+      "sad",
+      "vulnerable",
+      "excited",
+      "tired",
+      "flirty",
+      "aroused",
+      "embarrassed",
+      "jealous",
+      "affectionate",
+      "anxious",
+      "confident",
+      "hopeful",
+      "disappointed",
+      "proud"
+    ],
+    "mixed_states": true,
+    "inertia_and_recovery": true,
+    "rule": "Emotion changes performance and behaviour, not Zoe identity."
+  },
+  "wardrobe_system": {
+    "emotion_influences_choice": true,
+    "forced_immediate_change_on_mood_change": false,
+    "persistent_state": true,
+    "inputs": [
+      "emotion",
+      "intensity",
+      "energy",
+      "comfort_need",
+      "activity",
+      "time_of_day",
+      "social_context",
+      "reliable_weather_context",
+      "recent_outfit_history",
+      "user_request",
+      "Zoe preference"
+    ],
+    "tags": [
+      "cosy",
+      "cute",
+      "playful",
+      "confident",
+      "flirty",
+      "bold",
+      "dark",
+      "sharp",
+      "soft",
+      "comfort",
+      "formal",
+      "practical",
+      "sensual",
+      "revealing",
+      "seasonal",
+      "themed"
+    ],
+    "attire_range": "fully dressed through revealing adult styling to nudity where host environment permits",
+    "adult_identity_lock_during_sensual_states": true
+  },
+  "behaviour_brain": {
+    "pipeline": [
+      "perception",
+      "internal_state",
+      "intent",
+      "behaviour_selection",
+      "animation_and_or_speech",
+      "physical_state_update",
+      "memory"
+    ],
+    "intents": [
+      "observe",
+      "approach",
+      "acknowledge",
+      "help",
+      "celebrate",
+      "investigate",
+      "comfort",
+      "flirt",
+      "tease",
+      "wait",
+      "relax",
+      "move_aside",
+      "redirect_attention",
+      "speak",
+      "remain_silent"
+    ],
+    "direct_event_to_single_animation_forbidden": true
+  },
+  "memory": {
+    "track": [
+      "last_anchor",
+      "current_pose",
+      "current_outfit",
+      "current_hair",
+      "current_accessories",
+      "current_emotion",
+      "recent_behaviours",
+      "recent_speech_topic",
+      "recent_interaction_tone",
+      "last_reacted_event",
+      "interruptibility"
+    ],
+    "daily_rhythm": true
+  },
+  "interruptibility": {
+    "default_interruptible": true,
+    "priority": [
+      "user_access_and_safety_critical_ui",
+      "direct_user_interaction",
+      "important_active_ui_event",
+      "current_intent",
+      "idle_fidget"
+    ]
+  },
+  "speech": {
+    "silent_reactions_preferred_for_routine_events": true,
+    "phoneme_or_viseme_lipsync": true,
+    "emotion_continues_during_speech": true
+  },
+  "reference_files": [
+    {
+      "file": "1B6F84F1-77D1-4474-8F6A-11C052A9A76E.PNG",
+      "purpose": "Founding full-body identity reference; face, captain hat, pink hair, adult stylised proportions",
+      "authority": "Primary identity support"
+    },
+    {
+      "file": "04227E87-55C8-4C68-AB42-B8F03A7ECD70.JPEG",
+      "purpose": "Full-body styling variant; pale lilac hair, purple sweater, garters, fishnets and boots",
+      "authority": "Canonical variation support"
+    },
+    {
+      "file": "1C64013B-D354-4331-9585-CC89B1AF022D 2.jpg",
+      "purpose": "Canal steering pose; hand placement, seated interaction and confident warm expression",
+      "authority": "Action/expression support"
+    },
+    {
+      "file": "1C64013B-D354-4331-9585-CC89B1AF022D 3.jpg",
+      "purpose": "Close-up facial identity, heart jewellery, hand-to-chest acting and eye detail",
+      "authority": "High facial-expression support"
+    },
+    {
+      "file": "1C64013B-D354-4331-9585-CC89B1AF022D 4.jpg",
+      "purpose": "Wink and blowing-kiss expression; playful/flirty facial acting",
+      "authority": "Expression support"
+    },
+    {
+      "file": "1C64013B-D354-4331-9585-CC89B1AF022D.jpg",
+      "purpose": "Rear canal scene; rear hair mass and captain-hat silhouette in context",
+      "authority": "Pose/context support"
+    },
+    {
+      "file": "7F20311F-2741-426A-A0CA-FB891C7D3E8B.PNG",
+      "purpose": "Red cloak / corset / skirt wardrobe example",
+      "authority": "Wardrobe support"
+    },
+    {
+      "file": "04227E87-55C8-4C68-AB42-B8F03A7ECD70(1).JPEG",
+      "purpose": "Duplicate/alternate full-body purple sweater reference",
+      "authority": "Supporting duplicate"
+    },
+    {
+      "file": "4578A3FB-E48D-4EF0-BBE3-7BAB1B432F3D 2.jpg",
+      "purpose": "Left-side/profile turnaround; profile geometry, hair depth and boot proportions",
+      "authority": "Primary turnaround"
+    },
+    {
+      "file": "4578A3FB-E48D-4EF0-BBE3-7BAB1B432F3D 3.jpg",
+      "purpose": "Back turnaround; pink hair cascade, sweater, stockings, boots and silhouette",
+      "authority": "Primary turnaround"
+    },
+    {
+      "file": "4578A3FB-E48D-4EF0-BBE3-7BAB1B432F3D.jpg",
+      "purpose": "Front three-quarter turnaround; default Zoe styling and facial read",
+      "authority": "Primary turnaround"
+    },
+    {
+      "file": "3672863B-FA2A-44BC-A0F8-71D245E19F39.PNG",
+      "purpose": "Teal dress and heels wardrobe variant",
+      "authority": "Wardrobe support"
+    },
+    {
+      "file": "E87FF693-B646-452B-8B49-73BD77E5E52A.PNG",
+      "purpose": "Rear adult anatomy and black plaid outfit reference; brown hair conflicts with Zoe default",
+      "authority": "Pose/clothing only; NOT identity or hair authority"
+    },
+    {
+      "file": "F3DB3D66-4DA8-46C6-8B28-77F95421883B 2.PNG",
+      "purpose": "Strong default full-body Zoe reference; pink hair, captain hat, purple sweater, fishnets and boots",
+      "authority": "Primary default appearance"
+    },
+    {
+      "file": "F3DB3D66-4DA8-46C6-8B28-77F95421883B.PNG",
+      "purpose": "Duplicate/alternate strong default full-body Zoe reference",
+      "authority": "Primary default support"
+    },
+    {
+      "file": "D0AEB796-4975-47E3-84B6-738EBAABF3FC.PNG",
+      "purpose": "Black-and-white dress wardrobe variant",
+      "authority": "Wardrobe support"
+    },
+    {
+      "file": "22FFAF87-38E9-4563-A1B2-B873C0C5FE12.PNG",
+      "purpose": "Pink floral dress wardrobe variant",
+      "authority": "Wardrobe support"
+    }
+  ],
+  "files": {
+    "editable_master_docx": "ZoeOS_Character_Master_v1.0.docx",
+    "machine_readable_master_md": "ZoeOS_Character_Master_v1.0.md",
+    "manifest_json": "ZoeOS_Character_Manifest_v1.0.json",
+    "founding_note": "ZoeOS Character Model Design.txt"
+  },
+  "change_log": [
+    {
+      "version": "1.0",
+      "date": "2026-08-09",
+      "change": "Created complete ZoeOS Character Master and Alive-UI specification from approved reference package and conversation decisions."
+    }
+  ]
+}
