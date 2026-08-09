@@ -1,0 +1,22 @@
+{
+  "version": "0.11.0",
+  "overall": "pass",
+  "source_artifact": "ZoeOS_v0.10.0_SKILL_EXECUTION_PATCH.zip",
+  "source_sha256": "89215ce1a9489d5695d56b2c09eab3acfa9ad9c43ce2793228ee5cd2237c71df",
+  "scope": "tamper_evident_execution_learning",
+  "tests": {
+    "smoke_test_v0100.py": {
+      "returncode": 0,
+      "stdout": "{\n  \"v09_live_preflight_api_preserved\": \"pass\",\n  \"blocked_executor_not_called\": \"pass\",\n  \"blocked_web_no_fake_phone\": \"pass\",\n  \"permission_block_distinct\": \"pass\",\n  \"successful_execution_receipt\": \"pass\",\n  \"failed_execution_receipt\": \"pass\",\n  \"web_phone_only_during_real_execution\": \"pass\",\n  \"event_hook_failure_isolated\": \"pass\"\n}",
+      "stderr": ""
+    },
+    "smoke_test_v0110.py": {
+      "returncode": 0,
+      "stdout": "{\n  \"v010_execution_hook_integration\": \"pass\",\n  \"hash_chain_integrity\": \"pass\",\n  \"privacy_minimized_storage\": \"pass\",\n  \"status_summary\": \"pass\",\n  \"recurring_blocker_learning_signal\": \"pass\",\n  \"recurring_failure_learning_signal\": \"pass\",\n  \"tamper_detection\": \"pass\",\n  \"tampered_learning_fails_closed\": \"pass\",\n  \"tampered_append_fails_closed\": \"pass\",\n  \"ledger_hook_failure_does_not_rewrite_receipt\": \"pass\"\n}",
+      "stderr": ""
+    }
+  },
+  "python_compile": "pass",
+  "visual_runtime": "v0.8.2 fields retained unchanged",
+  "zoeforge_assets": "untouched"
+}
