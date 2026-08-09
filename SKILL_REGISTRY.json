@@ -1,0 +1,31 @@
+{
+  "version": "0.7.0",
+  "skills": [
+    {
+      "skill_id": "animation",
+      "name": "Zoe Animation",
+      "family": "Zoe Animation Studio"
+    },
+    {
+      "skill_id": "voice",
+      "name": "ZoeVoiceGen",
+      "family": "ZoeVoiceGen"
+    },
+    {
+      "skill_id": "forge",
+      "name": "ZoeForge",
+      "family": "ZoeForge"
+    },
+    {
+      "skill_id": "web_research",
+      "name": "Live Web Research",
+      "family": "Research",
+      "requires_internet": true
+    },
+    {
+      "skill_id": "file_understanding",
+      "name": "Multimodal File Understanding",
+      "family": "Context"
+    }
+  ]
+}
