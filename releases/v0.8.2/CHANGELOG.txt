@@ -1,0 +1,14 @@
+ZoeOS v0.8.2
+=============
+- Upgraded Zoe from primarily whole-character CSS motion to a dependency-free WebGL 2.5D mesh deformation runtime.
+- The renderer deforms the existing approved canonical Zoe texture rather than generating or substituting a new character.
+- Added a 20 x 36 texture mesh with approximate weighted regions for head, torso, both arms, both legs and side hair.
+- Added alternating leg/arm walking cadence, breathing, posture drift, head motion and hair inertia.
+- Added visible deformation behavior for canonical gestures and fidgets including wave, point, nod, thinking, celebration, playful/flirty acting, laugh, comfort, listen, shy, typing, stretch, hair play, sleeve adjustment, hat straightening, pendant touch, nail check, weight shift, boot tap, arm fold/unfold, sigh, look-around and private smile.
+- Added autonomous silent fidgets during idle periods while preserving interruption by user interaction and speech.
+- Added `GET /api/avatar/capabilities` for the renderer-neutral gesture, anchor and state contract.
+- Added WebGL failure fallback to the canonical static image plus CSS fallback gestures.
+- Added reduced-motion support.
+- Preserved Zoe's permanent UI presence, one-primary-ChatBox architecture, v0.8 automatic skill discovery and real-web-only smartphone rule.
+- Updated regression tests and CI to validate Python, all smoke tests, JavaScript syntax, the local server, avatar capabilities and avatar event API.
+- The production Cognitive Core model transport and a fully artist-authored Live2D/Spine/3D rig remain separate later integration layers.
