@@ -20,10 +20,18 @@ class SkillRegistry:
             m=load_manifest(p)
             if m.status=="disabled":continue
             r.register(SkillSpec(m.skill_id,m.name,m.family,m.description,m.inputs,m.outputs,m.requires_internet,True,
-              {"manifest_path":str(p.relative_to(root.parent)),"permissions":list(m.permissions),"tests":list(m.tests),"status":m.status,"entrypoint":m.entrypoint}))
+              {"manifest_path":str(p.relative_to(root.parent)),"permissions":list(m.permissions),"tests":list(m.tests),"status":m.status,"entrypoint":m.entrypoint,"dependencies":list(m.dependencies)}))
             ids.append(m.skill_id)
         return r,ids
     def get(self,x):return self._skills.get(x)
     def available(self,online=True):
         return sorted([s for s in self._skills.values() if s.enabled and (online or not s.requires_internet)],key=lambda s:s.skill_id)
     def to_manifest(self):return {k:asdict(v) for k,v in sorted(self._skills.items())}
+
+    def readiness(self,skill_id,**runtime):
+        from .skill_readiness import SkillReadinessResolver
+        return SkillReadinessResolver(self,**runtime).check(skill_id)
+
+    def ready(self,**runtime):
+        from .skill_readiness import SkillReadinessResolver
+        return SkillReadinessResolver(self,**runtime).ready_skills()
