@@ -1,13 +1,13 @@
 {
   "name": "ZoeOS",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
     "avatar_always_present": true,
     "manual_feature_switching_required": false,
     "visual_shell": "zoeos_ui",
-    "avatar_renderer": "canonical_2d_runtime",
+    "avatar_renderer": "canonical_webgl_mesh_runtime",
     "avatar_walks_between_safe_anchors": true,
     "avatar_speech_animation": true,
     "avatar_gesture_runtime": true,
@@ -51,6 +51,14 @@
     "bridge": "zoeos_ui.runtime.ZoeVisualRuntime",
     "local_server": "python -m zoeos_ui.server",
     "default_url": "http://127.0.0.1:8765",
+    "renderer": "webgl_mesh_deformation",
+    "deforms_canonical_texture": true,
+    "static_fallback": true,
+    "mesh": {
+      "columns": 20,
+      "rows": 36
+    },
+    "approximate_joint_regions": ["head", "left_arm", "right_arm", "left_leg", "right_leg", "hair"],
     "renderer_swap_ready": true,
     "future_renderers": ["Live2D", "Spine2D", "Rive", "3D"]
   }
