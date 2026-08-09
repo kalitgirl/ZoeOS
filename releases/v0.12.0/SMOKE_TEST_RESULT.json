@@ -1,0 +1,27 @@
+{
+  "version": "0.12.0",
+  "overall": "pass",
+  "source_artifact": "ZoeOS_v0.11.0_EXECUTION_LEARNING_PATCH.zip",
+  "source_sha256": "52e92e2e85ca305796d87a77f89becdb5b0ccf649079115b3c0077f99445e1e1",
+  "scope": "verified_execution_learning_to_next_step_planner",
+  "tests": {
+    "smoke_test_v0100.py": {
+      "returncode": 0,
+      "stdout": "{\n  \"v09_live_preflight_api_preserved\": \"pass\",\n  \"blocked_executor_not_called\": \"pass\",\n  \"blocked_web_no_fake_phone\": \"pass\",\n  \"permission_block_distinct\": \"pass\",\n  \"successful_execution_receipt\": \"pass\",\n  \"failed_execution_receipt\": \"pass\",\n  \"web_phone_only_during_real_execution\": \"pass\",\n  \"event_hook_failure_isolated\": \"pass\"\n}",
+      "stderr": ""
+    },
+    "smoke_test_v0110.py": {
+      "returncode": 0,
+      "stdout": "{\n  \"v010_execution_hook_integration\": \"pass\",\n  \"hash_chain_integrity\": \"pass\",\n  \"privacy_minimized_storage\": \"pass\",\n  \"status_summary\": \"pass\",\n  \"recurring_blocker_learning_signal\": \"pass\",\n  \"recurring_failure_learning_signal\": \"pass\",\n  \"tamper_detection\": \"pass\",\n  \"tampered_learning_fails_closed\": \"pass\",\n  \"tampered_append_fails_closed\": \"pass\",\n  \"ledger_hook_failure_does_not_rewrite_receipt\": \"pass\",\n  \"zoeforge_v11_manifest_preserved\": \"pass\"\n}",
+      "stderr": ""
+    },
+    "smoke_test_v0120.py": {
+      "returncode": 0,
+      "stdout": "{\n  \"verified_execution_learning_influences_ranking\": \"pass\",\n  \"learned_proposal_non_executable\": \"pass\",\n  \"release_failure_outranks_learning\": \"pass\",\n  \"missing_control_file_outranks_learning\": \"pass\",\n  \"runtime_failure_signal_available\": \"pass\",\n  \"corrupt_ledger_ignored\": \"pass\",\n  \"absent_ledger_falls_back_safely\": \"pass\",\n  \"zoeforge_v11_preserved\": \"pass\",\n  \"visual_runtime_preserved\": \"pass\"\n}",
+      "stderr": ""
+    }
+  },
+  "python_compile": "pass",
+  "zoeforge": "v1.1 retained unchanged",
+  "visual_runtime": "v0.8.2 WebGL runtime fields retained unchanged"
+}
