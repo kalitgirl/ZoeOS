@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
 ASSETS = ROOT / "assets"
 RUNTIME = ZoeVisualRuntime()
-VERSION = "0.8.1"
+VERSION = "0.8.2"
 
 
 def _json(handler: BaseHTTPRequestHandler, status: int, payload: dict):
@@ -37,6 +37,8 @@ class ZoeHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/api/state":
             return _json(self, 200, RUNTIME.snapshot())
+        if parsed.path == "/api/avatar/capabilities":
+            return _json(self, 200, {"ok": True, **RUNTIME.avatar.capabilities()})
         if parsed.path == "/api/health":
             return _json(self, 200, {"ok": True, "service": "zoeos-ui", "version": VERSION})
         if parsed.path == "/":
@@ -87,7 +89,7 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Run the ZoeOS v0.8.1 visual shell")
+    parser = argparse.ArgumentParser(description="Run the ZoeOS v0.8.2 visual shell")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args(argv)
