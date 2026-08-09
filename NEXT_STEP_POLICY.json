@@ -1,0 +1,14 @@
+{
+  "version": "0.6.0",
+  "mode": "advisory_only",
+  "rules": [
+    "Inspect required control files before proposing work.",
+    "Prefer one bounded low-risk improvement.",
+    "Use prior failed checks as ranking evidence.",
+    "A proposal never executes itself.",
+    "Planning cannot bypass release validation.",
+    "Do not target unrelated repositories or files.",
+    "Convert the selected proposal into a ChangePlan and validate scope before edits.",
+    "Rejected ChangePlans must not be executed."
+  ]
+}
