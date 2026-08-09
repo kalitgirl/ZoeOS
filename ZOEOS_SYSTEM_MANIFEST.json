@@ -1,11 +1,19 @@
 {
   "name": "ZoeOS",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
     "avatar_always_present": true,
-    "manual_feature_switching_required": false
+    "manual_feature_switching_required": false,
+    "visual_shell": "zoeos_ui",
+    "avatar_renderer": "canonical_2d_runtime",
+    "avatar_walks_between_safe_anchors": true,
+    "avatar_speech_animation": true,
+    "avatar_gesture_runtime": true,
+    "avatar_drag_snap_safe_anchors": true,
+    "browser_tts_available": true,
+    "browser_speech_input_optional": true
   },
   "cognitive_core": {
     "role": "shared_brain",
@@ -38,5 +46,24 @@
   "extensibility": {
     "mechanism": "skill_registry",
     "new_skills_require_manifest_and_tests": true
+  },
+  "character": {
+    "canonical_manifest": "character/ZoeOS_Character_Manifest_v1.0.json",
+    "canonical_master": "character/ZoeOS_Character_Master_v1.0.md",
+    "identity_lock_required": true,
+    "reference_asset": "zoeos_ui/assets/zoe_body.svg"
+  },
+  "visual_runtime": {
+    "semantic_state_controller": "zoeos_integration.avatar_activity.AvatarActivityController",
+    "bridge": "zoeos_ui.runtime.ZoeVisualRuntime",
+    "local_server": "python -m zoeos_ui.server",
+    "default_url": "http://127.0.0.1:8765",
+    "renderer_swap_ready": true,
+    "future_renderers": [
+      "Live2D",
+      "Spine2D",
+      "Rive",
+      "3D"
+    ]
   }
 }
