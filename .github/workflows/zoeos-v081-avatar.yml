@@ -8,6 +8,7 @@ on:
       - feature/zoe-mesh-rig-v082
       - feature/zoe-cognitive-chat-v012
       - feature/zoevoicegen-avatar-v013
+      - feature/zoevoicegen-avatar-v014
 
 permissions:
   contents: read
