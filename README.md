@@ -1,8 +1,18 @@
-# ZoeOS v0.8.2
+# ZoeOS v0.10.0
 
 ZoeOS is one application with one primary ChatBox and one persistent Zoe avatar. Cognitive Core selects and chains internal skills so the user asks Zoe what to do without switching between separate applications.
 
 Current registered skill families include Zoe Animation Studio, ZoeVoiceGen, ZoeForge, Live Web Research, and Multimodal File Understanding.
+
+## v0.10 Cognitive skill execution
+
+ZoeOS v0.10 adds preflighted skill execution with readiness checks, execution receipts, avatar-aware lifecycle events, and auditable runtime behavior while retaining the single-app, single-ChatBox architecture.
+
+## Neon Dashboard + Character UI
+
+The `feature/neon-dashboard-character-ui` integration brings the approved dark neon purple/pink dashboard direction into the executable local shell. The dashboard now exposes calendar, task, system status, music, notes, mood, wardrobe, chat preview, quick-action and persistent-character surfaces while keeping the canonical Zoe avatar mounted in the main UI.
+
+The runtime remains identity-locked to the canonical Zoe character package under `character/`. Styling, mood and wardrobe UI can change without replacing Zoe's core identity. The approved dashboard concept is recorded in `docs/design/NEON_DASHBOARD_V1.md`.
 
 ## v0.8 Skill Extensibility
 
@@ -42,10 +52,10 @@ http://127.0.0.1:8765
 
 Useful development commands include `hello Zoe, wave`, `think about this`, `celebrate`, `move left`, and `move right`. The gesture dock also exposes direct animation controls. `GET /api/avatar/capabilities` reports the semantic gesture and anchor contract used by the renderer.
 
-### Working in v0.8.2
+### Working runtime principles
 
 - One primary ChatBox across the application.
-- Zoe remains visibly present across Home, Projects, Creations, Memory, Tools and Settings.
+- Zoe remains visibly present across ZoeOS workspaces.
 - Canonical Zoe texture preserved through WebGL mesh deformation rather than character regeneration.
 - Safe-anchor relocation with animated walking cadence and drag/snap positioning.
 - Autonomous nonverbal fidgets while Zoe is idle.
@@ -60,6 +70,6 @@ Useful development commands include `hello Zoe, wave`, `think about this`, `cele
 
 `POST /api/chat` still uses a deterministic development adapter. It proves the complete ChatBox -> response -> gesture -> speech loop without pretending that the production Cognitive Core language-model transport has already been attached. `ZoeVisualRuntime.chat()` remains the connection point for that transport.
 
-The v0.8.2 rig is a working 2.5D deformation system, not an artist-authored Live2D/Spine skeletal model. It now creates independent approximate motion around major body regions, but the single canonical texture limits true hand articulation, independent eye/blink artwork, detailed mouth shapes, occlusion-aware limb layering and physical hair/cloth simulation. Those can be upgraded later without replacing ZoeOS's state, skill, ChatBox or character-identity architecture.
+The current rig is a working 2.5D deformation system, not an artist-authored Live2D/Spine skeletal model. It creates independent approximate motion around major body regions, but the single canonical texture limits true hand articulation, independent eye/blink artwork, detailed mouth shapes, occlusion-aware limb layering and physical hair/cloth simulation. Those can be upgraded later without replacing ZoeOS's state, skill, ChatBox or character-identity architecture.
 
-See `ZOEOS_SYSTEM_MANIFEST.json`, `docs/architecture/AVATAR_RUNTIME.md`, `character/ZoeOS_Character_Manifest_v1.0.json`, `tests/smoke_test_v082_mesh_rig.py`, and `releases/v0.8.2/CHANGELOG.txt`.
+See `ZOEOS_SYSTEM_MANIFEST.json`, `docs/architecture/AVATAR_RUNTIME.md`, `character/ZoeOS_Character_Manifest_v1.0.json`, `tests/smoke_test_v082_mesh_rig.py`, and `releases/v0.10.0/CHANGELOG.txt`.
