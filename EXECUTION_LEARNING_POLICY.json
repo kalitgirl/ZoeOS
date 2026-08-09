@@ -1,0 +1,25 @@
+{
+  "version": "0.11.0",
+  "storage": "append_only_jsonl_hash_chain",
+  "source": "SkillExecutionReceipt events",
+  "privacy": {
+    "store_payloads": false,
+    "store_result_summary_contents": false,
+    "store_error_message": false,
+    "store_error_class": true
+  },
+  "integrity": {
+    "hash_chain": "sha256",
+    "genesis": "GENESIS",
+    "learning_requires_valid_chain": true,
+    "append_requires_valid_chain": true
+  },
+  "learning": {
+    "advisory_only": true,
+    "may_rank_recurring_blockers": true,
+    "may_rank_recurring_runtime_failure_classes": true,
+    "may_override_readiness": false,
+    "may_override_permissions": false,
+    "may_override_release_validation": false
+  }
+}
