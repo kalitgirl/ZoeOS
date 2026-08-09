@@ -1,0 +1,25 @@
+{
+  "version": "0.8.1",
+  "overall": "pass",
+  "github_actions_run_id": 31299946669,
+  "tests": {
+    "v0.5_regression": "pass",
+    "v0.6_change_plan_and_scope": "pass",
+    "v0.7_single_chat_and_web_avatar": "pass",
+    "v0.8_auto_skill_discovery": "pass",
+    "v0.8_duplicate_and_independent_app_guards": "pass",
+    "v0.8_offline_filter_preserved": "pass",
+    "v0.8.1_avatar_state_machine": "pass",
+    "v0.8.1_safe_anchor_contract": "pass",
+    "v0.8.1_speech_state_contract": "pass",
+    "v0.8.1_real_web_phone_only": "pass",
+    "v0.8.1_single_chatbox_shell": "pass",
+    "v0.8.1_zoe_persists_across_workspaces": "pass",
+    "v0.8.1_character_identity_assets": "pass",
+    "python_compile": "pass",
+    "javascript_syntax": "pass",
+    "local_health_api": "pass",
+    "local_state_api": "pass",
+    "local_avatar_event_api": "pass"
+  }
+}
