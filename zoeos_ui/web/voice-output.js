@@ -13,7 +13,14 @@
 
   const originalSpeak = synth.speak.bind(synth);
   const originalCancel = synth.cancel.bind(synth);
+  const silentWav = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  const zoeAudio = new Audio();
+  zoeAudio.preload = 'auto';
+  zoeAudio.playsInline = true;
+
   let activeAudio = null;
+  let audioPrimed = false;
+  let primeInFlight = false;
   let generation = 0;
   let health = { checkedAt: 0, ready: false, payload: null };
 
@@ -26,6 +33,48 @@
     window.ZoeVoiceOutput.serverReady = mode === 'zoevoicegen';
     dispatch('zoevoice:mode', { mode, ...detail });
   }
+
+  function detachPrimeListeners() {
+    document.removeEventListener('pointerdown', primeAudio, true);
+    document.removeEventListener('keydown', primeAudio, true);
+    document.removeEventListener('touchend', primeAudio, true);
+  }
+
+  function primeAudio() {
+    if (audioPrimed || primeInFlight) return;
+    primeInFlight = true;
+    zoeAudio.onplay = null;
+    zoeAudio.onended = null;
+    zoeAudio.onerror = null;
+    zoeAudio.src = silentWav;
+    zoeAudio.volume = 0;
+    const attempt = zoeAudio.play();
+    if (!attempt || typeof attempt.then !== 'function') {
+      audioPrimed = true;
+      primeInFlight = false;
+      zoeAudio.pause();
+      zoeAudio.currentTime = 0;
+      zoeAudio.volume = 1;
+      detachPrimeListeners();
+      return;
+    }
+    attempt.then(() => {
+      audioPrimed = true;
+      primeInFlight = false;
+      zoeAudio.pause();
+      zoeAudio.currentTime = 0;
+      zoeAudio.volume = 1;
+      detachPrimeListeners();
+      dispatch('zoevoice:audio-primed');
+    }).catch(() => {
+      primeInFlight = false;
+      audioPrimed = false;
+    });
+  }
+
+  document.addEventListener('pointerdown', primeAudio, true);
+  document.addEventListener('touchend', primeAudio, true);
+  document.addEventListener('keydown', primeAudio, true);
 
   async function refreshHealth(force = false) {
     const now = Date.now();
@@ -85,14 +134,19 @@
       return;
     }
 
-    const audio = new Audio(payload.audio_url);
-    activeAudio = audio;
-    audio.preload = 'auto';
-    audio.volume = Number.isFinite(utterance.volume) ? utterance.volume : 1;
+    zoeAudio.pause();
+    zoeAudio.onplay = null;
+    zoeAudio.onended = null;
+    zoeAudio.onerror = null;
+    zoeAudio.src = payload.audio_url;
+    zoeAudio.preload = 'auto';
+    zoeAudio.volume = Number.isFinite(utterance.volume) ? utterance.volume : 1;
+    try { zoeAudio.load(); } catch (_error) {}
+    activeAudio = zoeAudio;
 
     let started = false;
     const finish = (kind) => {
-      if (activeAudio === audio) activeAudio = null;
+      if (activeAudio === zoeAudio) activeAudio = null;
       if (token !== generation) return;
       if (kind === 'end') {
         if (typeof utterance.onend === 'function') utterance.onend();
@@ -102,9 +156,10 @@
       }
     };
 
-    audio.onplay = () => {
+    zoeAudio.onplay = () => {
       if (token !== generation || started) return;
       started = true;
+      audioPrimed = true;
       setMode('zoevoicegen', {
         backend: payload.backend,
         engine: payload.engine,
@@ -119,8 +174,8 @@
         provenance_url: payload.provenance_url,
       });
     };
-    audio.onended = () => finish('end');
-    audio.onerror = () => {
+    zoeAudio.onended = () => finish('end');
+    zoeAudio.onerror = () => {
       if (!started) {
         activeAudio = null;
         health.checkedAt = 0;
@@ -132,7 +187,7 @@
     };
 
     try {
-      await audio.play();
+      await zoeAudio.play();
     } catch (_error) {
       if (!started) {
         activeAudio = null;
@@ -145,8 +200,7 @@
     generation += 1;
     if (activeAudio) {
       activeAudio.pause();
-      activeAudio.removeAttribute('src');
-      try { activeAudio.load(); } catch (_error) {}
+      try { activeAudio.currentTime = 0; } catch (_error) {}
       activeAudio = null;
     }
     originalCancel();
@@ -166,6 +220,8 @@
     available: true,
     mode: 'checking',
     serverReady: false,
+    audioPrimed: () => audioPrimed,
+    primeAudio,
     refreshHealth,
     cancel: () => synth.cancel(),
   };
