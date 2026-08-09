@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -21,12 +21,16 @@
     "chains_skills": true,
     "memory_shared": true,
     "preflights_skills_before_invocation": true,
-    "readiness_checks": ["internet", "permissions", "health", "dependencies", "enabled_state"]
+    "readiness_checks": ["internet", "permissions", "health", "dependencies", "enabled_state"],
+    "skill_execution_receipts": true,
+    "execution_statuses": ["blocked", "succeeded", "failed"],
+    "execution_event_hook_is_advisory": true
   },
   "internet": {
     "use_when_available_and_permitted": true,
     "states": ["online", "degraded", "offline"],
-    "fake_search_animation_forbidden": true
+    "fake_search_animation_forbidden": true,
+    "phone_animation_requires_ready_started_web_execution": true
   },
   "uploads": {
     "multimodal": true,
@@ -41,7 +45,8 @@
     "central_registry_edit_required": false,
     "invalid_skills_rejected": true,
     "duplicate_skill_ids_rejected": true,
-    "runtime_readiness_gate": true
+    "runtime_readiness_gate": true,
+    "runtime_execution_receipts": true
   },
   "character": {
     "canonical_manifest": "character/ZoeOS_Character_Manifest_v1.0.json",
