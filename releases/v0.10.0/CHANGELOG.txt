@@ -1,0 +1,11 @@
+ZoeOS v0.10.0 — Skill Execution Receipts
+=========================================
+- Based on the live v0.9.0 cognitive APIs in kalitgirl/ZoeOS main.
+- Added deterministic SkillExecutionController and SkillExecutionReceipt.
+- Distinguishes readiness-blocked attempts from executions that start and fail.
+- Blocked skills cannot call their executor.
+- Records execution ID, blockers, warnings, started/succeeded state, error and result summary.
+- Adds optional audit/learning event hook; hook failure cannot rewrite execution truth.
+- Real-web smartphone state wraps actual ready execution only and clears after success/failure.
+- Preserves the live v0.9 preflight API.
+- Leaves v0.8.2 visual runtime and ZoeForge job assets untouched.
