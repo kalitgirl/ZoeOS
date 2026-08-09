@@ -1,4 +1,4 @@
-name: ZoeOS avatar validation
+name: ZoeOS runtime validation
 
 on:
   pull_request:
@@ -6,6 +6,7 @@ on:
     branches:
       - feature/zoe-avatar-ui-v081
       - feature/zoe-mesh-rig-v082
+      - feature/zoe-cognitive-chat-v012
 
 permissions:
   contents: read
@@ -24,7 +25,7 @@ jobs:
           python-version: '3.11'
 
       - name: Compile Python
-        run: python -m compileall -q zoeos_integration zoeos_ui run_zoeos.py
+        run: python -m compileall -q zoeos_integration zoeos_ui skills run_zoeos.py
 
       - name: Run ZoeOS regression smoke tests
         shell: bash
@@ -43,10 +44,13 @@ jobs:
           node --check zoeos_ui/web/rig.js
           node --check zoeos_ui/web/rig-status.js
 
-      - name: Exercise local visual API
+      - name: Exercise local ZoeOS APIs
         shell: bash
+        env:
+          OPENAI_API_KEY: ""
         run: |
           set -euo pipefail
+          rm -rf .zoeos_runtime
           python run_zoeos.py --port 8765 > /tmp/zoeos-ui.log 2>&1 &
           pid=$!
           trap 'kill $pid || true' EXIT
@@ -56,13 +60,24 @@ jobs:
           done
           python - <<'PY'
           import json, urllib.request
+
           expected=json.load(open('ZOEOS_SYSTEM_MANIFEST.json'))['version']
           health=json.load(open('/tmp/health.json'))
           assert health == {'ok': True, 'service': 'zoeos-ui', 'version': expected}
+
           state=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/state'))
           assert state['avatar']['state'] == 'idle'
+          assert state['cognitive']['ok'] is True
+          assert state['cognitive']['transport']['provider'] == 'local_fallback'
+
           capabilities=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/avatar/capabilities'))
           assert capabilities['ok'] and 'wave' in capabilities['gestures'] and 'hair_play' in capabilities['events']
+
+          cognitive=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/cognitive/health'))
+          assert cognitive['ok'] is True
+          assert cognitive['transport']['provider'] == 'local_fallback'
+          assert cognitive['execution_learning']['verification']['ok'] is True
+
           req=urllib.request.Request(
               'http://127.0.0.1:8765/api/avatar/event',
               data=json.dumps({'event_type':'wave'}).encode(),
@@ -70,5 +85,37 @@ jobs:
               method='POST')
           waved=json.load(urllib.request.urlopen(req))
           assert waved['avatar']['gesture'] == 'wave'
-          print(json.dumps({'health':'pass','state_api':'pass','capabilities_api':'pass','avatar_event_api':'pass'}, indent=2))
+
+          chat_req=urllib.request.Request(
+              'http://127.0.0.1:8765/api/chat',
+              data=json.dumps({'message':'hello Zoe'}).encode(),
+              headers={'Content-Type':'application/json'},
+              method='POST')
+          chat=json.load(urllib.request.urlopen(chat_req))
+          assert chat['development_adapter'] is False
+          assert chat['cognitive_provider'] == 'local_fallback'
+          assert 'OPENAI_API_KEY' in chat['message']
+
+          wave_req=urllib.request.Request(
+              'http://127.0.0.1:8765/api/chat',
+              data=json.dumps({'message':'wave'}).encode(),
+              headers={'Content-Type':'application/json'},
+              method='POST')
+          wave_chat=json.load(urllib.request.urlopen(wave_req))
+          assert wave_chat['cognitive_provider'] == 'local_avatar_command'
+          assert wave_chat['avatar']['gesture'] == 'wave'
+
+          learning=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/cognitive/learning'))
+          assert learning['ok'] is True
+          assert learning['verification']['ok'] is True
+
+          print(json.dumps({
+              'health':'pass',
+              'state_api':'pass',
+              'capabilities_api':'pass',
+              'cognitive_health_api':'pass',
+              'local_fallback_chat':'pass',
+              'avatar_chat_command':'pass',
+              'execution_learning_api':'pass'
+          }, indent=2))
           PY
