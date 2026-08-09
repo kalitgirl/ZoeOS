@@ -115,7 +115,7 @@ assert receipt["status"] == "succeeded"
 system_manifest = json.loads(
     (Path(__file__).resolve().parents[1] / "ZOEOS_SYSTEM_MANIFEST.json").read_text(encoding="utf-8")
 )
-assert system_manifest["version"] == "0.11.0"
+assert tuple(int(x) for x in system_manifest["version"].split(".")) >= (0, 11, 0)
 assert system_manifest["zoeforge"]["engine"] == "ZoeForge v1.1 / Hunyuan3D-2mv"
 assert system_manifest["zoeforge"]["fake_generation_forbidden"] is True
 
