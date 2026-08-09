@@ -5,14 +5,21 @@ import json
 import mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
+from skills.zoeforge.runner import ZoeForgeRunner
+from zoeos_integration.connectivity import ConnectivityState
+from zoeos_integration.orchestrator import ZoeOrchestrator
+from zoeos_integration.skill_registry import SkillRegistry
 from .runtime import ZoeVisualRuntime
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
 ASSETS = ROOT / "assets"
 RUNTIME = ZoeVisualRuntime()
+ZOEFORGE = ZoeForgeRunner()
+SKILL_REGISTRY, SKILL_IDS = SkillRegistry.discover(ROOT.parent / "skills")
+ORCHESTRATOR = ZoeOrchestrator(SKILL_REGISTRY, ConnectivityState(False), RUNTIME.avatar)
 VERSION = "0.8.2"
 
 
@@ -35,12 +42,25 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlparse(self.path)
+        query = parse_qs(parsed.query)
         if parsed.path == "/api/state":
             return _json(self, 200, RUNTIME.snapshot())
         if parsed.path == "/api/avatar/capabilities":
             return _json(self, 200, {"ok": True, **RUNTIME.avatar.capabilities()})
         if parsed.path == "/api/health":
             return _json(self, 200, {"ok": True, "service": "zoeos-ui", "version": VERSION})
+        if parsed.path == "/api/zoeforge/health":
+            job_id = str(query.get("job_id", ["zoe-nautical-v1"])[0])
+            result = ZOEFORGE.preflight(job_id)
+            return _json(self, 200 if result.get("ok") else 503, result)
+        if parsed.path == "/api/zoeforge/status":
+            job_id = str(query.get("job_id", ["zoe-nautical-v1"])[0])
+            result = ZOEFORGE.status(job_id)
+            return _json(self, 200 if result.get("ok") else 400, result)
+        if parsed.path == "/api/zoeforge/artifact":
+            job_id = str(query.get("job_id", ["zoe-nautical-v1"])[0])
+            kind = str(query.get("kind", ["glb"])[0])
+            return self._serve_zoeforge_artifact(job_id, kind)
         if parsed.path == "/":
             return self._serve(WEB / "index.html")
         if parsed.path.startswith("/web/"):
@@ -68,7 +88,59 @@ class ZoeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/chat":
             result = RUNTIME.chat(str(body.get("message", "")))
             return _json(self, 200 if result.get("ok") else 400, result)
+        if parsed.path == "/api/zoeforge/generate":
+            job_id = str(body.get("job_id", "zoe-nautical-v1"))
+            preflight = ZOEFORGE.preflight(job_id)
+            healthy = set(SKILL_IDS)
+            if not preflight.get("ok"):
+                healthy.discard("forge")
+            receipt = ORCHESTRATOR.execute_skill(
+                "forge",
+                lambda payload: ZOEFORGE.submit(payload["job_id"]),
+                payload={"job_id": job_id},
+                granted_permissions={"files.read", "workspace.write", "process.execute"},
+                healthy_skills=healthy,
+            )
+            receipt_data = receipt.to_dict() if hasattr(receipt, "to_dict") else receipt
+            if receipt_data.get("status") != "succeeded":
+                result = {
+                    "ok": False,
+                    "error": "zoeforge_not_ready" if receipt_data.get("status") == "blocked" else "zoeforge_execution_failed",
+                    "preflight": preflight,
+                    "execution_receipt": receipt_data,
+                }
+                return _json(self, 409, result)
+            result = dict(receipt_data.get("result_summary") or {})
+            result["execution_receipt"] = {key: value for key, value in receipt_data.items() if key != "result_summary"}
+            return _json(self, 202 if result.get("ok") else 409, result)
         return _json(self, 404, {"ok": False, "error": "not_found"})
+
+    def _serve_zoeforge_artifact(self, job_id: str, kind: str):
+        if kind not in {"glb", "usdz"}:
+            return _json(self, 400, {"ok": False, "error": "invalid_artifact_kind"})
+        status = ZOEFORGE.status(job_id)
+        value = (status.get("artifacts") or {}).get(kind)
+        if not value:
+            return _json(self, 404, {"ok": False, "error": "artifact_not_ready"})
+        candidate = Path(value)
+        if not candidate.is_absolute():
+            candidate = ROOT.parent / candidate
+        try:
+            resolved = candidate.resolve(strict=True)
+        except FileNotFoundError:
+            return _json(self, 404, {"ok": False, "error": "artifact_missing"})
+        runtime_root = ZOEFORGE.runtime_root.resolve()
+        if not (resolved == runtime_root or runtime_root in resolved.parents):
+            return _json(self, 403, {"ok": False, "error": "forbidden"})
+        raw = resolved.read_bytes()
+        ctype = "model/gltf-binary" if kind == "glb" else "model/vnd.usdz+zip"
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Content-Disposition", f'attachment; filename="Zoe.{kind}"')
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(raw)
 
     def _serve(self, path: Path):
         try:

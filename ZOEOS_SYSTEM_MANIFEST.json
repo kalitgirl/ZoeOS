@@ -48,6 +48,17 @@
     "runtime_readiness_gate": true,
     "runtime_execution_receipts": true
   },
+  "zoeforge": {
+    "registered_skill_id": "forge",
+    "entrypoint": "skills.zoeforge.runner:main",
+    "engine": "ZoeForge v1.1 / Hunyuan3D-2mv",
+    "canonical_job": "skills/zoeforge/jobs/zoe-nautical-v1",
+    "generation_api": "/api/zoeforge/generate",
+    "status_api": "/api/zoeforge/status",
+    "outputs": ["glb", "usdz", "validation_reports"],
+    "strict_one_character": true,
+    "fake_generation_forbidden": true
+  },
   "character": {
     "canonical_manifest": "character/ZoeOS_Character_Manifest_v1.0.json",
     "canonical_master": "character/ZoeOS_Character_Master_v1.0.md",
