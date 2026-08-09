@@ -1,0 +1,53 @@
+.zoe-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+}
+
+.avatar.rig-ready .zoe-canvas { opacity: 1; }
+.avatar.rig-ready .zoe-body { opacity: 0; }
+
+.avatar[data-rig="static-fallback"] .zoe-body { opacity: 1; }
+
+.avatar.rig-ready.g-wave,
+.avatar.rig-ready.g-point,
+.avatar.rig-ready.g-thinking,
+.avatar.rig-ready.g-celebrate,
+.avatar.rig-ready.g-flirty,
+.avatar.rig-ready.g-laugh,
+.avatar.rig-ready.g-comfort,
+.avatar.rig-ready.g-listen,
+.avatar.rig-ready.g-shy,
+.avatar.rig-ready.g-typing,
+.avatar.rig-ready.g-stretch,
+.avatar.rig-ready.g-look_around,
+.avatar.rig-ready.g-boot_tap,
+.avatar.rig-ready.g-hair_play {
+  animation-name: none;
+}
+
+.avatar.rig-ready.walking {
+  animation: walkRigBob .36s ease-in-out infinite alternate;
+}
+
+.avatar.rig-ready.speaking:not(.walking) {
+  animation: talkRigBob .42s ease-in-out infinite alternate;
+}
+
+@keyframes walkRigBob {
+  to { transform: translate(-50%,-100%) translateY(-4px); }
+}
+
+@keyframes talkRigBob {
+  to { transform: translate(-50%,-100%) translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar.rig-ready.walking,
+  .avatar.rig-ready.speaking { animation: none !important; }
+}
