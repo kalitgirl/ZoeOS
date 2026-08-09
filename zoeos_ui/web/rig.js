@@ -130,7 +130,10 @@
     const state = {
       bodyX: 0,
       bodyY: 0,
+      bodyTilt: 0,
+      chestScale: 0,
       headAngle: 0,
+      headX: 0,
       headY: 0,
       leftArm: 0,
       rightArm: 0,
@@ -142,6 +145,8 @@
     if (reducedMotion.matches) return state;
 
     state.bodyY -= Math.sin(time * 1.6) * 0.0018;
+    state.chestScale = Math.sin(time * 1.6) * 0.0022;
+    state.bodyTilt = Math.sin(time * 0.72) * 0.0028;
 
     if (classOn('walking')) {
       const phase = time * 8.2;
@@ -152,12 +157,14 @@
       state.rightArm = stride * 0.035;
       state.bodyY -= Math.abs(stride) * 0.0055;
       state.bodyX += stride * 0.0028;
+      state.bodyTilt += stride * 0.005;
       state.hair += -stride * 0.004;
     }
 
     if (classOn('speaking')) {
       state.bodyY -= Math.sin(time * 5.4) * 0.0014;
       state.headAngle += Math.sin(time * 3.1) * 0.006;
+      state.chestScale += Math.sin(time * 3.8) * 0.0015;
     }
 
     if (classOn('g-wave')) {
@@ -168,6 +175,7 @@
     if (classOn('g-point')) {
       state.rightArm -= 0.17;
       state.bodyX -= 0.004;
+      state.headAngle -= 0.014;
     }
     if (classOn('g-nod')) {
       state.headY += Math.sin(time * 10.0) * 0.008;
@@ -175,6 +183,7 @@
     if (classOn('g-thinking')) {
       state.headAngle += 0.045;
       state.rightArm -= 0.035;
+      state.headX += 0.002;
     }
     if (classOn('g-celebrate')) {
       const bounce = Math.abs(Math.sin(time * 8.8));
@@ -182,46 +191,93 @@
       state.rightArm -= 0.13;
       state.bodyY -= bounce * 0.009;
       state.headAngle += Math.sin(time * 6.0) * 0.014;
+      state.hair += Math.sin(time * 7.2) * 0.005;
     }
     if (classOn('g-flirty')) {
       state.headAngle -= 0.052;
+      state.bodyTilt -= 0.008;
       state.hair += Math.sin(time * 2.7) * 0.005;
     }
     if (classOn('g-laugh')) {
       state.headY -= Math.abs(Math.sin(time * 9.0)) * 0.007;
       state.bodyY -= Math.abs(Math.sin(time * 9.0)) * 0.003;
+      state.chestScale += Math.sin(time * 9.0) * 0.002;
     }
     if (classOn('g-comfort')) {
       state.leftArm += 0.045;
       state.rightArm -= 0.045;
       state.headAngle += 0.018;
+      state.bodyTilt += 0.005;
     }
     if (classOn('g-listen')) {
       state.headAngle -= 0.018;
       state.headY += 0.002;
+      state.headX -= 0.002;
     }
     if (classOn('g-shy')) {
       state.headAngle += 0.04;
       state.bodyX += 0.003;
+      state.rightArm -= 0.025;
     }
     if (classOn('g-typing')) {
-      state.leftArm -= 0.028;
-      state.rightArm += 0.028;
+      state.leftArm -= 0.028 + Math.sin(time * 12.0) * 0.009;
+      state.rightArm += 0.028 + Math.sin(time * 12.0 + 1.4) * 0.009;
     }
     if (classOn('g-stretch')) {
       state.leftArm += 0.08;
       state.rightArm -= 0.08;
       state.bodyY -= 0.004;
+      state.chestScale += 0.003;
     }
     if (classOn('g-look_around')) {
       state.headAngle += Math.sin(time * 2.8) * 0.055;
+      state.headX += Math.sin(time * 2.1) * 0.003;
     }
     if (classOn('g-boot_tap')) {
       state.rightLeg += Math.sin(time * 12.0) * 0.035;
     }
     if (classOn('g-hair_play')) {
       state.rightArm -= 0.06;
+      state.headAngle -= 0.012;
       state.hair += Math.sin(time * 4.0) * 0.006;
+    }
+    if (classOn('g-sleeve_adjust')) {
+      state.leftArm += 0.025 + Math.sin(time * 7.0) * 0.018;
+      state.rightArm -= 0.035;
+    }
+    if (classOn('g-hat_straighten')) {
+      state.rightArm -= 0.11;
+      state.headAngle += Math.sin(time * 4.4) * 0.012;
+    }
+    if (classOn('g-pendant_touch')) {
+      state.rightArm -= 0.075;
+      state.headAngle += 0.012;
+    }
+    if (classOn('g-nail_check')) {
+      state.leftArm += 0.065;
+      state.headAngle -= 0.038;
+      state.headX -= 0.002;
+    }
+    if (classOn('g-weight_shift')) {
+      state.bodyX += Math.sin(time * 2.2) * 0.007;
+      state.bodyTilt += Math.sin(time * 2.2) * 0.016;
+      state.leftLeg += 0.018;
+      state.rightLeg -= 0.012;
+    }
+    if (classOn('g-arms_fold_unfold')) {
+      state.leftArm += 0.09 + Math.sin(time * 3.4) * 0.025;
+      state.rightArm -= 0.09 + Math.sin(time * 3.4 + 1.0) * 0.025;
+    }
+    if (classOn('g-small_sigh')) {
+      const sigh = Math.max(0, Math.sin(time * 2.0));
+      state.bodyY += sigh * 0.003;
+      state.chestScale -= sigh * 0.002;
+      state.headAngle += sigh * 0.012;
+    }
+    if (classOn('g-private_smile')) {
+      state.headAngle -= 0.018;
+      state.headY -= 0.002;
+      state.bodyTilt -= 0.003;
     }
 
     return state;
@@ -232,6 +288,7 @@
     let dy = y + state.bodyY;
 
     const headWeight = interval(y, 0.03, 0.34, 0.055) * interval(x, 0.20, 0.82, 0.10);
+    const torsoWeight = interval(y, 0.28, 0.61, 0.08) * interval(x, 0.22, 0.80, 0.10);
     const leftArmWeight = interval(y, 0.29, 0.69, 0.07) * interval(x, 0.03, 0.46, 0.075);
     const rightArmWeight = interval(y, 0.29, 0.70, 0.07) * interval(x, 0.56, 0.98, 0.075);
     const leftLegWeight = interval(y, 0.57, 1.02, 0.06) * interval(x, 0.19, 0.55, 0.08);
@@ -241,8 +298,15 @@
       interval(x, 0.62, 0.96, 0.08),
     );
 
+    if (torsoWeight > 0) {
+      const target = rotate(dx, dy, 0.52, 0.53, state.bodyTilt);
+      target[0] += (dx - 0.52) * state.chestScale;
+      [dx, dy] = blendPoint(dx, dy, target, torsoWeight);
+    }
+
     if (headWeight > 0) {
       const target = rotate(dx, dy, 0.52, 0.31, state.headAngle);
+      target[0] += state.headX;
       target[1] += state.headY;
       [dx, dy] = blendPoint(dx, dy, target, headWeight);
     }
@@ -338,5 +402,6 @@
     supported: true,
     mesh: { columns, rows },
     texture: '/assets/zoe_body.svg',
+    regions: ['head', 'torso', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'hair'],
   };
 })();
