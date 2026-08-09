@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from skills.voicegen.runner import ZoeVoiceGenRunner
 from skills.zoeforge.runner import ZoeForgeRunner
 from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession
 from zoeos_integration.connectivity import ConnectivityState
@@ -22,6 +23,7 @@ WEB = ROOT / "web"
 ASSETS = ROOT / "assets"
 RUNTIME = ZoeVisualRuntime()
 ZOEFORGE = ZoeForgeRunner()
+VOICEGEN = ZoeVoiceGenRunner(PROJECT_ROOT / ".zoeos_runtime" / "voicegen")
 SKILL_REGISTRY, SKILL_IDS = SkillRegistry.discover(PROJECT_ROOT / "skills")
 
 
@@ -52,6 +54,62 @@ def _forge_healthy() -> bool:
 
 def _forge_payload(_message: str) -> dict:
     return {"job_id": "zoe-nautical-v1"}
+
+
+def _voice_healthy() -> bool:
+    return bool(VOICEGEN.health().get("ok"))
+
+
+def _strip_voice_prefix(message: str) -> str:
+    clean = " ".join(str(message or "").strip().split())
+    low = clean.lower()
+    prefixes = (
+        "/skill voice ",
+        "text to speech:",
+        "text-to-speech:",
+        "tts:",
+        "speak:",
+        "say:",
+    )
+    for prefix in prefixes:
+        if low.startswith(prefix):
+            return clean[len(prefix):].strip().strip('"“”')
+    if low.startswith("say "):
+        return clean[4:].strip().strip('"“”')
+    if low.startswith("speak "):
+        return clean[6:].strip().strip('"“”')
+    return clean
+
+
+def _voice_payload(message: str) -> dict:
+    low = str(message or "").lower()
+    if "voice conversion" in low or "convert voice" in low or "voice-convert" in low:
+        return {"operation": "voice_conversion", "message": message}
+    if "voice isolation" in low or "isolate vocal" in low or "isolate voice" in low:
+        return {"operation": "voice_isolation", "message": message}
+    if "quick clone" in low or "clone voice" in low:
+        return {
+            "operation": "quick_clone_tts",
+            "text": _strip_voice_prefix(message),
+            "reference_audio": None,
+        }
+    return {
+        "operation": "native_tts",
+        "text": _strip_voice_prefix(message),
+    }
+
+
+def _voice_execute(payload: dict) -> dict:
+    operation = str((payload or {}).get("operation") or "native_tts")
+    if operation == "native_tts":
+        return VOICEGEN.synthesize(str(payload.get("text") or ""), mode="native_tts")
+    if operation == "quick_clone_tts":
+        return VOICEGEN.synthesize(
+            str(payload.get("text") or ""),
+            mode="quick_clone_tts",
+            reference_audio=payload.get("reference_audio"),
+        )
+    raise RuntimeError(f"voice_operation_not_connected:{operation}")
 
 
 def _learning_status() -> dict:
@@ -89,7 +147,13 @@ COGNITIVE = ZoeCognitiveSession(
             permissions=frozenset({"files.read", "workspace.write", "process.execute"}),
             health=_forge_healthy,
             payload_builder=_forge_payload,
-        )
+        ),
+        "voice": SkillBinding(
+            executor=_voice_execute,
+            permissions=frozenset({"files.read", "models.use"}),
+            health=_voice_healthy,
+            payload_builder=_voice_payload,
+        ),
     },
     execution_event_hook=EXECUTION_LEDGER,
     learning_signals_provider=EXECUTION_LEDGER.learning_signals,
@@ -124,12 +188,22 @@ class ZoeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/cognitive/health":
             result = COGNITIVE.health()
             result["execution_learning"] = _learning_status()
+            result["voice_output"] = VOICEGEN.health()
             return _json(self, 200, result)
         if parsed.path == "/api/cognitive/learning":
             result = _learning_status()
             return _json(self, 200 if result.get("ok") else 409, result)
         if parsed.path == "/api/health":
             return _json(self, 200, {"ok": True, "service": "zoeos-ui", "version": VERSION})
+        if parsed.path == "/api/voice/health":
+            result = VOICEGEN.health()
+            return _json(self, 200 if result.get("ok") else 503, result)
+        if parsed.path == "/api/voice/audio":
+            artifact_id = str(query.get("artifact_id", [""])[0])
+            return self._serve_voice_audio(artifact_id)
+        if parsed.path == "/api/voice/provenance":
+            artifact_id = str(query.get("artifact_id", [""])[0])
+            return self._serve_voice_provenance(artifact_id)
         if parsed.path == "/api/zoeforge/health":
             job_id = str(query.get("job_id", ["zoe-nautical-v1"])[0])
             result = _forge_preflight(job_id)
@@ -169,6 +243,25 @@ class ZoeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/chat":
             result = RUNTIME.chat(str(body.get("message", "")))
             return _json(self, 400 if result.get("error") == "empty_message" else 200, result)
+        if parsed.path == "/api/voice/tts":
+            text = str(body.get("text", ""))
+            mode = str(body.get("mode", "native_tts"))
+            if mode != "native_tts":
+                return _json(self, 400, {"ok": False, "error": "browser_voice_api_native_tts_only"})
+            try:
+                result = VOICEGEN.synthesize(
+                    text,
+                    mode="native_tts",
+                    mark_synthetic=body.get("mark_synthetic") if "mark_synthetic" in body else None,
+                )
+            except ValueError as exc:
+                return _json(self, 400, {"ok": False, "error": str(exc)})
+            except RuntimeError as exc:
+                return _json(self, 503, {"ok": False, "error": str(exc), "fallback": "browser_tts"})
+            artifact_id = result["artifact_id"]
+            result["audio_url"] = f"/api/voice/audio?artifact_id={artifact_id}"
+            result["provenance_url"] = f"/api/voice/provenance?artifact_id={artifact_id}"
+            return _json(self, 200, result)
         if parsed.path == "/api/zoeforge/generate":
             job_id = str(body.get("job_id", "zoe-nautical-v1"))
             preflight = _forge_preflight(job_id)
@@ -196,6 +289,30 @@ class ZoeHandler(BaseHTTPRequestHandler):
             result["execution_receipt"] = {key: value for key, value in receipt_data.items() if key != "result_summary"}
             return _json(self, 202 if result.get("ok") else 409, result)
         return _json(self, 404, {"ok": False, "error": "not_found"})
+
+    def _serve_voice_audio(self, artifact_id: str):
+        path = VOICEGEN.artifact_path(artifact_id)
+        if path is None:
+            return _json(self, 404, {"ok": False, "error": "voice_artifact_not_found"})
+        raw = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/wav")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _serve_voice_provenance(self, artifact_id: str):
+        path = VOICEGEN.provenance_path(artifact_id)
+        if path is None:
+            return _json(self, 404, {"ok": False, "error": "voice_provenance_not_found"})
+        raw = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(raw)
 
     def _serve_zoeforge_artifact(self, job_id: str, kind: str):
         if kind not in {"glb", "usdz"}:
