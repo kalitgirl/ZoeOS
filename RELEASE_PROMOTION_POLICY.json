@@ -1,0 +1,10 @@
+{
+  "version": "0.6.0",
+  "required_checks": [
+    "artifact_exists",
+    "smoke_tests",
+    "external_sha256",
+    "zip_crc"
+  ],
+  "rule": "all required checks must pass; learning and planning cannot override validation"
+}
