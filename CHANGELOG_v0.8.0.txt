@@ -1,0 +1,12 @@
+ZoeOS v0.8.0
+============
+- Added the first working ZoeOS visual shell while preserving the one-app, one-primary-ChatBox architecture.
+- Added a persistent canonical Zoe avatar using the approved Zoe character reference and canonical v1.0 character files.
+- Expanded the avatar activity controller with emotion, gesture, attention, speaking and safe-anchor state.
+- Added safe-anchor walking/relocation, drag-and-snap positioning, idle/fidget behaviour and gesture animation states.
+- Added browser speech synthesis with speaking/mouth animation hooks and optional browser speech recognition.
+- Preserved the rule that Zoe shows the smartphone state only while a real live web retrieval tool is active.
+- Added a renderer-neutral ZoeVisualRuntime bridge so Live2D, Spine, Rive or 3D can replace the lightweight browser puppet without changing cognitive contracts.
+- Added a dependency-free local HTTP server and launch command: python run_zoeos.py.
+- Added v0.8 UI smoke tests while preserving v0.5/v0.6/v0.7 regression tests.
+- The /api/chat route is explicitly a deterministic development adapter until production Cognitive Core model transport is connected.
