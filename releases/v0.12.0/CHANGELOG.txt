@@ -1,0 +1,13 @@
+ZoeOS v0.12.0 — Verified Learning-Guided Next-Step Planning
+===========================================================
+- Started from the SHA-256 verified v0.11.0 execution-learning patch.
+- Connected verified execution-learning signals to NextStepPlanner ranking.
+- Recurring skill blockers can now produce bounded diagnostic proposals.
+- Recurring runtime failure classes can now produce bounded hardening proposals.
+- Learned proposals remain advisory and non-executable.
+- Missing self-development control files always outrank learned suggestions.
+- Deterministic release-validation failures always outrank learned suggestions.
+- Corrupt/tampered execution ledgers are reported and ignored for planning.
+- Absence of an execution ledger safely falls back to the static backlog.
+- Made the v0.11 runnable regression test forward-compatible with later versions while preserving its v0.11 contract assertions.
+- Preserved ZoeForge v1.1 and the v0.8.2 WebGL avatar runtime fields.
