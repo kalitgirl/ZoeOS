@@ -1,0 +1,26 @@
+{
+  "component_version": "0.13.0",
+  "system_baseline_version": "0.12.0",
+  "overall": "pass",
+  "local_validation": {
+    "planner_learning_suite": "pass",
+    "python_compile": "pass",
+    "zip_crc": "pass"
+  },
+  "github_validation": {
+    "pull_request": 7,
+    "validated_head": "caff01bf42d66a67e457f44ee9136a9ac84c55a7",
+    "workflow_run_id": 31339844220,
+    "workflow_name": "ZoeOS runtime validation",
+    "workflow_conclusion": "success",
+    "job": "smoke",
+    "steps": {
+      "compile_python": "pass",
+      "all_regression_smoke_tests": "pass",
+      "browser_runtime_syntax": "pass",
+      "truthful_dashboard_markup": "pass",
+      "local_zoeos_api_exercise": "pass"
+    },
+    "merge_commit": "dae5efffdebdfae04662e2c62f31f50e1b17896f"
+  }
+}
