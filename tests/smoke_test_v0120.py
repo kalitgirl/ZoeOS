@@ -153,8 +153,11 @@ assert chat_turn.provider == "fake_model"
 assert chat_turn.model == "fake-model"
 assert "Cognitive Core" in chat_turn.message
 assert len(model.calls) == 1
-assert "fake successful action" in model.calls[0]["instructions"]
-assert "advisory" in model.calls[0]["instructions"].lower()
+instructions = model.calls[0]["instructions"]
+assert "Never claim you searched, generated" in instructions
+assert "unless the host has supplied a successful execution result" in instructions
+assert "inventing success" in instructions
+assert "advisory" in instructions.lower()
 
 failed_model = FakeTransport(fail=True)
 failed_session = ZoeCognitiveSession(registry, orchestrator, transport=failed_model)
