@@ -1,0 +1,10 @@
+{
+  "repository": "kalitgirl/ZoeOS",
+  "base_commit": "6f2e8928f9bdb8f8bfa183f1b68686c7e01e128b",
+  "base_cognitive_version": "0.10.0",
+  "verified_source_artifact": "ZoeOS_v0.10.0_SKILL_EXECUTION_PATCH.zip",
+  "verified_source_sha256": "89215ce1a9489d5695d56b2c09eab3acfa9ad9c43ce2793228ee5cd2237c71df",
+  "visual_runtime": "v0.8.2 retained unchanged",
+  "zoeforge_assets": "retained unchanged",
+  "scope": "execution learning only"
+}
