@@ -1,0 +1,11 @@
+{
+  "version": "0.6.0",
+  "mode": "dry_run_only",
+  "max_files": 20,
+  "commands_allowed": false,
+  "allowed_prefixes": [
+    "zoeos_integration/",
+    "tests/"
+  ],
+  "rule": "A rejected plan must not be handed to the trusted build workflow."
+}
