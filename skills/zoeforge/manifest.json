@@ -1,7 +1,17 @@
 {
-  "schema_version": 1,
-  "skill_family": "zoeforge",
+  "schema_version": 2,
+  "skill_id": "forge",
+  "name": "ZoeForge",
+  "family": "ZoeForge",
+  "description": "Build, asset, model and ZoeOS creation workflows.",
   "user_surface": "single_chatbox",
   "status": "registered",
-  "independent_app": false
+  "independent_app": false,
+  "inputs": ["text", "code", "files"],
+  "outputs": ["artifact", "code", "model"],
+  "requires_internet": false,
+  "permissions": ["files.read", "workspace.write"],
+  "tests": ["tests/smoke_test_v080.py"],
+  "entrypoint": null,
+  "metadata": {}
 }
