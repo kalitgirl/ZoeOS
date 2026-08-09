@@ -11,7 +11,7 @@
   "outputs": ["audio", "voice_model", "provenance"],
   "requires_internet": false,
   "permissions": ["files.read", "models.use"],
-  "tests": ["tests/smoke_test_v080.py", "tests/smoke_test_v0130_voice.py"],
+  "tests": ["tests/smoke_test_v080.py", "tests/smoke_test_v0140_voice.py"],
   "entrypoint": "skills.voicegen.runner:main",
   "metadata": {
     "project_version": "1.2",
