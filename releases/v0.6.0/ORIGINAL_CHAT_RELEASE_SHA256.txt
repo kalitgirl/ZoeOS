@@ -1,0 +1,1 @@
+Original previously promoted chat artifact SHA-256 (not byte-retrievable at sync time): 6251b21a5f99c82129b5930a88c990daa5cefb7dafd1c887528d3d98e79ebd0f
