@@ -1,0 +1,13 @@
+ZoeOS v0.11.0 — Tamper-Evident Execution Learning
+=================================================
+- Started from the SHA-256 verified v0.10.0 skill-execution patch.
+- Added ExecutionLearningLedger for persistent learning from real skill receipts.
+- Added SHA-256 hash chaining and sequence validation for every ledger record.
+- Learning and append operations fail closed if the ledger is corrupted or altered.
+- Stores only outcome/control metadata: never payloads or result_summary contents.
+- Stores runtime error class only, not private error messages.
+- Adds deterministic summaries for success, blocked and failed executions.
+- Adds advisory recurring-blocker and recurring-runtime-failure signals for future planning.
+- Learning signals cannot override readiness, permissions, tests or release validation.
+- Preserved v0.10 execution-receipt behavior and v0.8.2 visual-runtime manifest fields.
+- ZoeForge assets/jobs remain untouched.
