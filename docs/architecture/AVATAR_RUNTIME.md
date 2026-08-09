@@ -6,9 +6,9 @@ Zoe remains a persistent part of the one-app ZoeOS interface. The visual shell c
 
 `ZoeOS event -> AvatarActivityController -> ZoeVisualRuntime -> browser renderer`
 
-The current renderer is deliberately dependency-free and uses the canonical Zoe reference art as a lightweight 2D puppet. It supports safe-anchor walking, a separately articulated right-arm layer for wave/phone gestures, speaking motion, a mouth-motion overlay, emotional/gesture classes, idle behaviour, drag-to-reposition with safe-anchor snapping, and a phone prop only for genuine live web retrieval events.
+The current renderer is deliberately dependency-free and uses the approved Zoe reference art as a lightweight 2D puppet. It supports safe-anchor walking/relocation, speaking motion, a mouth-motion overlay, emotional/gesture classes, idle behaviour, drag-to-reposition with safe-anchor snapping, and a phone prop only for genuine live web retrieval events.
 
-The semantic contract is renderer-neutral. A later Live2D, Spine, Rive, or 3D renderer can replace the browser puppet while preserving the cognitive and UI event APIs.
+The current v0.8 puppet uses whole-character motion for several gestures. `zoe_right_arm.svg` is reserved as the articulation asset slot for the next layered-rig pass. The semantic contract is already renderer-neutral, so a later Live2D, Spine, Rive, or 3D renderer can replace the browser puppet while preserving the cognitive and UI event APIs.
 
 ## Core avatar events
 
@@ -42,3 +42,7 @@ The development shell uses the browser Web Speech API for local text-to-speech w
 ## Chat bridge
 
 `POST /api/chat` currently provides a deterministic development adapter so the full ChatBox -> response -> gesture -> speech loop can be tested without pretending the production Cognitive Core LLM transport is already wired. Replace the adapter behind `ZoeVisualRuntime.chat()` when the production conversation transport is available.
+
+## Production rig boundary
+
+v0.8 is a working interactive MVP, not yet the final high-detail skeletal/mesh rig. Production-quality independent arms, hands, eye aim, blink layers, hair physics, leg articulation and viseme-driven facial deformation remain renderer work. They can be added without replacing the state controller or one-app ZoeOS UI architecture.
