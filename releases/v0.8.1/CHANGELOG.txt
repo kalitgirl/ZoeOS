@@ -1,0 +1,13 @@
+ZoeOS v0.8.1
+=============
+- Added the first executable ZoeOS visual shell while preserving the v0.8 automatic skill-discovery architecture.
+- Expanded Zoe's avatar state with emotion, gesture, attention, speaking and safe-anchor position.
+- Added persistent Zoe rendering across Home, Projects, Creations, Memory, Tools and Settings views.
+- Added animated safe-anchor relocation, drag/snap placement, idle reactions and gesture states.
+- Added browser text-to-speech and optional browser speech recognition adapters.
+- Preserved the real-web-only smartphone rule and the ban on fake web-search animation.
+- Added the canonical Zoe v1.0 character manifest, runtime master extract and approved Zoe visual reference asset.
+- Added a renderer-neutral ZoeVisualRuntime bridge for later Live2D, Spine, Rive or 3D replacement.
+- Added dependency-free local launch with `python run_zoeos.py`.
+- Added v0.8.1 avatar smoke tests and GitHub Actions regression validation.
+- The current browser avatar is a working 2D puppet MVP. Independent skeletal limbs, true gait, eye/blink rigging, hair physics and phoneme-accurate visemes remain production-renderer work.
