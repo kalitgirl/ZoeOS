@@ -1,0 +1,61 @@
+.secondary-view {
+  position: absolute;
+  left: 16px;
+  right: 38%;
+  top: 68px;
+  bottom: 100px;
+  z-index: 4;
+  height: auto;
+}
+
+.dashboard.secondary-mode > article {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+
+.dashboard.secondary-mode .stage {
+  z-index: 5;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.dashboard.secondary-mode .stage .sunset,
+.dashboard.secondary-mode .gesture-dock,
+.dashboard.secondary-mode .avatar-debug {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dashboard.secondary-mode .avatar {
+  pointer-events: auto;
+}
+
+@media (max-width: 1100px) {
+  .secondary-view { right: 39%; }
+}
+
+@media (max-width: 760px) {
+  .secondary-view {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    top: 56px;
+    bottom: 142px;
+    z-index: 4;
+    height: auto;
+    padding-right: 42%;
+  }
+  .dashboard.secondary-mode .stage {
+    position: fixed;
+    right: 0;
+    top: 80px;
+    width: 48vw;
+    height: calc(100vh - 230px);
+    min-height: 360px;
+    z-index: 5;
+  }
+  .dashboard.secondary-mode .avatar { width: min(250px, 46vw); }
+}
