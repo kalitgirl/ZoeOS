@@ -1,0 +1,7 @@
+ZoeOS v0.8.0
+============
+- Added Skill Manifest schema v2 and automatic skill discovery.
+- New skills no longer require central-registry edits.
+- Duplicate skill IDs and independent-app manifests are rejected.
+- Each skill declares inputs, outputs, permissions, internet needs and tests.
+- Preserved v0.7 internet/offline filtering and one-ChatBox architecture.
