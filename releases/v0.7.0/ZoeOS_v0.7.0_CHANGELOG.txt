@@ -1,0 +1,8 @@
+ZoeOS v0.7.0
+============
+- Preserved v0.6 Cognitive Integration and change-plan safety gate.
+- Canonicalized ZoeOS as one app with one primary ChatBox.
+- Added skill registry for Zoe Animation, ZoeVoiceGen, ZoeForge and future abilities.
+- Added live connectivity state and real web-research avatar phone state.
+- Added multimodal attachment context and prompt enrichment for documents, photos, audio, video, archives, code and data.
+- Added skill manifests and architecture documentation for easy future expansion.
