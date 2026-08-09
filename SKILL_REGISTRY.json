@@ -1,31 +1,11 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
+  "source": "auto_discovery",
   "skills": [
-    {
-      "skill_id": "animation",
-      "name": "Zoe Animation",
-      "family": "Zoe Animation Studio"
-    },
-    {
-      "skill_id": "voice",
-      "name": "ZoeVoiceGen",
-      "family": "ZoeVoiceGen"
-    },
-    {
-      "skill_id": "forge",
-      "name": "ZoeForge",
-      "family": "ZoeForge"
-    },
-    {
-      "skill_id": "web_research",
-      "name": "Live Web Research",
-      "family": "Research",
-      "requires_internet": true
-    },
-    {
-      "skill_id": "file_understanding",
-      "name": "Multimodal File Understanding",
-      "family": "Context"
-    }
+    {"skill_id":"animation","name":"Zoe Animation","family":"Zoe Animation Studio","description":"Animation, character motion, lip-sync and rendering orchestration.","inputs":["image","video","audio","text","3d_model"],"outputs":["animation","video","preview"],"requires_internet":false,"enabled":true,"metadata":{"manifest_path":"skills/animation/manifest.json","permissions":["files.read","models.use"],"tests":["tests/smoke_test_v080.py"],"status":"registered","entrypoint":null}},
+    {"skill_id":"voice","name":"ZoeVoiceGen","family":"ZoeVoiceGen","description":"Voice isolation, conversion, TTS and singing/voice model workflows.","inputs":["audio","text"],"outputs":["audio","voice_model"],"requires_internet":false,"enabled":true,"metadata":{"manifest_path":"skills/voicegen/manifest.json","permissions":["files.read","models.use"],"tests":["tests/smoke_test_v080.py"],"status":"registered","entrypoint":null}},
+    {"skill_id":"forge","name":"ZoeForge","family":"ZoeForge","description":"Build, asset, model and ZoeOS creation workflows.","inputs":["text","code","files"],"outputs":["artifact","code","model"],"requires_internet":false,"enabled":true,"metadata":{"manifest_path":"skills/zoeforge/manifest.json","permissions":["files.read","workspace.write"],"tests":["tests/smoke_test_v080.py"],"status":"registered","entrypoint":null}},
+    {"skill_id":"web_research","name":"Live Web Research","family":"Research","description":"Fresh internet retrieval with source-aware evidence.","inputs":["text"],"outputs":["evidence","answer_context"],"requires_internet":true,"enabled":true,"metadata":{"manifest_path":"skills/web-research/manifest.json","permissions":["network.read"],"tests":["tests/smoke_test_v080.py"],"status":"registered","entrypoint":null}},
+    {"skill_id":"file_understanding","name":"Multimodal File Understanding","family":"Context","description":"Understand uploaded documents, images, audio, video, archives, code and data for prompt enrichment.","inputs":["file"],"outputs":["attachment_context","prompt_context"],"requires_internet":false,"enabled":true,"metadata":{"manifest_path":"skills/file-understanding/manifest.json","permissions":["files.read"],"tests":["tests/smoke_test_v080.py"],"status":"registered","entrypoint":null}}
   ]
 }
