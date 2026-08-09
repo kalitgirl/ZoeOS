@@ -14,13 +14,14 @@ from zoeos_integration.skill_registry import SkillRegistry
 from .runtime import ZoeVisualRuntime
 
 ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = ROOT.parent
 WEB = ROOT / "web"
 ASSETS = ROOT / "assets"
 RUNTIME = ZoeVisualRuntime()
 ZOEFORGE = ZoeForgeRunner()
-SKILL_REGISTRY, SKILL_IDS = SkillRegistry.discover(ROOT.parent / "skills")
+SKILL_REGISTRY, SKILL_IDS = SkillRegistry.discover(PROJECT_ROOT / "skills")
 ORCHESTRATOR = ZoeOrchestrator(SKILL_REGISTRY, ConnectivityState(False), RUNTIME.avatar)
-VERSION = "0.8.2"
+VERSION = str(json.loads((PROJECT_ROOT / "ZOEOS_SYSTEM_MANIFEST.json").read_text())["version"])
 
 
 def _json(handler: BaseHTTPRequestHandler, status: int, payload: dict):
@@ -124,7 +125,7 @@ class ZoeHandler(BaseHTTPRequestHandler):
             return _json(self, 404, {"ok": False, "error": "artifact_not_ready"})
         candidate = Path(value)
         if not candidate.is_absolute():
-            candidate = ROOT.parent / candidate
+            candidate = PROJECT_ROOT / candidate
         try:
             resolved = candidate.resolve(strict=True)
         except FileNotFoundError:
@@ -161,7 +162,7 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Run the ZoeOS v0.8.2 visual shell")
+    parser = argparse.ArgumentParser(description=f"Run the ZoeOS v{VERSION} visual shell")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args(argv)
