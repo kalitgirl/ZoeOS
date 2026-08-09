@@ -1,0 +1,50 @@
+{
+  "schema": "kaliforge3d.fusion.v0.3",
+  "subject_count": 1,
+  "subject_id": "character_001",
+  "strict_one_character": true,
+  "view_consistency": {
+    "same_identity": true,
+    "same_clothing": true,
+    "same_body_proportions": true,
+    "same_accessories": true
+  },
+  "views": [
+    {
+      "role": "front",
+      "image": "01_front.jpeg",
+      "weight": 1.0
+    },
+    {
+      "role": "three_quarter",
+      "image": "02_three_quarter.jpeg",
+      "weight": 0.9
+    },
+    {
+      "role": "side",
+      "image": "03_side.jpeg",
+      "weight": 0.95
+    },
+    {
+      "role": "back",
+      "image": "04_back.jpeg",
+      "weight": 0.95
+    }
+  ],
+  "generation_constraints": {
+    "create_exactly_one_connected_character": true,
+    "never_reconstruct_page_or_labels": true,
+    "no_duplicate_heads": true,
+    "no_duplicate_limbs": true,
+    "no_floating_panels": true,
+    "preserve_hair_silhouette": true,
+    "preserve_outfit": true,
+    "close_body_surface": true
+  },
+  "post_validation": {
+    "max_large_connected_components": 1,
+    "reject_flat_sheet_like_geometry": true,
+    "reject_duplicate_body_clusters": true,
+    "reject_extreme_axis_flatness": true
+  }
+}
