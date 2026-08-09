@@ -43,6 +43,23 @@ jobs:
           node --check zoeos_ui/web/app.js
           node --check zoeos_ui/web/rig.js
           node --check zoeos_ui/web/rig-status.js
+          node --check zoeos_ui/web/cognitive-status.js
+
+      - name: Check truthful dashboard markup
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'id="cognitiveProviderStatus"' zoeos_ui/web/index.html
+          grep -q 'id="skillConnectionList"' zoeos_ui/web/index.html
+          grep -q '/web/cognitive-status.js' zoeos_ui/web/index.html
+          if grep -q '<span>CPU</span>' zoeos_ui/web/index.html; then
+            echo 'Hard-coded CPU dashboard telemetry must not return'
+            exit 1
+          fi
+          if grep -q 'Project “Starlight” updated' zoeos_ui/web/index.html; then
+            echo 'Fake notification examples must not return'
+            exit 1
+          fi
 
       - name: Exercise local ZoeOS APIs
         shell: bash
@@ -77,6 +94,7 @@ jobs:
           assert cognitive['ok'] is True
           assert cognitive['transport']['provider'] == 'local_fallback'
           assert cognitive['execution_learning']['verification']['ok'] is True
+          assert 'forge' in cognitive['executor_bindings']
 
           req=urllib.request.Request(
               'http://127.0.0.1:8765/api/avatar/event',
@@ -105,6 +123,16 @@ jobs:
           assert wave_chat['cognitive_provider'] == 'local_avatar_command'
           assert wave_chat['avatar']['gesture'] == 'wave'
 
+          animation_req=urllib.request.Request(
+              'http://127.0.0.1:8765/api/chat',
+              data=json.dumps({'message':'animate this character'}).encode(),
+              headers={'Content-Type':'application/json'},
+              method='POST')
+          animation_chat=json.load(urllib.request.urlopen(animation_req))
+          assert animation_chat['skill_id'] == 'animation'
+          assert animation_chat['ok'] is False
+          assert 'not connected' in animation_chat['message'].lower()
+
           learning=json.load(urllib.request.urlopen('http://127.0.0.1:8765/api/cognitive/learning'))
           assert learning['ok'] is True
           assert learning['verification']['ok'] is True
@@ -116,6 +144,7 @@ jobs:
               'cognitive_health_api':'pass',
               'local_fallback_chat':'pass',
               'avatar_chat_command':'pass',
+              'unconnected_skill_truthfulness':'pass',
               'execution_learning_api':'pass'
           }, indent=2))
           PY
