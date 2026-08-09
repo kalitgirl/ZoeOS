@@ -1,7 +1,17 @@
 {
-  "schema_version": 1,
-  "skill_family": "animation",
+  "schema_version": 2,
+  "skill_id": "animation",
+  "name": "Zoe Animation",
+  "family": "Zoe Animation Studio",
+  "description": "Animation, character motion, lip-sync and rendering orchestration.",
   "user_surface": "single_chatbox",
   "status": "registered",
-  "independent_app": false
+  "independent_app": false,
+  "inputs": ["image", "video", "audio", "text", "3d_model"],
+  "outputs": ["animation", "video", "preview"],
+  "requires_internet": false,
+  "permissions": ["files.read", "models.use"],
+  "tests": ["tests/smoke_test_v080.py"],
+  "entrypoint": null,
+  "metadata": {}
 }
