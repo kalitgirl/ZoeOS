@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -24,7 +24,10 @@
     "readiness_checks": ["internet", "permissions", "health", "dependencies", "enabled_state"],
     "skill_execution_receipts": true,
     "execution_statuses": ["blocked", "succeeded", "failed"],
-    "execution_event_hook_is_advisory": true
+    "execution_event_hook_is_advisory": true,
+    "execution_learning_ledger": true,
+    "execution_learning_integrity": "sha256_hash_chain",
+    "execution_learning_privacy_minimized": true
   },
   "internet": {
     "use_when_available_and_permitted": true,
