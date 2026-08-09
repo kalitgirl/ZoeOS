@@ -1,0 +1,21 @@
+{
+  "version": "0.12.0",
+  "mode": "advisory_ranking_only",
+  "input": "verified ExecutionLearningLedger signals",
+  "minimum_signal_count": 2,
+  "priority_order": [
+    "missing_control_files",
+    "release_validation_failures",
+    "verified_execution_learning",
+    "static_safe_backlog"
+  ],
+  "corrupt_execution_ledger": "ignore_learning_and_report_corruption",
+  "rules": [
+    "Execution learning may change proposal ranking only.",
+    "Learning proposals are never executable by themselves.",
+    "Missing control files always outrank learned suggestions.",
+    "Release validation failures always outrank learned suggestions.",
+    "Corrupt execution-learning data must never influence ranking.",
+    "Learning cannot bypass permissions, readiness, change-plan validation, tests, or release promotion."
+  ]
+}
