@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080714">
+  <title>ZoeOS v0.8</title>
+  <link rel="stylesheet" href="/web/styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar glass">
+    <div class="brand">Zoe<span>OS</span><small>v0.8</small></div>
+    <nav aria-label="ZoeOS">
+      <button class="nav-item active" data-view="home"><span>⌂</span> Home</button>
+      <button class="nav-item" data-view="projects"><span>▣</span> Projects</button>
+      <button class="nav-item" data-view="creations"><span>✦</span> Creations</button>
+      <button class="nav-item" data-view="memory"><span>♡</span> Memory</button>
+      <button class="nav-item" data-view="tools"><span>⌘</span> Tools</button>
+      <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
+    </nav>
+    <div class="zoe-status"><div class="status-avatar">Z</div><div><b>Zoe</b><small><i></i> Online</small></div></div>
+    <div class="sidebar-quote">“You dream it,<br>we create it.”</div>
+    <div class="clock-block"><strong id="clock">07:25</strong><span id="date">Sunday, 9 August</span></div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <label class="search">⌕ <input placeholder="Search ZoeOS…" aria-label="Search ZoeOS"></label>
+      <div class="top-actions"><button id="heartBtn" title="Send Zoe a heart">♡</button><button id="randomGestureBtn" title="Random Zoe gesture">✦</button><div class="profile">Kali <span>♥</span></div></div>
+    </header>
+
+    <section id="homeView" class="dashboard">
+      <article class="welcome glass"><p class="eyebrow">Welcome to</p><h1>Zoe<span>OS</span></h1><h2>Hi, Kali.</h2><p>Zoe is here.<br>Let’s make something amazing.</p><div class="mood">♡ <span id="moodText">calm · present</span></div></article>
+      <article class="system-status glass"><h3>System Status</h3><div><span>CPU</span><meter min="0" max="100" value="24"></meter><b>24%</b></div><div><span>Memory</span><meter min="0" max="100" value="61"></meter><b>61%</b></div><div><span>Storage</span><meter min="0" max="100" value="68"></meter><b>68%</b></div><div><span>ZoeCore</span><meter min="0" max="100" value="100"></meter><b>100%</b></div></article>
+      <article class="zoe-says glass"><h3>Zoe Says</h3><blockquote id="zoeQuote">“Tell me what you want to create, and let’s explore it together.”</blockquote><span class="heart-mark">♡</span></article>
+
+      <section id="zoeStage" class="stage" aria-label="Zoe avatar stage">
+        <div class="sunset"><div class="sun"></div><div class="water"></div></div>
+        <div id="zoeAvatar" class="avatar" style="--x:50%;--y:100%" role="img" aria-label="Zoe, persistent ZoeOS avatar" tabindex="0">
+          <div id="speechBubble" class="speech-bubble glass" hidden>Hi. I’m Zoe.</div>
+          <img class="zoe-body" src="/assets/zoe_body.svg" alt="">
+          <div class="mouth" aria-hidden="true"></div>
+          <div class="phone" aria-hidden="true">▯</div>
+          <div class="heart-fx" aria-hidden="true">♥</div>
+        </div>
+        <div class="gesture-dock glass" aria-label="Avatar controls">
+          <button data-gesture="wave">Wave</button><button data-gesture="nod">Nod</button><button data-gesture="thinking">Think</button><button data-gesture="celebrate">Celebrate</button><button data-gesture="flirty">Playful</button><button data-gesture="laugh">Laugh</button><button data-anchor="left">←</button><button data-anchor="center">•</button><button data-anchor="right">→</button>
+        </div>
+        <div class="avatar-debug glass"><span>State <b id="avatarState">idle</b></span><span>Anchor <b id="anchorState">center</b></span></div>
+      </section>
+
+      <article class="notifications glass"><header><h3>Notifications</h3><small>3 new</small></header><p><b>Project “Starlight” updated</b><span>2m</span></p><p><b>Memory snapshot saved</b><span>15m</span></p><p><b>New creation unlocked</b><span>1h</span></p></article>
+      <article class="memory-card glass"><h3>Memory Snapshot</h3><div class="memory-thumb"><span>Sunset Canal</span><small>Continuity active</small></div></article>
+      <article class="quick-tools glass"><h3>Quick prompts</h3><div><button data-fill="Help me create an image">◉<small>Image</small></button><button data-fill="Help me make music">♫<small>Music</small></button><button data-fill="Open my current project context">▣<small>Project</small></button><button data-fill="What do you remember about this project?">♡<small>Memory</small></button></div></article>
+      <article class="activity-card glass"><header><h3>System Activity</h3><small>● Live</small></header><div class="waveform"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="stats"><span>24%<small>CPU</small></span><span>61%<small>Memory</small></span><span id="zoeActivity">87%<small>Zoe</small></span></div></article>
+    </section>
+
+    <section id="secondaryView" class="secondary-view glass" hidden><p id="secondaryEyebrow" class="eyebrow">Workspace</p><h2 id="secondaryTitle">Projects</h2><p id="secondaryBody"></p><div class="same-shell-note">Zoe and the primary ChatBox stay with you here. This is still the same ZoeOS application.</div></section>
+  </main>
+
+  <form id="chatForm" class="chatbox glass" autocomplete="off">
+    <button type="button" class="heart-chat" aria-label="Zoe">♡</button>
+    <input id="chatInput" maxlength="4000" placeholder="Ask Zoe anything…" aria-label="Ask Zoe anything">
+    <button type="button" id="micBtn" class="mic" aria-label="Speak to Zoe">◉</button>
+    <button class="send" aria-label="Send">↑</button>
+  </form>
+</div>
+<script src="/web/app.js"></script>
+</body>
+</html>
