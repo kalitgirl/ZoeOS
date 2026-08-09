@@ -1,0 +1,43 @@
+{
+  "schema": "zoeforge.multiview.v1",
+  "character_name": "Zoe",
+  "single_subject": true,
+  "fusion_policy": "STRICT_ONE_CHARACTER",
+  "instruction": "Every view represents the same character, Zoe. Reconstruct exactly one unified 3D character and preserve her canonical identity, pink hair silhouette, captain hat, purple sweater, heart jewellery, stockings and boots.",
+  "views": [
+    {
+      "file": "01_front.jpeg",
+      "role": "front",
+      "confidence": 1.0,
+      "source": "user_supplied_clean_full_body"
+    },
+    {
+      "file": "02_three_quarter.jpeg",
+      "role": "three_quarter",
+      "confidence": 0.95,
+      "source": "user_supplied_turnaround_crop"
+    },
+    {
+      "file": "03_side.jpeg",
+      "role": "side",
+      "anatomical_side": "left_profile",
+      "confidence": 0.95,
+      "source": "user_supplied_turnaround_crop"
+    },
+    {
+      "file": "04_back.jpeg",
+      "role": "back",
+      "confidence": 0.95,
+      "source": "user_supplied_turnaround_crop"
+    }
+  ],
+  "quality_checks": {
+    "reject_multiple_bodies": true,
+    "reject_flat_sheet_geometry": true,
+    "reject_duplicate_heads": true,
+    "reject_floating_panel_fragments": true,
+    "preserve_captain_hat": true,
+    "preserve_long_wavy_hair": true,
+    "preserve_outfit_layers": true
+  }
+}
