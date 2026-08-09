@@ -1,7 +1,17 @@
 {
-  "schema_version": 1,
-  "skill_family": "file-understanding",
+  "schema_version": 2,
+  "skill_id": "file_understanding",
+  "name": "Multimodal File Understanding",
+  "family": "Context",
+  "description": "Understand uploaded documents, images, audio, video, archives, code and data for prompt enrichment.",
   "user_surface": "single_chatbox",
   "status": "registered",
-  "independent_app": false
+  "independent_app": false,
+  "inputs": ["file"],
+  "outputs": ["attachment_context", "prompt_context"],
+  "requires_internet": false,
+  "permissions": ["files.read"],
+  "tests": ["tests/smoke_test_v080.py"],
+  "entrypoint": null,
+  "metadata": {}
 }
