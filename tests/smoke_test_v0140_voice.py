@@ -26,17 +26,36 @@ def write_wav(path: Path, seconds: float, rate: int = 16000):
 tmp = Path(tempfile.mkdtemp())
 backend = tmp / "fake_voice_backend.py"
 backend.write_text(
-    """import argparse, json, sys, wave\n"
-    "p=argparse.ArgumentParser(); p.add_argument('--request', required=True); p.add_argument('--output', required=True); a=p.parse_args()\n"
-    "req=json.load(open(a.request, encoding='utf-8'))\n"
-    "if 'FORCE_BACKEND_FAILURE' in req.get('text',''):\n"
-    "    open(a.output,'wb').write(b'partial-not-a-wave')\n"
-    "    print('forced backend failure', file=sys.stderr); raise SystemExit(9)\n"
-    "rate=16000; seconds=max(0.20, min(2.0, len(req.get('text',''))/30.0))\n"
-    "with wave.open(a.output,'wb') as w:\n"
-    "    w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(b'\\x00\\x00'*int(rate*seconds))\n"
-    "print(json.dumps({'engine':'Fake ZoeVoiceGen v1.2','model':'test-voice','synthetic_marking_applied':bool(req.get('mark_synthetic'))}))\n"
-    """,
+    r'''import argparse
+import json
+import sys
+import wave
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--request", required=True)
+parser.add_argument("--output", required=True)
+args = parser.parse_args()
+request_data = json.load(open(args.request, encoding="utf-8"))
+
+if "FORCE_BACKEND_FAILURE" in request_data.get("text", ""):
+    open(args.output, "wb").write(b"partial-not-a-wave")
+    print("forced backend failure", file=sys.stderr)
+    raise SystemExit(9)
+
+rate = 16000
+seconds = max(0.20, min(2.0, len(request_data.get("text", "")) / 30.0))
+with wave.open(args.output, "wb") as output:
+    output.setnchannels(1)
+    output.setsampwidth(2)
+    output.setframerate(rate)
+    output.writeframes(b"\x00\x00" * int(rate * seconds))
+
+print(json.dumps({
+    "engine": "Fake ZoeVoiceGen v1.2",
+    "model": "test-voice",
+    "synthetic_marking_applied": bool(request_data.get("mark_synthetic")),
+}))
+''',
     encoding="utf-8",
 )
 command = f"{shlex.quote(sys.executable)} {shlex.quote(str(backend))}"
