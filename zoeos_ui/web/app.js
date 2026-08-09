@@ -14,6 +14,10 @@ const moodText = $('#moodText');
 const quote = $('#zoeQuote');
 const activity = $('#zoeActivity');
 const micBtn = $('#micBtn');
+const zoeforgeGenerateBtn = $('#zoeforgeGenerateBtn');
+const zoeforgeStatus = $('#zoeforgeStatus');
+const zoeforgeDownloads = $('#zoeforgeDownloads');
+const zoeforgeUsdzLink = $('#zoeforgeUsdzLink');
 
 const anchorMap = {
   center: { x: 50, y: 100 },
@@ -44,6 +48,7 @@ let speechTimer;
 let gestureTimer;
 let idleTimer;
 let drag = null;
+let zoeforgePollTimer;
 
 function setStatus({ state, gesture, emotion, anchor, speaking, prop } = {}) {
   if (state) stateLabel.textContent = state;
@@ -297,6 +302,98 @@ function scheduleIdle() {
   }, 9000 + Math.random() * 9000);
 }
 
+const zoeforgeJobId = 'zoe-nautical-v1';
+
+function setZoeForgeMessage(message, kind = '') {
+  if (!zoeforgeStatus) return;
+  zoeforgeStatus.textContent = message;
+  zoeforgeStatus.classList.toggle('ready', kind === 'ready');
+  zoeforgeStatus.classList.toggle('failed', kind === 'failed');
+}
+
+function showZoeForgeArtifacts(status) {
+  if (!zoeforgeDownloads) return;
+  const artifacts = status.artifacts || {};
+  zoeforgeDownloads.hidden = !artifacts.glb;
+  if (zoeforgeUsdzLink) zoeforgeUsdzLink.hidden = !artifacts.usdz;
+}
+
+async function pollZoeForge() {
+  clearTimeout(zoeforgePollTimer);
+  try {
+    const response = await fetch(`/api/zoeforge/status?job_id=${encodeURIComponent(zoeforgeJobId)}`);
+    const status = await response.json();
+    showZoeForgeArtifacts(status);
+    if (status.state === 'queued' || status.state === 'running') {
+      if (zoeforgeGenerateBtn) zoeforgeGenerateBtn.disabled = true;
+      setZoeForgeMessage(`ZoeForge ${status.phase || status.state}…`);
+      zoeforgePollTimer = setTimeout(pollZoeForge, 2000);
+      return;
+    }
+    if (status.state === 'completed') {
+      if (zoeforgeGenerateBtn) zoeforgeGenerateBtn.disabled = false;
+      setZoeForgeMessage(status.artifacts && status.artifacts.usdz ? 'Zoe 3D is ready in GLB and USDZ.' : 'Zoe GLB is ready; USDZ needs Apple’s converter.', 'ready');
+      postEvent('tool_completed', { source_kind: 'files' }).catch(() => {});
+      gesture('celebrate', 1800);
+      return;
+    }
+    if (status.state === 'failed') {
+      if (zoeforgeGenerateBtn) zoeforgeGenerateBtn.disabled = false;
+      setZoeForgeMessage(status.error || 'ZoeForge generation failed. Check the runtime report.', 'failed');
+      postEvent('tool_failed', { source_kind: 'files' }).catch(() => {});
+      return;
+    }
+    await checkZoeForge();
+  } catch (_error) {
+    if (zoeforgeGenerateBtn) zoeforgeGenerateBtn.disabled = true;
+    setZoeForgeMessage('ZoeForge status is unavailable.', 'failed');
+  }
+}
+
+async function checkZoeForge() {
+  if (!zoeforgeGenerateBtn) return;
+  try {
+    const response = await fetch(`/api/zoeforge/health?job_id=${encodeURIComponent(zoeforgeJobId)}`);
+    const health = await response.json();
+    zoeforgeGenerateBtn.disabled = !health.ok;
+    setZoeForgeMessage(health.ok ? 'ZoeForge is ready.' : (health.message || 'Connect a ZoeForge CUDA worker.'), health.ok ? 'ready' : 'failed');
+  } catch (_error) {
+    zoeforgeGenerateBtn.disabled = true;
+    setZoeForgeMessage('ZoeForge health check is unavailable.', 'failed');
+  }
+}
+
+async function generateZoe3D() {
+  if (!zoeforgeGenerateBtn) return;
+  zoeforgeGenerateBtn.disabled = true;
+  zoeforgeDownloads.hidden = true;
+  setZoeForgeMessage('Submitting Zoe’s canonical four-view job…');
+  gesture('thinking', 2400);
+  postEvent('tool_started', { source_kind: 'files', active: true }).catch(() => {});
+  try {
+    const response = await fetch('/api/zoeforge/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ job_id: zoeforgeJobId }),
+    });
+    const result = await response.json();
+    if (!result.ok) {
+      const message = result.preflight && result.preflight.message ? result.preflight.message : (result.error || 'ZoeForge could not start.');
+      setZoeForgeMessage(message, 'failed');
+      showBubble(message);
+      zoeforgeGenerateBtn.disabled = false;
+      return;
+    }
+    setZoeForgeMessage('ZoeForge generation queued…');
+    pollZoeForge();
+  } catch (_error) {
+    setZoeForgeMessage('ZoeForge could not reach the local server.', 'failed');
+    zoeforgeGenerateBtn.disabled = false;
+  }
+}
+
+if (zoeforgeGenerateBtn) zoeforgeGenerateBtn.addEventListener('click', generateZoe3D);
+
 fetch('/api/state')
   .then((response) => response.json())
   .then((state) => { if (state.avatar) setStatus(state.avatar); })
@@ -307,5 +404,6 @@ fetch('/api/avatar/capabilities')
   .then((capabilities) => { window.ZoeAvatarCapabilities = capabilities; })
   .catch(() => {});
 
+pollZoeForge();
 walkTo('center', false);
 scheduleIdle();
