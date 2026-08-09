@@ -1,0 +1,21 @@
+{
+  "version": "0.6.0",
+  "inspect_before_change": [
+    "README.md",
+    "RELEASE_PROMOTION_POLICY.json",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "NEXT_STEP_POLICY.json",
+    "CHANGE_PLAN_POLICY.json"
+  ],
+  "required_validation": [
+    "v04_release_gate_regression",
+    "v05_state_snapshot",
+    "v05_learning_influences_ranking",
+    "v06_safe_change_plan_accepts",
+    "v06_path_escape_rejected",
+    "v06_secret_path_rejected",
+    "v06_command_execution_rejected",
+    "v06_excessive_scope_rejected"
+  ],
+  "promotion_rule": "A stable build requires an accepted bounded change plan plus the deterministic release gate."
+}
