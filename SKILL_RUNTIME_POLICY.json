@@ -1,0 +1,21 @@
+{
+  "version": "0.9.0",
+  "purpose": "Prevent Cognitive Core from invoking discovered skills that are not currently safe/usable.",
+  "readiness_blockers": [
+    "skill_disabled",
+    "internet_unavailable",
+    "permission_missing:<permission>",
+    "health_check_not_passing",
+    "dependency_not_ready:<skill_id>",
+    "dependency_cycle"
+  ],
+  "rules": [
+    "Discovery does not imply readiness.",
+    "Cognitive Core must preflight a skill before invocation.",
+    "Missing permissions block invocation rather than being silently assumed.",
+    "Internet-dependent skills are unavailable while offline.",
+    "Dependencies must themselves be ready.",
+    "Health failures block invocation.",
+    "Experimental status is a warning, not a silent promotion to stable."
+  ]
+}
