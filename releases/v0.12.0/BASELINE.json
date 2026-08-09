@@ -1,0 +1,8 @@
+{
+  "repository": "kalitgirl/ZoeOS",
+  "base_commit": "48291e62023e5028a3112c0607914fa7dd27f727",
+  "base_version": "0.11.0",
+  "source_artifact": "ZoeOS_v0.11.0_EXECUTION_LEARNING_PATCH.zip",
+  "source_sha256": "52e92e2e85ca305796d87a77f89becdb5b0ccf649079115b3c0077f99445e1e1",
+  "note": "v0.12 changes cognitive next-step ranking only; ZoeForge v1.1 and v0.8.2 WebGL avatar runtime fields are preserved."
+}
