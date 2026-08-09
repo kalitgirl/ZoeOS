@@ -1,7 +1,17 @@
 {
-  "schema_version": 1,
-  "skill_family": "web-research",
+  "schema_version": 2,
+  "skill_id": "web_research",
+  "name": "Live Web Research",
+  "family": "Research",
+  "description": "Fresh internet retrieval with source-aware evidence.",
   "user_surface": "single_chatbox",
   "status": "registered",
-  "independent_app": false
+  "independent_app": false,
+  "inputs": ["text"],
+  "outputs": ["evidence", "answer_context"],
+  "requires_internet": true,
+  "permissions": ["network.read"],
+  "tests": ["tests/smoke_test_v080.py"],
+  "entrypoint": null,
+  "metadata": {}
 }
