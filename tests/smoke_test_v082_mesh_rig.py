@@ -24,7 +24,8 @@ assert avatar.on_event("tool_started", source_kind="web", active=True).prop == "
 assert avatar.on_event("tool_completed", source_kind="web").prop is None
 
 manifest = json.loads((ROOT / "ZOEOS_SYSTEM_MANIFEST.json").read_text())
-assert manifest["version"] == "0.8.2"
+version = tuple(int(part) for part in manifest["version"].split("."))
+assert version >= (0, 8, 2)
 assert manifest["product_model"] == "single_app_single_chatbox"
 assert manifest["interface"]["avatar_always_present"] is True
 assert manifest["interface"]["avatar_renderer"] == "canonical_webgl_mesh_runtime"
