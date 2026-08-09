@@ -1,4 +1,4 @@
-# ZoeOS Avatar Runtime v0.8
+# ZoeOS Avatar Runtime v0.8.1
 
 Zoe remains a persistent part of the one-app ZoeOS interface. The visual shell consumes semantic avatar state from `AvatarActivityController` rather than hard-coding cognitive logic into animation code.
 
@@ -8,7 +8,7 @@ Zoe remains a persistent part of the one-app ZoeOS interface. The visual shell c
 
 The current renderer is deliberately dependency-free and uses the approved Zoe reference art as a lightweight 2D puppet. It supports safe-anchor walking/relocation, speaking motion, a mouth-motion overlay, emotional/gesture classes, idle behaviour, drag-to-reposition with safe-anchor snapping, and a phone prop only for genuine live web retrieval events.
 
-The current v0.8 puppet uses whole-character motion for several gestures. `zoe_right_arm.svg` is reserved as the articulation asset slot for the next layered-rig pass. The semantic contract is already renderer-neutral, so a later Live2D, Spine, Rive, or 3D renderer can replace the browser puppet while preserving the cognitive and UI event APIs.
+The current v0.8.1 puppet uses whole-character motion for several gestures. `zoe_right_arm.svg` is reserved as the articulation asset slot for the next layered-rig pass. The semantic contract is already renderer-neutral, so a later Live2D, Spine, Rive, or 3D renderer can replace the browser puppet while preserving the cognitive and UI event APIs.
 
 ## Core avatar events
 
@@ -33,7 +33,7 @@ The current v0.8 puppet uses whole-character motion for several gestures. `zoe_r
 
 `center`, `left`, `right`, `bottom`, `edge_perch`, `sidebar_lean`, `safe_corner`.
 
-Zoe is never hidden to make room for content. The renderer moves or scales her instead.
+Zoe is never hidden to make room for content. The renderer moves or scales her instead. Secondary workspace navigation deliberately leaves the avatar stage mounted and visually relocates Zoe instead of hiding the home dashboard node.
 
 ## Speech
 
@@ -45,4 +45,4 @@ The development shell uses the browser Web Speech API for local text-to-speech w
 
 ## Production rig boundary
 
-v0.8 is a working interactive MVP, not yet the final high-detail skeletal/mesh rig. Production-quality independent arms, hands, eye aim, blink layers, hair physics, leg articulation and viseme-driven facial deformation remain renderer work. They can be added without replacing the state controller or one-app ZoeOS UI architecture.
+v0.8.1 is a working interactive MVP, not yet the final high-detail skeletal/mesh rig. Production-quality independent arms, hands, eye aim, blink layers, hair physics, leg articulation and viseme-driven facial deformation remain renderer work. They can be added without replacing the state controller, automatic skill discovery, or one-app ZoeOS UI architecture.
