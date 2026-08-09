@@ -1,0 +1,1 @@
+v0.6.0 repository mirror: source reconstructed from tested conversation state; smoke tests and compilation passed; fresh bundle generated for GitHub sync.
