@@ -1,21 +1,45 @@
-# ZoeOS v0.7.0
+# ZoeOS v0.8.0
 
-ZoeOS is being built as one application with one primary ChatBox and one persistent Zoe interface. Cognitive Core is the shared brain and selects/chains skills automatically rather than requiring the user to open separate feature apps.
+ZoeOS is one application with one primary ChatBox and one persistent Zoe interface. Cognitive Core is the shared brain and selects/chains skills automatically rather than requiring the user to open separate feature apps.
 
-Current registered skill families include Zoe Animation Studio, ZoeVoiceGen, ZoeForge, live web research, and multimodal file understanding. These are represented by manifests/contracts in v0.7; the full production engines for Animation Studio, ZoeVoiceGen, and ZoeForge are not yet complete implementations in this repository.
+v0.8 adds the first working visual shell and persistent animated Zoe runtime. Zoe can walk between safe UI anchors, speak through a local browser-TTS adapter, react with gestures and emotion states, remain visible as the workspace changes, and expose a stable renderer-neutral state contract for a later Live2D/Spine/Rive/3D rig.
 
-## Core interaction rules
+The canonical Zoe v1.0 character master and manifest are stored under `character/`, and the current browser renderer uses the approved Zoe reference art rather than inventing a replacement character.
 
-- One primary ChatBox for all requests.
-- Zoe remains the user-facing interface while skills run internally.
-- Internet retrieval is available whenever connectivity and permission allow.
-- Zoe's smartphone avatar state is shown only while a real live web tool is active.
-- Documents, photos/images, audio, video, archives, code, and data can become attachment context for prompt enrichment.
-- Uploaded material defaults to conversation-scoped context unless explicitly registered for persistent project memory.
-- New abilities are added through skill manifests/registry entries and tests instead of creating separate user-facing apps.
+## Run the working visual shell
 
-## Self-development safety
+Requires Python 3.10+ and no third-party packages.
 
-ZoeOS preserves deterministic release promotion, project-state inspection, development outcome learning hooks, and a dry-run change-plan validator. Planning and learning cannot override failed validation or rejected scope.
+```bash
+python run_zoeos.py
+```
 
-See `ZOEOS_SYSTEM_MANIFEST.json`, `SKILL_REGISTRY.json`, `docs/architecture/ONE_APP_ARCHITECTURE.md`, and `tests/smoke_test_v070.py` for the current architecture and validation contract.
+Then open:
+
+```text
+http://127.0.0.1:8765
+```
+
+The bottom ChatBox is the primary interaction surface. Try messages such as `hello Zoe, wave`, `think about this`, `celebrate`, `move left`, or `move right` to exercise the development conversation/animation loop.
+
+## What is working in v0.8
+
+- One primary ChatBox.
+- Persistent canonical Zoe UI presence.
+- Safe-anchor walking and drag/snap positioning.
+- Idle/fidget scheduling.
+- Gesture state machine: wave, nod, thinking, celebrate, playful/flirty, laugh, comfort, listen, phone and heart reactions.
+- Browser text-to-speech with visible speaking state and mouth/body motion.
+- Optional browser speech recognition when available.
+- Real-web-only smartphone state retained from v0.7.
+- JSON API for avatar events and visual state.
+- Responsive desktop/mobile dashboard shell.
+- Existing Cognitive Integration, skill registry, multimodal attachment context, release gates and self-development safety remain intact.
+
+## Important architecture boundary
+
+The current `/api/chat` handler is a deterministic development adapter used to prove the full ChatBox -> avatar -> speech loop. It does **not** pretend the production Cognitive Core language-model transport has already been connected. `ZoeVisualRuntime` is the stable bridge where that transport should be attached.
+
+Current registered skill families include Zoe Animation Studio, ZoeVoiceGen, ZoeForge, live web research, and multimodal file understanding. Their manifests/contracts remain part of ZoeOS; production engines continue to be integrated behind the single Zoe interface.
+
+See `ZOEOS_SYSTEM_MANIFEST.json`, `docs/architecture/ONE_APP_ARCHITECTURE.md`, `docs/architecture/AVATAR_RUNTIME.md`, and `tests/smoke_test_v080_ui.py`.
