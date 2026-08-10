@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.14.0",
+  "version": "0.25.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -26,19 +26,9 @@
     "skill_intent_router": true,
     "chat_skill_execution_receipts": true,
     "preflights_skills_before_invocation": true,
-    "readiness_checks": [
-      "internet",
-      "permissions",
-      "health",
-      "dependencies",
-      "enabled_state"
-    ],
+    "readiness_checks": ["internet", "permissions", "health", "dependencies", "enabled_state"],
     "skill_execution_receipts": true,
-    "execution_statuses": [
-      "blocked",
-      "succeeded",
-      "failed"
-    ],
+    "execution_statuses": ["blocked", "succeeded", "failed"],
     "execution_event_hook_is_advisory": true,
     "execution_learning_ledger": true,
     "execution_learning_integrity": "sha256_hash_chain",
@@ -68,25 +58,14 @@
   },
   "internet": {
     "use_when_available_and_permitted": true,
-    "states": [
-      "online",
-      "degraded",
-      "offline"
-    ],
+    "states": ["online", "degraded", "offline"],
     "fake_search_animation_forbidden": true,
     "phone_animation_requires_ready_started_web_execution": true,
     "live_web_environment_variable": "ZOEOS_LIVE_WEB_AVAILABLE"
   },
   "uploads": {
     "multimodal": true,
-    "categories": [
-      "documents",
-      "images",
-      "audio",
-      "video",
-      "archives",
-      "code_and_data"
-    ],
+    "categories": ["documents", "images", "audio", "video", "archives", "code_and_data"],
     "prompt_enrichment": true,
     "default_persistence": "conversation"
   },
@@ -107,11 +86,7 @@
     "canonical_job": "skills/zoeforge/jobs/zoe-nautical-v1",
     "generation_api": "/api/zoeforge/generate",
     "status_api": "/api/zoeforge/status",
-    "outputs": [
-      "glb",
-      "usdz",
-      "validation_reports"
-    ],
+    "outputs": ["glb", "usdz", "validation_reports"],
     "strict_one_character": true,
     "fake_generation_forbidden": true,
     "chat_execution_connected": true
@@ -123,20 +98,14 @@
     "vc_first": true,
     "voice_isolation_is_core_preprocessing": true,
     "target_speaker_singer_extraction_planned": true,
-    "tts_modes": [
-      "native_tts",
-      "quick_clone_tts"
-    ],
+    "tts_modes": ["native_tts", "quick_clone_tts"],
     "native_tts_is_avatar_default": true,
     "quick_clone_authorised_reference_only": true,
     "quick_clone_reference_max_seconds": 30,
     "reference_quality_validation": true,
     "provenance_json": true,
     "synthetic_audio_marking_optional": true,
-    "runtime_backends": [
-      "private_http",
-      "local_command"
-    ],
+    "runtime_backends": ["private_http", "local_command"],
     "http_environment_variable": "ZOEVOICEGEN_URL",
     "http_token_environment_variable": "ZOEVOICEGEN_TOKEN",
     "command_environment_variable": "ZOEVOICEGEN_COMMAND",
@@ -152,6 +121,26 @@
     "browser_tts_fallback": true,
     "fake_audio_success_forbidden": true
   },
+  "core_orchestration": {
+    "component_version": "0.25.0",
+    "persistent_runtime_state": true,
+    "atomic_state_writes": true,
+    "task_graph_skill_chaining": true,
+    "resumable_workflows": true,
+    "workflow_checkpoints": true,
+    "rollback_checkpoint_support": true,
+    "project_workspace": true,
+    "artifact_sha256_provenance": true,
+    "reusable_workflow_templates": true,
+    "capability_policy": true,
+    "secret_material_in_skill_metadata_forbidden": true,
+    "manifest_or_shell_command_execution": false
+  },
+  "truthfulness": {
+    "unfinished_media_engines_are_not_marked_complete": true,
+    "fake_skill_success_forbidden": true,
+    "fake_generation_forbidden": true
+  },
   "character": {
     "canonical_manifest": "character/ZoeOS_Character_Manifest_v1.0.json",
     "canonical_master": "character/ZoeOS_Character_Master_v1.0.md",
@@ -166,24 +155,9 @@
     "renderer": "webgl_mesh_deformation",
     "deforms_canonical_texture": true,
     "static_fallback": true,
-    "mesh": {
-      "columns": 20,
-      "rows": 36
-    },
-    "approximate_joint_regions": [
-      "head",
-      "left_arm",
-      "right_arm",
-      "left_leg",
-      "right_leg",
-      "hair"
-    ],
+    "mesh": {"columns": 20, "rows": 36},
+    "approximate_joint_regions": ["head", "left_arm", "right_arm", "left_leg", "right_leg", "hair"],
     "renderer_swap_ready": true,
-    "future_renderers": [
-      "Live2D",
-      "Spine2D",
-      "Rive",
-      "3D"
-    ]
+    "future_renderers": ["Live2D", "Spine2D", "Rive", "3D"]
   }
 }
