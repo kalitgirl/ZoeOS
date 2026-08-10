@@ -3,7 +3,7 @@
   "skill_id": "animation",
   "name": "Zoe Animation",
   "family": "Zoe Animation Studio",
-  "description": "Animation, character motion, lip-sync and rendering orchestration.",
+  "description": "Animation, character motion, lip-sync and rendering orchestration with hardware-aware local generator routing.",
   "user_surface": "single_chatbox",
   "status": "registered",
   "independent_app": false,
@@ -11,7 +11,15 @@
   "outputs": ["animation", "video", "preview"],
   "requires_internet": false,
   "permissions": ["files.read", "models.use"],
-  "tests": ["tests/smoke_test_v080.py"],
-  "entrypoint": null,
-  "metadata": {}
+  "tests": ["tests/smoke_test_v080.py", "tests/smoke_test_animation_router_v1.py"],
+  "entrypoint": "zoe_animation.router.GeneratorRouter",
+  "metadata": {
+    "generator_router": "v1",
+    "local_generation": true,
+    "external_upstream_adapters": true,
+    "bundled_model_weights": false,
+    "preferred_backends": ["ltx2", "wan22", "liveportrait", "comfyui", "cogvideox", "diffusers"],
+    "legacy_backends": ["ltx_video", "wan21"],
+    "excluded_backends": ["hunyuanvideo", "wav2lip"]
+  }
 }
