@@ -1,0 +1,21 @@
+{
+  "component_version": "0.25.0",
+  "system_baseline": "0.14.0",
+  "persistent_runtime_state": true,
+  "atomic_state_writes": true,
+  "task_graph_skill_chaining": true,
+  "resumable_workflows": true,
+  "workflow_checkpoints": true,
+  "rollback_checkpoint_support": true,
+  "project_workspace": true,
+  "artifact_sha256_provenance": true,
+  "reusable_workflow_templates": true,
+  "capability_policy": true,
+  "secret_material_in_skill_metadata_forbidden": true,
+  "manifest_or_shell_command_execution": false,
+  "truthfulness": {
+    "unfinished_media_engines_are_not_marked_complete": true,
+    "fake_skill_success_forbidden": true,
+    "fake_generation_forbidden": true
+  }
+}

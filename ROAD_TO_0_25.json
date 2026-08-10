@@ -1,0 +1,18 @@
+{
+  "target": "0.25.0",
+  "mode": "cumulative_core_orchestration",
+  "note": "Milestones below are capabilities incorporated into the cumulative v0.25 candidate, not claims of separately released intermediate builds.",
+  "milestones": {
+    "0.15": "atomic persistent runtime/project state",
+    "0.16": "preserve connectivity/internet state contract",
+    "0.17": "preserve multimodal upload contract",
+    "0.18": "deterministic skill task graph",
+    "0.19": "checkpoint long-running skill jobs including ZoeForge",
+    "0.20": "preserve ZoeVoiceGen v1.2 avatar speech runtime",
+    "0.21": "animation remains a skill contract; not falsely marked complete",
+    "0.22": "unified project workspace and artifact provenance",
+    "0.23": "reusable workflow templates from successful outcomes",
+    "0.24": "capability/secret boundary",
+    "0.25": "resumable workflows and rollback"
+  }
+}
