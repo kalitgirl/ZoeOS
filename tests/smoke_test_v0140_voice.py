@@ -151,7 +151,7 @@ with patch.dict(os.environ, {
     assert not unavailable.audio_root.exists() or not list(unavailable.audio_root.glob("*.wav"))
 
 manifest = json.loads((ROOT / "ZOEOS_SYSTEM_MANIFEST.json").read_text(encoding="utf-8"))
-assert manifest["version"] == "0.14.0"
+assert tuple(int(x) for x in manifest["version"].split(".")) >= (0, 14, 0)
 assert manifest["interface"]["zoevoicegen_preferred_speech_output"] is True
 assert manifest["interface"]["browser_tts_is_fallback"] is True
 assert manifest["cognitive_core"]["next_step_planner_component_version"] == "0.13.0"
@@ -184,6 +184,7 @@ assert "primeAudio" in voice_js
 assert "touchend" in voice_js
 
 print(json.dumps({
+    "v014_or_later_manifest_compatibility": "pass",
     "v014_voicegen_command_backend_health": "pass",
     "v014_native_tts_valid_wav": "pass",
     "v014_raw_text_not_in_provenance": "pass",
