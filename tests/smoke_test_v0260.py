@@ -49,7 +49,7 @@ assert not target.with_suffix(".json.tmp").exists()
 root=Path(__file__).resolve().parents[1]
 system=json.loads((root/"ZOEOS_SYSTEM_MANIFEST.json").read_text())
 core=json.loads((root/"CORE_ORCHESTRATION_MANIFEST.json").read_text())
-assert system["version"]=="0.26.0"
+assert tuple(int(x) for x in system["version"].split(".")) >= (0,26,0)
 assert system["core_orchestration"]["project_state_snapshot"] is True
 assert core["project_state_snapshot"] is True
 assert system["zoevoicegen"]["project_version"]=="1.2"
@@ -57,6 +57,7 @@ assert system["zoeforge"]["engine"]=="ZoeForge v1.1 / Hunyuan3D-2mv"
 assert system["truthfulness"]["unfinished_media_engines_are_not_marked_complete"] is True
 
 print(json.dumps({
+  "v026_or_later_manifest_compatibility":"pass",
   "hash_only_snapshot":"pass",
   "deterministic_snapshot":"pass",
   "content_drift_detection":"pass",

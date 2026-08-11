@@ -1,12 +1,14 @@
 {
-  "version": "0.26.0",
+  "version": "0.27.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
     "SELF_DEVELOPMENT_ORCHESTRATION.md",
     "NEXT_STEP_POLICY.json",
     "CHANGE_PLAN_POLICY.json",
-    "PROJECT_STATE_SNAPSHOT_POLICY.json"
+    "PROJECT_STATE_SNAPSHOT_POLICY.json",
+    "SNAPSHOT_CHANGE_GUARD_POLICY.json",
+    "SNAPSHOT_CHANGE_GUARD_MANIFEST.json"
   ],
   "required_validation": [
     "v04_release_gate_regression",
@@ -22,7 +24,17 @@
     "v026_content_drift_detection",
     "v026_missing_file_detection",
     "v026_path_escape_rejected",
-    "v026_atomic_snapshot_write"
+    "v026_atomic_snapshot_write",
+    "v027_snapshot_bound_plan_accepts",
+    "v027_snapshot_fingerprint_mismatch_rejected",
+    "v027_state_drift_rejected",
+    "v027_out_of_scope_target_rejected",
+    "v027_target_not_in_snapshot_rejected",
+    "v027_protected_path_rejected",
+    "v027_commands_rejected",
+    "v027_required_tests_enforced",
+    "v027_excessive_scope_rejected",
+    "v027_path_escape_rejected"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection, an accepted bounded change plan, project-state snapshot validation, and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection, an accepted bounded change plan bound to the current project-state snapshot, project-state drift validation, and the deterministic release gate."
 }
