@@ -1,0 +1,23 @@
+{
+  "version": "0.27.0",
+  "baseline_commit": "a2f5e613a6ae731b21fe8967f372b852a545e728",
+  "capability": "snapshot_bound_change_guard",
+  "requires": [
+    "project_state_snapshot",
+    "bounded_change_plan",
+    "required_tests"
+  ],
+  "fail_closed_on": [
+    "snapshot_mismatch",
+    "project_state_drift",
+    "path_escape",
+    "out_of_scope_target",
+    "unknown_target",
+    "protected_path",
+    "commands",
+    "missing_required_tests",
+    "excessive_scope"
+  ],
+  "executes_commands": false,
+  "truthfulness_rule": "accepted means only that the plan passed deterministic pre-execution validation; it does not mean the change was executed or succeeded."
+}
