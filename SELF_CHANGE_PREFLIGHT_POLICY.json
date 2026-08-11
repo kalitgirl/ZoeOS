@@ -1,0 +1,14 @@
+{
+  "version": "0.28.0",
+  "workflow": [
+    "inspect control plane",
+    "capture hash-only snapshot over controls and targets",
+    "bind plan to snapshot",
+    "validate scope/tests",
+    "fingerprint plan",
+    "revalidate immediately before staging"
+  ],
+  "failure_mode": "fail_closed",
+  "execution": "never",
+  "learning_hook": "preflight failures may be recorded as advisory development-ledger failed_checks; they must not make a plan executable"
+}

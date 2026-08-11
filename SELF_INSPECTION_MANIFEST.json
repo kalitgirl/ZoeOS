@@ -1,5 +1,5 @@
 {
-  "version": "0.27.0",
+  "version": "0.28.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
@@ -8,7 +8,9 @@
     "CHANGE_PLAN_POLICY.json",
     "PROJECT_STATE_SNAPSHOT_POLICY.json",
     "SNAPSHOT_CHANGE_GUARD_POLICY.json",
-    "SNAPSHOT_CHANGE_GUARD_MANIFEST.json"
+    "SNAPSHOT_CHANGE_GUARD_MANIFEST.json",
+    "SELF_CHANGE_PREFLIGHT_POLICY.json",
+    "SELF_CHANGE_PREFLIGHT_MANIFEST.json"
   ],
   "required_validation": [
     "v04_release_gate_regression",
@@ -34,7 +36,13 @@
     "v027_commands_rejected",
     "v027_required_tests_enforced",
     "v027_excessive_scope_rejected",
-    "v027_path_escape_rejected"
+    "v027_path_escape_rejected",
+    "v028_prepared_snapshot_bound_plan",
+    "v028_preflight_revalidation",
+    "v028_state_drift_invalidates_bundle",
+    "v028_plan_mutation_detected",
+    "v028_missing_control_file_fails_closed",
+    "v028_executable_proposal_refused"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection, an accepted bounded change plan bound to the current project-state snapshot, project-state drift validation, and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection, a self-change preflight bundle bound to the current project-state snapshot, immediate pre-staging revalidation, and the deterministic release gate."
 }
