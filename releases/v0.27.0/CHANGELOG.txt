@@ -1,0 +1,8 @@
+ZoeOS v0.27.0 — Snapshot-Bound Change Guard
+============================================
+- Binds each self-change plan to the exact v0.26 project-state snapshot fingerprint it was prepared against.
+- Rejects a plan if snapshotted state drifts before execution.
+- Requires every touched target to be declared in snapshot scope.
+- Enforces allowed prefixes, protected paths, file-count limits and required validation tests.
+- Rejects command/shell execution and path escapes.
+- Produces a deterministic advisory decision only; accepted does not mean executed or successful.
