@@ -1,0 +1,23 @@
+{
+  "version": "0.27.0",
+  "mode": "snapshot_bound_dry_run",
+  "max_files": 12,
+  "commands_allowed": false,
+  "allowed_prefixes": [
+    "zoeos_integration/",
+    "tests/",
+    "docs/",
+    "releases/"
+  ],
+  "protected_paths": [
+    ".github/workflows/zoeos-validation.yml"
+  ],
+  "required_tests": [
+    "smoke",
+    "compile"
+  ],
+  "require_current_snapshot": true,
+  "require_plan_snapshot_fingerprint": true,
+  "require_all_targets_in_snapshot": true,
+  "execution": "never; validation output is advisory input to the trusted build workflow only"
+}
