@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -40,7 +40,9 @@
     "next_step_planner_component_version": "0.13.0",
     "execution_learning_guides_next_step_planner": true,
     "learning_planner_mode": "advisory_ranking_only",
-    "corrupt_learning_data_can_influence_planning": false
+    "corrupt_learning_data_can_influence_planning": false,
+    "project_state_snapshot_available": true,
+    "project_state_snapshot_is_hash_only": true
   },
   "cognitive_transport": {
     "primary_protocol": "openai_responses",
@@ -122,7 +124,7 @@
     "fake_audio_success_forbidden": true
   },
   "core_orchestration": {
-    "component_version": "0.25.0",
+    "component_version": "0.26.0",
     "persistent_runtime_state": true,
     "atomic_state_writes": true,
     "task_graph_skill_chaining": true,
@@ -134,7 +136,11 @@
     "reusable_workflow_templates": true,
     "capability_policy": true,
     "secret_material_in_skill_metadata_forbidden": true,
-    "manifest_or_shell_command_execution": false
+    "manifest_or_shell_command_execution": false,
+    "project_state_snapshot": true,
+    "project_state_snapshot_hash": "sha256",
+    "project_state_snapshot_stores_contents": false,
+    "project_state_snapshot_path_escape_rejected": true
   },
   "truthfulness": {
     "unfinished_media_engines_are_not_marked_complete": true,
