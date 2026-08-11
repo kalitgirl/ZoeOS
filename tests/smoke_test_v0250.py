@@ -51,7 +51,7 @@ rolled=runner.rollback_to('wf1',1); assert rolled.status=='rolled_back' and roll
 
 system=json.loads((Path(__file__).resolve().parents[1]/'ZOEOS_SYSTEM_MANIFEST.json').read_text())
 core=json.loads((Path(__file__).resolve().parents[1]/'CORE_ORCHESTRATION_MANIFEST.json').read_text())
-assert core['component_version']=='0.25.0'
+assert tuple(int(x) for x in core['component_version'].split('.')) >= (0,25,0)
 assert system['zoevoicegen']['project_version']=='1.2'
 assert system['zoeforge']['engine']=='ZoeForge v1.1 / Hunyuan3D-2mv'
 assert system['interface']['zoevoicegen_preferred_speech_output'] is True
@@ -59,6 +59,7 @@ assert system['internet']['phone_animation_requires_ready_started_web_execution'
 assert core['truthfulness']['unfinished_media_engines_are_not_marked_complete'] is True
 
 print(json.dumps({
+ 'v025_or_later_manifest_compatibility':'pass',
  'atomic_runtime_state':'pass','runtime_state_tamper_detection':'pass',
  'deterministic_task_graph':'pass','cycle_rejection':'pass',
  'workspace_artifact_provenance':'pass','artifact_tamper_detection':'pass',
