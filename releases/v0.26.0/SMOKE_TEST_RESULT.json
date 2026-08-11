@@ -1,0 +1,30 @@
+{
+  "version": "0.26.0",
+  "overall": "pass",
+  "baseline_commit": "78ea74cfb6cffa38486e8ffebf4841fcdb4a6050",
+  "validated_head_before_release_metadata": "918e7b5a8021fb060eeede7759f3b5618a7247de",
+  "github_actions": {
+    "workflow": "ZoeOS runtime validation",
+    "run_id": 31536469543,
+    "run_number": 64,
+    "conclusion": "success",
+    "steps": {
+      "compile_python": "pass",
+      "regression_smoke_tests": "pass",
+      "browser_runtime_syntax": "pass",
+      "truthful_dashboard_markup": "pass",
+      "local_api_exercise_without_external_backends": "pass"
+    }
+  },
+  "v026_tests": {
+    "hash_only_snapshot": "pass",
+    "deterministic_snapshot": "pass",
+    "content_drift_detection": "pass",
+    "missing_file_detection": "pass",
+    "new_control_file_detection": "pass",
+    "path_escape_rejected": "pass",
+    "atomic_snapshot_write": "pass",
+    "v025_runtime_contracts_preserved": "pass"
+  },
+  "note": "Release metadata is documentation-only; final branch head is revalidated before merge."
+}

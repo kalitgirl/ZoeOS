@@ -1,6 +1,6 @@
 {
-  "component_version": "0.25.0",
-  "system_baseline": "0.14.0",
+  "component_version": "0.26.0",
+  "system_baseline": "0.25.0",
   "persistent_runtime_state": true,
   "atomic_state_writes": true,
   "task_graph_skill_chaining": true,
@@ -13,6 +13,10 @@
   "capability_policy": true,
   "secret_material_in_skill_metadata_forbidden": true,
   "manifest_or_shell_command_execution": false,
+  "project_state_snapshot": true,
+  "project_state_snapshot_hash": "sha256",
+  "project_state_snapshot_stores_contents": false,
+  "project_state_snapshot_path_escape_rejected": true,
   "truthfulness": {
     "unfinished_media_engines_are_not_marked_complete": true,
     "fake_skill_success_forbidden": true,
