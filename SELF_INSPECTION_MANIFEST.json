@@ -1,11 +1,12 @@
 {
-  "version": "0.6.0",
+  "version": "0.26.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
     "SELF_DEVELOPMENT_ORCHESTRATION.md",
     "NEXT_STEP_POLICY.json",
-    "CHANGE_PLAN_POLICY.json"
+    "CHANGE_PLAN_POLICY.json",
+    "PROJECT_STATE_SNAPSHOT_POLICY.json"
   ],
   "required_validation": [
     "v04_release_gate_regression",
@@ -15,7 +16,13 @@
     "v06_path_escape_rejected",
     "v06_secret_path_rejected",
     "v06_command_execution_rejected",
-    "v06_excessive_scope_rejected"
+    "v06_excessive_scope_rejected",
+    "v026_hash_only_snapshot",
+    "v026_deterministic_snapshot",
+    "v026_content_drift_detection",
+    "v026_missing_file_detection",
+    "v026_path_escape_rejected",
+    "v026_atomic_snapshot_write"
   ],
-  "promotion_rule": "A stable build requires an accepted bounded change plan plus the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection, an accepted bounded change plan, project-state snapshot validation, and the deterministic release gate."
 }
