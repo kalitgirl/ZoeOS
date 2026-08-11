@@ -1,0 +1,10 @@
+ZoeOS v0.26.0 — Canonical Project-State Snapshot
+=================================================
+- Adds deterministic SHA-256 snapshots of ZoeOS control files.
+- Stores hashes, sizes and missing-file state only; never stores file contents.
+- Detects changed, deleted and newly-present control files.
+- Rejects path escapes outside the ZoeOS project root.
+- Writes snapshots atomically.
+- Adds snapshot policy to the self-inspection control plane.
+- Preserves ZoeOS v0.25 orchestration, ZoeVoiceGen v1.2, ZoeForge v1.1, model-backed ChatBox, avatar and truthfulness contracts.
+- Initial CI run caught an exact-version regression in smoke_test_v0250.py; the regression assertion was made forward-compatible and the full ZoeOS runtime validation then passed.
