@@ -1,0 +1,13 @@
+{
+  "version": "0.28.0",
+  "capability": "self_change_preflight",
+  "baseline_commit": "1dc7cc82eab3d447e697140a3401d4e1d4418b8e",
+  "prepares_snapshot_automatically": true,
+  "binds_plan_to_snapshot": true,
+  "plan_fingerprint": true,
+  "revalidates_before_staging": true,
+  "requires_advisory_proposal": true,
+  "executes_changes": false,
+  "executes_commands": false,
+  "truthfulness_rule": "ready_to_stage means only that deterministic pre-change checks passed; it is not execution or promotion."
+}
