@@ -1,0 +1,8 @@
+Zoe Cognitive Core v0.31.0 — Stage Readiness Gate
+===================================================
+- Adds a second fail-closed boundary after the v0.30 sealed change-evidence bundle.
+- Rejects stale baseline commits and stale snapshot fingerprints before trusted staging.
+- Rejects touched files outside the currently captured snapshot scope.
+- Maps required tests only through a trusted test-ID registry; test IDs are data, never shell commands.
+- Re-verifies the v0.30 evidence seal and truthfulness flags.
+- Produces metadata readiness only and never stages files, runs tests, executes commands, or promotes a release.
