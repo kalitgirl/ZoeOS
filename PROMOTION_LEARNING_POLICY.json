@@ -1,0 +1,12 @@
+{
+  "component_version": "0.38.0",
+  "rules": [
+    "Only privacy-minimised trusted_promotion_outcome learning events are accepted.",
+    "Successful outcomes must not contain failed-check classes.",
+    "The ledger must verify its complete SHA-256 chain before reading or appending.",
+    "Corrupt learning data fails closed and must not influence planning.",
+    "Recurring blocker signals require at least two verified occurrences.",
+    "Signals are advisory only and cannot grant execution, push, merge, or promotion authority."
+  ],
+  "next_safe_step": "feed verified recurring promotion blockers into the existing advisory NextStepPlanner without changing deterministic safety priority"
+}
