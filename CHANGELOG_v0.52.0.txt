@@ -1,0 +1,10 @@
+Zoe Cognitive Core v0.52.0 — Provenance-Aware Promotion Outcome
+================================================================
+- Adds an additive wrapper around the existing v0.37 factual promotion-outcome recorder.
+- Provenance-bound v0.51 packets carry provenance, catalog, recipe, staging-request, review, and packet fingerprints into the sealed outcome.
+- Legacy unbound promotion outcomes preserve existing behavior.
+- Failed or partial promotion attempts preserve lineage while remaining truthfully failed.
+- Existing baseline and factual observation checks remain authoritative.
+- Tampering and false bound claims fail closed.
+- Learning remains advisory and privacy-minimised.
+- The recorder still performs no promotion operation.
