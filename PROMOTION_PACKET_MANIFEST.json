@@ -1,0 +1,13 @@
+{
+  "component_version": "0.36.0",
+  "baseline_commit": "6adda25a417b1b36c308ff7b08f43fe7f067400c",
+  "capability": "sealed_promotion_packet",
+  "consumes": "approved v0.35 sealed promotion-review record",
+  "requires_current_baseline_match": true,
+  "packet_hash": "sha256",
+  "learning_event": "privacy-minimised blocker reason classes",
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false,
+  "claims_promotion": false
+}

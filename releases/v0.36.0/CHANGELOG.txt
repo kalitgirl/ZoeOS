@@ -1,0 +1,10 @@
+Zoe Cognitive Core v0.36.0 — Sealed Promotion Packet
+======================================================
+- Converts an approved, SHA-256-valid v0.35 promotion review into one deterministic release handoff packet.
+- Rechecks that the current baseline commit still matches the reviewed baseline.
+- Carries forward the exact request, validation-result and review fingerprints plus required test IDs.
+- Lists mandatory checks for a separate trusted promoter immediately before any real promotion.
+- Rejects rejected/tampered reviews, stale baselines, invalid versions and unsafe branch names.
+- Detects packet tampering, authority escalation and false promotion claims.
+- Adds a privacy-minimised advisory blocker-learning event.
+- Never pushes, merges, updates refs, publishes releases or grants those authorities.
