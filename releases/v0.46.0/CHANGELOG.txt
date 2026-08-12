@@ -1,0 +1,9 @@
+Zoe Cognitive Core v0.46.0 — Provenance-Aware Stage Readiness
+===============================================================
+- Adds an additive wrapper around the existing v0.31 stage-readiness gate.
+- Legacy unbound evidence remains backward compatible.
+- Provenance-bound v0.45 evidence now requires the current verified v0.44 recipe→preflight provenance record.
+- Re-checks provenance seal, catalog/recipe fingerprints, baseline, proposal, snapshot, plan, touched files, and required tests.
+- Any lineage drift or tampering fails closed before trusted staging.
+- Existing stage-readiness protections remain authoritative.
+- The wrapper has no staging, execution, push, merge, or promotion authority.
