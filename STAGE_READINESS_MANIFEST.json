@@ -1,0 +1,18 @@
+{
+  "version": "0.31.0",
+  "baseline_commit": "3f829ff16ebad1bb00a190bd529e53ad5cd0b421",
+  "capability": "stage_readiness_gate",
+  "consumes": "v0.30 change evidence + current trusted baseline commit + current snapshot",
+  "checks": [
+    "v0.30 evidence seal",
+    "baseline commit equality",
+    "snapshot fingerprint equality",
+    "all touched files remain inside captured scope",
+    "declared tests belong to trusted test registry",
+    "truthfulness flags remain non-executable"
+  ],
+  "executes_commands": false,
+  "stages_files": false,
+  "runs_tests": false,
+  "promotes_release": false
+}
