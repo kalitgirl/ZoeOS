@@ -1,0 +1,17 @@
+{
+  "component_version": "0.38.0",
+  "baseline_commit": "5363115f1020febdbc0955365ba51fa5d32b358e",
+  "capability": "tamper_evident_promotion_outcome_learning",
+  "input": "verified privacy-minimised v0.37 promotion learning events",
+  "storage": "append_only_jsonl_sha256_hash_chain",
+  "thread_safe": true,
+  "stores_promoter_logs": false,
+  "stores_project_contents": false,
+  "stores_credentials": false,
+  "learning_signals": "recurring promotion blocker IDs",
+  "signals_advisory_only": true,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
