@@ -1,0 +1,14 @@
+{
+  "component_version": "0.40.0",
+  "baseline_commit": "bfbe3d555f5f0ad2edf2ca44dba3b88a635fa350",
+  "capability": "promotion_history_planner_bridge",
+  "composition": "existing NextStepPlanner + v0.39 PromotionHistoryAdvisor",
+  "base_planner_modified": false,
+  "priority_contract": [
+    "existing non-static NextStepPlanner recommendation",
+    "verified promotion-history recommendation",
+    "static fallback"
+  ],
+  "promotion_recommendations_executable": false,
+  "corrupt_promotion_history_can_influence_planning": false
+}
