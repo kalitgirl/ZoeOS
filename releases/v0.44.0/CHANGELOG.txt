@@ -1,0 +1,7 @@
+Zoe Cognitive Core v0.44.0 — Sealed Recipe→Preflight Provenance
+================================================================
+- Adds deterministic provenance sealing for successful v0.43 planner→preflight preparation.
+- Binds the baseline commit, sealed catalog fingerprint, recipe fingerprint, proposal ID, touched files, required tests, snapshot fingerprint, and plan fingerprint.
+- Rejects any recipe/preflight mismatch, path escape, or not-ready preflight.
+- Detects provenance tampering and authority escalation.
+- Stores metadata/fingerprints only and grants no execution, staging, push, merge, or promotion authority.
