@@ -1,0 +1,9 @@
+{
+  "version": "0.31.0",
+  "rule": "ready_for_trusted_staging is metadata readiness only; a separate trusted workflow must still stage the exact files and run the declared tests.",
+  "trusted_test_ids_are_data_not_commands": true,
+  "shell_test_definitions_forbidden": true,
+  "baseline_must_match": true,
+  "snapshot_must_match": true,
+  "evidence_must_verify": true
+}
