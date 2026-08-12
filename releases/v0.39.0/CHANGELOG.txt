@@ -1,0 +1,8 @@
+Zoe Cognitive Core v0.39.0 — Promotion History Advisor
+========================================================
+- Adds tamper-evident history for verified promotion outcome classes directly on the stable v0.37 baseline.
+- Repeated verified promotion blockers produce bounded advisory hardening proposals.
+- Recommendations are explicitly non-executable and advisory-only.
+- Successful promotion outcomes cannot smuggle failure classes into history.
+- Corrupt history fails closed and cannot generate recommendations.
+- Stores failure classes only, not promoter logs, artifact details, or project contents.
