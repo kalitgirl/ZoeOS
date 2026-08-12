@@ -1,0 +1,7 @@
+Zoe Cognitive Core v0.35.0 — Sealed Promotion Review Record
+============================================================
+- Adds deterministic SHA-256 sealing of trusted approval/rejection decisions over a v0.34 promotion-readiness result.
+- Approval is impossible when readiness is blocked or contains unresolved reasons.
+- Rejection requires explicit reason codes, enabling privacy-minimised advisory learning about recurring review blockers.
+- Detects review tampering, false promotion claims, and authority escalation.
+- Records review truth only; it never pushes, merges, promotes, or grants those authorities.
