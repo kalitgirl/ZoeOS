@@ -1,0 +1,15 @@
+{
+  "component_version": "0.32.0",
+  "baseline_commit": "b548dc6572c9d65ec9a75dfe631e3ea906e4eec6",
+  "capability": "sealed_trusted_staging_request",
+  "consumes": [
+    "passing_v0.31_stage_readiness_decision",
+    "matching_v0.30_change_evidence"
+  ],
+  "output": "deterministic_non_executable_staging_request",
+  "trusted_test_ids_are_data": true,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
