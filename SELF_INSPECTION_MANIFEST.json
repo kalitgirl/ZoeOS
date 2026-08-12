@@ -1,5 +1,5 @@
 {
-  "version": "0.28.0",
+  "version": "0.29.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
@@ -10,7 +10,9 @@
     "SNAPSHOT_CHANGE_GUARD_POLICY.json",
     "SNAPSHOT_CHANGE_GUARD_MANIFEST.json",
     "SELF_CHANGE_PREFLIGHT_POLICY.json",
-    "SELF_CHANGE_PREFLIGHT_MANIFEST.json"
+    "SELF_CHANGE_PREFLIGHT_MANIFEST.json",
+    "PREFLIGHT_LEARNING_POLICY.json",
+    "PREFLIGHT_LEARNING_MANIFEST.json"
   ],
   "required_validation": [
     "v04_release_gate_regression",
@@ -42,7 +44,14 @@
     "v028_state_drift_invalidates_bundle",
     "v028_plan_mutation_detected",
     "v028_missing_control_file_fails_closed",
-    "v028_executable_proposal_refused"
+    "v028_executable_proposal_refused",
+    "v029_preflight_outcomes_hash_chained",
+    "v029_recurring_preflight_failure_signal",
+    "v029_privacy_minimised_preflight_learning",
+    "v029_planner_consumes_verified_preflight_learning",
+    "v029_tamper_detection",
+    "v029_tampered_learning_ignored",
+    "v029_learning_hook_failure_isolated"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection, a self-change preflight bundle bound to the current project-state snapshot, immediate pre-staging revalidation, and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection, a self-change preflight bundle bound to the current project-state snapshot, immediate pre-staging revalidation, advisory-only learning from integrity-verified preflight outcomes, and the deterministic release gate."
 }
