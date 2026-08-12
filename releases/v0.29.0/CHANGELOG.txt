@@ -1,0 +1,9 @@
+ZoeOS v0.29.0 — Preflight Outcome Learning
+===========================================
+- Adds a tamper-evident, thread-safe preflight learning ledger.
+- v0.28 prepare/revalidate outcomes can be recorded through an isolated advisory hook.
+- Stores failure classes and fingerprints only, not proposal text or file contents.
+- Recurring verified preflight failures can influence NextStepPlanner ranking.
+- Learned proposals remain advisory and non-executable.
+- Corrupt preflight-learning data is ignored by the planner.
+- Learning-hook failure cannot change a genuine preflight result.
