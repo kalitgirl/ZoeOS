@@ -1,0 +1,12 @@
+{
+  "component_version": "0.33.0",
+  "rules": [
+    "The recorder never runs tests; it records outcomes supplied by a separate trusted runner.",
+    "Every required test ID from the sealed staging request must have exactly one result.",
+    "No undeclared test result is accepted.",
+    "Validation status is passed only when every required test status is passed.",
+    "A failing required check creates a valid failed record rather than a fake success.",
+    "The sealed result grants no merge or promotion authority.",
+    "Only verified results may emit advisory learning events."
+  ]
+}
