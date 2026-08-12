@@ -1,0 +1,10 @@
+{
+  "component_version": "0.41.0",
+  "rules": [
+    "Planner recommendations may prepare self-change only through pre-declared recipes.",
+    "Recipes contain touched file paths and registered test IDs only.",
+    "Commands, shell, scripts, unknown recipes, and path escapes fail closed.",
+    "Existing SelfChangePreflight remains readiness authority.",
+    "Bridge never edits, stages, commits, pushes, merges, or promotes."
+  ]
+}
