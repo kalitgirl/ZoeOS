@@ -1,0 +1,9 @@
+Zoe Cognitive Core v0.51.0 — Provenance-Aware Promotion Packet
+===============================================================
+- Adds an additive wrapper around the existing v0.36 promotion packet.
+- Provenance-bound v0.50 reviews carry provenance, catalog, recipe, staging-request, and review fingerprints into the sealed packet.
+- Legacy unbound packet behavior remains unchanged.
+- Existing baseline, approval, required-test, and authority checks remain authoritative.
+- Tampering and false provenance-bound claims fail closed.
+- Blocker learning remains advisory and privacy-minimised.
+- No execution, push, merge, or promotion authority is added.

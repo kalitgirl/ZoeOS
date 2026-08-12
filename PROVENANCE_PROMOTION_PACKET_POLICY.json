@@ -1,0 +1,12 @@
+{
+  "component_version": "0.51.0",
+  "rules": [
+    "Legacy unbound approved reviews keep existing promotion-packet behavior.",
+    "Provenance-bound reviews must have recipe provenance checked before packet creation.",
+    "All recipe lineage fingerprints must be present and are sealed into the packet.",
+    "The provenance review fingerprint must equal the packet review fingerprint.",
+    "Existing baseline, approval, test, and authority checks remain authoritative.",
+    "The packet remains a non-executable handoff."
+  ],
+  "next_safe_step": "make the promotion-outcome recorder preserve provenance lineage from a provenance-aware packet"
+}
