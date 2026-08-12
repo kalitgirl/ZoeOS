@@ -1,0 +1,8 @@
+Zoe Cognitive Core v0.32.0 — Sealed Trusted-Staging Request
+=============================================================
+- Converts a passing v0.31 stage-readiness decision plus matching v0.30 evidence into one deterministic SHA-256 sealed handoff record.
+- Requires exact agreement on baseline, snapshot, touched files, evidence fingerprint and required tests.
+- Accepts only registered validation test IDs; test IDs remain data and never become project shell commands.
+- Sanitizes the requested target branch.
+- Explicitly forbids undeclared staging, skipped tests, force-push, unvalidated merge and premature success claims.
+- Grants no execution, push, merge or promotion authority.
