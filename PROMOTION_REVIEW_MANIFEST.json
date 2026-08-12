@@ -1,0 +1,12 @@
+{
+  "component_version": "0.35.0",
+  "baseline_commit": "ef54a1fe77c0d1bda4648ec678bbe4a52e77643b",
+  "capability": "sealed_promotion_review_record",
+  "consumes": "v0.34 PromotionReadinessDecision plus trusted reviewer decision",
+  "approval_requires_readiness": true,
+  "rejection_requires_reason_codes": true,
+  "learning_event": "privacy_minimised advisory reason codes",
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
