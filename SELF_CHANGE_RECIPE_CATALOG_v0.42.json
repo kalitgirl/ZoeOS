@@ -1,0 +1,18 @@
+{
+  "component_version": "0.42.0",
+  "recipes": [
+    {
+      "proposal_id": "harden_promotion_promotion_release_not_observed",
+      "touched_files": [
+        "zoeos_integration/promotion_history_advisor.py",
+        "tests/smoke_test_v0390.py"
+      ],
+      "required_tests": [
+        "compile",
+        "smoke"
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "catalog_fingerprint": "a4a33c0be111865e29a6e3ed0d90906f5aebc8a95e9ac7f8c277d5a403b84d6d"
+}

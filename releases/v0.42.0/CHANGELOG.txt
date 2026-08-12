@@ -1,0 +1,8 @@
+Zoe Cognitive Core v0.42.0 — Recipe Catalog Integrity Guard
+=============================================================
+- Adds deterministic validation for the declarative self-change recipe catalog introduced in v0.41.
+- Rejects duplicate proposal IDs, path escapes, protected targets, out-of-scope files, untrusted test IDs, and command/shell/script fields.
+- Enforces bounded recipe/file counts.
+- Adds a deterministic SHA-256 catalog fingerprint and tamper verification.
+- Seals the existing reviewed v0.41 recipe under the new v0.42 rules.
+- The guard is metadata-only and has no edit, execution, stage, commit, push, merge, or promotion authority.

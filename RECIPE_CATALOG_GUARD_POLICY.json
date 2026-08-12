@@ -1,0 +1,13 @@
+{
+  "component_version": "0.42.0",
+  "rules": [
+    "The recipe catalog must pass deterministic validation before planner-to-preflight use.",
+    "Only trusted test IDs are accepted; test IDs remain data.",
+    "Recipes may not contain command, shell, script, or exec fields.",
+    "Path escapes and protected targets fail closed.",
+    "Duplicate proposal IDs fail closed.",
+    "A sealed catalog fingerprint must change if validated recipe semantics change.",
+    "The guard never edits, stages, commits, pushes, merges, or promotes."
+  ],
+  "next_safe_step": "make the planner-preflight bridge require a verified sealed recipe catalog rather than accepting an unsealed registry"
+}
