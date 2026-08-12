@@ -1,0 +1,23 @@
+{
+  "component_version": "0.44.0",
+  "baseline_commit": "29fad66f25f99894dd95e9b450e782732ed4489b",
+  "capability": "sealed_recipe_preflight_provenance",
+  "binds": [
+    "baseline commit",
+    "sealed catalog fingerprint",
+    "recipe fingerprint",
+    "snapshot fingerprint",
+    "plan fingerprint",
+    "proposal ID",
+    "touched files",
+    "required tests"
+  ],
+  "requires_ready_preflight": true,
+  "recipe_plan_equivalence_required": true,
+  "metadata_only": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
