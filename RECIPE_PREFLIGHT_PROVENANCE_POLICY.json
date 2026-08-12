@@ -1,0 +1,11 @@
+{
+  "component_version": "0.44.0",
+  "rules": [
+    "Only a successful v0.43 sealed-catalog planner/preflight result may be attested.",
+    "Recipe proposal ID, touched files, and required tests must exactly match the generated preflight plan.",
+    "Catalog, recipe, snapshot, and plan fingerprints are sealed into one deterministic provenance record.",
+    "Path escapes fail closed.",
+    "The provenance record is metadata only and grants no execution, staging, push, merge, or promotion authority."
+  ],
+  "next_safe_step": "make v0.30 change evidence optionally require and carry a verified recipe-provenance fingerprint"
+}
