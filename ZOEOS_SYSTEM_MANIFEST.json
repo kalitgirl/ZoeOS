@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -48,7 +48,14 @@
     "snapshot_change_guard_executes_commands": false,
     "self_change_preflight_available": true,
     "self_change_preflight_revalidates_before_staging": true,
-    "self_change_preflight_executes_changes": false
+    "self_change_preflight_executes_changes": false,
+    "preflight_learning_ledger": true,
+    "preflight_learning_integrity": "sha256_hash_chain",
+    "preflight_learning_privacy_minimized": true,
+    "preflight_learning_thread_safe": true,
+    "preflight_learning_guides_next_step_planner": true,
+    "corrupt_preflight_learning_can_influence_planning": false,
+    "self_change_preflight_learning_hook_is_advisory": true
   },
   "cognitive_transport": {
     "primary_protocol": "openai_responses",
@@ -130,7 +137,7 @@
     "fake_audio_success_forbidden": true
   },
   "core_orchestration": {
-    "component_version": "0.28.0",
+    "component_version": "0.29.0",
     "persistent_runtime_state": true,
     "atomic_state_writes": true,
     "task_graph_skill_chaining": true,
@@ -153,14 +160,18 @@
     "change_guard_requires_declared_tests": true,
     "self_change_preflight": true,
     "self_change_plan_fingerprint": true,
-    "self_change_preflight_revalidation": true
+    "self_change_preflight_revalidation": true,
+    "preflight_outcome_learning": true,
+    "preflight_learning_hash_chain": "sha256",
+    "preflight_learning_is_advisory_only": true
   },
   "truthfulness": {
     "unfinished_media_engines_are_not_marked_complete": true,
     "fake_skill_success_forbidden": true,
     "fake_generation_forbidden": true,
     "accepted_change_plan_does_not_mean_executed": true,
-    "ready_to_stage_does_not_mean_executed_or_promoted": true
+    "ready_to_stage_does_not_mean_executed_or_promoted": true,
+    "learned_preflight_signal_does_not_mean_executable": true
   },
   "character": {
     "canonical_manifest": "character/ZoeOS_Character_Manifest_v1.0.json",
