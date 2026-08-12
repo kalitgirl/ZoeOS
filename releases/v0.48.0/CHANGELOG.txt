@@ -1,0 +1,9 @@
+Zoe Cognitive Core v0.48.0 — Provenance-Aware Validation Result
+================================================================
+- Adds an additive wrapper around the existing v0.33 sealed validation-result recorder.
+- Provenance-bound v0.47 staging requests carry recipe-provenance, catalog, recipe, and staging-request fingerprints into the validation result.
+- Legacy unbound validation-result behavior remains unchanged.
+- Failed required checks preserve lineage while sealing a truthful failed result.
+- Tampered staging requests or result lineage fail closed.
+- Learning events remain privacy-minimised and may include the recipe fingerprint for recurring failure analysis.
+- The recorder does not run tests and grants no merge or promotion authority.
