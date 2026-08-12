@@ -1,0 +1,8 @@
+{
+  "component_version": "0.45.0",
+  "baseline_commit": "768ece14c5a6e83cec6b6922455b6062b5c7a7af",
+  "capability": "additive_recipe_provenance_bound_change_evidence",
+  "modifies_existing_change_evidence_builder": false,
+  "backward_compatibility": "existing v0.30 builder unchanged",
+  "execution_authority": false
+}
