@@ -1,0 +1,11 @@
+{
+  "component_version": "0.43.0",
+  "baseline_commit": "d0d5a4eb665461fd0f0d0174f6d3da92d499d466",
+  "capability": "sealed_recipe_catalog_planner_preflight_bridge",
+  "requires_verified_sealed_catalog": true,
+  "tampered_catalog_fails_closed": true,
+  "unsealed_catalog_fails_closed": true,
+  "unknown_recipe_fails_closed": true,
+  "preflight_remains_authoritative": true,
+  "execution_authority": false
+}
