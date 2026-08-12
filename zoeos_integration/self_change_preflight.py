@@ -20,12 +20,20 @@ class SelfChangePreflightReport:
 
 class SelfChangePreflight:
     """Combine inspection, snapshot capture and bounded-plan validation without execution."""
-    def __init__(self,root,self_inspection_manifest,guard_policy):
+    def __init__(self,root,self_inspection_manifest,guard_policy,*,learning_hook=None):
         self.root=Path(root).resolve()
         self.inspection=dict(self_inspection_manifest or {})
         self.guard_policy=dict(guard_policy or {})
         self.snapshots=ProjectStateSnapshot(self.root)
         self.guard=SnapshotBoundChangeGuard(self.root,self.guard_policy)
+        self.learning_hook=learning_hook
+
+    def _emit_learning(self,event):
+        if self.learning_hook is None: return
+        try: self.learning_hook(dict(event))
+        except Exception:
+            # Learning is advisory. Ledger failure must never alter preflight truth.
+            pass
 
     @staticmethod
     def _plan_fingerprint(plan):
@@ -77,7 +85,16 @@ class SelfChangePreflight:
             required_tests=tuple(required),
             guard_decision=guard.to_dict(),
         )
-        return {"snapshot":snapshot,"plan":plan,"report":report.to_dict()}
+        bundle={"snapshot":snapshot,"plan":plan,"report":report.to_dict()}
+        self._emit_learning({
+            "phase":"prepare",
+            "proposal_id":proposal.get("proposal_id"),
+            "ready_to_stage":report.ready_to_stage,
+            "reasons":list(report.reasons),
+            "snapshot_fingerprint":report.snapshot_fingerprint,
+            "plan_fingerprint":report.plan_fingerprint,
+        })
+        return bundle
 
     def revalidate(self,bundle):
         bundle=dict(bundle or {})
@@ -89,6 +106,16 @@ class SelfChangePreflight:
         guard=self.guard.validate(plan,snapshot)
         reasons.extend(guard.reasons)
         expected=(bundle.get("report") or {}).get("plan_fingerprint")
-        if expected!=self._plan_fingerprint(plan): reasons.append("plan_fingerprint_mismatch")
+        actual=self._plan_fingerprint(plan)
+        if expected!=actual: reasons.append("plan_fingerprint_mismatch")
         reasons=tuple(dict.fromkeys(reasons))
-        return {"ready_to_stage":not reasons,"reasons":reasons,"guard_decision":guard.to_dict()}
+        result={"ready_to_stage":not reasons,"reasons":reasons,"guard_decision":guard.to_dict()}
+        self._emit_learning({
+            "phase":"revalidate",
+            "proposal_id":plan.get("proposal_id"),
+            "ready_to_stage":result["ready_to_stage"],
+            "reasons":list(reasons),
+            "snapshot_fingerprint":snapshot.get("fingerprint"),
+            "plan_fingerprint":actual,
+        })
+        return result
