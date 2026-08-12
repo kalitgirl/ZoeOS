@@ -1,0 +1,12 @@
+{
+  "component_version": "0.39.0",
+  "baseline_commit": "5363115f1020febdbc0955365ba51fa5d32b358e",
+  "capability": "promotion_history_advisor",
+  "source_events": "trusted_promotion_outcome",
+  "integrity": "sha256_hash_chain",
+  "recommendations": "recurring verified promotion blockers",
+  "recommendations_executable": false,
+  "corrupt_history_can_be_used": false,
+  "stores_promoter_logs": false,
+  "stores_project_contents": false
+}
