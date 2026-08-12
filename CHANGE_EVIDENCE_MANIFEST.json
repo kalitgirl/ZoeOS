@@ -1,0 +1,14 @@
+{
+  "version": "0.30.0",
+  "baseline_commit": "bbecb1862f741378c18ab1b01d18eb2852b505ee",
+  "capability": "change_evidence_bundle",
+  "input": "successful_self_change_preflight_bundle",
+  "output": "deterministic_hash_sealed_non_executable_evidence",
+  "hash": "sha256",
+  "stores_file_contents": false,
+  "executes_changes": false,
+  "executes_commands": false,
+  "claims_execution": false,
+  "claims_promotion": false,
+  "purpose": "give the trusted build workflow a verifiable description of exactly what Zoe prepared before staging"
+}

@@ -1,0 +1,8 @@
+ZoeOS v0.30.0 — Change Evidence Bundle
+=======================================
+- Adds deterministic SHA-256 evidence sealing for successful self-change preflights.
+- Binds baseline commit, snapshot fingerprint, plan fingerprint, touched files and required tests into one verifiable record.
+- Rejects failed preflights, mutated plans and escaping paths.
+- Detects evidence tampering.
+- Truthfulness flags explicitly forbid treating evidence as execution or promotion.
+- Stores metadata/fingerprints only; no project file contents and no command execution.
