@@ -1,0 +1,11 @@
+{
+  "component_version": "0.49.0",
+  "baseline_commit": "eeb5fd9a9d0413a5b5c773f3f4079d3e9776b0fe",
+  "capability": "provenance_aware_promotion_readiness",
+  "wraps_existing_promotion_readiness": true,
+  "legacy_unbound_pairs_backward_compatible": true,
+  "bound_pairs_require_matching_lineage": true,
+  "base_promotion_gate_remains_authoritative": true,
+  "merge_authority": false,
+  "promotion_authority": false
+}
