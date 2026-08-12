@@ -1,0 +1,9 @@
+Zoe Cognitive Core v0.34.0 — Promotion Readiness Gate
+======================================================
+- Verifies that a sealed v0.32 staging request and sealed v0.33 validation result are cryptographically coherent.
+- Requires validation_status=passed and every declared test to have passed.
+- Rejects stale current-baseline commits before promotion review.
+- Rejects request/result fingerprint, branch, baseline and test-set mismatches.
+- Rejects tampered results and authority escalation.
+- Emits privacy-minimised advisory learning events for blocked promotion checks.
+- Grants no merge or promotion authority.
