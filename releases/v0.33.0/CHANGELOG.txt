@@ -1,0 +1,9 @@
+Zoe Cognitive Core v0.33.0 — Sealed Validation Result
+=======================================================
+- Adds deterministic sealing of factual results for all test IDs declared by a v0.32 trusted-staging request.
+- Requires exactly one result for every declared test and rejects undeclared or duplicate results.
+- A validation record can report passed only when every required test actually passed.
+- Failed required checks produce a truthful sealed failed result rather than an exception or fake success.
+- Re-verifies the staging-request fingerprint and detects result tampering.
+- Adds a privacy-minimised advisory learning event containing failed test IDs only.
+- Does not run tests and grants no merge or promotion authority.
