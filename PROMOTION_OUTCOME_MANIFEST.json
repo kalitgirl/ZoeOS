@@ -1,0 +1,15 @@
+{
+  "component_version": "0.37.0",
+  "baseline_commit": "fa68f280226974f327209e5cdd4af5388ffdb137",
+  "capability": "sealed_trusted_promotion_outcome",
+  "consumes": "verified v0.36 promotion packet plus observed trusted-promoter facts",
+  "success_requires": [
+    "all mandatory promoter checks passed",
+    "observed target ref equals expected validated head",
+    "release artifact observed",
+    "release observed"
+  ],
+  "failed_partial_promotions_are_success": false,
+  "learning_event": "privacy-minimised advisory failure classes",
+  "performs_promotion": false
+}

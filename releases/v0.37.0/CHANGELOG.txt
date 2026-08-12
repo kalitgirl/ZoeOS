@@ -1,0 +1,10 @@
+Zoe Cognitive Core v0.37.0 — Sealed Promotion Outcome
+========================================================
+- Adds deterministic recording of factual outcomes supplied by a separate trusted promoter.
+- Re-verifies the v0.36 packet and baseline immediately before promotion.
+- Requires one factual result for every mandatory promoter check.
+- A promotion may report success only when all checks passed, the observed ref equals the expected validated head, and both release artifact and release are observed.
+- Partial or failed promotions seal truthfully as failed.
+- Detects packet/outcome tampering and false-success claims.
+- Adds a privacy-minimised advisory learning event for recurring promotion blockers.
+- The recorder itself performs no promotion operation.
