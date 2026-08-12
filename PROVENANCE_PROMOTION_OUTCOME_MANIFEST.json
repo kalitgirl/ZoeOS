@@ -1,0 +1,19 @@
+{
+  "component_version": "0.52.0",
+  "baseline_commit": "e63ca319d7d6cee3f5839fd232e9c347762058a9",
+  "capability": "provenance_aware_promotion_outcome",
+  "wraps_existing_promotion_outcome": true,
+  "legacy_unbound_packets_backward_compatible": true,
+  "bound_packets_require_verified_lineage": true,
+  "carries_lineage": [
+    "recipe provenance fingerprint",
+    "recipe catalog fingerprint",
+    "recipe fingerprint",
+    "provenance staging-request fingerprint",
+    "promotion review fingerprint",
+    "promotion packet fingerprint"
+  ],
+  "failed_outcomes_preserve_lineage": true,
+  "learning_event": "privacy-minimised failed-check IDs plus recipe fingerprint when bound",
+  "performs_promotion": false
+}
