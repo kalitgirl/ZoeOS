@@ -1,0 +1,11 @@
+{
+  "component_version": "0.47.0",
+  "rules": [
+    "Legacy unbound evidence delegates to the existing staging-request builder unchanged.",
+    "Provenance-bound evidence requires a passing v0.46 provenance-aware stage decision.",
+    "Provenance, catalog, and recipe fingerprints must match exactly before request sealing.",
+    "The existing base stage-readiness result remains authoritative.",
+    "The request remains non-executable and grants no push, merge, or promotion authority."
+  ],
+  "next_safe_step": "make the sealed validation-result recorder preserve provenance lineage from a provenance-aware staging request"
+}
