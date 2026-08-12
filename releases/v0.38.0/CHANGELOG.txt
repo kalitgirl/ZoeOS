@@ -1,0 +1,9 @@
+Zoe Cognitive Core v0.38.0 — Promotion Outcome Learning
+=========================================================
+- Adds an append-only, SHA-256 hash-chained learning ledger for verified v0.37 promotion outcomes.
+- Stores success/failure classes and cryptographic references only, not promoter logs, artifact bytes, project contents, or credentials.
+- Recurring verified promotion blockers produce advisory learning signals after at least two occurrences.
+- Successful promotion outcomes cannot smuggle failure classes into learning.
+- Unsupported/non-advisory events are rejected.
+- Corrupt ledgers fail closed for both reading and appending.
+- Grants no execution, push, merge, or promotion authority.
