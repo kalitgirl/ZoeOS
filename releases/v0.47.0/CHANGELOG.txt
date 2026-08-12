@@ -1,0 +1,8 @@
+Zoe Cognitive Core v0.47.0 — Provenance-Aware Trusted Staging Request
+========================================================================
+- Adds an additive wrapper around the existing trusted-staging request.
+- Provenance-bound evidence carries verified provenance, catalog, and recipe fingerprints into the sealed request.
+- Requires the v0.46 provenance-aware stage decision to have checked the exact same lineage.
+- Legacy unbound staging requests preserve the existing behavior.
+- Existing base stage-readiness remains authoritative.
+- No execution, push, merge, or promotion authority is added.
