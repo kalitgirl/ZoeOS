@@ -1,0 +1,11 @@
+{
+  "component_version": "0.45.0",
+  "rules": [
+    "Wrap rather than replace the existing v0.30 evidence builder.",
+    "Verified v0.44 provenance must exactly match baseline/proposal/snapshot/plan/files/tests.",
+    "Bound evidence carries provenance/catalog/recipe fingerprints in its evidence seal.",
+    "Legacy evidence remains unchanged.",
+    "Bound evidence remains non-executable."
+  ],
+  "next_safe_step": "allow the v0.31 stage-readiness gate to optionally require the bound lineage fingerprints"
+}

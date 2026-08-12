@@ -1,0 +1,8 @@
+Zoe Cognitive Core v0.45.0 — Additive Provenance-Bound Change Evidence
+=======================================================================
+- Adds a wrapper around the existing v0.30 change-evidence builder instead of replacing it.
+- Verified v0.44 recipe→preflight provenance must exactly match baseline/proposal/snapshot/plan/file/test lineage.
+- Bound evidence carries provenance, catalog, and recipe fingerprints inside the evidence seal.
+- Tampered provenance and false provenance-bound claims fail closed.
+- Existing unbound v0.30 evidence behavior remains unchanged.
+- The wrapper is metadata-only and non-executable.
