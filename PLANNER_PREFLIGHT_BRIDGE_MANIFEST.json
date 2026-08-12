@@ -1,0 +1,11 @@
+{
+  "component_version": "0.41.0",
+  "baseline_commit": "8eb0c4d825bbd16d832d09a0ff0710cc4eb32be1",
+  "capability": "planner_to_self_change_preflight_bridge",
+  "consumes": "advisory planner recommendation + declarative recipe",
+  "produces": "existing SelfChangePreflight bundle",
+  "commands_in_recipes_forbidden": true,
+  "unknown_recipes_fail_closed": true,
+  "preflight_remains_authoritative": true,
+  "execution_authority": false
+}

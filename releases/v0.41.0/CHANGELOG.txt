@@ -1,0 +1,7 @@
+Zoe Cognitive Core v0.41.0 — Planner → Preflight Bridge
+==========================================================
+- Adds a declarative bridge from advisory planner recommendations to the existing SelfChangePreflight.
+- Only reviewed recipes may declare touched files and registered test IDs.
+- Unknown proposals, command-bearing recipes, path escapes, and executable planner outputs fail closed.
+- Existing snapshot/preflight validation remains the readiness authority.
+- The bridge has no edit, stage, commit, push, merge, or promotion authority.
