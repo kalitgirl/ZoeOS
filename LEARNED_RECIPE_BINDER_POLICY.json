@@ -1,0 +1,13 @@
+{
+  "component_version": "0.55.0",
+  "rules": [
+    "Recipe-specific learned proposals may use self-change recipes only through an exact reviewed binding.",
+    "The binding key is the exact learned recipe fingerprint plus exact failure key.",
+    "The learned proposal ID must still equal the reviewed binding source ID.",
+    "The binding target must exist in the verified sealed recipe registry.",
+    "Bindings are metadata only and may not contain command, shell, or script fields.",
+    "The adapted proposal remains advisory-only and non-executable.",
+    "No recipe is created dynamically from learning."
+  ],
+  "next_safe_step": "compose this reviewed binder with the existing sealed-catalog planner-to-preflight bridge and prove an exact learned failure can prepare a real deterministic preflight without gaining execution authority"
+}
