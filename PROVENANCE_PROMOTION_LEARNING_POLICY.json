@@ -1,0 +1,15 @@
+{
+  "component_version": "0.53.0",
+  "rules": [
+    "Only advisory trusted_promotion_outcome events may enter this learning ledger.",
+    "Legacy global promotion blocker counts remain available.",
+    "Recipe-specific recurrence is counted independently per recipe fingerprint.",
+    "At least two verified failures are required before a recurring signal is emitted.",
+    "Successful outcomes cannot carry failed-check classes.",
+    "Bound events require a 64-character recipe fingerprint.",
+    "The complete SHA-256 chain must verify before reading or appending.",
+    "Corrupt learning data fails closed and cannot influence planning.",
+    "Learning remains advisory and grants no execution, push, merge, or promotion authority."
+  ],
+  "next_safe_step": "feed recurring_recipe_promotion_blocker signals into the promotion-history advisor/planner as bounded non-executable recipe hardening proposals"
+}

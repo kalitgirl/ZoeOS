@@ -1,0 +1,18 @@
+{
+  "component_version": "0.53.0",
+  "baseline_commit": "7d706eb98a1cab903b1d51f9a7a27c1d30da6c4d",
+  "capability": "provenance_aware_promotion_learning",
+  "input": "privacy-minimised trusted_promotion_outcome events",
+  "storage": "append_only_jsonl_sha256_hash_chain",
+  "legacy_global_blocker_learning_preserved": true,
+  "recipe_specific_learning_added": true,
+  "cross_recipe_counts_are_separate": true,
+  "corrupt_history_can_influence_planning": false,
+  "stores_promoter_logs": false,
+  "stores_artifact_details": false,
+  "stores_project_contents": false,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
