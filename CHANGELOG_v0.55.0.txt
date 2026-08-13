@@ -1,0 +1,9 @@
+Zoe Cognitive Core v0.55.0 — Reviewed Learned-Recipe Binder
+============================================================
+- Adds an exact reviewed binding layer between v0.54 recipe-specific learned proposals and existing sealed self-change recipes.
+- A learned proposal can be adapted only when recipe fingerprint, failure key, and learned proposal ID exactly match a reviewed binding.
+- The target recipe must already exist in the sealed recipe registry.
+- No recipes are generated dynamically from learning.
+- Command-bearing or duplicate bindings fail closed.
+- Unrelated planner recommendations pass through unchanged.
+- Adapted learned proposals remain advisory-only and non-executable.

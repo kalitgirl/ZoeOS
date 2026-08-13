@@ -1,0 +1,18 @@
+{
+  "component_version": "0.55.0",
+  "baseline_commit": "c23344ff23a5f9b19a36f4488e7c616ec96f239a",
+  "capability": "reviewed_binding_for_recipe_specific_learned_proposals",
+  "binding_key": [
+    "recipe fingerprint",
+    "failure key"
+  ],
+  "binding_target": "existing sealed reviewed self-change recipe proposal ID",
+  "dynamic_recipe_creation": false,
+  "unrelated_planner_outputs_preserved": true,
+  "learned_proposals_executable": false,
+  "commands_in_bindings_forbidden": true,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
