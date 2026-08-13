@@ -1,0 +1,9 @@
+Zoe Cognitive Core v0.54.0 — Recipe-Specific Learning Planner Bridge
+=====================================================================
+- Connects verified v0.53 recipe-specific promotion-learning signals to advisory planning.
+- Repeated failures for one recipe can produce a bounded recipe-specific hardening proposal.
+- Existing non-static planner recommendations remain authoritative; learned advice may replace only a static fallback.
+- Generic duplicate advice is suppressed when recipe-specific recurrence already explains the same failure key.
+- Different recipe fingerprints remain separate and are never conflated.
+- All learned proposals are non-executable and advisory-only.
+- Corrupt learning data is surfaced and ignored.
