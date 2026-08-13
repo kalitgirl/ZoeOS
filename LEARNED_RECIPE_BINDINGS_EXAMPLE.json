@@ -1,0 +1,12 @@
+{
+  "component_version": "0.55.0",
+  "bindings": [
+    {
+      "learned_proposal_id": "harden_recipe_aaaaaaaaaaaa_promotion_release_not_observed",
+      "learned_recipe_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "failure_key": "promotion_release_not_observed",
+      "sealed_recipe_proposal_id": "harden_promotion_promotion_release_not_observed",
+      "review_status": "example_only_not_runtime_activated"
+    }
+  ]
+}
