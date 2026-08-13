@@ -1,4 +1,6 @@
-import hashlib,json
+import hashlib,json,sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from zoeos_integration.learned_promotion_readiness import LearnedPromotionReadinessGate
 
 def seal(value,key):
