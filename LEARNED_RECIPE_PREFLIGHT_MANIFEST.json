@@ -1,0 +1,8 @@
+{
+  "component_version": "0.56.0",
+  "baseline_commit": "99260b22a54bdb29b875c4eb07ac79ef0d8932ae",
+  "capability": "reviewed_learned_recipe_to_sealed_preflight",
+  "dynamic_recipe_creation": false,
+  "sealed_recipe_scope_is_authoritative": true,
+  "preflight_readiness_is_authoritative": true
+}
