@@ -1,0 +1,26 @@
+{
+  "component_version": "0.57.0",
+  "baseline_commit": "ef1a3ca428fe648a471a889150ddd8a3543ab90e",
+  "capability": "learned_recipe_preflight_provenance",
+  "binds": [
+    "original learned proposal ID",
+    "learned recipe fingerprint",
+    "learned failure key",
+    "selected sealed recipe proposal ID",
+    "catalog fingerprint",
+    "sealed recipe fingerprint",
+    "snapshot fingerprint",
+    "plan fingerprint",
+    "touched files",
+    "required tests"
+  ],
+  "requires_ready_preflight": true,
+  "recipe_plan_equivalence_required": true,
+  "dynamic_recipe_creation": false,
+  "metadata_only": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
