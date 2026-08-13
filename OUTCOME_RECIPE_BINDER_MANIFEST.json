@@ -1,0 +1,21 @@
+{
+  "component_version": "0.67.0",
+  "baseline_verified_branch": "agent/cognitive-v0.66-promotion-outcome-planner",
+  "baseline_verified_head": "954ca765bb503da8d0ccada1a6c4b77cf43db185",
+  "baseline_bridge_blob_sha": "5bdf6a4d82f0c1b4d559314e2e0a935af51a4a4f",
+  "baseline_ledger_blob_sha": "0a840abeb73d94f44f3948c9490b30e434796126",
+  "capability": "reviewed_outcome_learning_recipe_binding",
+  "binding_key": [
+    "learned recipe fingerprint",
+    "failure key"
+  ],
+  "binding_source_id_must_match": true,
+  "binding_target": "existing sealed reviewed recipe proposal ID",
+  "dynamic_recipe_creation": false,
+  "binding_execution_content_forbidden": true,
+  "learned_proposals_executable": false,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
