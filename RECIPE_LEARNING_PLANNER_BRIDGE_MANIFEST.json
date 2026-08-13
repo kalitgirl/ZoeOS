@@ -1,0 +1,20 @@
+{
+  "component_version": "0.54.0",
+  "baseline_commit": "5809de7f3b3372088e04cde56024372ca66b4e5d",
+  "capability": "recipe_specific_promotion_learning_planner_bridge",
+  "consumes": "verified v0.53 ProvenancePromotionLearningLedger",
+  "planner_priority_contract": [
+    "existing non-static planner recommendation",
+    "verified recipe-specific promotion learning",
+    "verified generic promotion learning",
+    "static fallback"
+  ],
+  "recipe_specific_signals_require_minimum_count": 2,
+  "generic_duplicate_advice_suppressed": true,
+  "learned_proposals_executable": false,
+  "corrupt_learning_can_influence_planning": false,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
