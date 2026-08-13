@@ -1,0 +1,10 @@
+Zoe Cognitive Core v0.53.0 — Provenance-Aware Promotion Learning
+=================================================================
+- Adds a tamper-evident learning ledger for privacy-minimised v0.52 promotion outcomes.
+- Preserves existing global recurring promotion-blocker learning.
+- Adds recipe-specific recurrence keyed by recipe fingerprint, so failures from different recipes are not conflated.
+- Emits advisory recurring_recipe_promotion_blocker signals only after at least two verified failures for the same recipe/check pair.
+- Successful outcomes cannot smuggle blocker classes.
+- Bound events require a valid recipe fingerprint.
+- Corrupt history fails closed.
+- Stores no promoter logs, artifact details, credentials, project contents, or executable commands.
