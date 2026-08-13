@@ -1,0 +1,13 @@
+{
+  "component_version": "0.57.0",
+  "rules": [
+    "Only a successful v0.56 reviewed learned-recipe preflight may be sealed.",
+    "The original learned proposal, learned recipe fingerprint, and failure key must match the reviewed binding markers.",
+    "The selected sealed recipe proposal ID must match the planner proposal and generated preflight plan.",
+    "Touched files and required tests must exactly match the sealed recipe and preflight plan.",
+    "A blocked or executable preflight cannot be sealed.",
+    "Path escapes fail closed.",
+    "The provenance record is metadata only and grants no execution, staging, push, merge, or promotion authority."
+  ],
+  "next_safe_step": "allow the existing change-evidence builder to optionally bind this learned-preflight provenance so the learned lineage survives into evidence without changing legacy behavior"
+}
