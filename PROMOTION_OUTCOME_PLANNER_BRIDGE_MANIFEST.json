@@ -1,0 +1,20 @@
+{
+  "component_version": "0.66.0",
+  "baseline_component": "0.65.0",
+  "baseline_ledger_source_sha256": "60110e27fcc6a5e6725967883b386d1dee6a1ad9d6802437dc0e6c7cd28ef6e2",
+  "repository_verified_parent_head": "44261b19a108f5d4111c1fb9ee6addaff04dd826",
+  "capability": "promotion_outcome_learning_planner_bridge",
+  "planner_contract": "NextStepPlanner-compatible propose() result",
+  "priority_contract": [
+    "existing non-static recommendation",
+    "verified recipe-specific factual promotion-outcome learning",
+    "verified generic factual promotion-outcome learning",
+    "static fallback"
+  ],
+  "learned_proposals_executable": false,
+  "corrupt_learning_can_influence_planning": false,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
