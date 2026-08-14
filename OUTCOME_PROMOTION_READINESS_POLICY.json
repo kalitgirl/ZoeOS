@@ -1,0 +1,11 @@
+{
+  "component_version": "0.74.0",
+  "rules": [
+    "Both v0.72 request and v0.73 validation-result seals must verify.",
+    "Operational lineage and factual outcome-preflight provenance must match exactly.",
+    "The current baseline must still match the staging request baseline.",
+    "Failed validation remains authoritative.",
+    "The gate is advisory-only and grants no merge or promotion authority."
+  ],
+  "next_safe_step": "carry this exact outcome-aware promotion-readiness decision into the sealed promotion-review recorder"
+}
