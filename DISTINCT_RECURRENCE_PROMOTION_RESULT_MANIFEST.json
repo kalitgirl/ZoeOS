@@ -1,0 +1,17 @@
+{
+  "component_version": "0.91.0",
+  "repository_verified_baseline_head": "c900edc6f7331ba0b4302168123e5d2ea9af0764",
+  "repository_validation_run": 31845569492,
+  "verified_baseline_packet_blob": "f6f0306c0579f740cacec32f9afac51dad9e358b",
+  "capability": "factual_distinct_recurrence_promotion_result",
+  "success_requires": [
+    "all sealed promoter checks passed",
+    "observed ref equals expected head",
+    "artifact observed",
+    "release observed"
+  ],
+  "privacy_minimised_learning_event": true,
+  "performs_promotion": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
