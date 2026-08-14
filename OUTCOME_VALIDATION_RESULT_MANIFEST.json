@@ -1,0 +1,20 @@
+{
+  "component_version": "0.73.0",
+  "baseline_verified_head": "a544009b0ccd5871fedd73b8e90cc2f890dc12cd",
+  "baseline_validation_run": 31768960277,
+  "capability": "outcome_provenance_validation_result",
+  "preserves": [
+    "request fingerprint",
+    "outcome-preflight provenance fingerprint",
+    "original learned proposal ID",
+    "learned recipe fingerprint",
+    "failure key",
+    "catalog fingerprint",
+    "sealed recipe fingerprint"
+  ],
+  "runs_tests": false,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
