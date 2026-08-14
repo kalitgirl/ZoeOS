@@ -1,0 +1,11 @@
+{
+  "component_version": "0.69.0",
+  "rules": [
+    "Only reviewed outcome-recipe preflights may be sealed.",
+    "Learned proposal, recipe fingerprint, and failure key must match reviewed binding markers.",
+    "Sealed recipe and preflight file/test scope must match exactly.",
+    "Unreviewed advice, path escapes, tampering, and authority escalation fail closed.",
+    "Metadata only; never execute or promote."
+  ],
+  "next_safe_step": "carry this exact provenance fingerprint into learned-lineage change evidence"
+}
