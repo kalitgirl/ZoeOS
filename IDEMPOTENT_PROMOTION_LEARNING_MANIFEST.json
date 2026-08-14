@@ -1,0 +1,14 @@
+{
+  "component_version": "0.79.0",
+  "repository_verified_baseline_head": "8e020a384a872bd5c1aa5d046e5366891540a70e",
+  "repository_validation_run": 31790861989,
+  "capability": "idempotent_verified_promotion_learning_ingestion",
+  "dedupe_key": "outcome_fingerprint",
+  "false_recurrence_prevention": true,
+  "identity_conflict_fails_closed": true,
+  "corrupt_history_fails_closed": true,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
