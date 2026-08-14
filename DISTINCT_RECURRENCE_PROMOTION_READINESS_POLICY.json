@@ -1,0 +1,12 @@
+{
+  "component_version": "0.88.0",
+  "rules": [
+    "Both the v0.86 staging request and v0.87 validation result seals must verify.",
+    "Distinct-recurrence provenance, source outcome identities, source learning-record hashes, ledger tip, learned recipe/failure lineage, sealed recipe, snapshot, plan, and required tests must match exactly.",
+    "At least the declared minimum number of unique source outcome_fingerprints must still be present.",
+    "Failed validation and current-baseline drift remain authoritative blockers.",
+    "Tampering, replayed outcomes, lineage drift, and false promotion claims fail closed.",
+    "This gate is advisory-only and grants no merge or promotion authority."
+  ],
+  "next_safe_step": "seal a reviewed promotion decision against this v0.88 readiness result while preserving distinct-recurrence provenance and source outcome identities"
+}
