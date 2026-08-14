@@ -1,0 +1,11 @@
+{
+  "component_version": "0.82.0",
+  "rules": [
+    "Only v0.81 reviewed bindings carrying the outcome_fingerprint dedupe contract may enter this preflight path.",
+    "Replayed one-off outcomes cannot become eligible upstream and therefore cannot prepare this preflight.",
+    "Touched files and required tests come only from the pre-existing sealed recipe.",
+    "Existing deterministic preflight readiness remains authoritative.",
+    "This component never executes, stages, pushes, merges, releases, or promotes."
+  ],
+  "next_safe_step": "seal provenance proving the preflight originated from genuinely distinct factual recurrence rather than replay"
+}
