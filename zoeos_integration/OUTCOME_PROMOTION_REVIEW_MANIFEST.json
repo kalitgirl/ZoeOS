@@ -1,0 +1,11 @@
+{
+  "component_version": "0.75.0",
+  "repository_verified_baseline_head": "a87589eb0ade86ea7d85415f36c278800b193696",
+  "repository_validation_run": 31775438093,
+  "capability": "outcome_provenance_promotion_review_record",
+  "approval_requires_ready_state": true,
+  "rejection_requires_reason": true,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
