@@ -1,0 +1,16 @@
+{
+  "component_version": "0.86.0",
+  "repository_verified_baseline_head": "f5914fd4a402d9056d7ad8a8c171aebda2a76fcf",
+  "repository_validation_run": 31822318056,
+  "baseline_source_blob_sha": "99dbe9ee6d2a4febf5f4ef50d96a41c5faf3d060",
+  "capability": "distinct_recurrence_trusted_staging_request",
+  "requires_passing_v085_stage_decision": true,
+  "preserves_v084_evidence_fingerprint": true,
+  "preserves_v083_provenance_fingerprint": true,
+  "dedupe_contract": "outcome_fingerprint",
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
