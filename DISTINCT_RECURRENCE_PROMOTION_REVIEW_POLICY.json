@@ -1,0 +1,12 @@
+{
+  "component_version": "0.89.0",
+  "rules": [
+    "Only a clean v0.88 distinct-recurrence promotion-readiness decision may be approved.",
+    "At least two distinct factual source outcomes must remain represented by the readiness decision.",
+    "Request/result, distinct-recurrence provenance, and learned-recipe fingerprints must be present before sealing.",
+    "Rejected reviews require at least one reason code.",
+    "Review records never grant push, merge, or promotion authority.",
+    "Learning output is advisory-only and excludes reviewer identity."
+  ],
+  "next_safe_step": "carry the exact v0.89 review fingerprint, distinct-recurrence provenance fingerprint, and factual recurrence count into a non-executable promotion handoff packet"
+}
