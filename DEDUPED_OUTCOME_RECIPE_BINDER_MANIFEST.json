@@ -1,0 +1,20 @@
+{
+  "component_version": "0.81.0",
+  "repository_verified_baseline_head": "52df697bbd6ea2a5b534e3071518687a0ed73aad",
+  "repository_validation_run": 31799270078,
+  "verified_baseline_source_blobs": {
+    "deduped_promotion_outcome_planner.py": "5e6f513c8cc9ff915b641422a8c4d5af6f327912",
+    "promotion_outcome_learning_ledger.py": "0a840abeb73d94f44f3948c9490b30e434796126",
+    "idempotent_promotion_learning.py": "0062506ad15c5689e28ef0bd17d3cace912fe7ee",
+    "promotion_result_learning_bridge.py": "28b33f932fb112bb02f3febb4fc1ac63d65a7cf9",
+    "outcome_promotion_result.py": "1f32bbb3583eb19a94245fbcda689b2e28d79c24"
+  },
+  "capability": "reviewed_binding_for_deduplicated_recipe_specific_outcome_learning",
+  "dedupe_contract": "outcome_fingerprint",
+  "dynamic_recipe_creation": false,
+  "learned_proposals_executable": false,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
