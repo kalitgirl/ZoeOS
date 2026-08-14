@@ -1,0 +1,11 @@
+{
+  "component_version": "0.68.0",
+  "rules": [
+    "Only exact reviewed recipe-specific factual outcome learning may enter this workflow.",
+    "Touched files and tests come only from the sealed recipe.",
+    "Existing preflight readiness remains authoritative.",
+    "Generic advice is not relabeled as reviewed preflight.",
+    "No execution, staging, push, merge, release, or promotion authority is added."
+  ],
+  "next_safe_step": "seal provenance for the factual outcome signal, reviewed binding, sealed recipe, and resulting preflight"
+}
