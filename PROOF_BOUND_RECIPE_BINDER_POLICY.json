@@ -1,0 +1,12 @@
+{
+  "component_version": "0.95.0",
+  "rules": [
+    "Only recipe-specific learned recommendations that already passed the v0.94 recurrence-proof gate may enter this reviewed binding wrapper.",
+    "The exact v0.93 proof fingerprint, distinct-recurrence provenance fingerprint, and unique-outcome count must survive the reviewed binding handoff.",
+    "At least two unique factual outcomes are required.",
+    "The existing v0.81 reviewed binding registry, proposal identity checks, and sealed-target existence checks remain authoritative.",
+    "Non-learning recommendations pass through unchanged.",
+    "No execution, staging, push, merge, release, or promotion authority is granted."
+  ],
+  "next_safe_step": "require the proof-bound reviewed binding fields in the sealed-recipe preflight bridge so preflight provenance can prove the planner and binder both enforced genuine recurrence"
+}
