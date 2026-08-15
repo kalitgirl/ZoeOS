@@ -1,0 +1,13 @@
+{
+  "component_version": "1.11.0",
+  "rules": [
+    "Only a fingerprint-valid v1.10 recurring-CI-failure planner result may be reviewed.",
+    "A review decision binds exactly one proposal ID and a deterministic fingerprint of that exact proposal.",
+    "Approval permits investigation-plan preparation only and does not authorize code changes, project commands, GitHub writes, staging, push, merge, release, or promotion.",
+    "Rejected proposals explicitly carry no investigation-plan permission.",
+    "Executable or command-bearing proposals fail closed even if the planner result is re-sealed.",
+    "Planner tampering, binding tampering, false modification claims, and authority escalation fail closed.",
+    "Any eventual code change remains separately review-gated."
+  ],
+  "next_safe_step": "Create a non-executable CI investigation-plan builder that accepts only an approved v1.11 review binding and maps the failed step through a trusted, fingerprint-sealed investigation catalog."
+}
