@@ -1,0 +1,19 @@
+{
+  "component_version": "1.10.0",
+  "repository_verified_baseline_head": "d355ae97e9932f2bc03bd4ec03df79ef62bf1d39",
+  "repository_validation_run": 31900330964,
+  "repository_validation_number": 154,
+  "capability": "review_only_recurring_ci_failure_planner",
+  "requires_v109_summary_fingerprint": true,
+  "requires_distinct_run_recurrence": true,
+  "successful_ci_lessons_ignored": true,
+  "max_proposals_default": 5,
+  "executes_project_commands": false,
+  "modifies_project_files": false,
+  "performs_github_writes": false,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
