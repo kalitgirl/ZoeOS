@@ -1,0 +1,13 @@
+{
+  "component_version": "1.12.0",
+  "rules": [
+    "Only a fingerprint-valid approved v1.11 CI-hardening review binding may prepare an investigation plan.",
+    "The failed workflow-step label may select only a predeclared entry in a fingerprint-sealed trusted investigation catalog.",
+    "Failed-step labels cannot inject commands, arbitrary paths, or write actions.",
+    "Investigation plans contain read-only file/artifact targets and review questions only.",
+    "Plans are deterministic, review-required, advisory-only, non-executable, command-free, and write-disabled.",
+    "Rejected reviews, unknown mappings, catalog tampering, command-enabled catalogs, path escapes, plan tampering, executable escalation, and false modification claims fail closed.",
+    "Any eventual code change remains separately review-gated."
+  ],
+  "next_safe_step": "Add a read-only investigation-result recorder that consumes one exact v1.12 plan fingerprint plus caller-supplied observations and records what was found without executing commands or changing project files."
+}
