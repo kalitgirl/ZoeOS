@@ -1,0 +1,13 @@
+{
+  "component_version": "1.08.1",
+  "rules": [
+    "Only completed caller-supplied CI observations may become learning records.",
+    "Failed observations must name the failed workflow step.",
+    "Records deduplicate deterministically by run ID, run number, head SHA, workflow, conclusion, and failed step.",
+    "A replay of the same CI fact is the same learning identity and must not count as new evidence.",
+    "Success and failure outcomes are derived from the observed conclusion and cannot be claimed independently.",
+    "The component itself performs no GitHub calls, project commands, file modifications, staging, push, merge, release, or promotion.",
+    "Recommended next actions are advisory only."
+  ],
+  "next_safe_step": "Feed sealed CI-validation learning records into the existing bounded learning ledger so repeated workflow failure patterns can influence reviewable next-step planning without replay inflation."
+}
