@@ -1,0 +1,12 @@
+{
+  "component_version": "1.00.0",
+  "rules": [
+    "Only a passing v0.99 proof-bound stage-readiness decision with no reasons may produce a trusted staging request.",
+    "The exact v0.98 evidence fingerprint, v0.97 preflight-provenance fingerprint, recurrence proof/provenance, learned recipe, baseline, file scope and tests must match.",
+    "At least two factual recurrence outcomes remain required.",
+    "The v0.99 readiness decision is deterministically fingerprinted inside the request.",
+    "The established forbidden-operation safety contract is preserved.",
+    "No execution, staging, push, merge, release or promotion authority is granted."
+  ],
+  "next_safe_step": "Require the exact v1.00 request fingerprint and readiness fingerprint in the proof-bound validation-result recorder."
+}
