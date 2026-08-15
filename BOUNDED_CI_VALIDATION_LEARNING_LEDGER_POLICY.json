@@ -1,0 +1,13 @@
+{
+  "component_version": "1.09.0",
+  "rules": [
+    "Only fingerprint-valid v1.08.1 CI validation learning records may enter the ledger.",
+    "Exact replays deduplicate by the sealed CI dedupe_key and do not increase recurrence.",
+    "Recurring CI failure lessons require distinct stored workflow runs meeting the recurrence threshold.",
+    "Successful CI records are remembered but never treated as failure recurrence.",
+    "Dedupe identities are never auto-evicted; capacity exhaustion rejects new unique facts.",
+    "Exported state is fingerprint-sealed and restore revalidates every record.",
+    "The component performs no GitHub calls or project commands; next actions remain advisory."
+  ],
+  "next_safe_step": "Add a planner adapter that consumes only fingerprint-valid v1.09 recurring CI failure summaries and proposes reviewable CI-hardening work without executing or modifying the project."
+}
