@@ -1,0 +1,16 @@
+{
+  "component_version": "0.92.0",
+  "repository_verified_baseline_head": "9fac65d99d64125fcd810c9b584606bf886ea1e8",
+  "repository_validation_runs": [
+    31849268905,
+    31851877053
+  ],
+  "capability": "distinct_recurrence_result_to_idempotent_learning",
+  "idempotency_key": "outcome_fingerprint",
+  "preserves_distinct_recurrence_provenance_in_receipt": true,
+  "learning_event_schema": "learned_promotion_outcome",
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
