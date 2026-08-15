@@ -1,0 +1,13 @@
+{
+  "component_version": "0.97.0",
+  "rules": [
+    "Only v0.96 proof-bound reviewed-recipe preflight outputs may be sealed.",
+    "The exact recurrence-proof fingerprint, distinct-recurrence provenance fingerprint, learned-recipe fingerprint, and unique-outcome count must survive the handoff unchanged.",
+    "At least two unique factual outcomes remain required.",
+    "Sealed-recipe touched files and required tests must exactly match the preflight plan.",
+    "The catalog, snapshot, plan, and sealed recipe identities are bound into one deterministic provenance fingerprint.",
+    "Proof drift, insufficient recurrence, file/test scope drift, path escapes, provenance tampering, and authority escalation fail closed.",
+    "The provenance record is metadata-only and grants no execution, staging, push, merge, release, or promotion authority."
+  ],
+  "next_safe_step": "bind this v0.97 provenance fingerprint into change evidence and stage-readiness so Zoe can prove every downstream self-change originated from the same proof-gated factual recurrence."
+}
