@@ -1,0 +1,13 @@
+{
+  "component_version": "0.96.0",
+  "rules": [
+    "Only v0.95 proof-bound reviewed recipe recommendations may enter this specialized sealed preflight bridge.",
+    "The exact recurrence-proof fingerprint, distinct-recurrence provenance fingerprint, learned-recipe fingerprint, and unique-outcome count must survive into the preflight handoff.",
+    "At least two unique factual outcomes remain required.",
+    "Touched files and required tests come only from the fingerprint-verified sealed recipe registry.",
+    "Existing preflight readiness remains authoritative.",
+    "Missing proof binding, insufficient recurrence, catalog tampering, proposal drift, and authority escalation fail closed.",
+    "No execution, staging, push, merge, release, or promotion authority is granted."
+  ],
+  "next_safe_step": "bind the v0.96 proof fingerprint into deterministic preflight provenance/change evidence so Zoe can prove the planner, reviewed binder, sealed recipe, and preflight all enforced the same genuine recurrence fact set"
+}
