@@ -1,0 +1,13 @@
+{
+  "component_version": "0.98.0",
+  "rules": [
+    "Only fingerprint-valid v0.97 proof-bound preflight provenance may produce change evidence.",
+    "The v0.97 provenance must state preflight_ready_to_stage=true.",
+    "The exact recurrence-proof fingerprint, recurrence provenance, learned recipe, sealed recipe, catalog, snapshot, plan, touched-file scope, and required tests are carried into evidence.",
+    "At least two factual outcomes remain required.",
+    "The evidence uses the established evidence_fingerprint shape for downstream stage-gate compatibility.",
+    "Blocked preflights, provenance tampering, missing proof identity, insufficient recurrence, path escapes, empty test contracts, evidence tampering, authority escalation, and false execution claims fail closed.",
+    "The evidence is declarative and grants no execution, push, merge, release, or promotion authority."
+  ],
+  "next_safe_step": "teach the trusted stage-readiness gate to require the exact v0.98 proof_bound_preflight_provenance_fingerprint before learned self-change evidence can become stage-ready"
+}
