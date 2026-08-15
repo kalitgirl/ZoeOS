@@ -1,0 +1,14 @@
+{
+  "component_version": "1.03.0",
+  "rules": [
+    "Only fingerprint-valid v1.02 validation learning events may enter the ledger.",
+    "Learning events deduplicate by their sealed dedupe_key and exact learning-event fingerprint.",
+    "Replays never increase unique-event counts, lesson recurrence, or failed-test recurrence.",
+    "The ledger never evicts dedupe identities automatically; when capacity is reached, new unique events fail closed.",
+    "Recurring lessons are surfaced only from distinct stored events.",
+    "Exported state is fingerprint sealed and restore revalidates every event, preserving replay protection.",
+    "All next-safe-action information remains advisory only.",
+    "No execution, staging, push, merge, release, or promotion authority is granted."
+  ],
+  "next_safe_step": "Add a bounded planner adapter that consumes only sealed v1.03 recurring-lesson summaries and proposes reviewable regression work without executing it."
+}
