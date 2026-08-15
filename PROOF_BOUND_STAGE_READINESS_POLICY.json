@@ -1,0 +1,13 @@
+{
+  "component_version": "0.99.0",
+  "rules": [
+    "Only fingerprint-valid v0.98 proof-bound change evidence may become ready for trusted staging.",
+    "The exact v0.97 proof-bound preflight provenance fingerprint must match the expected current provenance fingerprint.",
+    "Current baseline commit and snapshot fingerprint are rechecked at stage-readiness time.",
+    "Every touched file must remain inside the current allowed scope and every required test must be trusted.",
+    "At least two factual recurrence outcomes remain required.",
+    "Tampering, provenance drift, baseline/snapshot drift, scope drift, untrusted tests, insufficient recurrence, and path escapes fail closed.",
+    "Readiness is declarative only and grants no execution, staging, push, merge, release, or promotion authority."
+  ],
+  "next_safe_step": "seal this v0.99 readiness decision into the trusted staging-request lineage so downstream validation can prove it consumed the proof-bound evidence gate rather than a legacy path."
+}
