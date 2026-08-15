@@ -1,0 +1,13 @@
+{
+  "component_version": "1.07.0",
+  "rules": [
+    "Only a fingerprint-valid v1.06 regression-recipe draft may be reviewed for preflight preparation.",
+    "The reviewer must explicitly approve or reject one exact draft fingerprint.",
+    "Approval permits preflight preparation only and does not authorize code changes or test execution.",
+    "The v1.06 trusted scope catalog fingerprint, touched files, required tests, proposal lineage, and approval lineage are carried forward unchanged.",
+    "Executable or command-bearing drafts fail closed even if re-sealed.",
+    "Tampered drafts/bindings, false modification claims, and authority escalation fail closed.",
+    "Any code change remains separately review-gated."
+  ],
+  "next_safe_step": "Create a preflight-preparation adapter that consumes only an approved v1.07 review fingerprint and verifies the exact current baseline and scope without modifying files or running project commands."
+}
