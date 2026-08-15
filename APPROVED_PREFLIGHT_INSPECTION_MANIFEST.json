@@ -1,0 +1,14 @@
+{
+  "component_version": "1.08.0",
+  "repository_verified_baseline_head": "7b19a3799506a927795720e1c872c15c43fa6095",
+  "repository_validation_run": 31891877064,
+  "repository_validation_number": 151,
+  "capability": "approved_review_read_only_preflight_inspection",
+  "executes_project_commands": false,
+  "modifies_project_files": false,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
