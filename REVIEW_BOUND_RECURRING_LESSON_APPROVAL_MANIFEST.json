@@ -1,0 +1,17 @@
+{
+  "component_version": "1.05.0",
+  "repository_verified_baseline_head": "8301dac85353a5448ca5a9c13543e557643ccd71",
+  "repository_validation_run": 31884099249,
+  "repository_validation_number": 148,
+  "capability": "review_bound_recurring_lesson_proposal_approval",
+  "requires_exact_v104_planner_fingerprint": true,
+  "requires_exact_proposal_identity": true,
+  "explicit_review_decision_required": true,
+  "approval_allows_recipe_preparation_only": true,
+  "future_change_still_requires_review": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
