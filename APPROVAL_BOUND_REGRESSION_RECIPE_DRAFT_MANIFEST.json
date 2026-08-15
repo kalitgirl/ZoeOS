@@ -1,0 +1,17 @@
+{
+  "component_version": "1.06.0",
+  "repository_verified_baseline_head": "86cf6151ca67381c331c36f9a3e36dadb67a1550",
+  "repository_validation_run": 31886600746,
+  "repository_validation_number": 149,
+  "capability": "approval_bound_trusted_scope_regression_recipe_draft",
+  "requires_v105_approved_review": true,
+  "requires_fingerprint_sealed_scope_catalog": true,
+  "learned_text_may_choose_arbitrary_paths": false,
+  "commands_allowed": false,
+  "future_change_requires_review": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
