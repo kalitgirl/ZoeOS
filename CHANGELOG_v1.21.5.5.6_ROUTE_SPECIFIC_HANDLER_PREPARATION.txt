@@ -1,0 +1,6 @@
+Zoe Cognitive Core v1.21.5.5.6 — Route-Specific Handler Preparation
+- Starts from repository-verified v1.21.5.5.5 head b2e5759b4e6b8d79a5680f5d1ac811fba7998f5b, ZoeOS runtime validation #188 success.
+- Adds route-specific non-mutating handler preparation for stable admission, failed-candidate quarantine/learning, and validation-hold recheck paths.
+- Each route receives an explicit required-check contract before any later handler may proceed.
+- Handler preparations are deterministic, commandless, and cannot mutate lineage, learning state, files, or repository state.
+- Tampered work items, wrong handler routing, mutation capability, command injection, and authority escalation fail closed.
