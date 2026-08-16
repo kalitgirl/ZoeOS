@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.3 — Candidate Validation Outcome Router
+- Starts from repository-verified v1.21.5.5.1 head 3cd521b0fcb5fc2e3ae2ac0d79bd55f331f0a82c, ZoeOS runtime validation #184 success.
+- Records the real failed v1.21.5.5.2 candidate head e29ea96ed9d22c04a91684de4e027c56c1be6404, runtime validation #185 failure.
+- Adds a deterministic outcome router: completed success -> admission, completed non-success -> quarantine, missing/queued/in-progress -> hold.
+- Failed outcomes require an explicit failed-step observation and become learning evidence rather than stable state.
+- The router is evidence-only and performs no repository action or promotion.
+- Route tampering, false stability claims, incomplete-success claims, and authority escalation fail closed.
