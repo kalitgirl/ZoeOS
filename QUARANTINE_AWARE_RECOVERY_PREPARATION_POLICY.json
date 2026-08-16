@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.2",
+  "rules": [
+    "Only a fingerprint-valid failed-child quarantine fact may drive recovery preparation.",
+    "The recovery base must exactly match a completed successful validation fact for the stable parent.",
+    "The failed child may contribute a deduplicated learning hook but may never become the recovery parent.",
+    "Recovery branch naming is deterministic and uses a conservative safe step identifier.",
+    "The component is preparation-only and performs no branch creation, file modification, commands, commits, push, merge, release, or promotion.",
+    "Tampered quarantine facts, invalid stable validation facts, unsafe step IDs, learning-hook drift, false write claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Use the sealed recovery preparation to create the next candidate branch from the verified stable parent, then record that repository action with the existing receipt contract."
+}
