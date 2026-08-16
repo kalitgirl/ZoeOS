@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.3",
+  "repository_verified_baseline_head": "c6ad1c5b83b7c43f985d5d15b505ec701a797d58",
+  "repository_verified_baseline_pr": 113,
+  "repository_validation_number": 177,
+  "capability": "replay_safe_stable_and_failed_lineage_ledger",
+  "stable_nodes_require_completed_success": true,
+  "failed_candidates_learning_only": true,
+  "failed_candidates_parent_ineligible": true,
+  "capacity_bounded": true,
+  "execution_authority": false,
+  "file_modification_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
