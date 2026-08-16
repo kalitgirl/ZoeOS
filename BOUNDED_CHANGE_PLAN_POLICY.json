@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.0",
+  "rules": [
+    "Only a fingerprint-valid approved v1.20 scope-review binding may produce a change plan.",
+    "The reviewed candidate-file scope and required-test contract are inherited exactly.",
+    "Every approved file must receive one descriptive intent; files outside the scope are rejected.",
+    "Command-like intent text is rejected.",
+    "The plan contains no commands, patches, write actions, file modification, or test execution authority.",
+    "Tampering, path escape, scope expansion, missing intents, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Add a separate review binder for one exact v1.21 change-plan fingerprint before any patch-draft preparation is permitted."
+}
