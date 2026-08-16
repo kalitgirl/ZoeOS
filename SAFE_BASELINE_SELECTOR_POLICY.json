@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.2",
+  "rules": [
+    "Only completed successful repository-validation facts can make a candidate eligible as a verified parent.",
+    "Any candidate present in a valid failed-candidate quarantine record is ineligible as a parent.",
+    "Failed, cancelled, timed-out, queued, and in-progress candidates may be retained as learning evidence but cannot win baseline selection.",
+    "The current verified parent must itself be present as a completed-success fact.",
+    "Among eligible completed-success facts, selection is deterministic by validation number, validation run, then SHA.",
+    "The selector is advisory only and grants no execution, staging, push, merge, release, or promotion authority.",
+    "Tampered quarantine facts, tampered decisions, quarantined selection, false success, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Wire the safe-baseline decision into ZoeOS next-step preparation so branch creation always starts from the selected verified parent while failed candidates remain available only to learning systems."
+}
