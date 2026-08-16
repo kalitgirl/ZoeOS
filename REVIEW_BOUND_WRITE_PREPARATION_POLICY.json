@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.6",
+  "rules": [
+    "Only a fingerprint-valid clean v1.21.5 branch-state preflight may enter write preparation review.",
+    "A fingerprint-sealed reviewed scope contract is required and its paths must remain relative and repository-contained.",
+    "Approval binds the exact clean branch head and frozen reviewed file/test scope for non-writing patch-draft preparation only.",
+    "Rejected reviews grant no patch-draft-preparation permission.",
+    "Patch content, commands, file writes, commits, ref movement, staging, push, merge, release, and promotion remain forbidden at this stage.",
+    "Tampered preflights/scopes, path escapes, command-enabled scope, binding tampering, false write claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Add a non-writing structured patch-draft builder restricted to the frozen reviewed file scope."
+}
