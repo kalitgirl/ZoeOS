@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.1",
+  "rules": [
+    "A child candidate with failed repository validation cannot become the next stable parent.",
+    "The failed child is retained as sealed learning evidence with exact head SHA, workflow run, run number, and failed step.",
+    "The next safe parent remains the last verified stable parent exactly.",
+    "Exact replay deduplicates deterministically.",
+    "False stability, parent use, promotion, next-parent drift, tampering, and authority escalation fail closed.",
+    "This component performs no repository writes or project commands."
+  ],
+  "next_safe_step": "Feed this quarantine fact into baseline selection before preparing the next additive child from v1.21.5."
+}
