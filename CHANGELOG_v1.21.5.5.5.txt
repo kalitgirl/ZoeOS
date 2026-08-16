@@ -1,0 +1,6 @@
+Zoe Cognitive Core v1.21.5.5.5 — Outcome Work Queue Planner
+- Starts from repository-verified v1.21.5.5.4 head 6ae41de361ab40f44464bc42a86c732df70103ea, ZoeOS runtime validation #187 success.
+- Adds deterministic orchestration work-item planning from the sealed Outcome Intake Bridge.
+- Admission intake maps to stable-lineage admission preparation; failed intake maps to quarantine/learning preparation; hold intake maps to validation recheck.
+- Work items are advisory-only, commandless, and cannot mutate lineage or repository state.
+- Local tests reject tampered intake/work records, wrong routing, command injection, false lineage mutation, and authority escalation.
