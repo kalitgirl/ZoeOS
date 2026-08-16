@@ -14,6 +14,7 @@ class HardwareProfile:
     bf16: bool = False
     fp16: bool = False
     installed_adapters: frozenset[str] = field(default_factory=frozenset)
+    installed_inventory_known: bool = False
 
 
 @dataclass(frozen=True)
@@ -35,9 +36,32 @@ class RouteCandidate:
 
 TASK_SCORES: dict[str, dict[str, int]] = {
     "portrait_animation": {"liveportrait": 50, "comfyui": 25},
-    "text_to_video": {"ltx2": 46, "wan22": 43, "cogvideox": 34, "diffusers": 30, "comfyui": 25},
-    "image_to_video": {"ltx2": 48, "wan22": 45, "cogvideox": 34, "diffusers": 31, "comfyui": 27},
-    "video_to_video": {"ltx2": 44, "wan22": 40, "comfyui": 34, "diffusers": 28},
+    "text_to_video": {
+        "ltx2": 46,
+        "wan22": 43,
+        "cogvideox": 34,
+        "ltx_video": 31,
+        "wan21": 31,
+        "diffusers": 30,
+        "comfyui": 25,
+    },
+    "image_to_video": {
+        "ltx2": 48,
+        "wan22": 45,
+        "cogvideox": 34,
+        "ltx_video": 32,
+        "wan21": 32,
+        "diffusers": 31,
+        "comfyui": 27,
+    },
+    "video_to_video": {
+        "ltx2": 44,
+        "wan22": 40,
+        "ltx_video": 31,
+        "wan21": 30,
+        "comfyui": 34,
+        "diffusers": 28,
+    },
     "custom_workflow": {"comfyui": 60},
 }
 
@@ -60,25 +84,28 @@ class GeneratorRouter:
         task = "custom_workflow" if request.custom_workflow else request.task
         base = TASK_SCORES.get(task, {})
         candidates: list[RouteCandidate] = []
+        inventory_known = hardware.installed_inventory_known or bool(hardware.installed_adapters)
 
         for adapter_id, task_score in base.items():
             if adapter_id in EXCLUDED_ADAPTERS:
                 continue
             if adapter_id not in UPSTREAMS:
                 continue
-            if hardware.installed_adapters and adapter_id not in hardware.installed_adapters:
+            if inventory_known and adapter_id not in hardware.installed_adapters:
+                continue
+
+            min_vram = MIN_VRAM_HINTS.get(adapter_id, 0)
+            if hardware.vram_gb > 0 and hardware.vram_gb < min_vram:
                 continue
 
             score = task_score
             reasons: list[str] = [f"task:{task}+{task_score}"]
 
-            min_vram = MIN_VRAM_HINTS.get(adapter_id, 0)
-            if hardware.vram_gb >= min_vram:
+            if hardware.vram_gb >= min_vram and min_vram > 0:
                 score += 20
                 reasons.append("hardware_fit+20")
-            elif hardware.vram_gb > 0:
-                score -= 18
-                reasons.append("vram_pressure-18")
+            elif hardware.vram_gb == 0:
+                reasons.append("vram_unknown")
 
             if request.audio and adapter_id == "ltx2":
                 score += 15
@@ -110,6 +137,22 @@ class GeneratorRouter:
         return tuple(candidate.adapter_id for candidate in self.candidates(request, hardware))
 
 
-def installed_profile(adapters: Iterable[str], *, backend: str = "unknown", vram_gb: float = 0.0, ram_gb: float = 0.0, bf16: bool = False, fp16: bool = False) -> HardwareProfile:
+def installed_profile(
+    adapters: Iterable[str],
+    *,
+    backend: str = "unknown",
+    vram_gb: float = 0.0,
+    ram_gb: float = 0.0,
+    bf16: bool = False,
+    fp16: bool = False,
+) -> HardwareProfile:
     valid = frozenset(adapter for adapter in adapters if adapter in UPSTREAMS and adapter not in EXCLUDED_ADAPTERS)
-    return HardwareProfile(backend=backend, vram_gb=vram_gb, ram_gb=ram_gb, bf16=bf16, fp16=fp16, installed_adapters=valid)
+    return HardwareProfile(
+        backend=backend,
+        vram_gb=vram_gb,
+        ram_gb=ram_gb,
+        bf16=bf16,
+        fp16=fp16,
+        installed_adapters=valid,
+        installed_inventory_known=True,
+    )
