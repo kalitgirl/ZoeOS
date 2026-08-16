@@ -1,0 +1,11 @@
+{
+  "component_version": "0.87.0",
+  "repository_verified_baseline_head": "bcf3f19a69984cc3100817039760c4f67fb4c384",
+  "repository_validation_run": 31826876046,
+  "capability": "distinct_recurrence_validation_result",
+  "preserves_source_outcome_fingerprints": true,
+  "records_pass_and_fail": true,
+  "executes_tests": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

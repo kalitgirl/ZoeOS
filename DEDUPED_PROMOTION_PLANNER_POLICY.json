@@ -1,0 +1,12 @@
+{
+  "component_version": "0.80.0",
+  "rules": [
+    "Recurrence counts come only from the v0.79 idempotent learning ledger.",
+    "Replaying an identical outcome_fingerprint cannot create a recurring blocker.",
+    "Only distinct verified factual promotion outcomes may cross recurrence thresholds.",
+    "Existing non-static planner recommendations always remain authoritative.",
+    "Corrupt learning history is surfaced and ignored.",
+    "All learned recommendations are advisory-only and non-executable."
+  ],
+  "next_safe_step": "bind genuinely recurring recipe-specific recommendations to the existing reviewed sealed recipe workflow without allowing replayed outcomes to create bindings"
+}

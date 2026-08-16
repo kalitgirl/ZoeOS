@@ -1,0 +1,13 @@
+{
+  "component_version": "0.91.0",
+  "rules": [
+    "Only fingerprint-valid v0.90 promotion packets may be recorded.",
+    "Every sealed trusted-promoter check must have exactly one factual status.",
+    "Success requires all checks passed, exact ref observation, artifact observation, and release observation.",
+    "Distinct-recurrence provenance and learned-recipe lineage are preserved in every result.",
+    "False success claims, missing checks, packet tampering, and authority escalation fail closed.",
+    "Learning output excludes promoter identity and raw ref observations.",
+    "The recorder never performs push, merge, release, or promotion."
+  ],
+  "next_safe_step": "feed verified v0.91 factual outcomes into the idempotent learning ledger using outcome_fingerprint so repeated reports cannot inflate recurrence"
+}

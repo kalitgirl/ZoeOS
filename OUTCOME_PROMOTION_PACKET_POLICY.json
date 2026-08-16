@@ -1,0 +1,10 @@
+{
+  "component_version": "0.76.0",
+  "rules": [
+    "Only fingerprint-valid approved v0.75 reviews may produce packets.",
+    "Exact review/request/result/outcome-provenance/recipe fingerprints are preserved.",
+    "Rejected or tampered reviews and authority escalation fail closed.",
+    "Packet is non-executable."
+  ],
+  "next_safe_step": "record factual promotion outcomes against this exact packet fingerprint"
+}

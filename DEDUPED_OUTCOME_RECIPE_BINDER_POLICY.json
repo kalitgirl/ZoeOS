@@ -1,0 +1,13 @@
+{
+  "component_version": "0.81.0",
+  "rules": [
+    "Only v0.80 recipe-specific recommendations with dedupe_contract=outcome_fingerprint are eligible for reviewed binding.",
+    "Static pre-recurrence recommendations and generic recommendations pass through unchanged.",
+    "Exact learned recipe fingerprint, failure key, and learned proposal ID must match a reviewed binding.",
+    "The target sealed recipe must already exist.",
+    "Binding metadata may not contain commands, shell, scripts, steps, or execution content.",
+    "Adapted recommendations remain advisory-only and non-executable.",
+    "No recipe is generated dynamically from learning."
+  ],
+  "next_safe_step": "compose this deduplicated reviewed binding with the existing sealed-recipe preflight path"
+}

@@ -1,0 +1,9 @@
+{
+  "component_version": "0.74.0",
+  "baseline_verified_head": "eab9d1d6ae813e74bf7a4d873f6baf1c38f03006",
+  "baseline_validation_run": 31771953124,
+  "capability": "outcome_provenance_promotion_readiness",
+  "requires_validation_pass": true,
+  "merge_authority": false,
+  "promotion_authority": false
+}

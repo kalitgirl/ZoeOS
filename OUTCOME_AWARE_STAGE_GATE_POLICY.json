@@ -1,0 +1,10 @@
+{
+  "component_version": "0.71.0",
+  "rules": [
+    "Only evidence carrying a valid v0.70 outcome-preflight provenance binding may pass this gate.",
+    "Evidence seal, learned recipe lineage, baseline, snapshot, file scope, and trusted test IDs are all rechecked.",
+    "Missing provenance, drift, tampering, untrusted tests, or authority escalation fail closed.",
+    "This gate is declarative only and never stages or executes changes."
+  ],
+  "next_safe_step": "carry this v0.71 outcome-aware readiness into the trusted staging-request path while preserving the exact outcome-preflight provenance fingerprint"
+}

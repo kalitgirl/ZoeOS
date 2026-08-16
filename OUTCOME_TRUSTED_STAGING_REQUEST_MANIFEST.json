@@ -1,0 +1,20 @@
+{
+  "component_version": "0.72.0",
+  "baseline_verified_head": "c412ad024fd7b8648e9778b124ce2824f4b8431b",
+  "baseline_validation_run": 31765804206,
+  "capability": "outcome_provenance_trusted_staging_request",
+  "compatibility_fix": "v0.71 omits snapshot from decision; v0.72 sources it only from already-sealed evidence",
+  "preserves": [
+    "evidence fingerprint",
+    "outcome-preflight provenance fingerprint",
+    "original learned proposal ID",
+    "learned recipe fingerprint",
+    "failure key",
+    "catalog fingerprint",
+    "sealed recipe fingerprint"
+  ],
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

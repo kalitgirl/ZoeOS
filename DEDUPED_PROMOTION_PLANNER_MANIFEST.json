@@ -1,0 +1,15 @@
+{
+  "component_version": "0.80.0",
+  "repository_verified_baseline_head": "acffd499524815a82a41d9b34b830db51c2e5ce3",
+  "repository_validation_run": 31795066702,
+  "capability": "deduplicated_promotion_outcome_learning_planner_bridge",
+  "dedupe_contract": "outcome_fingerprint",
+  "recurrence_requires_distinct_outcomes": true,
+  "existing_non_static_priority_preserved": true,
+  "corrupt_history_can_influence_planning": false,
+  "learned_proposals_executable": false,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
