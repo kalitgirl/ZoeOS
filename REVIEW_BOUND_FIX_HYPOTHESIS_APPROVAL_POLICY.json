@@ -1,0 +1,13 @@
+{
+  "component_version": "1.16.0",
+  "rules": [
+    "Only a fingerprint-valid v1.15 recurring-investigation-finding planner result may be reviewed.",
+    "A review decision binds exactly one proposal ID and deterministic fingerprint of that exact proposal.",
+    "Approval permits hypothesis-detail preparation only and does not permit commands, file scope, project mutation, execution, staging, push, merge, release, or promotion.",
+    "Rejected proposals explicitly carry no hypothesis-detail preparation permission.",
+    "Executable, command-bearing, or file-scoped proposals fail closed even if the planner result is re-sealed.",
+    "Planner tampering, binding tampering, file-scope injection, false modification claims, and authority escalation fail closed.",
+    "Any eventual file scope or code change remains separately review-gated."
+  ],
+  "next_safe_step": "Add a bounded hypothesis-detail builder that consumes only an approved v1.16 review fingerprint and a trusted hypothesis catalog, producing a review-only explanation with no file scope or commands."
+}
