@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5",
+  "rules": [
+    "Only a fingerprint-valid v1.21.4 repository-action receipt may start branch-state preflight.",
+    "The observed branch name and current head SHA must exactly match the receipted branch and initial branch head.",
+    "Any branch-head drift fails closed before a later write may be reviewed.",
+    "The caller supplies branch-state observations as data; this component performs no GitHub calls or project commands.",
+    "A successful preflight is observation-only and still requires a separate write review.",
+    "The component performs no repository writes, file modification, ref movement, staging, push, merge, release, or promotion.",
+    "Tampered receipts/preflights, wrong branch names, branch drift, false write claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Add a separate write-review binder that accepts one exact v1.21.5 branch-state preflight fingerprint plus a frozen reviewed file scope before any non-writing patch draft is prepared."
+}
