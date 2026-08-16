@@ -1,0 +1,13 @@
+{
+  "component_version": "1.22.0",
+  "rules": [
+    "Only a fingerprint-valid v1.21 bounded change plan may be reviewed.",
+    "A review decision binds one exact v1.21 change-plan fingerprint and freezes its file scope, required tests, and descriptive file intents.",
+    "Approval permits patch-draft preparation only and does not authorize file modification or test execution.",
+    "Rejected reviews grant no patch-draft-preparation permission.",
+    "Commands, patches, write actions, execution, staging, push, merge, release, and promotion remain forbidden at this stage.",
+    "Tampered source plans, path escapes, executable or commanded plans, scope drift, binding tampering, patch/command injection, false mutation claims, and authority escalation fail closed.",
+    "Any eventual patch draft and code change remain separately review-gated."
+  ],
+  "next_safe_step": "Add a trusted patch-draft builder that consumes only an approved v1.22 change-plan-review fingerprint, accepts structured replacement proposals restricted to the frozen files, and still performs no file writes."
+}
