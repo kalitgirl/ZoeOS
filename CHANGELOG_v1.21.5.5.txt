@@ -1,0 +1,6 @@
+Zoe Cognitive Core v1.21.5.5 — Lineage-Bound Next-Step Preparation
+- Starts from repository-verified v1.21.5.4 head 17835ec0604e2440f053d96a8615bb8018885f6d, ZoeOS runtime validation #181 success.
+- Connects the lineage-aware baseline decision directly to next-step preparation.
+- The future branch base must exactly equal the selected verified lineage parent.
+- Failed siblings remain learning-only and can never become the branch base.
+- Deterministic safe branch naming is included; no repository action is performed by the component.
