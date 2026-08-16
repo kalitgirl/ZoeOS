@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.1",
+  "rules": [
+    "A child candidate is never verified stable merely because a branch or PR exists.",
+    "Promotion eligibility requires a completed successful repository-validation fact for the exact candidate SHA.",
+    "Missing, queued, and in-progress validation are explicit hold states, not success.",
+    "Completed non-success conclusions are explicit non-promotable states and should route to quarantine or repair.",
+    "The gate is deterministic and evidence-sealed.",
+    "The gate is advisory and performs no repository action or promotion.",
+    "Tampered decisions, false promotion claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Feed this promotion gate into ZoeOS baseline selection so a candidate cannot enter stable lineage until its exact repository validation succeeds."
+}
