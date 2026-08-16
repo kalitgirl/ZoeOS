@@ -1,0 +1,6 @@
+Zoe Cognitive Core v1.21.5.6 — Lineage Branch Action Receipt
+- Starts from repository-verified v1.21.5.5 head 594299524d739fe8b887b5c2ddf01182f8fcf90a, ZoeOS runtime validation #182 success.
+- Adds a sealed receipt for a real branch creation tied to one exact lineage-bound next-step preparation.
+- The observed branch name, base SHA, and initial head must exactly match the verified prepared values.
+- The receipt records evidence only and performs no branch creation, ref movement, file writes, commits, push, merge, release, or promotion.
+- Wrong branch/base/head observations, tampering, false write claims, and authority escalation fail closed.
