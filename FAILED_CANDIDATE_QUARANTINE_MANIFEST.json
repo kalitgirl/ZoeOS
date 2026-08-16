@@ -1,0 +1,19 @@
+{
+  "component_version": "1.21.1",
+  "repository_verified_stable_parent_head": "c398a1cf03cdb0eb8f88b1f726471748e47cd1e5",
+  "repository_verified_stable_parent_validation_run": 31930915634,
+  "repository_verified_stable_parent_validation_number": 166,
+  "observed_failed_candidate_version": "1.22.0",
+  "observed_failed_candidate_head": "384a95712c80e426e64e1fcf9653e58efb6d8fe6",
+  "observed_failed_candidate_validation_run": 31933223673,
+  "observed_failed_candidate_validation_number": 167,
+  "observed_failed_step": "Run ZoeOS regression smoke tests",
+  "capability": "failed_candidate_quarantine_and_safe_parent_retention",
+  "failed_candidate_can_be_parent": false,
+  "failed_candidate_can_be_learning_evidence": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
