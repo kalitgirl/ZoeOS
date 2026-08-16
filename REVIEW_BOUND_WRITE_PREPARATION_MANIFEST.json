@@ -1,0 +1,20 @@
+{
+  "component_version": "1.21.6",
+  "repository_verified_baseline_head": "8c08222639127aceb6c89b830ab7ed71c5166e9d",
+  "repository_validation_run": 31940734790,
+  "repository_validation_number": 175,
+  "capability": "review_bound_clean_branch_write_preparation",
+  "requires_exact_v1215_branch_state_preflight": true,
+  "requires_fingerprint_sealed_reviewed_scope": true,
+  "approval_allows_nonwriting_patch_draft_preparation_only": true,
+  "branch_head_is_frozen_for_draft": true,
+  "scope_is_frozen": true,
+  "file_modification_allowed": false,
+  "repository_writes_allowed": false,
+  "execution_authority": false,
+  "branch_update_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
