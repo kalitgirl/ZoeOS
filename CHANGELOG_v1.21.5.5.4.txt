@@ -1,0 +1,5 @@
+Zoe Cognitive Core v1.21.5.5.4 — Outcome Intake Bridge
+- Starts from repository-verified v1.21.5.5.3 head d00f5f26c5fc8ec5a68e7884ada13090f6f5b96c, ZoeOS runtime validation #186 success.
+- Adds a sealed bridge from validation outcome routing to downstream admission, quarantine-learning, or hold intake.
+- The bridge performs no lineage mutation or repository action.
+- Determinism, tamper detection, false-lineage claims, false mutation claims, and authority escalation are smoke-tested.
