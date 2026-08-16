@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.5",
+  "repository_verified_baseline_head": "6ae41de361ab40f44464bc42a86c732df70103ea",
+  "repository_validation_run": 31972307735,
+  "repository_validation_number": 187,
+  "capability": "outcome_intake_to_safe_work_queue_planner",
+  "admission_intake_maps_to_lineage_work": true,
+  "quarantine_intake_maps_to_learning_work": true,
+  "hold_intake_maps_to_recheck_work": true,
+  "commands_allowed": false,
+  "lineage_mutation_performed": false,
+  "repository_action_performed": false,
+  "promotion_authority": false
+}
