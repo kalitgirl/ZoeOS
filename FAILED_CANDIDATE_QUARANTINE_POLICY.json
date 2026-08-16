@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.1",
+  "rules": [
+    "A child candidate whose repository validation conclusion is failure must never replace the last verified stable parent.",
+    "The failed candidate is retained as learning evidence and sealed with its workflow run, run number, branch, head SHA, and failed step.",
+    "The next safe parent must equal the last verified stable parent exactly.",
+    "Exact replay of the same failed-candidate fact deduplicates deterministically.",
+    "A success conclusion cannot be recorded through the failed-candidate quarantine path.",
+    "The quarantine record grants no execution, staging, push, merge, release, or promotion authority.",
+    "False stability, parent-use, promotion, next-parent drift, tampering, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Use this quarantine record in ZoeOS orchestration so failed child branches are automatically excluded from baseline selection while their failure facts remain available to the learning ledger."
+}
