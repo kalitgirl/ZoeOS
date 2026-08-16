@@ -1,0 +1,11 @@
+{
+  "component_version": "1.17.0",
+  "rules": [
+    "Only a fingerprint-valid approved v1.16 fix-hypothesis review binding may prepare hypothesis detail.",
+    "The finding identifier may select only a predeclared entry in a fingerprint-sealed trusted hypothesis catalog.",
+    "Hypothesis details contain explanation, validation questions, and invalidating evidence only.",
+    "Commands, touched-file scope, patches, and write actions remain empty and separately review-gated.",
+    "Rejected reviews, catalog tampering, scope or command injection, detail tampering, executable escalation, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Add a separate review binder for one exact v1.17 hypothesis-detail fingerprint before any file-scope proposal may be prepared."
+}
