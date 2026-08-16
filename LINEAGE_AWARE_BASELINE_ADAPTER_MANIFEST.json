@@ -1,0 +1,18 @@
+{
+  "component_version": "1.21.5.4",
+  "repository_verified_baseline_head": "df91b92a92dff417203589774ba7bf9046e844b4",
+  "repository_validation_run": 31951948701,
+  "repository_validation_number": 180,
+  "capability": "lineage_snapshot_to_safe_baseline_adapter",
+  "requires_fingerprint_valid_lineage_snapshot": true,
+  "selects_only_stable_nodes": true,
+  "failed_candidates_learning_only": true,
+  "selection_advisory_only": true,
+  "repository_action_performed": false,
+  "execution_authority": false,
+  "file_modification_authority": false,
+  "branch_creation_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
