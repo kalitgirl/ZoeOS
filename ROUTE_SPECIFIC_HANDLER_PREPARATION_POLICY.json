@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.6",
+  "rules": [
+    "Only a fingerprint-valid prepared outcome work item may produce a route-specific handler preparation.",
+    "Stable-lineage admission work maps only to admission precheck.",
+    "Failed-candidate work maps only to quarantine/learning precheck.",
+    "Hold work maps only to exact candidate-validation recheck preparation.",
+    "Prepared handlers are deterministic, commandless, and non-mutating.",
+    "Tampered work/handler records, wrong handler routing, mutation capability, command injection, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Implement route-specific validation-only handlers that consume these preparations and emit sealed pass/fail evidence before any mutation-capable stage exists."
+}
