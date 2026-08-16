@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.5",
+  "rules": [
+    "Only a fingerprint-valid outcome intake may produce a work item.",
+    "Admission intake maps only to stable-lineage admission preparation.",
+    "Failed-candidate learning intake maps only to quarantine/learning preparation.",
+    "Hold intake maps only to exact-candidate validation recheck.",
+    "Work items are deterministic, advisory-only, commandless, and non-mutating.",
+    "Tampered intake/work records, wrong work-kind routing, command injection, false mutation claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Let ZoeOS consume prepared work items through route-specific handlers, while keeping each handler non-mutating until its own validation gate passes."
+}
