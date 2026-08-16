@@ -1,0 +1,21 @@
+{
+  "component_version": "1.19.0",
+  "repository_verified_baseline_head": "4ba03f45fd07aee3d08dcda2b000b36bb534dd79",
+  "repository_validation_run": 31923478841,
+  "repository_validation_number": 163,
+  "capability": "trusted_catalog_reviewable_file_scope_proposal",
+  "requires_exact_v118_detail_review_fingerprint": true,
+  "requires_fingerprint_sealed_scope_catalog": true,
+  "proposal_can_name_candidate_files": true,
+  "proposal_can_modify_files": false,
+  "commands_allowed": false,
+  "patches_allowed": false,
+  "write_actions_allowed": false,
+  "review_required_before_scope_acceptance": true,
+  "review_required_before_any_code_change": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
