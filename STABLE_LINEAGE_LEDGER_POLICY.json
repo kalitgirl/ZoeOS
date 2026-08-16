@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.3",
+  "rules": [
+    "Stable lineage nodes may be appended only from completed successful repository-validation facts.",
+    "A stable child may reference only a parent that is already recorded as stable.",
+    "Failed candidates are recorded separately as replay-safe learning evidence and are never parent-eligible.",
+    "A SHA already recorded as failed cannot be promoted to stable through this ledger.",
+    "The ledger is capacity-bounded and exact replays are idempotent.",
+    "Snapshot fingerprints detect tampering, while semantic verification rejects stable/failed overlap.",
+    "This component grants no execution, file-modification, push, merge, release, or promotion authority."
+  ],
+  "next_safe_step": "Feed the sealed lineage snapshot into safe baseline selection so ZoeOS can inspect its verified ancestry and failed siblings from one reusable source."
+}
