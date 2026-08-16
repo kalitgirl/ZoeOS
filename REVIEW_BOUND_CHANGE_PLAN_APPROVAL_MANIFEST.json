@@ -1,0 +1,22 @@
+{
+  "component_version": "1.22.0",
+  "repository_verified_baseline_head": "c398a1cf03cdb0eb8f88b1f726471748e47cd1e5",
+  "repository_validation_run": 31930915634,
+  "repository_validation_number": 166,
+  "capability": "review_bound_exact_change_plan_approval",
+  "requires_exact_v121_change_plan_fingerprint": true,
+  "approval_allows_patch_draft_preparation_only": true,
+  "scope_and_test_contract_frozen": true,
+  "commands_allowed": false,
+  "patches_allowed_at_this_stage": false,
+  "write_actions_allowed": false,
+  "file_modification_allowed": false,
+  "test_execution_allowed": false,
+  "review_required_before_any_patch_is_accepted": true,
+  "review_required_before_any_code_change": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
