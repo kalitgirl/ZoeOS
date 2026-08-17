@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.10",
+  "repository_verified_baseline_head": "30e33a5c71fc9a023871c2d8421395db752f7d9e",
+  "repository_validation_run": 31986996482,
+  "repository_validation_number": 192,
+  "capability": "checksum_verified_state_artifact_recovery",
+  "requires_expected_sha256": true,
+  "requires_state_fingerprint_validation": true,
+  "requires_artifact_contract_validation": true,
+  "read_only_recovery": true,
+  "file_mutation_allowed": false,
+  "repository_action_allowed": false
+}
