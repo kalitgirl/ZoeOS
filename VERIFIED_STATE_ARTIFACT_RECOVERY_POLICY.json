@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.10",
+  "rules": [
+    "Only the fixed zoeos_runtime_state.json artifact may be loaded.",
+    "The caller must provide the expected SHA-256 and it must exactly match the artifact bytes.",
+    "The persisted JSON contract, artifact kind, embedded state fingerprint, and source-state fingerprint must all verify before recovery succeeds.",
+    "Corrupt JSON, checksum mismatch, fingerprint drift, or contract drift fail closed.",
+    "Recovery returns an in-memory copy and a sealed receipt only.",
+    "The component performs no file mutation, Git action, staging, push, merge, release, or promotion."
+  ],
+  "next_safe_step": "Add a bounded recovery-selection policy that can choose the newest valid persisted state from a local history while rejecting corrupt or unverified snapshots."
+}
