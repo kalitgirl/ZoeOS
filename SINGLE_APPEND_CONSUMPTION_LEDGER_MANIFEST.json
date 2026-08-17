@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.16",
+  "repository_verified_baseline_head": "965f0eea1d887474b992040a8ff5fb6f3513e5b9",
+  "repository_validation_run": 32008722602,
+  "repository_validation_number": 198,
+  "capability": "single_append_authorization_consumption_ledger",
+  "requires_matching_authorization_bound_writer_receipt": true,
+  "prevents_authorization_replay": true,
+  "generation_and_state_bound_to_consumption": true,
+  "capacity_bounded": true,
+  "in_memory_only": true,
+  "repository_action_allowed": false
+}
