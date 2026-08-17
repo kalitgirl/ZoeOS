@@ -1,8 +1,7 @@
-Zoe Cognitive Core v1.21.5.5.19.3 — Selection-Bound Next Step
-- Starts from the last repository-verified stable parent v1.21.5.5.19 head de73df1f69808f0644307f27e5b0e23e6c8ee38f, runtime validation #202 success.
-- Binds ZoeOS stable-parent fallback selection directly into next-step preparation.
-- The future branch base must exactly equal the selected verified stable-parent SHA.
-- Pending, missing, in-progress, and completed non-success candidates skipped by the selector remain parent-ineligible.
-- The selection fingerprint is carried forward and must be revalidated before any branch action.
-- Tampered selection, branch-base substitution, contradictory skipped-parent state, false branch-created claims, authority escalation, and unsafe step IDs fail closed.
-- Performs no repository action or promotion.
+Zoe Cognitive Core v1.21.5.5.19.4 — Selection-Bound Branch Action Receipt
+- Starts from repository-verified v1.21.5.5.19.3 head 370fd78b0eaf154f4dea44fc65e7af806bcbfe8d, ZoeOS runtime validation #206 success.
+- Adds a sealed receipt for real branch creation tied to the exact selection-bound next-step preparation.
+- The observed branch name must match the prepared name, and both its base SHA and initial head must exactly equal the selected verified parent.
+- Candidates skipped by stable-parent selection remain parent-ineligible at the branch-action boundary.
+- False file-write/commit claims, branch-name drift, base substitution, moved initial heads, tampering, and authority escalation fail closed.
+- The component is evidence-only and performs no repository action itself.

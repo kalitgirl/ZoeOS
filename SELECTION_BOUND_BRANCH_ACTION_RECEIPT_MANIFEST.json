@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.4",
+  "repository_verified_baseline_head": "370fd78b0eaf154f4dea44fc65e7af806bcbfe8d",
+  "repository_validation_run": 32044410405,
+  "repository_validation_number": 206,
+  "capability": "selection_bound_branch_action_receipt",
+  "requires_exact_selection_bound_preparation": true,
+  "observed_branch_must_match_prepared_branch": true,
+  "observed_base_and_initial_head_must_equal_selected_parent": true,
+  "skipped_candidates_parent_ineligible": true,
+  "receipt_evidence_only": true,
+  "repository_action_allowed": false
+}
