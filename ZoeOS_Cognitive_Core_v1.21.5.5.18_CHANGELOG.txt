@@ -1,0 +1,6 @@
+Zoe Cognitive Core v1.21.5.5.18 — Persisted Ledger Authorization Gate
+- Starts from repository-verified v1.21.5.5.17 head 86389590a16ccc1d974518f490689405f43e1e63, ZoeOS runtime validation #200 success.
+- Requires the persisted consumption-ledger artifact before a future append authorization is permitted, making replay protection survive process restarts at authorization time.
+- The ledger must match a caller-supplied SHA-256 and preserve its snapshot fingerprint, consumed count, non-reusable entries, and source-ledger fingerprint.
+- Any authorization fingerprint already consumed in persisted state is rejected.
+- Unconsumed fingerprints receive only a sealed advisory permit; no file or repository action is performed.
