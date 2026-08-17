@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.7",
+  "repository_verified_baseline_head": "7da7c23329f5b0651cd6c954cb41fdaa4ae86b28",
+  "repository_validation_run": 31978210623,
+  "repository_validation_number": 189,
+  "capability": "route_specific_validation_only_handlers",
+  "emits_sealed_pass_fail_evidence": true,
+  "mutation_performed": false,
+  "commands_allowed": false,
+  "repository_action_performed": false,
+  "promotion_authority": false
+}
