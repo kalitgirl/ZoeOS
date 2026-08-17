@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.17 — Atomic Consumption Ledger Persistence
+- Starts from repository-verified v1.21.5.5.16 head ffe4c6aeffce94e4fe84e7bbfc8e1235741dc6a3, ZoeOS runtime validation #199 success.
+- Persists the single-append consumption ledger to a dedicated local artifact so authorization replay protection can survive process restarts.
+- Uses temp-file write, fsync, atomic replace, SHA-256 readback verification, JSON parsing, and post-write snapshot reverification.
+- Consumed authorizations must remain non-reusable and duplicate authorization fingerprints are rejected.
+- Tampered ledger state, unsafe target directories, receipt tampering, false repository-action claims, and false promotion claims fail closed.
+- No source-code, Git, staging, push, merge, release, or promotion authority is added.
