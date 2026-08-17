@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.5 — Receipt-Bound File Write Preparation
+- Starts from repository-verified v1.21.5.5.19.4 head 8af56c25d0296233c51c17cd3b959b8c318f858d, ZoeOS runtime validation #208 success.
+- Adds a bounded file-write preparation gate tied to the sealed branch-action receipt.
+- Only additive create operations are allowed, limited to zoeos_integration/ and tests/.
+- Every planned file is bound to an exact SHA-256 of its intended content before any later executor may write it.
+- Tampered branch receipts, unsafe/path-traversal targets, updates, duplicate paths, invalid content hashes, false write claims, and false promotion claims fail closed.
+- The component is preparation-only and performs no file or repository mutation.
