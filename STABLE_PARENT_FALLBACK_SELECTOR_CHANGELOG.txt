@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.2 — Stable Parent Fallback Selector
+- Starts from the last known repository-verified stable parent v1.21.5.5.19 head de73df1f69808f0644307f27e5b0e23e6c8ee38f, runtime validation #202 success.
+- Adds deterministic stable-parent selection from repository-verification guard decisions.
+- Newer pending, missing, queued, in-progress, and completed non-success candidates are skipped automatically.
+- The highest completed-success validation number is selected, with run and SHA as deterministic tie-breakers.
+- If no verified stable candidate exists, selection fails closed instead of guessing.
+- Duplicate candidate SHAs, tampered guard decisions, result tampering, and false promotion claims fail closed.
+- Performs no repository action or promotion.
