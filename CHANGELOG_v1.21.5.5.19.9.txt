@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.9 — Staging-Bound Commit Executor
+- Starts from repository-verified v1.21.5.5.19.8 head fdbd9da245a980a8d884d4a03ef9b68ec7f37d0d, ZoeOS runtime validation #212 success.
+- Adds a local commit executor bound to the exact-set staging receipt.
+- Immediately before committing, the Git index path set and staged blob SHA-256 values are revalidated against the sealed receipt.
+- The executor creates one local commit using fixed Git argument arrays with no shell, then verifies the committed path set and a clean index.
+- Extra staged paths, staged hash drift, tampered staging receipts, non-repository targets, receipt tampering, false push claims, and false promotion claims fail closed.
+- No push, merge, release, promotion, force-ref, or other remote mutation authority is added.
