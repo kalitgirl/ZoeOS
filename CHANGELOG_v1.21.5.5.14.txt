@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.14 — Extension-Bound History Append
+- Starts from repository-verified v1.21.5.5.13 head e49ae97936d1040f364ed80b5c06142399261251, ZoeOS runtime validation #196 success.
+- Adds a sealed gate between full-history cryptographic verification and the next state-history append.
+- The requested generation must exactly equal the next_generation from the verified-history-extension proof.
+- The exact state fingerprint is bound into a single-append authorization, preventing a different state or generation from being substituted later.
+- The downstream history writer is explicitly required to revalidate the authorization immediately before writing.
+- Generation drift, tampered extension proofs, invalid state fingerprints, authorization tampering, false file mutation, and false promotion claims fail closed.
+- This component is evidence-only and performs no file or repository mutation.
