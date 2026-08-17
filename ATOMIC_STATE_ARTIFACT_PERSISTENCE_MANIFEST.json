@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.9",
+  "repository_verified_baseline_head": "c682c132ced65fe5f8faf09423c5e01c861256dc",
+  "repository_validation_run": 31983864527,
+  "repository_validation_number": 191,
+  "capability": "atomic_validated_state_artifact_persistence",
+  "writes_only_dedicated_state_artifact": true,
+  "atomic_replace_required": true,
+  "post_write_checksum_verification": true,
+  "json_readback_verification": true,
+  "source_code_mutation_allowed": false,
+  "repository_action_allowed": false
+}
