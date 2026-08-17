@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.13 — Verified History Extension
+- Starts from repository-verified v1.21.5.5.12 head 98a9b6f4f623cb3b2529c8f8ac38eb10ae0ea484, ZoeOS runtime validation #195 success.
+- Re-reads and cryptographically verifies every indexed generation before recovery history may be extended.
+- Existing generation bytes must match indexed SHA-256; embedded state fingerprints, source-state fingerprints, generation IDs, artifact contracts, and path containment must also verify.
+- A structurally valid index can no longer silently carry forward older byte-tampered or state-tampered generations.
+- Duplicate generations, path escapes, and non-increasing generation requests fail closed.
+- The component is deterministic, read-only, and performs no Git or repository mutation.
