@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.11",
+  "rules": [
+    "Recovery selection inspects only a bounded caller-supplied history.",
+    "Every candidate must pass filename, expected SHA-256, JSON, artifact-contract, and embedded state-fingerprint validation.",
+    "The newest fully verified generation wins.",
+    "A corrupt or checksum-mismatched newer generation is rejected and cannot block fallback to the newest earlier valid state.",
+    "Duplicate generations and all-invalid histories fail closed.",
+    "Selection is advisory-only and performs no file or repository mutation."
+  ],
+  "next_safe_step": "Add a bounded local history writer that rotates validated state artifacts by generation and writes a checksum index atomically, without touching source-code or Git state."
+}
