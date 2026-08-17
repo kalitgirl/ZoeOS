@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.15",
+  "repository_verified_baseline_head": "5cd5eb4601f5bb1eb0103e77d5ed95a0623bb22b",
+  "repository_validation_run": 32004910719,
+  "repository_validation_number": 197,
+  "capability": "authorization_bound_bounded_history_writer",
+  "writer_requires_v1215514_authorization": true,
+  "generation_revalidated_immediately_before_write": true,
+  "state_fingerprint_revalidated_immediately_before_write": true,
+  "file_mutation_scope": "dedicated_state_history_only",
+  "repository_action_allowed": false
+}
