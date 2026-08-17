@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.9",
+  "repository_verified_baseline_head": "fdbd9da245a980a8d884d4a03ef9b68ec7f37d0d",
+  "repository_validation_run": 32069376228,
+  "repository_validation_number": 212,
+  "capability": "staging_bound_local_commit_executor",
+  "exact_staged_path_set_required": true,
+  "exact_staged_blob_hashes_required": true,
+  "fixed_git_argument_arrays": true,
+  "local_commit_allowed": true,
+  "push_allowed": false,
+  "merge_allowed": false,
+  "promotion_allowed": false
+}
