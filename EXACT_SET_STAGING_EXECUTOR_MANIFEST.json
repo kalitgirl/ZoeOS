@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.8",
+  "repository_verified_baseline_head": "e753aadb0ee910ed36afbee42f00ffdfef77063b",
+  "repository_validation_run": 32063774065,
+  "repository_validation_number": 211,
+  "capability": "exact_set_local_git_staging_executor",
+  "requires_clean_index": true,
+  "reverifies_working_tree_hashes": true,
+  "staged_path_set_must_match_preparation": true,
+  "staged_blob_hashes_must_match_preparation": true,
+  "commit_allowed": false,
+  "push_allowed": false
+}
