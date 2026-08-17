@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.2",
+  "repository_verified_baseline_head": "de73df1f69808f0644307f27e5b0e23e6c8ee38f",
+  "repository_validation_number": 202,
+  "observed_pending_guard_head": "5ae3bae3b056c63515cdace5dc7b640e8e2b6eb4",
+  "capability": "stable_parent_fallback_selection",
+  "skips_pending_candidates": true,
+  "skips_completed_non_success_candidates": true,
+  "selects_highest_completed_success_validation": true,
+  "advisory_only": true,
+  "repository_action_allowed": false
+}
