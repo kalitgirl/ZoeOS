@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.10",
+  "repository_verified_baseline_head": "b50067c564763fc408386fe59b2e8d4ea651d3ac",
+  "repository_validation_run": 32074757722,
+  "repository_validation_number": 213,
+  "capability": "exact_commit_validation_bound_push_preparation",
+  "exact_candidate_sha_required": true,
+  "completed_success_validation_required": true,
+  "origin_only": true,
+  "target_branch_must_match_commit_branch": true,
+  "push_performed": false,
+  "repository_action_allowed": false
+}
