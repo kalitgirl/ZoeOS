@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.13",
+  "rules": [
+    "Before extending recovery history, every indexed generation must be re-read and cryptographically verified.",
+    "Indexed file SHA-256, persisted artifact contract, embedded state fingerprint, source-state fingerprint, generation identity, and path containment must all match.",
+    "A structurally valid history index cannot carry forward byte-tampered or state-tampered older generations.",
+    "Duplicate generations, path escapes, and non-increasing next-generation requests fail closed.",
+    "The preparation is deterministic and read-only.",
+    "No file write, Git operation, staging, push, merge, release, or promotion is performed."
+  ],
+  "next_safe_step": "Bind this verified-history-extension fingerprint into the bounded history writer so append is allowed only after full prior-history revalidation."
+}
