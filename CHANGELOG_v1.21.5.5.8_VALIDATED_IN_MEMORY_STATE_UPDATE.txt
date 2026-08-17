@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.8 — Validated In-Memory State Update
+- Starts from repository-verified v1.21.5.5.7 head bdca3b89b8a5de27c67089fb7c37a944ff064acc, ZoeOS runtime validation #190 success.
+- Adds the first mutation-capable stage in this orchestration chain, strictly limited to a bounded supplied in-memory Zoe state snapshot.
+- Passing admission, quarantine, and hold handler results update only their matching stable_lineage, failed_learning, or held_candidates bucket.
+- Failed or tampered handler evidence cannot mutate state; exact replay is idempotent and contradictory cross-bucket state fails closed.
+- Before/after state fingerprints and a sealed update receipt make the change inspectable and replay-safe.
+- File writes, commands, repository actions, staging, push, merge, release, and promotion remain forbidden.
