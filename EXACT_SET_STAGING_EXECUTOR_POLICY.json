@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.8",
+  "rules": [
+    "Staging requires a fingerprint-valid execution-bound commit preparation.",
+    "The Git index must be clean before staging begins.",
+    "Working-tree bytes are SHA-256 reverified immediately before staging.",
+    "Only the exact authorized added paths are staged, using fixed git argument arrays and no shell.",
+    "The staged path set must exactly equal the preparation and every staged blob hash must match.",
+    "Extra untracked files remain unstaged.",
+    "The executor creates no commit and performs no push, merge, release, or promotion."
+  ],
+  "next_safe_step": "Add a commit executor that accepts only the sealed staging receipt, verifies the staged index is unchanged, creates one local commit with the prepared message, and emits a receipt without pushing."
+}
