@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.7",
+  "repository_verified_baseline_head": "6199046183df4103e93f4bf0d92573f0975ae9d8",
+  "repository_validation_run": 32058657458,
+  "repository_validation_number": 210,
+  "capability": "execution_bound_commit_preparation",
+  "exact_changed_file_set_required": true,
+  "exact_changed_file_hashes_required": true,
+  "added_only": true,
+  "staging_performed": false,
+  "repository_action_allowed": false
+}
