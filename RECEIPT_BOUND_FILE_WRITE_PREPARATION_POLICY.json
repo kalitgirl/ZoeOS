@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.5",
+  "rules": [
+    "A file-write plan may be prepared only from a fingerprint-valid branch-action receipt proving the branch started at the selected verified parent.",
+    "Only additive create operations are permitted at this stage.",
+    "Paths are restricted to zoeos_integration/ and tests/ and path traversal is rejected.",
+    "Every planned file is bound to an exact SHA-256 of its intended content.",
+    "Duplicate paths, unsafe paths, updates, deletes, invalid hashes, tampered receipts, and false action claims fail closed.",
+    "The preparation itself performs no file or repository mutation."
+  ],
+  "next_safe_step": "Add a write executor that accepts only this preparation plus exact matching content bytes, creates only absent files, verifies post-write hashes, and emits a sealed receipt without staging or pushing."
+}
