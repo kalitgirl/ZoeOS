@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.5.19.5",
+  "repository_verified_baseline_head": "8af56c25d0296233c51c17cd3b959b8c318f858d",
+  "repository_validation_run": 32048966884,
+  "repository_validation_number": 208,
+  "capability": "branch_receipt_bound_additive_file_write_preparation",
+  "create_only": true,
+  "allowed_path_prefixes": [
+    "zoeos_integration/",
+    "tests/"
+  ],
+  "content_sha256_binding_required": true,
+  "branch_receipt_revalidation_required": true,
+  "preparation_only": true,
+  "repository_action_allowed": false
+}
