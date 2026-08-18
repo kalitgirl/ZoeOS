@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.13 — Post-Push-Bound Merge Preparation
+- Starts from repository-verified v1.21.5.5.19.12 head 7cd1cbe904bcfd5d849469bf46e1cb20f5a49f06, ZoeOS runtime validation #216 success.
+- Adds a merge-preparation gate bound to the sealed post-push verification decision and live pull-request identity.
+- The live PR head SHA/branch must still equal the pushed, repository-validated candidate, while its base SHA/branch must exactly equal the intended verified parent.
+- The PR must remain open, unmerged, mergeable, and draft.
+- Merge preparation may become eligible, but stable promotion remains explicitly blocked.
+- Head/base drift, branch drift, non-draft or unmergeable state, tampering, false merge claims, and false promotion claims fail closed.
+- Performs no merge, release, promotion, push, branch deletion, or ref mutation.
