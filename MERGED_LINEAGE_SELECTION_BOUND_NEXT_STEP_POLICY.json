@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.18",
+  "rules": [
+    "Next-step preparation requires a fingerprint-valid merged-lineage-aware stable-parent selection.",
+    "The selected parent SHA becomes the only permitted future branch base.",
+    "The selected source kind and source rank are preserved so a verified merge-lineage selection cannot be silently downgraded after selection.",
+    "Verified merge selections require source rank 1; ordinary verified-candidate selections require source rank 0.",
+    "Downstream branch execution must revalidate the stable-parent selection fingerprint before acting.",
+    "Unsafe step identifiers, tampering, false branch creation, and false promotion claims fail closed.",
+    "The component is preparation-only and performs no repository mutation."
+  ],
+  "next_safe_step": "Update the branch-action receipt gate to consume this merged-lineage next-step fingerprint and reject any branch whose observed base SHA or preserved source identity no longer matches the selected stable-parent decision."
+}
