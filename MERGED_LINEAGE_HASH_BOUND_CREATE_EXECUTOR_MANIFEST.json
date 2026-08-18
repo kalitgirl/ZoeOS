@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.21",
+  "repository_verified_baseline_head": "2152a948cc54801ba91a674a92109d3e24c565e2",
+  "repository_validation_run": 32119714314,
+  "repository_validation_number": 224,
+  "capability": "merged_lineage_hash_bound_create_executor",
+  "selected_source_kind_preserved_through_execution": true,
+  "selected_source_rank_preserved_through_execution": true,
+  "existing_targets_must_be_absent": true,
+  "exact_content_hash_required": true,
+  "post_write_hash_verification": true,
+  "repository_action_allowed": false
+}
