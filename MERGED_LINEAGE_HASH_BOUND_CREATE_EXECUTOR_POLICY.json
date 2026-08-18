@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.21",
+  "rules": [
+    "Execution requires a fingerprint-valid merged-lineage receipt-bound file-write preparation.",
+    "Selected stable-parent source kind and source rank must remain preserved in the execution receipt.",
+    "A verified_merge_commit lineage cannot be silently downgraded at the first real file mutation boundary.",
+    "The supplied content path set must exactly match the prepared path set and every content payload must match its prepared SHA-256 before write.",
+    "Only absent files under zoeos_integration/ and tests/ may be created; existing files are never overwritten.",
+    "Writes use temporary files, fsync, atomic replace, and post-write SHA-256 verification.",
+    "Tampered source identity, wrong hashes, incomplete content sets, existing targets, receipt tampering, false commit claims, and false promotion claims fail closed.",
+    "No Git, staging, commit, push, merge, release, or promotion action is performed."
+  ],
+  "learning_note": "Live repository-validation evidence and live PR statistics must be re-read immediately before reporting status or diff counts.",
+  "next_safe_step": "Bind commit-preparation to this merged-lineage execution receipt so the preserved source kind/rank survive from stable-parent selection through real file mutation and into staging eligibility."
+}
