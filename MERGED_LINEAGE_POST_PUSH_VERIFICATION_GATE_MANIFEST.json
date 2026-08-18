@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.27",
+  "repository_verified_baseline_head": "48399d34b74f9dc7a7e6bcfd498cc454b6d87839",
+  "repository_validation_run": 32152780963,
+  "repository_validation_number": 230,
+  "capability": "merged_lineage_post_push_exact_sha_repository_validation_gate",
+  "selected_source_kind_preserved": true,
+  "selected_source_rank_preserved": true,
+  "merge_preparation_allowed": true,
+  "stable_promotion_allowed": false,
+  "repository_action_allowed": false
+}
