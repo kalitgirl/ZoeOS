@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.20",
+  "repository_verified_baseline_head": "97ed06aafa6b70b545ba998fd4e5d774e212b02b",
+  "repository_validation_run": 32115036289,
+  "repository_validation_number": 223,
+  "capability": "merged_lineage_branch_receipt_bound_file_write_preparation",
+  "selected_source_kind_preserved": true,
+  "selected_source_rank_preserved": true,
+  "create_only": true,
+  "content_sha256_binding_required": true,
+  "preparation_only": true,
+  "repository_action_allowed": false
+}
