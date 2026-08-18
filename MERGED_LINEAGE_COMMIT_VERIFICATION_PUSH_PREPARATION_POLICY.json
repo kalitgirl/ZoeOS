@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.25",
+  "rules": [
+    "Push preparation requires a fingerprint-valid merged-lineage local commit execution receipt.",
+    "Repository validation evidence must refer to the exact commit SHA and be completed-success.",
+    "Selected stable-parent source kind and source rank remain preserved through push preparation.",
+    "A verified_merge_commit lineage cannot silently downgrade after repository validation.",
+    "Push preparation is limited to origin and the exact commit branch, with exact-SHA non-force semantics required next.",
+    "Wrong-SHA, pending, failed, lineage-tampered, wrong-remote, receipt-tampered, false-push, and false-promotion states fail closed.",
+    "This component performs no push or repository mutation."
+  ],
+  "learning_note": "Always re-read live PR metadata for the final exact head SHA before reporting additions/deletions.",
+  "next_safe_step": "Update the exact-SHA non-force push executor to require this merged-lineage push preparation and preserve source kind/rank in the push execution receipt."
+}
