@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.26",
+  "rules": [
+    "Push execution requires a fingerprint-valid merged-lineage push preparation.",
+    "Local HEAD and branch must still exactly match the repository-validated commit and target branch.",
+    "The remote branch is fetched immediately before push and must remain an ancestor of the validated commit.",
+    "Unexpected remote advance or divergence fails closed instead of using force.",
+    "Only the exact validated commit SHA is pushed to the exact branch on origin.",
+    "Selected stable-parent source kind and source rank are preserved in the push execution receipt.",
+    "The remote branch SHA is re-read after push and must equal the validated commit.",
+    "No force push, merge, release, branch deletion, or promotion is performed."
+  ],
+  "learning_note": "Always read live PR metadata for the exact final head before reporting additions/deletions.",
+  "next_safe_step": "Update post-push verification to require this merged-lineage push receipt and preserve source kind/rank through the remote-SHA plus repository-validation gate."
+}
