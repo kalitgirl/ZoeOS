@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.33",
+  "rules": [
+    "Next-step preparation requires a fingerprint-valid inherited-lineage-aware stable-parent selection.",
+    "The selected parent SHA becomes the only permitted future branch base.",
+    "Current candidate source kind/rank are preserved exactly.",
+    "Inherited source kind/rank and preservation proof are fingerprinted when present.",
+    "Inherited lineage remains integrity metadata only and never affects branch-base choice or validation-first ranking.",
+    "Ordinary verified-candidate selections may proceed without inherited lineage, but may not falsely claim inherited provenance.",
+    "Selection tampering, inherited-rank corruption, invalid inherited provenance, unsafe step IDs, false branch creation, and false promotion claims fail closed.",
+    "The component is preparation-only and performs no repository mutation."
+  ],
+  "learning_note": "Preserve current candidate provenance and inherited lineage provenance independently at every orchestration boundary; inherited provenance must never alter validation-first branch-base selection.",
+  "next_safe_step": "Update the branch-action receipt gate to consume this inherited-lineage next-step fingerprint and preserve both current and inherited provenance across the real branch creation boundary."
+}
