@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.12",
+  "repository_verified_baseline_head": "f74da14d1546324cf35fb4ca32608cfa792eb0d1",
+  "repository_validation_run": 32082927555,
+  "repository_validation_number": 215,
+  "capability": "post_push_exact_sha_repository_validation_gate",
+  "remote_sha_must_equal_pushed_sha": true,
+  "repository_validation_sha_must_equal_pushed_sha": true,
+  "completed_success_validation_required": true,
+  "merge_preparation_allowed": true,
+  "stable_promotion_allowed": false,
+  "repository_action_allowed": false
+}
