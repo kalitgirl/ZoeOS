@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.29",
+  "rules": [
+    "Merge execution requires a fingerprint-valid merged-lineage post-push-bound merge preparation.",
+    "Immediately before merge, PR state, head identity, and base identity must still exactly match the preparation.",
+    "The merge adapter must receive expected_head_sha equal to the repository-validated PR head.",
+    "Selected stable-parent source kind and source rank are preserved in the merge execution receipt.",
+    "Adapter refusal or PR identity drift cannot produce a successful merge receipt.",
+    "Stable promotion remains blocked until the resulting merge commit is independently repository-validated.",
+    "Branch deletion, force-ref update, release, and promotion remain forbidden."
+  ],
+  "learning_note": "Read live PR metadata for the exact final head immediately before reporting additions/deletions.",
+  "next_safe_step": "Update merge-commit verification to require this merged-lineage merge receipt and preserve selected source kind/rank into exact merge-commit stable-parent eligibility."
+}
