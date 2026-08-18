@@ -1,0 +1,23 @@
+{
+  "component_version": "1.21.5.5.19.31",
+  "overall": "pass",
+  "repository_verified_baseline_head": "164521eb390af89c67afcce1e09fa0acba4f4a0b",
+  "repository_validation_run": 32174743443,
+  "repository_validation_number": 234,
+  "tests": {
+    "verified_merge_decision_adapts_to_stable_parent_guard": "pass",
+    "merge_result_is_classified_as_verified_merge_commit": "pass",
+    "inherited_merged_lineage_identity_preserved": "pass",
+    "inherited_candidate_identity_preserved": "pass",
+    "adaptation_is_deterministic": "pass",
+    "tampered_validation_decision_rejected": "pass",
+    "lineage_rank_tamper_rejected": "pass",
+    "guard_tamper_detected": "pass",
+    "source_kind_downgrade_rejected": "pass",
+    "inherited_rank_mismatch_rejected": "pass",
+    "false_promotion_claim_rejected": "pass"
+  },
+  "python_compile": "pass",
+  "metadata_json_parse": "pass",
+  "zip_crc": "pass"
+}
