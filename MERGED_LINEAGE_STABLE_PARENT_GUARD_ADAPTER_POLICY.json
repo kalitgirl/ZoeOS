@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.31",
+  "rules": [
+    "Stable-parent guard adaptation requires a fingerprint-valid merged-lineage merge-commit verification decision.",
+    "The new candidate SHA is the validated merge commit and is always classified source_kind=verified_merge_commit with source_rank=1.",
+    "The stable-parent source kind/rank that led into the merge are preserved separately as inherited_source_kind/inherited_source_rank.",
+    "This prevents provenance flattening while still allowing the new merge commit to rank correctly as verified merged lineage.",
+    "Wrong validation state, lineage-rank tampering, guard tampering, source-kind downgrade, inherited-rank mismatch, and false promotion claims fail closed.",
+    "The adapter is evidence-only and performs no repository mutation."
+  ],
+  "learning_note": "Distinguish current candidate provenance from inherited lineage provenance; never overwrite one with the other.",
+  "next_safe_step": "Update merged-lineage stable-parent selection to verify inherited lineage fields when present, preserving provenance across repeated merge cycles without changing validation-number-first ranking."
+}
