@@ -1,0 +1,24 @@
+{
+  "component_version": "1.21.5.5.19.33",
+  "overall": "pass",
+  "repository_verified_baseline_head": "b319e1911fbdc9aef168f4f70e6783c527b7f172",
+  "repository_validation_run": 32186390919,
+  "repository_validation_number": 236,
+  "tests": {
+    "exact_selected_parent_becomes_only_branch_base": "pass",
+    "current_source_identity_preserved": "pass",
+    "inherited_merge_lineage_preserved": "pass",
+    "inherited_candidate_lineage_preserved": "pass",
+    "non_inherited_candidate_remains_supported": "pass",
+    "preparation_is_deterministic": "pass",
+    "tampered_inherited_rank_rejected": "pass",
+    "ordinary_candidate_cannot_claim_inherited_lineage": "pass",
+    "preparation_tamper_detected": "pass",
+    "false_branch_creation_claim_rejected": "pass",
+    "false_promotion_claim_rejected": "pass",
+    "unsafe_step_id_rejected": "pass"
+  },
+  "python_compile": "pass",
+  "metadata_json_parse": "pass",
+  "zip_crc": "pass"
+}
