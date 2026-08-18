@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.32",
+  "rules": [
+    "Stable-parent selection requires fingerprint-valid verified-stable guard facts.",
+    "Validation number remains the primary rank and validation run remains the secondary rank.",
+    "Verified merge lineage is only a tie-breaker after validation freshness is equal.",
+    "When inherited provenance fields are present, inherited source kind/rank and identity-preservation proof must validate.",
+    "Inherited provenance is accepted only on a merge-result guard classified as verified_merge_commit.",
+    "Repeated merge cycles preserve current candidate provenance separately from inherited lineage provenance.",
+    "Inherited lineage never participates in ranking; it is integrity evidence only.",
+    "Tampered guards, inherited-rank mismatch, invalid inherited provenance, missing merge-reclassification proof, duplicate SHA, result tampering, and false promotion claims fail closed."
+  ],
+  "learning_note": "Current candidate provenance and inherited lineage provenance are separate dimensions. Validate both, but rank only by validation freshness and current source type.",
+  "next_safe_step": "Update selection-bound next-step preparation to fingerprint inherited-lineage fields from the selected guard so branch creation can preserve repeated-cycle provenance without changing branch-base selection."
+}
