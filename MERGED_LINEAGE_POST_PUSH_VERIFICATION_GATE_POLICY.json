@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.27",
+  "rules": [
+    "Post-push verification requires a fingerprint-valid merged-lineage exact-SHA non-force push receipt.",
+    "The observed remote branch SHA and repository-validation candidate SHA must both exactly equal the pushed validated commit SHA.",
+    "Repository validation must be completed-success for that exact SHA.",
+    "Selected stable-parent source kind and source rank remain preserved through the post-push gate.",
+    "Only merge preparation becomes eligible; stable promotion remains blocked.",
+    "Remote drift, wrong validation SHA, pending/failed validation, lineage tampering, decision tampering, false merge, and false promotion claims fail closed.",
+    "The component is advisory-only and performs no repository mutation."
+  ],
+  "learning_note": "Read live PR metadata for the exact final head immediately before reporting additions/deletions.",
+  "next_safe_step": "Update post-push-bound merge preparation to require this merged-lineage gate and preserve selected source kind/rank into the merge-preparation fingerprint."
+}
