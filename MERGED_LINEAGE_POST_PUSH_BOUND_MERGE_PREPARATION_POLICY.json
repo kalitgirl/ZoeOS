@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.28",
+  "rules": [
+    "Merge preparation requires a fingerprint-valid merged-lineage post-push verification decision.",
+    "The live pull request must remain open, unmerged, mergeable, and draft.",
+    "PR head SHA/branch must exactly equal the pushed repository-validated candidate.",
+    "PR base SHA/branch must exactly equal the intended verified parent.",
+    "Selected stable-parent source kind/rank are preserved in the merge-preparation fingerprint.",
+    "Stable promotion remains blocked until a later exact merge-commit validation gate succeeds.",
+    "Head/base drift, state drift, lineage tampering, false merge claims, and false promotion claims fail closed."
+  ],
+  "learning_note": "Before reporting PR additions/deletions, read live metadata for the exact final head SHA.",
+  "next_safe_step": "Update the expected-head merge executor to require this merged-lineage merge preparation and preserve selected source kind/rank in the merge execution receipt."
+}
