@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.26",
+  "repository_verified_baseline_head": "3e1b32058914163c2f00f6821c3b7a1b99f54144",
+  "repository_validation_run": 32146125213,
+  "repository_validation_number": 229,
+  "capability": "merged_lineage_exact_sha_non_force_push_executor",
+  "local_head_must_equal_validated_commit": true,
+  "remote_head_must_be_ancestor_of_validated_commit": true,
+  "selected_source_kind_preserved": true,
+  "selected_source_rank_preserved": true,
+  "force_push_allowed": false,
+  "merge_allowed": false,
+  "promotion_allowed": false
+}
