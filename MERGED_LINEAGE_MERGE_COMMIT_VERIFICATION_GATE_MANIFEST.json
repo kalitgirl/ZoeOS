@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.30",
+  "repository_verified_baseline_head": "ca0348ceeddbc151103888ac5392ea07bc2535b6",
+  "repository_validation_run": 32169383067,
+  "repository_validation_number": 233,
+  "capability": "merged_lineage_exact_merge_commit_repository_validation_gate",
+  "exact_merge_commit_sha_required": true,
+  "completed_success_validation_required": true,
+  "selected_source_kind_preserved": true,
+  "selected_source_rank_preserved": true,
+  "future_stable_parent_eligibility_requires_verified_merge_commit": true,
+  "repository_action_allowed": false
+}
