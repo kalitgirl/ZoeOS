@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.24",
+  "rules": [
+    "Commit execution requires a fingerprint-valid merged-lineage exact-set staging receipt.",
+    "Immediately before commit, staged paths and staged blob SHA-256 values must exactly match the sealed receipt.",
+    "Selected stable-parent source kind and source rank must be preserved in the local commit receipt.",
+    "A verified_merge_commit lineage cannot silently downgrade at the commit boundary.",
+    "After commit, the exact committed path set and clean index are verified.",
+    "No push, merge, release, promotion, force-ref update, or remote mutation is performed.",
+    "Extra staged paths, staged hash drift, lineage tampering, non-repository targets, receipt tampering, false push claims, and false promotion claims fail closed."
+  ],
+  "learning_note": "Always re-read live PR metadata for the final exact head SHA before reporting changed-file/addition/deletion counts.",
+  "next_safe_step": "Update commit-verification push preparation to require this merged-lineage commit receipt and preserve source kind/rank through exact-SHA repository validation before push."
+}
