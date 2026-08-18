@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5.19.17",
+  "rules": [
+    "Stable-parent ranking must never let merge status outrank a newer successful validation number or later successful validation run.",
+    "When validation number and validation run are exactly tied, a fingerprint-valid verified_merge_commit guard outranks an equivalent verified_candidate guard.",
+    "Verified merge guards must carry a valid source merge-commit verification fingerprint.",
+    "Duplicate candidate SHAs, tampered guard facts, invalid merge-source proofs, result tampering, and false promotion claims fail closed.",
+    "Selection remains deterministic and evidence-only."
+  ],
+  "next_safe_step": "Feed this merged-lineage-aware selector into selection-bound next-step preparation so new ZoeOS branches naturally start from the strongest verified merged lineage without weakening exact-SHA validation."
+}
