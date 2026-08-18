@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.15 — Merge Commit Verification Gate
+- Starts from repository-verified v1.21.5.5.19.14 head d49b7212044c080732df7105be846f28782ba679, ZoeOS runtime validation #218 success.
+- Adds a gate that prevents a successful merge from becoming stable merely because the merge API returned success.
+- The merge execution receipt must identify the exact merge commit SHA, and repository validation must complete successfully for that exact SHA.
+- Only then may the merge commit be marked eligible as a future stable parent.
+- Wrong-SHA, pending, failed, tampered-receipt, false-promotion, and false-branch-deletion states fail closed.
+- The component is evidence-only and performs no repository mutation.
