@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5.19.17",
+  "repository_verified_baseline_head": "182499e5d23c623c2d97ad5e1c35f6fb741d3bba",
+  "repository_validation_run": 32101699025,
+  "repository_validation_number": 220,
+  "capability": "merged_lineage_stable_parent_tiebreak",
+  "validation_number_remains_primary_rank": true,
+  "validation_run_remains_secondary_rank": true,
+  "verified_merge_source_is_tiebreak_only": true,
+  "repository_action_allowed": false
+}
