@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.11",
+  "repository_verified_baseline_head": "f41da98b1268fd53f2fa96718237218e31d84898",
+  "repository_validation_run": 32079214812,
+  "repository_validation_number": 214,
+  "capability": "exact_sha_non_force_push_executor",
+  "local_head_must_equal_validated_commit": true,
+  "remote_head_must_be_ancestor_of_validated_commit": true,
+  "force_push_allowed": false,
+  "merge_allowed": false,
+  "promotion_allowed": false
+}
