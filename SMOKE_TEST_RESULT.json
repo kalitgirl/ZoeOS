@@ -1,10 +1,21 @@
 {
-  "version": "0.6.0",
+  "component_version": "1.21.5.5.19.17",
   "overall": "pass",
-  "tests": [
-    "smoke_test_v050.py",
-    "smoke_test_v060.py"
-  ],
-  "module_compile": "pass",
-  "mirror_rebuild": true
+  "repository_verified_baseline_head": "182499e5d23c623c2d97ad5e1c35f6fb741d3bba",
+  "repository_validation_run": 32101699025,
+  "repository_validation_number": 220,
+  "tests": {
+    "verified_merge_wins_exact_validation_tie": "pass",
+    "newer_validation_number_outranks_merge_preference": "pass",
+    "later_validation_run_outranks_merge_preference": "pass",
+    "selection_is_order_independent_and_deterministic": "pass",
+    "tampered_guard_rejected": "pass",
+    "invalid_merge_source_proof_rejected": "pass",
+    "duplicate_candidate_sha_rejected": "pass",
+    "selection_tamper_detected": "pass",
+    "false_promotion_claim_rejected": "pass"
+  },
+  "python_compile": "pass",
+  "metadata_json_parse": "pass",
+  "zip_crc": "pass"
 }
