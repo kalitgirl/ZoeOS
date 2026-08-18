@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.11 — Exact-SHA Non-Force Push Executor
+- Starts from repository-verified v1.21.5.5.19.10 head f41da98b1268fd53f2fa96718237218e31d84898, ZoeOS runtime validation #214 success.
+- Adds a non-force push executor bound to the exact validated commit SHA.
+- Local HEAD and branch are revalidated immediately before push.
+- The remote branch is fetched and must still be an ancestor of the validated commit; unexpected remote advance or divergence fails closed.
+- The executor pushes only the exact validated SHA to the exact branch on origin, then verifies the remote branch now resolves to that SHA.
+- Local-head drift, wrong branch, remote drift/divergence, tampered preparation, receipt tampering, false force-push claims, and false promotion claims fail closed.
+- No force push, merge, release, or promotion authority is added.
