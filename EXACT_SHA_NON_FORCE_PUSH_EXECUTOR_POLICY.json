@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.11",
+  "rules": [
+    "Push execution requires a fingerprint-valid commit-verification push preparation.",
+    "Local HEAD and local branch must still exactly match the validated commit and target branch.",
+    "The remote branch is fetched immediately before push and must be an ancestor of the validated commit.",
+    "Unexpected remote advance or divergence fails closed instead of using force.",
+    "Only the exact validated commit SHA is pushed to the exact branch on origin.",
+    "The remote branch SHA is re-read after push and must equal the validated commit.",
+    "No force push, merge, release, or promotion is performed."
+  ],
+  "next_safe_step": "Bind a post-push verification record to the exact remote branch SHA and repository validation for that pushed SHA before ZoeOS can prepare any merge or stable promotion."
+}
