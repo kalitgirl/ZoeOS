@@ -1,0 +1,27 @@
+{
+  "component_version": "1.21.5.5.19.37",
+  "overall": "pass",
+  "repository_verified_baseline_head": "bab1efb402c21be624336191f080bb17a1929b14",
+  "repository_validation_run": 32203515017,
+  "repository_validation_number": 240,
+  "tests": {
+    "exact_observed_change_set_allows_commit_preparation": "pass",
+    "current_source_identity_preserved": "pass",
+    "inherited_merge_lineage_preserved": "pass",
+    "inherited_candidate_lineage_preserved": "pass",
+    "non_inherited_candidate_supported": "pass",
+    "preparation_is_deterministic": "pass",
+    "missing_change_rejected": "pass",
+    "extra_change_rejected": "pass",
+    "changed_hash_mismatch_rejected": "pass",
+    "non_added_change_rejected": "pass",
+    "current_source_rank_tamper_rejected": "pass",
+    "inherited_source_rank_tamper_rejected": "pass",
+    "preparation_tamper_detected": "pass",
+    "false_staging_claim_rejected": "pass",
+    "false_promotion_claim_rejected": "pass"
+  },
+  "python_compile": "pass",
+  "metadata_json_parse": "pass",
+  "zip_crc": "pass"
+}
