@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.5.19.36",
+  "repository_verified_baseline_head": "b4cf4eaaed6d2df72a14115cbf3ce02b213c2981",
+  "repository_validation_run": 32200088624,
+  "repository_validation_number": 239,
+  "capability": "inherited_lineage_hash_bound_create_executor",
+  "exact_content_path_set_required": true,
+  "exact_content_sha256_required": true,
+  "existing_target_overwrite_allowed": false,
+  "atomic_file_replacement": true,
+  "current_source_identity_preserved": true,
+  "inherited_source_identity_preserved_when_present": true,
+  "inherited_lineage_is_integrity_only": true,
+  "git_action_allowed": false,
+  "repository_action_allowed": false
+}
