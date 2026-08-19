@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.51",
+  "rules": [
+    "Only a fingerprint-valid guarded staging receipt may be considered for commit authorization.",
+    "The exact staged path set and staged blob SHA-256 map must be reverified against the Git index.",
+    "Unstaged tracked-file drift and unexpected untracked files are forbidden.",
+    "Required tests and rollback instructions must remain present.",
+    "Any authorized commit scope is local-only.",
+    "The verifier emits authorization only and never creates a commit, pushes, merges, releases, or promotes."
+  ],
+  "next_safe_step": "Add a guarded local commit executor that consumes only a fingerprint-valid local-commit authorization, rechecks staged paths/hashes immediately before commit, creates exactly one local commit, verifies the committed file set, and emits a commit receipt without pushing."
+}
