@@ -1,0 +1,23 @@
+{
+  "component_version": "1.21.5.5.19.41",
+  "overall": "pass",
+  "repository_verified_baseline_head": "7f3de4428ef058f21adeb9adea17589216f1ae8e",
+  "repository_validation_run": 32217884244,
+  "repository_validation_number": 245,
+  "tests": {
+    "verified_journal_entries_consumed": "pass",
+    "adaptive_risk_uses_history": "pass",
+    "rollback_history_increases_risk": "pass",
+    "safe_candidate_selected": "pass",
+    "deterministic_bridge_output": "pass",
+    "journal_tamper_rejected": "pass",
+    "duplicate_journal_rejected": "pass",
+    "protected_identity_invariant_enforced": "pass",
+    "tests_and_rollback_required": "pass",
+    "bridge_tamper_detected": "pass",
+    "false_project_command_claim_rejected": "pass"
+  },
+  "python_compile": "pass",
+  "metadata_json_parse": "pass",
+  "zip_crc": "pass"
+}
