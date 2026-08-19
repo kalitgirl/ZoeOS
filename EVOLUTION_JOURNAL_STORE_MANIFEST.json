@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.42",
+  "repository_verified_baseline_head": "7a71f389887d72172254fb4f75f582e9e0ab7875",
+  "repository_validation_run": 32221925947,
+  "repository_validation_number": 246,
+  "capability": "append_only_integrity_chained_evolution_journal_store",
+  "verified_journal_input_required": true,
+  "append_only": true,
+  "hash_chain_required": true,
+  "duplicate_entry_rejected": true,
+  "atomic_append_replacement": true,
+  "store_verification_required_before_load": true,
+  "repository_action_allowed": false
+}
