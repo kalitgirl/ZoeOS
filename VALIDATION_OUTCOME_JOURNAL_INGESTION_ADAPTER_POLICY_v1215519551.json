@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.55.1",
+  "rules": [
+    "Only completed success/failure repository-validation evidence may be ingested.",
+    "Repository, workflow, exact head SHA, run id, and run number are sealed into a provenance fingerprint.",
+    "Successful validation becomes positive learning evidence; failed validation becomes negative learning evidence.",
+    "Confidence calibration is deterministic and bounded to [0,1].",
+    "Output uses the canonical ZoeOS evolution outcome journal schema.",
+    "The adapter performs no network action, repository mutation, merge, release, or promotion.",
+    "Tampering with either the journal entry or nested validation provenance fails verification."
+  ],
+  "next_safe_step": "Feed fingerprint-valid journal entries from this adapter into the append-only integrity-chained evolution journal store, then use the existing reducer/proposal ranking path."
+}
