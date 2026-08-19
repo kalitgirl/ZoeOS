@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.40",
+  "rules": [
+    "Only explicit tested outcomes may become evolution journal entries.",
+    "Success raises confidence modestly; failure lowers it; rollback lowers it more strongly.",
+    "Every entry must name tests, a lesson, and a next safe step.",
+    "Failure entries require explicit failed checks.",
+    "Journal entries are deterministic and fingerprinted for later evolution proposal ranking.",
+    "The journal hook never executes project commands or modifies the repository.",
+    "Later orchestration may consume the learning signal only after fingerprint verification."
+  ],
+  "next_safe_step": "Add an evolution proposal bridge that consumes verified journal entries and generates a bounded, test-and-rollback-backed next improvement proposal."
+}
