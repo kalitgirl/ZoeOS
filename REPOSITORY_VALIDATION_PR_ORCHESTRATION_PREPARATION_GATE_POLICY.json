@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.55",
+  "rules": [
+    "Only a fingerprint-valid guarded non-force push receipt may be consumed.",
+    "The pushed remote tip must exactly equal the committed head SHA.",
+    "Repository, base branch, head branch, workflow name, previous head, and exact head SHA are sealed into the orchestration packet.",
+    "Validation must succeed on the exact head before any later merge authorization.",
+    "The packet prepares deterministic draft-PR metadata but creates no PR itself.",
+    "Force push, branch deletion, automatic merge, release, and promotion remain forbidden.",
+    "Any later orchestrator must independently verify the packet fingerprint and fresh repository state."
+  ],
+  "next_safe_step": "Add a repository-validation observation gate that consumes this packet plus fresh workflow results for the exact head and emits validation success/failure evidence for the evolution journal, without merging."
+}
