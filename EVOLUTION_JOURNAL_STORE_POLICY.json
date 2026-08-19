@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.42",
+  "rules": [
+    "Only fingerprint-valid journal-only evolution entries may be persisted.",
+    "Every stored record commits to the previous record hash, beginning from a fixed genesis hash.",
+    "The entire journal must verify before history may be returned to proposal ranking.",
+    "Duplicate evolution journal fingerprints are rejected.",
+    "Appends use fsync plus atomic replacement.",
+    "History tampering, record tampering, chain breaks, unsafe entries, and duplicate entries fail closed.",
+    "The store performs no Git staging, commit, push, merge, release, or promotion."
+  ],
+  "next_safe_step": "Add a verified Evolution Journal Reader/Reducer that summarizes repeated lessons, failure clusters, rollback patterns, and confidence trends into bounded proposal features."
+}
