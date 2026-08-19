@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.48",
+  "rules": [
+    "Only a fingerprint-valid exact-file-set execution verification receipt may authorize writing.",
+    "The intended content path set must exactly equal the verified path set.",
+    "Every target must still be absent immediately before its write.",
+    "Every payload must still match its sealed SHA-256 immediately before writing.",
+    "Writes are create-only, use a temporary file plus fsync and atomic rename, then verify the resulting file hash.",
+    "If any write fails, only files created during that invocation are removed before the operation fails closed.",
+    "The writer performs no Git staging, commit, push, merge, release, or promotion."
+  ],
+  "next_safe_step": "Add a guarded staging-preparation verifier that consumes only a fingerprint-valid guarded-write receipt, verifies the working tree contains exactly the newly written file set with exact hashes, and emits staging authorization without staging anything yet."
+}
