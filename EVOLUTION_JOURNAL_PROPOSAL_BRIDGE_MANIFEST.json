@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.41",
+  "repository_verified_baseline_head": "7f3de4428ef058f21adeb9adea17589216f1ae8e",
+  "repository_validation_run": 32217884244,
+  "repository_validation_number": 245,
+  "capability": "evolution_journal_proposal_bridge",
+  "verified_journal_input_required": true,
+  "adaptive_risk_from_history": true,
+  "tests_and_rollback_required": true,
+  "protected_identity_invariants": true,
+  "proposal_input_only": true,
+  "project_command_execution_allowed": false,
+  "repository_action_allowed": false
+}
