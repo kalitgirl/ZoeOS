@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.55.2 — Validation Journal Persistence Bridge
+- Starts from repository-verified v1.21.5.5.19.55.1 head 746b72aabe21435568a49c628183d51481cd9f13, ZoeOS runtime validation #260 success.
+- Persists validation-derived canonical evolution journal entries into an append-only integrity chain.
+- Revalidates journal and nested exact-head validation-provenance fingerprints.
+- Preserves exact validated head SHA, validation run ID, and validation run number.
+- Rejects duplicates and detects stored-entry or provenance tampering.
+- Emits reducer-input readiness without project commands, Git/network actions, merge, release, or promotion.
