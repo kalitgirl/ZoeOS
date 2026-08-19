@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5.19.38",
+  "overall": "pass",
+  "repository_verified_baseline_head": "55d151df362d730a9315440ca50e3e4b165802c9",
+  "repository_validation_run": 32207214745,
+  "repository_validation_number": 241,
+  "behavioral_checks_passed": 13,
+  "python_compile": "pass",
+  "metadata_json_parse": "pass",
+  "zip_crc": "pass"
+}
