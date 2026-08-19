@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.5.19.52",
+  "repository_verified_baseline_head": "1fcc31e585da8da67657361bbc7b353300793791",
+  "repository_validation_run": 32274307628,
+  "repository_validation_number": 256,
+  "capability": "evolution_guarded_local_commit_executor",
+  "fingerprint_valid_commit_authorization_required": true,
+  "exact_staged_path_set_reverified": true,
+  "exact_staged_blob_hashes_reverified": true,
+  "unstaged_tracked_drift_rejected": true,
+  "unexpected_untracked_files_rejected": true,
+  "exact_one_local_commit": true,
+  "committed_file_set_verified": true,
+  "clean_repository_after_commit_required": true,
+  "push_allowed": false
+}
