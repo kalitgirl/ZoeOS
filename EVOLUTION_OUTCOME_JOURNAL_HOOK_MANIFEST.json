@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.40",
+  "repository_verified_baseline_head": "b460d9e4b8771cb599d9f5366c92639c69c68339",
+  "repository_validation_run": 32214348758,
+  "repository_validation_number": 243,
+  "capability": "evolution_outcome_journal_hook",
+  "learning_from_success": true,
+  "learning_from_failure": true,
+  "learning_from_rollback": true,
+  "confidence_calibration": true,
+  "journal_only": true,
+  "untrusted_project_command_execution_allowed": false,
+  "repository_action_allowed": false
+}
