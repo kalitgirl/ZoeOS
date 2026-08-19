@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.46",
+  "rules": [
+    "Only a fingerprint-valid proposal-validation decision with execution preparation explicitly permitted may be consumed.",
+    "Every intended file path must be repository-relative, unique, and outside protected paths.",
+    "Only create operations are allowed at this stage.",
+    "Every intended text payload is sealed by SHA-256 in the plan.",
+    "Required tests and rollback instructions are carried forward unchanged.",
+    "Downstream execution must independently reverify file hashes and clean target scope.",
+    "The adapter prepares only and performs no project command or repository mutation."
+  ],
+  "next_safe_step": "Add an exact-file-set execution verifier that compares a prepared plan against a clean working tree and refuses any drift before a later guarded writer is allowed."
+}
