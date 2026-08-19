@@ -1,0 +1,17 @@
+{
+  "component_version": "1.21.5.5.19.48",
+  "repository_verified_baseline_head": "5edd613130641b798c1f5540c922073abe80b12e",
+  "repository_validation_run": 32251382146,
+  "repository_validation_number": 252,
+  "capability": "evolution_guarded_create_only_writer",
+  "fingerprint_valid_execution_verification_required": true,
+  "exact_content_path_set_required": true,
+  "immediate_pre_write_target_absence_recheck": true,
+  "immediate_pre_write_hash_recheck": true,
+  "atomic_create": true,
+  "post_write_hash_verification": true,
+  "partial_failure_rollback": true,
+  "staging_allowed": false,
+  "commit_allowed": false,
+  "push_allowed": false
+}
