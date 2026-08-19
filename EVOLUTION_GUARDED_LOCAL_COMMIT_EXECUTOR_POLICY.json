@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.52",
+  "rules": [
+    "Only a fingerprint-valid local-only commit authorization may be consumed.",
+    "The exact staged path set and staged blob SHA-256 map must be reverified immediately before commit.",
+    "Unstaged tracked-file drift and unexpected untracked files are forbidden.",
+    "Exactly one local commit is created with the pre-commit HEAD as its sole parent.",
+    "The committed path set and committed blob hashes must exactly match the authorization.",
+    "The repository must be clean after commit.",
+    "The executor never pushes, merges, releases, or promotes."
+  ],
+  "next_safe_step": "Add a guarded push-preparation verifier that consumes only a fingerprint-valid local commit receipt, verifies exact local HEAD and clean repository state, and emits push authorization without pushing."
+}
