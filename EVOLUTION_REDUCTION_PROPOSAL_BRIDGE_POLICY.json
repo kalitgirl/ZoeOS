@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.44",
+  "rules": [
+    "Only a fingerprint-valid evolution reduction may influence this proposal bridge.",
+    "Raw journal history remains separately integrity-checked and is not consumed directly by this bridge.",
+    "Failure, rollback, confidence decline, and failure clusters may increase adaptive risk.",
+    "Every candidate requires explicit tests and a rollback plan.",
+    "Canonical Zoe identity, the single-Zoe-avatar rule, authorization boundaries, validation gates, and destructive-change safeguards remain protected.",
+    "The output is proposal-only and cannot execute project commands or mutate the repository."
+  ],
+  "next_safe_step": "Add a proposal validation gate that independently verifies candidate tests, rollback completeness, protected-invariant safety, and learned-risk thresholds before any execution preparation is allowed."
+}
