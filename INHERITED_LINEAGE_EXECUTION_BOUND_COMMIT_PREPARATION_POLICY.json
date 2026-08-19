@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.37",
+  "rules": [
+    "Commit preparation requires a fingerprint-valid inherited-lineage file-write execution receipt.",
+    "The observed added-file set and SHA-256 map must exactly match the files actually created by that execution.",
+    "Missing, extra, modified, deleted, duplicate, or hash-drifted paths fail closed.",
+    "Current source kind/rank and inherited source kind/rank remain independently preserved through commit preparation.",
+    "Inherited lineage remains integrity evidence only and cannot change commit scope.",
+    "Staging may become the next permitted action, but this component performs no staging, commit, push, merge, or promotion.",
+    "Receipt tampering, current/inherited lineage tampering, false staging claims, and false promotion claims fail closed."
+  ],
+  "learning_note": "Repeated-cycle provenance must survive commit preparation as two separate dimensions: current candidate source identity and inherited lineage identity.",
+  "next_safe_step": "Update the exact-set staging executor to require this inherited-lineage commit preparation and preserve both current and inherited provenance in the staging execution receipt."
+}
