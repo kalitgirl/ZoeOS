@@ -1,0 +1,17 @@
+{
+  "component_version": "1.21.5.5.19.56",
+  "repository_verified_baseline_head": "8e3aca7918cd34624cacdf23c18d213902258cce",
+  "repository_validation_run": 32290859880,
+  "repository_validation_number": 259,
+  "capability": "repository_validation_observation_gate",
+  "fingerprint_valid_orchestration_packet_required": true,
+  "exact_head_match_required": true,
+  "workflow_match_required": true,
+  "repository_match_required": true,
+  "completed_validation_required": true,
+  "success_and_failure_learning_evidence": true,
+  "journal_evidence_ready": true,
+  "merge_allowed": false,
+  "promotion_allowed": false,
+  "observation_only": true
+}
