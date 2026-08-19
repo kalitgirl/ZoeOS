@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.56",
+  "rules": [
+    "Only a fingerprint-valid orchestration packet may be observed.",
+    "Fresh workflow evidence must match repository, workflow name, and exact head SHA.",
+    "Only completed success or failure conclusions are accepted as learning evidence.",
+    "Success becomes positive evolution evidence; failure becomes explicit negative evidence.",
+    "Observation output is fingerprinted and ready for the evolution journal.",
+    "Observation never authorizes merge or promotion and performs no network or repository action."
+  ],
+  "next_safe_step": "Add a journal-ingestion adapter that converts a fingerprint-valid validation observation into the canonical evolution outcome journal format, preserving run identity and exact-head provenance."
+}
