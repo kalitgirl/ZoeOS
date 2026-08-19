@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.5.19.36",
+  "rules": [
+    "Execution requires a fingerprint-valid inherited-lineage file-write preparation.",
+    "Supplied content paths must exactly equal the prepared create-only path set.",
+    "Every content SHA-256 must match before any write begins.",
+    "Existing targets are never overwritten.",
+    "Files are written through fsynced temp files and atomic replacement, then post-write hashes are reverified.",
+    "Current source provenance and inherited provenance are preserved independently in the execution receipt.",
+    "Inherited lineage remains integrity evidence only and does not change workspace scope.",
+    "No Git staging, commit, push, merge, release, or promotion is performed.",
+    "Content mismatch, incomplete path sets, overwrite attempts, lineage tampering, receipt tampering, false commit claims, and false promotion claims fail closed."
+  ],
+  "learning_note": "Repeated-cycle provenance must survive the first real file mutation without being flattened. Current and inherited source identities remain separate fields.",
+  "next_safe_step": "Update execution-bound commit preparation to require this inherited-lineage create receipt and preserve both current and inherited provenance through exact changed-file-set and hash verification."
+}
