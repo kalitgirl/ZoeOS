@@ -1,0 +1,17 @@
+{
+  "component": "ZoeOS Evolution Core",
+  "component_version": "0.1.0",
+  "repository_verified_baseline_head": "b460d9e4b8771cb599d9f5366c92639c69c68339",
+  "repository_validation_run": 32214348758,
+  "repository_validation_number": 243,
+  "capability": "safe_evolution_proposal_engine",
+  "proposal_only": true,
+  "self_modification_allowed": false,
+  "protected_invariants": [
+    "canonical_zoe_identity",
+    "single_zoe_avatar",
+    "owner_authorization_boundary",
+    "stable_validation_gate",
+    "no_destructive_unreviewed_changes"
+  ]
+}
