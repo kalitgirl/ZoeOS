@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.55.3",
+  "rules": [
+    "Only a fully verified validation journal chain may be loaded.",
+    "Sequence, previous-record hashes, record hashes, journal fingerprints, and nested validation provenance must all verify.",
+    "Stored exact-head SHA and workflow-run identity must match nested canonical journal provenance.",
+    "Canonical journal entries are emitted unchanged and in chain order.",
+    "Output is fingerprinted and marked reducer-ready.",
+    "Loading is read-only and performs no project command, Git action, network action, or code modification."
+  ],
+  "next_safe_step": "Add a reducer bridge that consumes only a fingerprint-valid reducer-input packet and invokes the existing evolution reducer on those exact canonical entries, then fingerprints the resulting learned feature set."
+}
