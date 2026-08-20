@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.55.4 — Verified Reducer Bridge
+- Starts from repository-verified v1.21.5.5.19.55.3 head cb08757ab2fe4c7cd07b3f97d157e1d14f55c589, ZoeOS runtime validation #262 success.
+- Completes the validation→journal→persistence→reducer-input→learned-features loop.
+- Accepts only a fingerprint-valid reducer-input packet and independently revalidates every canonical journal entry and nested validation provenance.
+- Computes outcome rates, confidence trend, repeated lessons, failure clusters, recurring next steps, component reliability, and a bounded proposal-risk signal.
+- Preserves journal fingerprint order and rejects duplicates or packet/entry tampering.
+- Emits a deterministic fingerprinted learned-feature set ready for proposal ranking.
+- Reduction-only: no project command, code modification, Git action, or network action.
