@@ -1,0 +1,6 @@
+Zoe Cognitive Core v1.21.5.5.19.55.10 — Verified Staging Preparation Verifier
+- Starts from repository-verified v1.21.5.5.19.55.9 head b811881ed9a53410bb47e97420e39c81aa1e93a8, ZoeOS runtime validation #268 success.
+- Revalidates a guarded-write receipt against a real Git working tree.
+- Requires a clean index, no tracked-file drift, exact untracked path-set equality, and exact SHA-256 matches for every written file.
+- Rejects extra untracked files, written-file hash drift, tracked drift, dirty index, receipt tampering, and non-Git targets.
+- Emits staging authorization only and performs no staging, commit, push, merge, release, or promotion.
