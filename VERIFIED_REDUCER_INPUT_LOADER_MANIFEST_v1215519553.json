@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.55.3",
+  "repository_verified_baseline_head": "f057064a57a8b780517fdb0aa4f7dfc431fc7965",
+  "repository_validation_run": 32311959713,
+  "repository_validation_number": 261,
+  "capability": "verified_reducer_input_loader",
+  "fully_verified_chain_required": true,
+  "canonical_entry_order_preserved": true,
+  "canonical_entries_unchanged": true,
+  "nested_validation_provenance_reverified": true,
+  "reducer_ready_output": true,
+  "read_only": true,
+  "repository_action_allowed": false
+}
