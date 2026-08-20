@@ -4,6 +4,16 @@ ZoeOS is one application with one primary ChatBox and one persistent Zoe avatar.
 
 v0.14 integrates the canonical **ZoeVoiceGen v1.2** runtime on top of the existing **Cognitive Planner component v0.13.0**. Zoe now prefers real ZoeVoiceGen audio for her spoken replies when a configured backend is healthy, while browser TTS remains an explicit fallback rather than being mislabeled as ZoeVoiceGen. The planner's verified-learning ranking remains advisory and non-executable.
 
+## Native macOS / Xcode
+
+ZoeOS now includes a native SwiftUI development shell. Open:
+
+```text
+macOS/ZoeOS/ZoeOS.xcodeproj
+```
+
+The Xcode target launches the same local `run_zoeos.py` backend and embeds the existing ZoeOS interface in a native `WKWebView`, so the Xcode app does not fork or fake a second Cognitive Core. See `macOS/ZoeOS/README.md`.
+
 ## Run ZoeOS
 
 Requires Python 3.10+ for the local shell.
