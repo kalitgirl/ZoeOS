@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5.19.55.12.2",
+  "rules": [
+    "Local commit requires both a valid commit-preparation authorization and a valid required-test-evidence decision.",
+    "Test evidence must bind to the exact commit-preparation fingerprint and candidate id.",
+    "Required test names and rollback plan must match exactly.",
+    "The exact staged path/hash set is reverified immediately before commit.",
+    "Exactly one local commit is allowed; push and force-push remain forbidden."
+  ],
+  "next_safe_step": "Make this evidence-bound executor the sole local-commit path, then add a push-preparation verifier that accepts only its receipt."
+}
