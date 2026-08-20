@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.55.12.4",
+  "rules": [
+    "The sole local-commit input is a fingerprint-valid commit-execution-readiness decision.",
+    "Raw commit-preparation authorization is not accepted by this executor.",
+    "Every readiness decision must contain passing test evidence with SHA-256 evidence fingerprints.",
+    "The exact staged path/hash set is reverified immediately before commit.",
+    "Exactly one local commit is created and its parent plus committed blob hashes are verified.",
+    "Push, force-push, merge, release, and promotion remain forbidden."
+  ],
+  "next_safe_step": "Make push preparation accept only the fingerprint-valid readiness-only commit receipt, preserving the no-bypass chain from proposal validation through tests to commit."
+}
