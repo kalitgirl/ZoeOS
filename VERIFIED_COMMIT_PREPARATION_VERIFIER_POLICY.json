@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.55.12",
+  "rules": [
+    "Only a fingerprint-valid verified exact-set staging receipt may be consumed.",
+    "The exact staged path set and staged blob SHA-256 map must be reverified against the live Git index.",
+    "Unstaged tracked-file drift and unexpected untracked files are forbidden.",
+    "Required tests and rollback instructions must remain present.",
+    "Any commit authorization emitted by this gate is local-only.",
+    "The verifier never creates a commit, pushes, merges, releases, or promotes."
+  ],
+  "next_safe_step": "Add a verified guarded local-commit executor that consumes only this fingerprint-valid authorization, rechecks the exact staged set immediately before commit, creates exactly one local commit, verifies its parent and committed blob hashes, and still refuses to push."
+}
