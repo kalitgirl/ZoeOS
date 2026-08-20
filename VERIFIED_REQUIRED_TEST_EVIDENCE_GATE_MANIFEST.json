@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.55.12.1",
+  "repository_verified_baseline_head": "bb910b33c33c03879321c2809b021bb0c8ac2b62",
+  "repository_validation_run": 32357513704,
+  "repository_validation_number": 271,
+  "capability": "verified_required_test_evidence_gate",
+  "fingerprint_valid_commit_authorization_required": true,
+  "exact_required_test_set_required": true,
+  "completed_success_required": true,
+  "evidence_sha256_required": true,
+  "local_only_commit_scope": true,
+  "evidence_gate_only": true,
+  "commit_allowed_by_component": false
+}
