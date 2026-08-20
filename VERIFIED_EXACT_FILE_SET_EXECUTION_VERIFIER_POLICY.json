@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.55.8",
+  "rules": [
+    "Only a fingerprint-valid verified execution-preparation plan may be consumed.",
+    "The intended-content path set must exactly match the plan.",
+    "Every create target must still be absent.",
+    "Every intended payload must still match its sealed SHA-256.",
+    "Every resolved path must remain inside the repository root.",
+    "Required tests and rollback instructions remain attached to the authorization.",
+    "Verification emits guarded-writer permission only and performs no write, command, Git, network, merge, release, or promotion action."
+  ],
+  "next_safe_step": "Add a verified guarded create-only writer that consumes only this fingerprint-valid verification receipt, rechecks exact paths and hashes immediately before atomic writes, rolls back partial writes, and emits a write receipt without staging."
+}
