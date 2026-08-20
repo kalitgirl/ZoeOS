@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.55.5",
+  "rules": [
+    "Only a fingerprint-valid verified reducer output may influence proposal ranking.",
+    "Learned proposal risk, confidence trend, and failure clusters make candidate ranking more conservative.",
+    "Every candidate requires explicit tests and a rollback plan.",
+    "Canonical Zoe identity, the single-Zoe-avatar rule, authorization boundary, stable-validation gate, and destructive-change safeguards are protected invariants.",
+    "Ranking is deterministic and fingerprinted.",
+    "This adapter ranks only and never authorizes execution or performs repository/network/code actions."
+  ],
+  "next_safe_step": "Add a proposal-validation gate that consumes only a fingerprint-valid ranking result, independently rechecks risk thresholds, tests, rollback completeness, and protected invariants before any execution preparation."
+}
