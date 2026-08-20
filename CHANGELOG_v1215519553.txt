@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.55.3 — Verified Reducer Input Loader
+- Starts from repository-verified v1.21.5.5.19.55.2 head f057064a57a8b780517fdb0aa4f7dfc431fc7965, ZoeOS runtime validation #261 success.
+- Completes validation→journal→persistence→reducer-input flow.
+- Reads only a fully verified append-only validation journal chain.
+- Revalidates record sequence/hash chaining, canonical journal fingerprints, nested validation provenance, exact-head SHA, and workflow run identity.
+- Emits canonical journal entries unchanged and in chain order as a fingerprinted reducer-ready packet.
+- Detects provenance mismatch, entry tampering, missing stores, reducer-packet tampering, and false repository-action claims.
+- Read-only: no project command, Git/network action, or code modification.
