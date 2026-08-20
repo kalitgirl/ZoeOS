@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.55.6 — Verified Proposal Validation Gate
+- Starts from repository-verified v1.21.5.5.19.55.5 head 4508f0706143f26492a1f3b9c7511f812529c775, ZoeOS runtime validation #264 success.
+- Adds an independent gate between learned proposal ranking and any execution preparation.
+- Revalidates proposal-ranking integrity, adaptive-risk threshold, confidence, reversibility, testability, required tests, rollback plan, and protected invariants.
+- Preserves canonical Zoe identity and the single-Zoe-avatar invariant.
+- Rejects ranking tampering, excessive risk, weak-quality candidates, missing tests/rollback, protected-invariant changes, and false repository-action claims.
+- Validation-only: no project command, code change, Git action, or network action.
