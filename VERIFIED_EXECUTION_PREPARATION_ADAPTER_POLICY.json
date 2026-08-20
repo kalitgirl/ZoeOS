@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.55.7",
+  "rules": [
+    "Only a fingerprint-valid proposal-validation decision may be consumed.",
+    "Every intended path must be repository-relative, unique, and outside protected ZoeOS/Git/workflow paths.",
+    "Only create operations are allowed.",
+    "Every payload is sealed by SHA-256.",
+    "Required tests and rollback instructions are carried forward.",
+    "No code, command, repository, or network action is performed."
+  ],
+  "next_safe_step": "Add an exact-file-set execution verifier that checks target absence and payload hashes against a clean working tree before any guarded write."
+}
