@@ -1,0 +1,21 @@
+{
+  "component_version": "1.21.5.5.19.55.12.4.1",
+  "overall": "pass",
+  "repository_verified_baseline_head": "6189d8bceadb4daf387c5096c7a217ee961e447f",
+  "repository_validation_run": 32384532588,
+  "repository_validation_number": 274,
+  "tests": {
+    "clean_nonprotected_repository_snapshotted": "pass",
+    "protected_branch_detected": "pass",
+    "tracked_drift_classified": "pass",
+    "untracked_state_classified": "pass",
+    "staged_state_classified": "pass",
+    "deterministic_snapshot": "pass",
+    "non_git_repository_rejected": "pass",
+    "snapshot_tamper_detected": "pass",
+    "false_repository_action_claim_rejected": "pass"
+  },
+  "python_compile": "pass",
+  "metadata_json_parse": "pass",
+  "zip_crc": "pass"
+}
