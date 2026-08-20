@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.55.12.4.1",
+  "rules": [
+    "Self-inspection may use only read-only Git commands.",
+    "Every snapshot records exact HEAD, current branch, staged paths, tracked drift, untracked paths, and configured remotes.",
+    "Protected branches are identified explicitly.",
+    "Dirty repositories are not eligible for new autonomous change proposals.",
+    "A clean non-protected branch may proceed only to one small reversible proposal with tests and rollback.",
+    "Snapshots are deterministic and fingerprinted.",
+    "The inspector performs no project command, file write, Git mutation, network action, push, merge, release, or promotion."
+  ],
+  "next_safe_step": "Feed verified self-state snapshots into proposal orchestration so ZoeOS can refuse unsafe starting states and choose the next bounded evolution step from verified history."
+}
