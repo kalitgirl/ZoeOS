@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.55.12.2",
+  "repository_verified_baseline_head": "bb910b33c33c03879321c2809b021bb0c8ac2b62",
+  "repository_validation_run": 32357513704,
+  "repository_validation_number": 271,
+  "capability": "test_evidence_bound_local_commit_executor",
+  "requires_commit_preparation_fingerprint": true,
+  "requires_test_evidence_fingerprint": true,
+  "evidence_bound_to_commit_authorization": true,
+  "exact_test_set_binding": true,
+  "rollback_binding": true,
+  "push_allowed": false,
+  "force_push_allowed": false
+}
