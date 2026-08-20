@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.55.12.8",
+  "repository_verified_baseline_head": "b6f162f84748a11c691a0d2c48d10e5f14d89d81",
+  "repository_validation_run": 32401311064,
+  "repository_validation_number": 281,
+  "capability": "learning_informed_proposal_context_builder",
+  "verified_self_state_required": true,
+  "verified_learning_summary_required": true,
+  "dirty_state_blocks_proposals": true,
+  "protected_branch_blocks_proposals": true,
+  "historical_failure_rate_informs_posture": true,
+  "read_only_context": true,
+  "execution_allowed": false
+}
