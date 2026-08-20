@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.4.1 — Verified Self-State Snapshot Inspector
+- Starts from repository-verified v1.21.5.5.19.55.12.4 head 6189d8bceadb4daf387c5096c7a217ee961e447f, ZoeOS runtime validation #274 success.
+- Adds a reusable read-only self-inspection primitive for ZoeOS.
+- Captures exact Git HEAD, current branch, staged paths, tracked drift, untracked files, configured remotes, and protected-branch status.
+- Emits a deterministic fingerprinted project-state snapshot plus a conservative next-safe-step recommendation.
+- Refuses non-Git targets and identifies dirty/protected states before proposal orchestration.
+- Read-only: no project command, file write, Git mutation, network action, push, merge, release, or promotion.
