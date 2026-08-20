@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.55.11 — Verified Exact-Set Staging Executor
+- Starts from repository-verified v1.21.5.5.19.55.10 head b1e11ce2d7fa1bc0afb101107d43e1208b5d4e8e, ZoeOS runtime validation #269 success.
+- Adds bounded exact-set staging after verified staging preparation.
+- Rechecks clean index, tracked-tree cleanliness, exact untracked path set, and authorized SHA-256 values immediately before staging.
+- Stages only exact authorized paths and verifies staged paths plus staged blob hashes.
+- Rejects extra files, hash drift, tracked drift, dirty index, authorization tampering, non-Git targets, receipt tampering, and false commit claims.
+- No commit, push, merge, release, or promotion is performed.
