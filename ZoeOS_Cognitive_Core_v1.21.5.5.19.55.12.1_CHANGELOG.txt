@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.1 — Verified Required Test Evidence Gate
+- Starts from repository-verified v1.21.5.5.19.55.12 head bb910b33c33c03879321c2809b021bb0c8ac2b62, ZoeOS runtime validation #271 success.
+- Adds a missing safety link between commit preparation and local commit execution.
+- Requires concrete passing evidence for every test named by the commit-preparation authorization.
+- Enforces exact test-set equality, completed/success conclusions, and SHA-256 evidence fingerprints.
+- Preserves rollback instructions and local-only commit scope.
+- Rejects missing/failed/incomplete test evidence, missing evidence hashes, authorization tampering, decision tampering, and false commit claims.
+- Evidence-gate only: no project command, code modification, Git action, network action, commit, push, merge, release, or promotion.
