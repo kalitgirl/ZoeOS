@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.55.12.4.1",
+  "repository_verified_baseline_head": "6189d8bceadb4daf387c5096c7a217ee961e447f",
+  "repository_validation_run": 32384532588,
+  "repository_validation_number": 274,
+  "capability": "verified_self_state_snapshot_inspector",
+  "read_only_git_inspection": true,
+  "exact_head_and_branch_capture": true,
+  "dirty_state_classification": true,
+  "remote_identity_capture": true,
+  "protected_branch_detection": true,
+  "deterministic_fingerprinted_snapshot": true,
+  "self_inspection_ready": true,
+  "repository_action_allowed": false
+}
