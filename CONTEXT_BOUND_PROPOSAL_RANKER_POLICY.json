@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.55.12.9",
+  "rules": [
+    "Only a fingerprint-valid learning-informed proposal context may be consumed.",
+    "Dirty or protected repository states cannot reach ranking because new_proposal_permitted must be true and blockers empty.",
+    "Historical failure rate and conservative posture increase adaptive risk.",
+    "Candidates gain credit for matching verified reusable learning rules.",
+    "Every candidate requires tests and rollback and may not touch protected Zoe invariants.",
+    "The output is fingerprinted and ranking-only."
+  ],
+  "next_safe_step": "Feed this context-bound ranking into the existing proposal validation gate, requiring the context-bound ranking fingerprint so stale state or learning history cannot be bypassed."
+}
