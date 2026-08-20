@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.55.10",
+  "rules": [
+    "Only a fingerprint-valid guarded-write receipt may be consumed.",
+    "The Git index must be clean.",
+    "Tracked files must have no unstaged changes.",
+    "The untracked path set must exactly equal the guarded-written file set.",
+    "Every guarded-written file must still match its sealed SHA-256.",
+    "Authorization is deterministic and fingerprinted.",
+    "This verifier never stages, commits, pushes, merges, releases, or promotes."
+  ],
+  "next_safe_step": "Add a verified exact-set staging executor that consumes only this fingerprint-valid staging authorization, rechecks the exact file/hash set immediately before staging, stages only those paths, and emits a staging receipt without committing."
+}
