@@ -1,0 +1,22 @@
+{
+  "component": "ValidationLearningSummaryBuilder",
+  "component_version": "1.21.5.5.19.55.12.12",
+  "source_component": "ValidationOutcomeLearningHook",
+  "source_component_version": "1.21.5.5.19.55.12.11",
+  "purpose": "Aggregate verified validation outcome learning records into the fingerprint-valid learning summary already consumed by ZoeOS proposal context.",
+  "outputs": ["zoeos_verified_evolution_learning_summary"],
+  "validation_rules": [
+    "every source learning record must be fingerprint-valid",
+    "duplicate source fingerprints are rejected",
+    "success/failure deltas must sum exactly to entry_count",
+    "reusable lessons are deduplicated into reusable_rules",
+    "source fingerprints are preserved in deterministic sorted order",
+    "summary is SHA-256 fingerprinted and independently verifiable"
+  ],
+  "safety": {
+    "learning_only": true,
+    "execution_authority": false,
+    "git_mutation_authority": false,
+    "network_authority": false
+  }
+}
