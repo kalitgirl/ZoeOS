@@ -1,0 +1,14 @@
+{
+  "component": "ProposalLearningContextAdapter",
+  "component_version": "1.21.5.5.19.55.12.18",
+  "improvement": "strict_readiness_summary_validation",
+  "base_verified_head": "13c07e7f37b87fd0a68ecefc1b2a256d785a34a7",
+  "guarantees": {
+    "requires_schema_version_1": true,
+    "requires_success_failure_counts_to_match_entry_count": true,
+    "rejects_duplicate_source_fingerprints": true,
+    "validates_ranked_blocker_order": true,
+    "execution_authority_added": false,
+    "repository_mutation_authority_added": false
+  }
+}
