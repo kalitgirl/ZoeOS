@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.55.8 — Verified Exact-File-Set Execution Verifier
+- Starts from repository-verified v1.21.5.5.19.55.7 head 1c18edbc40c3d02d68eea0e5dae630d9a5d74a0e, ZoeOS runtime validation #266 success.
+- Adds an independent working-tree verification boundary before any evolution file write.
+- Revalidates execution-plan integrity, exact intended path-set equality, target absence, payload SHA-256 values, and repository-boundary safety.
+- Rejects existing targets, payload drift, extra paths, repository escape, execution-plan tampering, receipt tampering, and false file-write claims.
+- Carries required tests and rollback instructions forward into a fingerprinted guarded-writer authorization.
+- Verification-only: no write, project command, Git action, network action, merge, release, or promotion.
