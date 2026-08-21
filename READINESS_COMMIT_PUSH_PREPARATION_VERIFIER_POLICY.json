@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.55.12.5",
+  "rules": [
+    "Only a fingerprint-valid readiness-only local-commit receipt may be consumed.",
+    "The exact local HEAD and current branch must match the receipt and requested target.",
+    "The Git index, tracked working tree, and untracked file set must all be clean.",
+    "The configured remote URL must exactly match the expected remote identity.",
+    "Protected target branches are rejected.",
+    "This step authorizes no push. A fresh remote-tip observation is required before any later non-force push executor.",
+    "Force-push, merge, release, and promotion remain forbidden."
+  ],
+  "next_safe_step": "Add a remote-tip observation gate that consumes only this fingerprint-valid preparation authorization, observes the exact target branch tip, and permits a later non-force push only when the remote state is absent or still matches the expected previous head."
+}

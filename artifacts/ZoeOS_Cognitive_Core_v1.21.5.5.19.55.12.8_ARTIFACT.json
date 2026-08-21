@@ -1,0 +1,25 @@
+{
+  "artifact_name": "ZoeOS_Cognitive_Core_v1.21.5.5.19.55.12.8_LEARNING_INFORMED_PROPOSAL_CONTEXT_BUILDER",
+  "version": "1.21.5.5.19.55.12.8",
+  "verified_baseline_head": "b6f162f84748a11c691a0d2c48d10e5f14d89d81",
+  "baseline_runtime_validation": 281,
+  "implementation_validation_run": 284,
+  "implementation_validation_conclusion": "success",
+  "implementation_head": "0c0d5eefbd627b862cdc320fd293ed6b8d1e5c58",
+  "files": [
+    "zoeos_integration/learning_informed_proposal_context_builder.py",
+    "tests/smoke_test_v121551955128_learning_informed_proposal_context_builder.py",
+    "LEARNING_INFORMED_PROPOSAL_CONTEXT_BUILDER_MANIFEST.json",
+    "LEARNING_INFORMED_PROPOSAL_CONTEXT_BUILDER_POLICY.json",
+    "CHANGELOG_v1.21.5.5.19.55.12.8.txt"
+  ],
+  "capability": "Combine verified self-state plus verified learning history into deterministic read-only proposal context.",
+  "safety_properties": [
+    "dirty repository blocks proposal generation",
+    "protected branch blocks proposal generation",
+    "historical failure rate can force conservative posture",
+    "verified reusable rules are carried forward",
+    "execution authorization remains false"
+  ],
+  "next_safe_step": "Feed the fingerprint-valid context into bounded proposal ranking so scoring uses both current repository state and verified historical learning."
+}
