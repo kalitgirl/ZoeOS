@@ -1,0 +1,12 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.12
+
+- Added ValidationLearningSummaryBuilder as an additive learning-only component.
+- Converts one or more fingerprint-valid v12.11 validation outcome learning records into the verified learning-summary schema already consumed by the v12.8 proposal-context builder.
+- Aggregates success/failure counts, deduplicates reusable lessons, and preserves deterministic source fingerprints.
+- Rejects tampered records, duplicate records, inconsistent count deltas, empty reusable learning, and tampered summaries.
+- Adds independent SHA-256 summary verification.
+- Adds no execution, repository mutation, network, push, merge, release, or promotion authority.
+
+Validation executed:
+- python3 tests/smoke_test_v1215519551212_validation_learning_summary_builder.py : PASS (8 checks)
+- python3 -m py_compile zoeos_integration/validation_learning_summary_builder.py : PASS
