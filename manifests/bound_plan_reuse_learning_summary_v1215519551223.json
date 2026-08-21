@@ -1,0 +1,8 @@
+{
+  "component": "BoundPlanReuseLearningSummary",
+  "component_version": "1.21.5.5.19.55.12.23",
+  "source_component": "BoundPlanReuseLearningHook",
+  "source_component_version": "1.21.5.5.19.55.12.22",
+  "purpose": "Aggregate verified reuse-learning outcomes into deterministic proposal guidance.",
+  "authority": {"execution": false, "repository_mutation": false, "network": false, "project_commands": false, "push": false, "merge": false, "release": false, "promotion": false}
+}
