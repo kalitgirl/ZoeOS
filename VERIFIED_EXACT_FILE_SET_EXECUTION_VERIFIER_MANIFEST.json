@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.5.19.55.8",
+  "repository_verified_baseline_head": "1c18edbc40c3d02d68eea0e5dae630d9a5d74a0e",
+  "repository_validation_run": 32334627804,
+  "repository_validation_number": 266,
+  "capability": "verified_exact_file_set_execution_verifier",
+  "fingerprint_valid_execution_plan_required": true,
+  "exact_content_path_set_required": true,
+  "target_absence_required": true,
+  "content_hash_reverification_required": true,
+  "repository_boundary_required": true,
+  "guarded_writer_permitted_next": true,
+  "verification_only": true,
+  "file_write_allowed": false,
+  "repository_action_allowed": false
+}
