@@ -1,0 +1,25 @@
+{
+  "artifact_version": "1.21.5.5.19.55.12.10",
+  "artifact_name": "Context-Bound Proposal Validation Gate",
+  "baseline_head": "500f7ff44340ae8f65a6eb5385b8ce94aca33c7b",
+  "baseline_validation_run": 32418101354,
+  "baseline_validation_number": 293,
+  "files": [
+    "zoeos_integration/context_bound_proposal_validation_gate.py",
+    "tests/smoke_test_v1215519551210_context_bound_proposal_validation_gate.py",
+    "CONTEXT_BOUND_PROPOSAL_VALIDATION_GATE_MANIFEST.json",
+    "CONTEXT_BOUND_PROPOSAL_VALIDATION_GATE_POLICY.json",
+    "ZoeOS_Cognitive_Core_v1.21.5.5.19.55.12.10_CHANGELOG.txt"
+  ],
+  "capability": "Binds proposal validation to the exact verified self-state and learning context used during ranking, preventing stale context from being bypassed.",
+  "preserves_existing_functionality": true,
+  "execution_authority": false,
+  "protected_invariants": [
+    "canonical_zoe_identity",
+    "single_zoe_avatar",
+    "owner_authorization_boundary",
+    "stable_validation_gate",
+    "no_destructive_unreviewed_changes"
+  ],
+  "next_safe_step": "Require this validation fingerprint at execution preparation and carry both source context and ranking fingerprints forward."
+}
