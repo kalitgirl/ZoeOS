@@ -11,11 +11,6 @@
       "sha256": "fdae16036f23a0f8251a6eb29f516bfae662c7f53f920a0d42078a78d352bef2"
     },
     {
-      "bytes": 4268,
-      "path": "tests/smoke_test_v1215519551211_validation_outcome_learning_hook.py",
-      "sha256": "ab0afd0c214c256bea01e7a461eee8285a6c35dcb8ff53f5015c3a52f5a6e059"
-    },
-    {
       "bytes": 1300,
       "path": "VALIDATION_OUTCOME_LEARNING_HOOK_MANIFEST.json",
       "sha256": "c42ba72653b95a8ecdccf8070514e634711fb438d2efa640f9e03b7072127028"
@@ -37,6 +32,7 @@
   "validation": {
     "py_compile": "pass",
     "smoke_checks": 8,
-    "smoke_test": "pass"
+    "smoke_test": "pass",
+    "smoke_test_file": "tests/smoke_test_v1215519551211_validation_outcome_learning_hook.py"
   }
 }
