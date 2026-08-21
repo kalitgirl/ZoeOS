@@ -4,4 +4,5 @@ Zoe Cognitive Core v1.21.5.5.19.55.12.10 — Context-Bound Proposal Validation G
 - Requires both a fingerprint-valid learning-informed proposal context and a ranking bound to that exact context fingerprint.
 - Rechecks exact HEAD/branch identity, adaptive risk, confidence, reversibility, testability, required tests, rollback, and protected Zoe invariants.
 - Rejects stale context, repository-identity drift, threshold failures, protected-invariant changes, and tampering.
+- Includes regression coverage for stale context, HEAD drift, risk/quality thresholds, protected single-Zoe identity, ranking tampering, and decision tampering.
 - Validation-only: no code, Git, network, command, commit, or push authority.
