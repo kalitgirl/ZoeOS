@@ -1,0 +1,27 @@
+{
+  "component": "Zoe Cognitive Core",
+  "component_version": "1.21.5.5.19.55.12.13",
+  "feature": "SafeStepProposalBuilder",
+  "guarantees": {
+    "execution_authorized": false,
+    "network_authorized": false,
+    "project_command_authorized": false,
+    "promotion_authorized": false,
+    "proposal_only": true,
+    "rejects_destructive_candidates": true,
+    "rejects_network_dependent_candidates": true,
+    "rejects_promotion_required_candidates": true,
+    "rejects_unrelated_repository_candidates": true,
+    "rejects_untrusted_command_candidates": true,
+    "repository_mutation_authorized": false,
+    "requires_explicit_rollback": true,
+    "requires_explicit_tests": true,
+    "requires_verified_learning_summary": true
+  },
+  "inputs": [
+    "zoeos_verified_evolution_learning_summary",
+    "candidate step declarations"
+  ],
+  "purpose": "Prepare one bounded, non-executable next-step proposal from a verified learning summary and declarative candidate steps.",
+  "schema_version": 1
+}
