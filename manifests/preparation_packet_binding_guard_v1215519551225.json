@@ -1,0 +1,25 @@
+{
+  "component": "PreparationPacketBindingGuard",
+  "component_version": "1.21.5.5.19.55.12.25",
+  "base_connected_version": "1.21.5.5.19.55.12.23",
+  "base_connected_head": "82968dcbf66f84a959cf5b233034358b7da9f54c",
+  "purpose": "Bind learned next-step preparation to exact clean project state and explicit evidence before ZoeOS may generate bounded candidates.",
+  "validation_rules": [
+    "preparation packet fingerprint must verify",
+    "project snapshot fingerprint must verify and working tree must be clean",
+    "changed files must be present in the bound snapshot",
+    "tests and rollback instructions are mandatory",
+    "network-dependent, destructive, promotion-required, and untrusted-command preparation is blocked",
+    "decision is deterministic and SHA-256 fingerprinted"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
