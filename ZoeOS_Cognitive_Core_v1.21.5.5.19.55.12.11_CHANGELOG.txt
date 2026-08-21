@@ -1,0 +1,13 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.11
+
+- Added ValidationOutcomeLearningHook as an additive, learning-only component.
+- Requires a fingerprint-valid v12.10 context-bound validation decision before learning is accepted.
+- Binds learning to the exact required test set and a SHA-256 test-evidence fingerprint.
+- Records deterministic success/failure deltas and reusable lessons for later proposal context.
+- Rejects tampered decisions, partial test execution, missing evidence, and unqualified failure records.
+- Adds independent learning-record fingerprint verification.
+- Adds no execution, repository mutation, network, push, merge, release, or promotion authority.
+
+Validation executed:
+- python3 tests/smoke_test_v1215519551211_validation_outcome_learning_hook.py : PASS (8 checks)
+- python3 -m py_compile zoeos_integration/validation_outcome_learning_hook.py : PASS

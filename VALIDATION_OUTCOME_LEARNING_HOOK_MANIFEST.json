@@ -1,0 +1,32 @@
+{
+  "component": "ValidationOutcomeLearningHook",
+  "component_version": "1.21.5.5.19.55.12.11",
+  "source_component": "ContextBoundProposalValidationGate",
+  "source_component_version": "1.21.5.5.19.55.12.10",
+  "purpose": "Convert one fingerprint-valid context-bound validation decision and observed exact-set test evidence into a deterministic tamper-evident learning record.",
+  "inputs": [
+    "context_bound_validation_decision",
+    "observed_status",
+    "executed_tests",
+    "test_evidence_fingerprint",
+    "reusable_lessons",
+    "failure_reasons"
+  ],
+  "outputs": ["zoeos_validation_outcome_learning_record"],
+  "safety": {
+    "learning_only": true,
+    "execution_authorized": false,
+    "repository_action_performed": false,
+    "network_action_performed": false,
+    "project_command_executed": false
+  },
+  "validation_rules": [
+    "source validation decision must pass the v12.10 fingerprint/invariant verifier",
+    "executed test set must exactly match required_tests",
+    "test evidence fingerprint must be a 64-character SHA-256 value",
+    "at least one reusable lesson is required",
+    "failure outcomes require at least one failure reason",
+    "success outcomes forbid failure reasons",
+    "learning record is SHA-256 fingerprinted and independently verifiable"
+  ]
+}
