@@ -1,0 +1,20 @@
+{
+  "component": "BoundPlanReuseOrchestrator",
+  "component_version": "1.21.5.5.19.55.12.21",
+  "purpose": "Decide whether a verified safe-step proposal remains valid after ZoeOS reinspects current project state.",
+  "source_components": [
+    "SafeStepProposalBuilder",
+    "SelfInspectionSnapshotBuilder",
+    "SnapshotDriftGuard"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
