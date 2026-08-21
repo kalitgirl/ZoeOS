@@ -1,0 +1,21 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.20",
+  "base_verified_head": "da830006cd14f3b3ff88fe23c53b43abb215db36",
+  "base_verified_pr": 224,
+  "improvement": "SnapshotDriftGuard",
+  "validation": {
+    "smoke_test": "PASS: 9 checks",
+    "py_compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
