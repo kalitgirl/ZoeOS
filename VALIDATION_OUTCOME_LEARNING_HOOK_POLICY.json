@@ -1,0 +1,14 @@
+{
+  "policy_version": 1,
+  "component_version": "1.21.5.5.19.55.12.11",
+  "allowed_outcomes": ["success", "failure"],
+  "exact_required_test_set": true,
+  "test_evidence_sha256_required": true,
+  "reusable_lesson_required": true,
+  "failure_reason_required_on_failure": true,
+  "learning_records_are_advisory_only": true,
+  "execution_authority": false,
+  "git_mutation_authority": false,
+  "network_authority": false,
+  "protected_invariants_preserved": true
+}
