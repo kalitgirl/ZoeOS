@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.55.9 — Verified Guarded Create-Only Writer
+- Starts from repository-verified v1.21.5.5.19.55.8 head f866da190e7e03d97311a9c843f12b00e22aae98, ZoeOS runtime validation #267 success.
+- Adds the bounded file-writing step to the verified evolution chain.
+- Consumes only a fingerprint-valid exact-file-set execution-verification receipt.
+- Rechecks target absence and payload SHA-256 immediately before each atomic create.
+- Verifies post-write hashes and rolls back files created during the current invocation on partial failure.
+- Rejects existing targets, payload drift, path-set drift, repository escape, receipt tampering, and false staging claims.
+- No staging, commit, push, merge, release, or promotion is performed.
