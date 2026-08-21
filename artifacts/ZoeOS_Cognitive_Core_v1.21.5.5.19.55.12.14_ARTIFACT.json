@@ -1,0 +1,28 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.14",
+  "base_verified_head": "256984e03a18631004979d9a449f87c537232d51",
+  "base_verified_pr": 217,
+  "improvement": "SafeStepReadinessGate",
+  "validation": {
+    "smoke_test": "PASS: 10 checks",
+    "compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "files": [
+    "zoeos_integration/safe_step_readiness_gate.py",
+    "tests/smoke_test_v1215519551214_safe_step_readiness_gate.py",
+    "manifests/safe_step_readiness_gate_v1215519551214.json",
+    "policies/SAFE_STEP_READINESS_POLICY_v1215519551214.md",
+    "CHANGELOG_v1.21.5.5.19.55.12.14.md"
+  ]
+}
