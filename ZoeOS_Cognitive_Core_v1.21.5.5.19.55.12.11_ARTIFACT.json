@@ -1,0 +1,42 @@
+{
+  "artifact_name": "ZoeOS_Cognitive_Core_v1.21.5.5.19.55.12.11_ARTIFACT",
+  "base_branch": "agent/cognitive-v1-21-5-5-19-55-12-10-context-bound-validation",
+  "base_head_sha": "24ed7ce4dc5122966f09f714def0a3cd0c284c67",
+  "component_version": "1.21.5.5.19.55.12.11",
+  "execution_authorized": false,
+  "files": [
+    {
+      "bytes": 5067,
+      "path": "zoeos_integration/validation_outcome_learning_hook.py",
+      "sha256": "fdae16036f23a0f8251a6eb29f516bfae662c7f53f920a0d42078a78d352bef2"
+    },
+    {
+      "bytes": 4268,
+      "path": "tests/smoke_test_v1215519551211_validation_outcome_learning_hook.py",
+      "sha256": "ab0afd0c214c256bea01e7a461eee8285a6c35dcb8ff53f5015c3a52f5a6e059"
+    },
+    {
+      "bytes": 1300,
+      "path": "VALIDATION_OUTCOME_LEARNING_HOOK_MANIFEST.json",
+      "sha256": "c42ba72653b95a8ecdccf8070514e634711fb438d2efa640f9e03b7072127028"
+    },
+    {
+      "bytes": 462,
+      "path": "VALIDATION_OUTCOME_LEARNING_HOOK_POLICY.json",
+      "sha256": "d7bf42ddcce69c21718ae1d9bc341250cd7ad5d771abe3aa8ddf31ba92db83fe"
+    },
+    {
+      "bytes": 873,
+      "path": "ZoeOS_Cognitive_Core_v1.21.5.5.19.55.12.11_CHANGELOG.txt",
+      "sha256": "56a7195611ff6b0295a4af74c50c3d83094d25d080ba5e34a2131eea7ccdcfbf"
+    }
+  ],
+  "improvement": "validation_outcome_learning_hook",
+  "network_action_performed_by_component": false,
+  "repository_action_performed_by_component": false,
+  "validation": {
+    "py_compile": "pass",
+    "smoke_checks": 8,
+    "smoke_test": "pass"
+  }
+}
