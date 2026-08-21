@@ -1,0 +1,29 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_stable_step",
+  "base_verified_head": "2ff6539551e44fa77a05205f23b72da28a7a188a",
+  "base_verified_version": "1.21.5.5.19.55.12.12",
+  "component_version": "1.21.5.5.19.55.12.13",
+  "feature": "SafeStepProposalBuilder",
+  "files": [
+    "zoeos_integration/safe_step_proposal_builder.py",
+    "tests/smoke_test_v1215519551213_safe_step_proposal_builder.py",
+    "SAFE_STEP_PROPOSAL_BUILDER_MANIFEST.json",
+    "ZoeOS_Cognitive_Core_v1.21.5.5.19.55.12.13_CHANGELOG.txt"
+  ],
+  "safety": {
+    "execution_authority_added": false,
+    "network_authority_added": false,
+    "promotion_authority_added": false,
+    "repository_mutation_authority_added": false
+  },
+  "schema_version": 1,
+  "summary": "Adds a deterministic, fingerprinted proposal-only gate that converts verified learning plus declarative candidate changes into one bounded next safe step.",
+  "validation": {
+    "commands": [
+      "PYTHONPATH=. python3 tests/smoke_test_v1215519551213_safe_step_proposal_builder.py",
+      "python3 -m py_compile zoeos_integration/safe_step_proposal_builder.py"
+    ],
+    "compile_check": "PASS",
+    "smoke_test": "PASS: 10 checks"
+  }
+}
