@@ -1,0 +1,21 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.17",
+  "base_verified_head": "41b887faf0cdaa1731692a879f57d438cb0dcece",
+  "base_verified_pr": 220,
+  "improvement": "ProposalLearningContextAdapter",
+  "validation": {
+    "smoke_test": "PASS: 10 checks",
+    "compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
