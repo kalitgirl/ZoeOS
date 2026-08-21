@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.5 — Readiness-Commit Push Preparation Verifier
+- Starts from repository-verified v1.21.5.5.19.55.12.4 head 6189d8bceadb4daf387c5096c7a217ee961e447f, ZoeOS runtime validation #274 success.
+- Extends the no-bypass chain from verified tests through local commit into push preparation.
+- Accepts only a fingerprint-valid readiness-only local-commit receipt.
+- Revalidates exact local HEAD, current branch, clean repository state, configured remote identity, and protected-branch rules.
+- Preserves verified test evidence in the push-preparation authorization.
+- Requires a separate fresh remote-tip observation before any push executor may run.
+- Preparation-only: no network action, push, force-push, merge, release, or promotion.

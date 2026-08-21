@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.8 — Learning-Informed Proposal Context Builder
+- Starts from repository-verified v1.21.5.5.19.55.12.6 head b6f162f84748a11c691a0d2c48d10e5f14d89d81, ZoeOS runtime validation #281 success.
+- Combines fingerprint-valid self-state snapshots and learning summaries into one deterministic proposal context.
+- Blocks new proposals when the repository is dirty or the current branch is protected.
+- Uses historical failure rate to switch proposal posture between normal and conservative.
+- Carries verified reusable learning rules forward for later bounded proposal ranking.
+- Read-only: no code, Git, network, command, commit, push, merge, release, or promotion authority.

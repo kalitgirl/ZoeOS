@@ -1,0 +1,6 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.3 - Verified Commit Execution Readiness Gate
+Starts from verified v1.21.5.5.19.55.12 head bb910b33c33c03879321c2809b021bb0c8ac2b62, validation 271 success.
+Adds a required-test evidence boundary after commit preparation.
+Every required test must be completed successfully with SHA-256 evidence.
+Carries exact staged file and hash scope, rollback plan, candidate id, and local-only commit boundary into a fingerprinted readiness decision.
+Readiness only. No project command, code change, Git mutation, commit, push, merge, release, or promotion.

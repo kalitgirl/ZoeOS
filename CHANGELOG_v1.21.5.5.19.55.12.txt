@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12 — Verified Commit Preparation Verifier
+- Starts from repository-verified v1.21.5.5.19.55.11 head 481288a4d408e537517852c92a866498789c7153, ZoeOS runtime validation #270 success.
+- Adds the independent commit-preparation gate after exact-set staging.
+- Revalidates the staging receipt fingerprint, exact staged path set, and exact staged blob SHA-256 map against the live Git index.
+- Rejects unstaged tracked-file drift, unexpected untracked files, staging-receipt tampering, and non-Git targets.
+- Carries required tests and rollback instructions forward and restricts authorization to local-only commit scope.
+- Authorization-only: no commit, push, merge, release, or promotion is performed.

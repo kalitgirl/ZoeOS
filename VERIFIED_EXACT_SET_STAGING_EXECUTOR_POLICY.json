@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.55.11",
+  "rules": [
+    "Only a fingerprint-valid staging-preparation authorization may be consumed.",
+    "The Git index and tracked working tree must still be clean immediately before staging.",
+    "The untracked path set must exactly match the authorized file set.",
+    "Every authorized SHA-256 is reverified before staging.",
+    "Only exact authorized paths may be staged, then staged paths and blob hashes are reverified.",
+    "No commit, push, merge, release, or promotion is performed."
+  ],
+  "next_safe_step": "Add a verified commit-preparation verifier that consumes only this fingerprint-valid staging receipt and emits local-commit authorization without creating a commit."
+}
