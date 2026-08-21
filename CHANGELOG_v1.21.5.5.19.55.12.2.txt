@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.2 — Test-Evidence-Bound Local Commit Executor
+- Starts from repository-verified v1.21.5.5.19.55.12 head bb910b33c33c03879321c2809b021bb0c8ac2b62, ZoeOS runtime validation #271 success.
+- Closes the gap between declaring required tests and actually proving they passed before commit.
+- Requires both commit-preparation and required-test-evidence fingerprints.
+- Binds evidence to the exact candidate, required test-name set, rollback plan, and staged file/hash set.
+- Creates exactly one local commit after all checks pass.
+- No push, force-push, merge, release, or promotion.
