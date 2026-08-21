@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.5.19.55.12.5",
+  "repository_verified_baseline_head": "6189d8bceadb4daf387c5096c7a217ee961e447f",
+  "repository_validation_run": 32384532588,
+  "repository_validation_number": 274,
+  "capability": "readiness_commit_push_preparation_verifier",
+  "readiness_only_commit_receipt_required": true,
+  "verified_test_evidence_preserved": true,
+  "exact_local_head_required": true,
+  "clean_repository_required": true,
+  "remote_identity_required": true,
+  "protected_target_branch_rejected": true,
+  "non_force_push_only": true,
+  "remote_tip_observation_required_next": true,
+  "push_execution_allowed": false
+}

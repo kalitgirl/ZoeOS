@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.55.12.6",
+  "repository_verified_baseline_head": "7072dcfa87f73d61874834f12a75e12b337199c4",
+  "repository_validation_run": 32389847244,
+  "repository_validation_number": 275,
+  "capability": "verified_remote_tip_observation_gate",
+  "fingerprint_valid_push_preparation_required": true,
+  "read_only_remote_tip_observation": true,
+  "existing_tip_must_match_previous_head": true,
+  "absent_branch_supported": true,
+  "stale_or_advanced_remote_rejected": true,
+  "non_force_push_permitted_next": true,
+  "push_execution_allowed": false,
+  "network_write_allowed": false
+}
