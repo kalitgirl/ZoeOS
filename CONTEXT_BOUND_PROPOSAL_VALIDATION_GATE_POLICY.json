@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.55.12.10",
+  "rules": [
+    "Only a fingerprint-valid learning-informed proposal context and its fingerprint-bound ranking may be validated.",
+    "The ranking must bind to the exact proposal-context fingerprint presented at validation time.",
+    "Repository HEAD and branch identity copied into the ranking must still match the verified context.",
+    "Risk, confidence, reversibility, testability, required tests, rollback, and protected invariants are rechecked.",
+    "Canonical Zoe identity and the single-Zoe-avatar invariant remain protected.",
+    "Validation never authorizes execution by itself."
+  ],
+  "next_safe_step": "Make execution preparation accept only this context-bound validation fingerprint and carry both source fingerprints forward."
+}
