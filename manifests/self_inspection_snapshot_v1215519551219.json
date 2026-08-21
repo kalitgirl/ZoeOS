@@ -1,0 +1,25 @@
+{
+  "component": "SelfInspectionSnapshotBuilder",
+  "component_version": "1.21.5.5.19.55.12.19",
+  "purpose": "Convert observed ZoeOS repository state into a deterministic fingerprinted read-only project snapshot.",
+  "outputs": [
+    "zoeos_project_state_snapshot"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "validation_rules": [
+    "reject unsafe paths",
+    "reject duplicate paths",
+    "require SHA-256 for each file",
+    "require deterministic ordering",
+    "bind to repository branch and exact HEAD SHA"
+  ]
+}
