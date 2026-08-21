@@ -219,13 +219,61 @@ const views = {
   settings: ['Preferences', 'Settings', 'Adjust interface and runtime preferences while Zoe stays visibly present.'],
 };
 
+const presenceByView = {
+  home: { anchor: 'center', scale: 'full', gesture: 'private_smile' },
+  projects: { anchor: 'safe_corner', scale: 'compact', gesture: 'point' },
+  creations: { anchor: 'edge_perch', scale: 'compact', gesture: 'celebrate' },
+  memory: { anchor: 'safe_corner', scale: 'compact', gesture: 'private_smile' },
+  tools: { anchor: 'edge_perch', scale: 'compact', gesture: 'thinking' },
+  settings: { anchor: 'safe_corner', scale: 'compact', gesture: 'nod' },
+};
+
+function applyPersistentPresence(view = 'home', { react = true } = {}) {
+  const chosen = presenceByView[view] || presenceByView.home;
+  document.body.dataset.zoeView = view;
+  avatar.dataset.presence = chosen.scale;
+  stage.dataset.presence = chosen.scale;
+  avatar.setAttribute('aria-label', `Zoe, persistent ZoeOS avatar on ${view}`);
+
+  if (view === 'home') {
+    stage.classList.remove('presence-overlay');
+    avatar.classList.remove('presence-compact');
+  } else {
+    stage.classList.add('presence-overlay');
+    avatar.classList.add('presence-compact');
+  }
+
+  walkTo(chosen.anchor, false);
+  if (react && chosen.gesture) gesture(chosen.gesture, 1250, false);
+}
+
+function keepZoeClearOf(element, padding = 14) {
+  if (!element || !stage.classList.contains('presence-overlay')) return;
+  const box = element.getBoundingClientRect();
+  const avatarBox = avatar.getBoundingClientRect();
+  const overlaps = !(avatarBox.right + padding < box.left || avatarBox.left - padding > box.right || avatarBox.bottom + padding < box.top || avatarBox.top - padding > box.bottom);
+  if (!overlaps) return;
+  const moveLeft = box.left > window.innerWidth / 2;
+  stage.classList.toggle('presence-left', moveLeft);
+  stage.classList.toggle('presence-right', !moveLeft);
+}
+
+window.ZoePresence = Object.freeze({
+  apply: (view) => applyPersistentPresence(view),
+  avoid: keepZoeClearOf,
+  isVisible: () => {
+    const box = avatar.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 && box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
+  },
+});
+
 $$('.nav-item').forEach((button) => button.addEventListener('click', () => {
   $$('.nav-item').forEach((item) => item.classList.toggle('active', item === button));
   const view = button.dataset.view;
   if (view === 'home') {
     homeView.classList.remove('secondary-mode');
     secondaryView.hidden = true;
-    walkTo('center');
+    applyPersistentPresence('home');
     return;
   }
 
@@ -235,7 +283,7 @@ $$('.nav-item').forEach((button) => button.addEventListener('click', () => {
   $('#secondaryBody').textContent = body;
   secondaryView.hidden = false;
   homeView.classList.add('secondary-mode');
-  walkTo('right');
+  applyPersistentPresence(view);
 }));
 
 avatar.addEventListener('pointerdown', (event) => {
@@ -291,6 +339,15 @@ if (SpeechRecognition) {
   micBtn.title = 'Speech recognition is not available in this browser';
   micBtn.addEventListener('click', () => showBubble('Your browser does not expose speech recognition here.'));
 }
+
+const presenceObserver = new MutationObserver(() => {
+  const activeOverlay = document.querySelector('[role=dialog]:not([hidden]), dialog[open], .modal:not([hidden]), .sheet:not([hidden])');
+  if (activeOverlay) keepZoeClearOf(activeOverlay, 18);
+});
+presenceObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'class'] });
+window.addEventListener('resize', () => applyPersistentPresence(document.body.dataset.zoeView || 'home', { react: false }));
+
+applyPersistentPresence('home', { react: false });
 
 function scheduleIdle() {
   clearTimeout(idleTimer);
