@@ -1,0 +1,86 @@
+/* ZoeOS invariant: the canonical Zoe avatar remains visible and interactive on every view. */
+.dashboard.secondary-mode > :not(.stage) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.dashboard.secondary-mode {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  display: block;
+  height: 100vh;
+  pointer-events: none;
+}
+
+.stage.presence-overlay {
+  position: fixed;
+  right: 18px;
+  bottom: 82px;
+  left: auto;
+  top: auto;
+  z-index: 58;
+  width: clamp(190px, 22vw, 300px);
+  height: clamp(270px, 46vh, 430px);
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.stage.presence-overlay.presence-left { right: auto; left: 205px; }
+.stage.presence-overlay.presence-right { right: 18px; left: auto; }
+.stage.presence-overlay .sunset,
+.stage.presence-overlay .gesture-dock,
+.stage.presence-overlay .avatar-debug { display: none !important; }
+.stage.presence-overlay .avatar {
+  --x: 50% !important;
+  --y: 100% !important;
+  width: min(245px, 21vw);
+  max-height: 100%;
+  pointer-events: auto;
+  filter: drop-shadow(0 18px 22px rgba(0,0,0,.5));
+}
+.stage.presence-overlay .avatar:hover {
+  filter: drop-shadow(0 20px 28px rgba(206,91,255,.34));
+}
+.stage.presence-overlay .speech-bubble {
+  left: auto;
+  right: 68%;
+  top: 8%;
+  width: min(210px, 45vw);
+}
+.secondary-view:not([hidden]) { z-index: 10; }
+
+@media (max-width: 760px) {
+  .dashboard.secondary-mode { inset: 0; }
+  .stage.presence-overlay {
+    right: max(6px, env(safe-area-inset-right));
+    bottom: calc(132px + env(safe-area-inset-bottom));
+    width: 154px;
+    height: 238px;
+  }
+  .stage.presence-overlay.presence-left {
+    left: max(6px, env(safe-area-inset-left));
+    right: auto;
+  }
+  .stage.presence-overlay .avatar { width: 145px; }
+  .stage.presence-overlay .speech-bubble {
+    right: 52%;
+    top: 5%;
+    width: min(170px, 58vw);
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 390px) {
+  .stage.presence-overlay { width: 132px; height: 205px; }
+  .stage.presence-overlay .avatar { width: 124px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage.presence-overlay .avatar { transition: none !important; }
+}
