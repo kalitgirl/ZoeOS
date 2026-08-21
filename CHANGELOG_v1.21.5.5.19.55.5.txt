@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.55.5 — Verified Proposal Ranking Adapter
+- Starts from repository-verified v1.21.5.5.19.55.4 head 718cfd84138b3bcde93de715ed9353d6abcc5a9d, ZoeOS runtime validation #263 success.
+- Adds bounded candidate ranking driven by verified learned features.
+- Learned risk, confidence trend, and failure clusters increase adaptive risk and favor smaller reversible/testable candidates.
+- Requires explicit tests and rollback plans for every candidate.
+- Protects canonical Zoe identity and the single-Zoe-avatar invariant.
+- Ranking is deterministic, fingerprinted, and execution-disabled.
+- No project command, code modification, Git action, or network action is performed.

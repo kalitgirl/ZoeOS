@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.55.6",
+  "rules": [
+    "Only a fingerprint-valid proposal-ranking result may be validated.",
+    "Adaptive risk must not exceed the configured threshold.",
+    "Confidence, reversibility, and testability must meet minimum thresholds.",
+    "Every selected candidate must preserve protected invariants and include explicit tests plus rollback.",
+    "Canonical Zoe identity and the single-Zoe-avatar invariant remain protected.",
+    "Validation output is fingerprinted and permits only later execution preparation.",
+    "This gate performs no code, project-command, repository, or network action."
+  ],
+  "next_safe_step": "Add a verified execution-preparation adapter that consumes only a fingerprint-valid proposal-validation decision and emits an exact create-only file plan with hashes, tests, and rollback instructions."
+}

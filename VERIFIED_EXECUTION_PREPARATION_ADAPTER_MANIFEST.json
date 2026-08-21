@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.55.7",
+  "repository_verified_baseline_head": "ef0707a53328b0d12d421f42e43b3c6e78fb08b3",
+  "repository_validation_run": 32330813945,
+  "repository_validation_number": 265,
+  "capability": "verified_execution_preparation_adapter",
+  "exact_file_scope_required": true,
+  "create_only": true,
+  "protected_paths_excluded": true,
+  "file_hashes_required": true,
+  "preparation_only": true,
+  "repository_action_allowed": false
+}
