@@ -1,0 +1,13 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.13
+
+- Added SafeStepProposalBuilder.
+- Consumes only fingerprint-verified validation learning summaries.
+- Scores declarative candidate changes and selects the smallest bounded safe candidate.
+- Requires explicit file scope, tests, and rollback instructions.
+- Rejects destructive, network-dependent, untrusted-command, unrelated-repository, and promotion-required candidates.
+- Emits a deterministic SHA-256-fingerprinted proposal-only record.
+- Adds no execution, repository mutation, network, project-command, merge, release, or promotion authority.
+
+Validation:
+- smoke test PASS (10 checks)
+- Python compile PASS
