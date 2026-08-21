@@ -1,0 +1,16 @@
+{
+  "component": "ReadinessLearningSummaryBuilder",
+  "component_version": "1.21.5.5.19.55.12.16",
+  "record_kind": "zoeos_readiness_learning_summary",
+  "purpose": "Aggregate verified readiness-learning records into deterministic proposal guidance.",
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
