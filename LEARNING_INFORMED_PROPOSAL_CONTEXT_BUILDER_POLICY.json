@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5.19.55.12.8",
+  "rules": [
+    "Only fingerprint-valid self-state snapshots and learning summaries may be combined.",
+    "Dirty repositories and protected branches block new proposal generation.",
+    "Historical failures make proposal posture more conservative.",
+    "Reusable learning rules are carried forward into proposal context.",
+    "The context builder is read-only and never authorizes execution."
+  ],
+  "next_safe_step": "Feed this fingerprint-valid context into the existing bounded proposal-ranking adapter so candidate scoring depends on both current repository state and verified historical learning."
+}

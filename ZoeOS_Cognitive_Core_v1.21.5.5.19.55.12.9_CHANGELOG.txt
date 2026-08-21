@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.9 — Context-Bound Proposal Ranker
+- Starts from repository-verified v1.21.5.5.19.55.12.8 head 59b2b977eb1058a237fff6b1e731b2b3edb33a74, ZoeOS runtime validation #286 success.
+- Ranks bounded evolution candidates only from a fingerprint-valid learning-informed proposal context.
+- Binds ranking to exact verified HEAD/branch, current clean-state permission, historical failure rate, proposal posture, and reusable learning rules.
+- Favors candidates aligned with learned successful rules while increasing risk after failures or conservative posture.
+- Preserves protected Zoe identity and single-avatar invariants and requires explicit tests plus rollback.
+- Ranking-only: no code, Git, network, command, commit, or push authority.
