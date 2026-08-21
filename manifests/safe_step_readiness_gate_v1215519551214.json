@@ -1,0 +1,22 @@
+{
+  "component": "SafeStepReadinessGate",
+  "component_version": "1.21.5.5.19.55.12.14",
+  "purpose": "Bind a verified safe-step proposal to exact repository state and exact passing test evidence before any later executor.",
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "invariants": [
+    "verified proposal fingerprint",
+    "non-protected branch",
+    "clean working tree",
+    "exact required test set",
+    "all tests pass with SHA-256 evidence"
+  ]
+}
