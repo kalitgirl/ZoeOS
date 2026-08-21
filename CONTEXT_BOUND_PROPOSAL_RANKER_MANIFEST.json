@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.55.12.9",
+  "repository_verified_baseline_head": "59b2b977eb1058a237fff6b1e731b2b3edb33a74",
+  "repository_validation_run": 32412521051,
+  "repository_validation_number": 286,
+  "capability": "context_bound_proposal_ranker",
+  "fingerprint_valid_proposal_context_required": true,
+  "current_state_binding": true,
+  "historical_learning_binding": true,
+  "protected_invariants_enforced": true,
+  "tests_required": true,
+  "rollback_required": true,
+  "ranking_only": true,
+  "execution_allowed": false
+}

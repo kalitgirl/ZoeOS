@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.55.12.6",
+  "rules": [
+    "Only a fingerprint-valid readiness-commit push-preparation authorization may be observed.",
+    "Remote target-branch state is read using git ls-remote only.",
+    "A later non-force synchronization step is permitted only when the branch is absent or its exact tip still equals expected previous_head.",
+    "If the remote branch has advanced or diverged, fail closed.",
+    "Observation is fingerprinted and does not itself perform any remote write.",
+    "Force updates, branch deletion, merge, release, and promotion remain forbidden."
+  ],
+  "next_safe_step": "Require this fresh observation fingerprint alongside the preparation fingerprint before any later remote synchronization action, and recheck local state immediately beforehand."
+}

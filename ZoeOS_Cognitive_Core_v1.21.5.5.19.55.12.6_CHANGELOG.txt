@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.6 — Verified Remote Tip Observation Gate
+- Starts from repository-verified v1.21.5.5.19.55.12.5 head 7072dcfa87f73d61874834f12a75e12b337199c4, ZoeOS runtime validation #275 success.
+- Adds a fresh remote-state observation boundary before any push executor.
+- Accepts only a fingerprint-valid readiness-commit push-preparation authorization.
+- Uses read-only git ls-remote to observe the exact target branch tip.
+- Allows the next non-force push step only when the target branch is absent or still points to expected previous_head.
+- Rejects advanced/stale remote tips, preparation tampering, observation tampering, and false push/force-push claims.
+- No network write, push, force-push, branch deletion, merge, release, or promotion is performed.
