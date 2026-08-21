@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.55.12.3",
+  "rules": [
+    "Only a fingerprint-valid commit-preparation authorization may be consumed.",
+    "The test-evidence set must exactly equal required_tests.",
+    "Every required test must be completed successfully and carry a SHA-256 evidence fingerprint.",
+    "The exact staged file scope and rollback plan are carried into readiness output.",
+    "Readiness remains local-only and does not itself execute a commit.",
+    "No project command, code modification, Git mutation, push, merge, release, or promotion is performed."
+  ],
+  "next_safe_step": "Require this readiness fingerprint as the sole prerequisite to a local-commit executor, so required tests cannot be bypassed after commit preparation."
+}
