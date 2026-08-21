@@ -3,6 +3,7 @@ import AppKit
 
 struct ContentView: View {
     @EnvironmentObject private var backend: BackendManager
+    @State private var showZoePreview = false
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -19,9 +20,13 @@ struct ContentView: View {
         }
         .toolbar {
             ToolbarItemGroup {
+                Button("Preview Zoe") { showZoePreview = true }
                 Button("Restart ZoeOS") { Task { await backend.restart() } }
                 Button("Open in Browser") { NSWorkspace.shared.open(backend.webURL) }
             }
+        }
+        .sheet(isPresented: $showZoePreview) {
+            CanonicalZoeAvatarPreview()
         }
         .alert("ZoeOS backend", isPresented: $backend.showError) {
             Button("OK", role: .cancel) { }
