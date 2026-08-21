@@ -1,0 +1,21 @@
+{
+  "component_version": "1.21.5.5.19.55.7",
+  "overall": "pass",
+  "repository_verified_baseline_head": "ef0707a53328b0d12d421f42e43b3c6e78fb08b3",
+  "repository_validation_run": 32330813945,
+  "repository_validation_number": 265,
+  "tests": {
+    "valid_decision_consumed": "pass",
+    "exact_create_only_plan": "pass",
+    "deterministic_plan": "pass",
+    "path_escape_rejected": "pass",
+    "protected_path_rejected": "pass",
+    "non_create_rejected": "pass",
+    "duplicate_path_rejected": "pass",
+    "decision_tamper_rejected": "pass",
+    "plan_tamper_detected": "pass"
+  },
+  "python_compile": "pass",
+  "metadata_json_parse": "pass",
+  "zip_crc": "pass"
+}
