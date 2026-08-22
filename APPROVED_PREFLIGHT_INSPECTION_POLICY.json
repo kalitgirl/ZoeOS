@@ -1,0 +1,12 @@
+{
+  "component_version": "1.08.0",
+  "rules": [
+    "Only a fingerprint-valid approved v1.07 preflight review may start inspection.",
+    "Inspection consumes a fingerprint-sealed caller-supplied project-state snapshot and runs no project commands.",
+    "Observed baseline must exactly match the verified parent.",
+    "Reviewed files and test IDs are compared against observed project state.",
+    "Missing scope is reported factually as not ready.",
+    "Any code change or test execution remains separately review-gated."
+  ],
+  "next_safe_step": "Bind one exact passing v1.08 inspection fingerprint to a non-executable preflight-plan draft for separate review."
+}
