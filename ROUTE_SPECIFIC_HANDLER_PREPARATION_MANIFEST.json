@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.6",
+  "repository_verified_baseline_head": "b2e5759b4e6b8d79a5680f5d1ac811fba7998f5b",
+  "repository_validation_run": 31975482509,
+  "repository_validation_number": 188,
+  "capability": "route_specific_nonmutating_handler_preparation",
+  "admission_handler_prepared": true,
+  "quarantine_handler_prepared": true,
+  "hold_recheck_handler_prepared": true,
+  "handler_can_mutate": false,
+  "commands_allowed": false,
+  "repository_action_performed": false,
+  "promotion_authority": false
+}
