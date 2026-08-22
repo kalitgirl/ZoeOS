@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.1 — Repository Verification State Guard
+- Starts from repository-verified v1.21.5.5.19 head de73df1f69808f0644307f27e5b0e23e6c8ee38f, runtime validation #202 success.
+- Adds an explicit guard that distinguishes repository-verified stable candidates from pending, missing, in-progress, or completed non-success candidates.
+- Models the current v1.21.5.5.20 head 827b846b6f35d2ddaa60501577efe04d9400c113 as pending with zero reported statuses and therefore not stable-parent eligible.
+- Only an exact completed-success validation fact may make a candidate eligible as the next stable parent.
+- False stability claims, decision tampering, nonfinal success claims, and false promotion claims fail closed.
+- Performs no repository action or promotion.

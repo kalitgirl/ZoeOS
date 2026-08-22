@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.1",
+  "rules": [
+    "A candidate SHA is never a stable parent merely because a PR or branch exists.",
+    "Missing, pending, queued, and in-progress repository validation are explicit hold states.",
+    "Completed non-success repository validation is explicit non-stable evidence.",
+    "Only completed successful validation for the exact candidate SHA is eligible as a stable parent.",
+    "The guard is deterministic and evidence-only.",
+    "False stability, tampering, repository-action claims, and promotion claims fail closed."
+  ],
+  "next_safe_step": "Feed this guard into ZoeOS stable-parent selection so branch preparation automatically falls back to the newest completed-success parent whenever the newest candidate is pending or unverified."
+}

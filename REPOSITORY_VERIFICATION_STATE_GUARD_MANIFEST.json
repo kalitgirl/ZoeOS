@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.1",
+  "repository_verified_baseline_head": "de73df1f69808f0644307f27e5b0e23e6c8ee38f",
+  "repository_validation_number": 202,
+  "observed_pending_candidate_head": "827b846b6f35d2ddaa60501577efe04d9400c113",
+  "observed_pending_status_count": 0,
+  "capability": "repository_verification_state_guard",
+  "pending_is_stable": false,
+  "missing_is_stable": false,
+  "completed_failure_is_stable": false,
+  "completed_success_can_be_stable": true,
+  "repository_action_allowed": false
+}
