@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.16 — Single-Append Consumption Ledger
+- Starts from repository-verified v1.21.5.5.15 head 965f0eea1d887474b992040a8ff5fb6f3513e5b9, ZoeOS runtime validation #198 success.
+- Adds a bounded replay ledger for single-append history authorizations after the authorization-bound writer completes.
+- A writer receipt must reference the exact authorization fingerprint and exactly match the authorized generation and state fingerprint.
+- Once consumed, the same authorization fingerprint cannot be consumed again, closing the replay/reuse gap.
+- Generation substitution, state substitution, tampered authorization/writer receipts, capacity overflow, snapshot tampering, and false promotion claims fail closed.
+- The ledger is in-memory only and adds no Git or repository mutation authority.

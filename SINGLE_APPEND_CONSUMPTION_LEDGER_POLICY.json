@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.16",
+  "rules": [
+    "A single-append authorization may be consumed only after a fingerprint-valid authorization-bound writer receipt proves the exact authorized generation and state fingerprint were written.",
+    "The writer receipt must reference the exact authorization fingerprint.",
+    "Once consumed, the authorization fingerprint is permanently non-reusable within the ledger instance.",
+    "Generation substitution, state substitution, authorization tampering, and writer-receipt tampering fail closed.",
+    "The replay ledger is bounded and exact replay is rejected rather than silently accepted.",
+    "The ledger is in-memory only and performs no file or repository mutation."
+  ],
+  "next_safe_step": "Persist the consumption ledger into the dedicated ZoeOS state-history area using the same atomic checksum-verified persistence pattern, then require the persisted ledger before issuing any future append authorization."
+}
