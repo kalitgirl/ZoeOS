@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.15",
+  "rules": [
+    "A merge result cannot become a future stable parent from merge success alone.",
+    "The merge execution receipt must be fingerprint-valid and identify the exact merge commit SHA.",
+    "Repository validation must be completed-success for that exact merge commit SHA.",
+    "Only after exact-SHA validation may the merge commit be marked eligible as a future stable parent.",
+    "Pending, failed, wrong-SHA, tampered-receipt, false-promotion, and false-branch-deletion states fail closed.",
+    "The gate is evidence-only and performs no repository mutation."
+  ],
+  "next_safe_step": "Feed this verified merge-commit decision into the stable-parent fallback selector so merged-and-validated lineage can outrank unmerged candidate heads without ever treating merge success alone as stability."
+}
