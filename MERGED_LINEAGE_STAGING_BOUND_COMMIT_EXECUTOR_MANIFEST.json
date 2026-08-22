@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.24",
+  "repository_verified_baseline_head": "11baef6cfa9814d811c5025023afcf83449873d8",
+  "repository_validation_run": 32134921154,
+  "repository_validation_number": 227,
+  "capability": "merged_lineage_staging_bound_local_commit_executor",
+  "selected_source_kind_preserved": true,
+  "selected_source_rank_preserved": true,
+  "exact_staged_path_set_required": true,
+  "exact_staged_blob_hashes_required": true,
+  "local_commit_allowed": true,
+  "push_allowed": false,
+  "merge_allowed": false,
+  "promotion_allowed": false
+}
