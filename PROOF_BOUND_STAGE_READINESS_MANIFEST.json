@@ -1,0 +1,16 @@
+{
+  "component_version": "0.99.0",
+  "repository_verified_baseline_head": "7d5797a3acd59600c07e1421358a34ca59ecf083",
+  "repository_validation_run": 31868931959,
+  "repository_validation_number": 142,
+  "capability": "proof_bound_change_evidence_stage_readiness_gate",
+  "requires_exact_v097_preflight_provenance_fingerprint": true,
+  "requires_v098_evidence_seal": true,
+  "rechecks_baseline_snapshot_scope_and_tests": true,
+  "minimum_unique_outcomes": 2,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
