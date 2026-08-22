@@ -1,0 +1,30 @@
+{
+  "component": "CyclePlanBindingResumeGuard",
+  "component_version": "1.21.5.5.19.55.12.39",
+  "source_components": [
+    "SelfImprovementCyclePlanner",
+    "CycleCheckpointLedger",
+    "CycleResumeGuard"
+  ],
+  "source_version": "1.21.5.5.19.55.12.38",
+  "purpose": "Prevent ZoeOS from resuming a checkpoint ledger against the wrong self-improvement cycle plan, even when both artifacts are individually fingerprint-valid.",
+  "validation_rules": [
+    "cycle plan fingerprint must independently verify",
+    "cycle ledger fingerprint must independently verify",
+    "ledger source_cycle_fingerprint must equal the exact plan fingerprint",
+    "ledger stage_count must equal plan stage_count",
+    "every checkpoint stage_name must exactly match the plan stage at that order",
+    "resume decision exposes the exact next stage name and order",
+    "snapshot must independently verify and remain clean",
+    "all authority flags remain false"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
