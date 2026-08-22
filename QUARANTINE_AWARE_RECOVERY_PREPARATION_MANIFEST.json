@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.2",
+  "repository_verified_baseline_head": "c6ad1c5b83b7c43f985d5d15b505ec701a797d58",
+  "repository_validation_run": 31946380973,
+  "repository_validation_number": 177,
+  "capability": "quarantine_aware_safe_recovery_preparation",
+  "failed_child_learning_hook": true,
+  "failed_child_can_be_parent": false,
+  "recovery_base_requires_completed_success": true,
+  "preparation_only": true,
+  "repository_writes_performed": false,
+  "execution_authority": false,
+  "branch_creation_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
