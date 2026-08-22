@@ -1,0 +1,25 @@
+{
+  "component": "CandidateGenerationRequestBuilder",
+  "component_version": "1.21.5.5.19.55.12.26",
+  "source_component": "PreparationPacketBindingGuard",
+  "source_component_version": "1.21.5.5.19.55.12.25",
+  "purpose": "Convert verified candidate-generation readiness into a bounded declarative candidate-generation request.",
+  "validation_rules": [
+    "source readiness fingerprint must verify",
+    "source readiness must be blocker-free and explicitly ready",
+    "candidate generation is limited to 1-5 candidates",
+    "candidate files and tests remain bound to verified readiness evidence",
+    "generated requests require reversible, offline, non-destructive, non-promotion and no-project-command constraints",
+    "request is deterministic and SHA-256 fingerprinted"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
