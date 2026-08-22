@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.6 — Hash-Bound Create-Only Executor
+- Starts from repository-verified v1.21.5.5.19.5 head 5ac061b2ec5f9ba5ac16772644223edc1d99ac55, ZoeOS runtime validation #209 success.
+- Adds the first project-file write executor in this chain, limited to exact hash-bound additive file creation.
+- The supplied content set must exactly match the prepared write plan; every payload is SHA-256 checked before writing.
+- Existing targets are never overwritten.
+- Writes use temp-file, fsync, atomic replace, and post-write SHA-256 verification.
+- Failed executions roll back only files created by that execution.
+- No Git, staging, commit, push, merge, release, or promotion authority is added.

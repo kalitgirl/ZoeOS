@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.6",
+  "rules": [
+    "Execution requires a fingerprint-valid receipt-bound file-write preparation.",
+    "The supplied content path set must exactly match the planned path set.",
+    "Each content payload must match its prepared SHA-256 before any file is created.",
+    "Only absent files under zoeos_integration/ and tests/ may be created.",
+    "Every file write uses a temporary file, fsync, atomic replace, and post-write SHA-256 verification.",
+    "If execution fails after creating files, the executor removes only files created by that execution.",
+    "No Git, staging, commit, push, merge, release, or promotion action is performed."
+  ],
+  "next_safe_step": "Bind a commit-preparation record to the sealed file-write execution receipt, requiring the observed changed-file set and hashes to exactly match the execution receipt before any staging is permitted."
+}

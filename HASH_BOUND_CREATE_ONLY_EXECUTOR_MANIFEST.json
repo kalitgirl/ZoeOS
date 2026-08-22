@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.6",
+  "repository_verified_baseline_head": "5ac061b2ec5f9ba5ac16772644223edc1d99ac55",
+  "repository_validation_run": 32053212165,
+  "repository_validation_number": 209,
+  "capability": "hash_bound_create_only_file_executor",
+  "exact_content_hash_required": true,
+  "existing_targets_must_be_absent": true,
+  "post_write_hash_verification": true,
+  "atomic_file_replace": true,
+  "git_actions_allowed": false
+}
