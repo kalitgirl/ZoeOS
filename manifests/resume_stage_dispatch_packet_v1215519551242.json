@@ -1,0 +1,28 @@
+{
+  "component": "ResumeStageDispatchPacketBuilder",
+  "component_version": "1.21.5.5.19.55.12.42",
+  "source_component": "ResumeEvidenceBundleBuilder",
+  "source_component_version": "1.21.5.5.19.55.12.41",
+  "purpose": "Convert verified resume evidence into an exact stage-dispatch packet that tells ZoeOS which checkpointed self-improvement stage to prepare next.",
+  "validation_rules": [
+    "resume evidence bundle must independently verify and explicitly allow resume",
+    "stage order must be a positive integer and stage name must be present",
+    "dispatch stage must equal completed_stage_count + 1",
+    "repository, branch, HEAD, snapshot, plan and ledger fingerprints are preserved",
+    "stage use must reverify resume evidence and current project state",
+    "stage result must be fingerprinted and recorded in the checkpoint ledger",
+    "cycle stops on stage failure and stages may not be skipped",
+    "untrusted project commands remain forbidden",
+    "all authority fields remain false"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}

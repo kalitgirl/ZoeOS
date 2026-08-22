@@ -1,0 +1,3 @@
+# Resume Stage Dispatch Policy v1.21.5.5.19.55.12.42
+
+Create a resume-stage dispatch only from a fingerprint-valid resume evidence bundle that explicitly permits resume. Bind the packet to the exact repository, branch, HEAD, snapshot, cycle plan, and ledger fingerprints. Dispatch only the exact checkpointed next stage, require current-state re-verification before the stage is used, require a fingerprinted stage result to be recorded back into the cycle ledger, stop on failure, never skip stages, and never execute untrusted project commands. The packet is orchestration evidence only and grants no execution or repository-mutation authority.
