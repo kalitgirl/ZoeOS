@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.13",
+  "repository_verified_baseline_head": "98a9b6f4f623cb3b2529c8f8ac38eb10ae0ea484",
+  "repository_validation_run": 31996512081,
+  "repository_validation_number": 195,
+  "capability": "verify_all_indexed_history_before_extension",
+  "checks_existing_generation_bytes": true,
+  "checks_existing_generation_state_fingerprints": true,
+  "checks_indexed_path_containment": true,
+  "preparation_only": true,
+  "file_mutation_allowed": false,
+  "repository_action_allowed": false
+}
