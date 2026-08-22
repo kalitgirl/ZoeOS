@@ -1,0 +1,14 @@
+{
+  "version": "v0.13.0",
+  "status": "existing_component_release_verified",
+  "source_commit_sha": "522ddd91c5521e8743482d8ca5f8ae30ae25cb1a",
+  "source_paths": ["releases/cognitive-planner-v0.13.0"],
+  "evidence": [
+    "dae5efffdebdfae04662e2c62f31f50e1b17896f — Cognitive Planner v0.13.0: verified learning-guided next-step ranking",
+    "2d60fefc3a37b695aaa494c18b5b1e1db3897f67 — Add Cognitive Planner v0.13 changelog",
+    "f0913eb47a9e6dfff7714ed0ae88e658fc505019 — Add Cognitive Planner v0.13 validation evidence",
+    "0368795b1b1373aba7d90566c6ae1fc0c4495c55 — Record Cognitive Planner v0.13 baseline provenance",
+    "522ddd91c5521e8743482d8ca5f8ae30ae25cb1a — Add Cognitive Planner v0.13 patch checksum"
+  ],
+  "notes": "v0.13.0 exists on main as the component release directory releases/cognitive-planner-v0.13.0. This normalized ZoeOS v0.13.0 provenance folder points to that verified component release without duplicating or rewriting its contents."
+}
