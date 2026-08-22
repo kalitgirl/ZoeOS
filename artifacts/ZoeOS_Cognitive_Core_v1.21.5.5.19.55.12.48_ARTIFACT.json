@@ -1,0 +1,28 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.48",
+  "base_verified_head": "92223ac62109a6f0a8bd8f4d045d563fc11cbdb3",
+  "base_verified_branch": "agent/cognitive-v1-21-5-5-19-55-12-47-stage-commit-continuation",
+  "improvement": "CycleOutcomeSummaryBuilder",
+  "validation": {
+    "smoke_test": "PASS: 8 checks",
+    "py_compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "files": [
+    "zoeos_integration/cycle_outcome_summary_builder.py",
+    "tests/smoke_test_v1215519551248_cycle_outcome_summary_builder.py",
+    "manifests/cycle_outcome_summary_builder_v1215519551248.json",
+    "policies/CYCLE_OUTCOME_SUMMARY_POLICY_v1215519551248.md",
+    "CHANGELOG_v1.21.5.5.19.55.12.48.md"
+  ]
+}
