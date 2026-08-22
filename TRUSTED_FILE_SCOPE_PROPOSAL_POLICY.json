@@ -1,0 +1,12 @@
+{
+  "component_version": "1.19.0",
+  "rules": [
+    "Only a fingerprint-valid approved v1.18 hypothesis-detail review may prepare a file-scope proposal.",
+    "The hypothesis ID may select only a predeclared entry in a fingerprint-sealed trusted scope catalog.",
+    "Catalog paths must remain relative and cannot escape the repository.",
+    "The proposal may name candidate files and required test IDs, but it cannot modify files, contain commands, patches, or write actions.",
+    "Scope acceptance and every eventual code change remain separately review-gated.",
+    "Rejected reviews, unmapped hypotheses, catalog tampering, command-enabled catalogs, path escapes, commanded scope entries, proposal tampering, write claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Add a separate review binder for one exact v1.19 file-scope proposal fingerprint before any change-plan preparation is permitted."
+}
