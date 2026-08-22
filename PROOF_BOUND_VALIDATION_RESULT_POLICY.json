@@ -1,0 +1,12 @@
+{
+  "component_version": "1.01.0",
+  "rules": [
+    "Only a fingerprint-valid v1.00 trusted staging request may produce a validation result.",
+    "The exact v1.00 request fingerprint and stage-readiness fingerprint are preserved.",
+    "Observed baseline and snapshot must exactly match the request.",
+    "Every declared test must have exactly one result; undeclared tests are rejected.",
+    "Failed tests produce validation_passed=false rather than false success.",
+    "No execution, staging, push, merge, release, or promotion authority is granted."
+  ],
+  "next_safe_step": "Require this v1.01 validation_result_fingerprint in the promotion-result recorder so downstream success can only refer to the exact proof-bound validation that actually ran."
+}
