@@ -1,0 +1,3 @@
+# Cycle Outcome Summary Policy v1.21.5.5.19.55.12.48
+
+Create a verified cycle-outcome summary only after the self-improvement cycle has completed successfully. Independently verify the cycle plan, completion decision, and completed ledger; require all three to bind to the same cycle-plan fingerprint; require the completion decision to bind to the exact completed-ledger fingerprint; and require every planned stage to be present in order with a successful checkpoint. Carry forward deduplicated learned rules and produce a fingerprinted summary that can feed later learning and planning. This component is summary-only and grants no execution, repository mutation, network, project-command, push, merge, release, or promotion authority.
