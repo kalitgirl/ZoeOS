@@ -1,0 +1,12 @@
+{
+  "component_version": "1.06.0",
+  "rules": [
+    "Only a fingerprint-valid approved v1.05 review may prepare a regression recipe draft.",
+    "Learned focus-test identifiers never choose arbitrary files or commands.",
+    "Touched files and required test IDs come only from a fingerprint-sealed trusted scope catalog.",
+    "Every learned focus test must be explicitly mapped and remain present in the required-test contract.",
+    "Catalogs that allow commands or arbitrary paths are rejected even when re-sealed.",
+    "Drafts are non-executable, advisory-only, and require separate review before any future code change."
+  ],
+  "next_safe_step": "Add a separate reviewed-draft binder that can approve one exact v1.06 draft recipe fingerprint for preflight preparation without executing or modifying project files."
+}
