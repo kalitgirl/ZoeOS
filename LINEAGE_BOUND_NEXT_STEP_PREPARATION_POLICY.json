@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5",
+  "rules": [
+    "Only a fingerprint-valid lineage-aware baseline decision may prepare the next step.",
+    "The suggested branch base must exactly equal the selected verified lineage parent.",
+    "Failed candidates remain learning-only and cannot become branch bases.",
+    "Step IDs use a conservative safe-character contract and produce deterministic branch names.",
+    "No repository action is performed by this component."
+  ],
+  "next_safe_step": "Record a real branch action against this sealed preparation, then verify the branch head still matches before later write review."
+}

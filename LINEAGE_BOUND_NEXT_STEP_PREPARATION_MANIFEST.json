@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5",
+  "repository_verified_baseline_head": "17835ec0604e2440f053d96a8615bb8018885f6d",
+  "repository_validation_run": 31954831545,
+  "repository_validation_number": 181,
+  "capability": "lineage_bound_next_step_preparation",
+  "requires_exact_v12154_baseline_adapter_fingerprint": true,
+  "branch_base_equals_selected_verified_parent": true,
+  "failed_candidates_learning_only": true,
+  "performs_branch_creation": false,
+  "repository_writes_performed": false
+}
