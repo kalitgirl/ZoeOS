@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.2",
+  "rules": [
+    "Stable-parent selection consumes only fingerprint-valid repository-verification guard decisions.",
+    "Pending, missing, queued, in-progress, and completed non-success candidates are never selectable.",
+    "The highest completed-success validation number wins, then validation run, then SHA for deterministic tie-breaking.",
+    "If no verified stable candidate exists, selection fails closed.",
+    "Duplicate candidate SHAs and tampered guard decisions are rejected.",
+    "Selection is advisory-only and performs no repository or promotion action."
+  ],
+  "next_safe_step": "Bind this stable-parent selection fingerprint directly into next-step branch preparation so ZoeOS automatically bases new work on the newest verified stable parent while holding pending candidates aside."
+}
