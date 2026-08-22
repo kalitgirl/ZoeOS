@@ -1,0 +1,28 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.27",
+  "base_verified_head": "6423389c300b510b0f7426f3530c5b6855f5aafc",
+  "base_verified_pr": 230,
+  "improvement": "CandidateSetValidator",
+  "validation": {
+    "smoke_test": "PASS: 9 checks",
+    "py_compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "files": [
+    "zoeos_integration/candidate_set_validator.py",
+    "tests/smoke_test_v1215519551227_candidate_set_validator.py",
+    "manifests/candidate_set_validator_v1215519551227.json",
+    "policies/CANDIDATE_SET_VALIDATION_POLICY_v1215519551227.md",
+    "CHANGELOG_v1.21.5.5.19.55.12.27.md"
+  ]
+}
