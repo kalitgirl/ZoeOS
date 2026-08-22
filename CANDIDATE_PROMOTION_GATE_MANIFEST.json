@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.1",
+  "repository_verified_baseline_head": "594299524d739fe8b887b5c2ddf01182f8fcf90a",
+  "repository_validation_number": 182,
+  "observed_unverified_candidate_head": "c4945180c30d569be8e70995ab8977857c1285dd",
+  "capability": "exact_candidate_ci_promotion_gate",
+  "missing_checks_promotable": false,
+  "incomplete_checks_promotable": false,
+  "failed_checks_promotable": false,
+  "completed_success_promotable": true,
+  "decision_advisory_only": true,
+  "repository_action_performed": false,
+  "promotion_authority": false
+}
