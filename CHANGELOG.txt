@@ -14,3 +14,11 @@ Zoe Cognitive Core v1.21.5.5.19.4 — Selection-Bound Branch Action Receipt
 - Candidates skipped by stable-parent selection remain parent-ineligible at the branch-action boundary.
 - False file-write/commit claims, branch-name drift, base substitution, moved initial heads, tampering, and authority escalation fail closed.
 - The component is evidence-only and performs no repository action itself.
+
+Zoe Cognitive Core v1.21.5.5.19.16 — Verified Merge Stable-Parent Adapter
+- Starts from repository-verified v1.21.5.5.19.15 head b4af4e7fd8b79a589777f2aa33eac6284afa798b, ZoeOS runtime validation #219 success.
+- Adds a reusable adapter that converts an exact-SHA verified merge-commit decision into the repository-verification guard format already consumed by stable-parent fallback selection.
+- A merge commit can enter future stable-parent selection only after completed-success validation on that exact merge SHA.
+- The adapter preserves validation identity and binds the source merge-verification fingerprint into the emitted guard.
+- Tampered merge evidence, wrong validation SHA, ineligible merge state, guard tampering, source substitution, and false promotion claims fail closed.
+- The component is evidence-only and performs no repository mutation.

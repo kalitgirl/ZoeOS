@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.16",
+  "rules": [
+    "A merge commit may enter stable-parent selection only through a fingerprint-valid merge-commit verification decision.",
+    "The merge decision must prove completed-success repository validation on the exact merge commit SHA.",
+    "The adapted guard preserves the validation run, validation number, exact candidate SHA, and source merge-verification fingerprint.",
+    "The adapter emits the repository-verification guard contract already consumed by ZoeOS stable-parent fallback selection.",
+    "Tampered merge evidence, wrong validation SHA, ineligible merge state, false promotion claims, and source-type substitution fail closed.",
+    "The adapter is evidence-only and performs no repository mutation."
+  ],
+  "next_safe_step": "Teach StableParentFallbackSelector to rank verified_merge_commit guard facts ahead of equivalent unmerged candidate facts when validation numbers are equal, preserving deterministic merged-lineage preference."
+}
