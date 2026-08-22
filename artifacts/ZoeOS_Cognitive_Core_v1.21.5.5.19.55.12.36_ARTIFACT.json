@@ -1,0 +1,10 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.36",
+  "base_verified_head": "5ec74564baf067f6bdd3e7c26dc6c03481fe5da2",
+  "base_verified_pr": 236,
+  "improvement": "CycleCheckpointLedger",
+  "validation": {"smoke_test": "PASS: 6 checks", "py_compile": "PASS"},
+  "authority": {"execution": false, "repository_mutation": false, "network": false, "push": false, "merge": false, "release": false, "promotion": false},
+  "files": ["zoeos_integration/cycle_checkpoint_ledger.py", "tests/smoke_test_v1215519551236_cycle_checkpoint_ledger.py", "manifests/cycle_checkpoint_ledger_v1215519551236.json", "policies/CYCLE_CHECKPOINT_LEDGER_POLICY_v1215519551236.md", "CHANGELOG_v1.21.5.5.19.55.12.36.md"]
+}
