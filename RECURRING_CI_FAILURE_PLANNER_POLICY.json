@@ -1,0 +1,13 @@
+{
+  "component_version": "1.10.0",
+  "rules": [
+    "Only fingerprint-valid v1.09 bounded CI-learning summaries may be planned from.",
+    "Recurring CI failure proposals require distinct-run recurrence and inherit replay_recurrence=false.",
+    "Successful CI lessons never become failure-hardening proposals.",
+    "Proposal count is bounded and every proposal is review-required, advisory-only, non-executable, and command-free.",
+    "Failed-step identities are treated as labels only and must match a conservative safe-character contract.",
+    "Tampered summaries/results, replay inflation, below-threshold recurrence, unsafe identities, command injection, and authority escalation fail closed.",
+    "The planner performs no project commands, file modifications, GitHub writes, staging, push, merge, release, or promotion."
+  ],
+  "next_safe_step": "Add an explicit review binder that can approve one exact v1.10 CI-hardening proposal fingerprint for bounded investigation-plan preparation only."
+}
