@@ -1,0 +1,12 @@
+{
+  "component_version": "0.84.0",
+  "repository_verified_baseline_head": "09ebf466ecd650e28f907480b9f365906640ea12",
+  "repository_validation_run": 31813283316,
+  "capability": "distinct_recurrence_provenance_to_change_evidence",
+  "dedupe_contract": "outcome_fingerprint",
+  "metadata_only": true,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
