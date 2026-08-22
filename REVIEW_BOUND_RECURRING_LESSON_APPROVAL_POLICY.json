@@ -1,0 +1,13 @@
+{
+  "component_version": "1.05.0",
+  "rules": [
+    "Only a fingerprint-valid v1.04 planner result may be reviewed.",
+    "A review decision binds exactly one proposal ID and a deterministic fingerprint of that exact proposal.",
+    "The reviewer must explicitly approve or reject; missing or unknown proposals fail closed.",
+    "Approval permits only preparation of a regression recipe for later review. It grants no authority to modify code or execute tests.",
+    "Rejected proposals explicitly carry no recipe-preparation permission.",
+    "Executable proposals, planner tampering, approval tampering, authority escalation, and false success claims fail closed.",
+    "Any future code change remains separately review-gated."
+  ],
+  "next_safe_step": "Create a recipe-preparation adapter that accepts only an approved v1.05 approval fingerprint and emits a non-executable draft regression recipe with exact file/test scope for separate review."
+}
