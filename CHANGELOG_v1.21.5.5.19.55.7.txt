@@ -1,0 +1,6 @@
+Zoe Cognitive Core v1.21.5.5.19.55.7 — Verified Execution Preparation Adapter
+- Starts from repository-verified v1.21.5.5.19.55.6 head ef0707a53328b0d12d421f42e43b3c6e78fb08b3, ZoeOS runtime validation #265 success.
+- Converts a fingerprint-valid proposal-validation decision into an exact create-only file plan.
+- Seals every intended payload with SHA-256 and carries forward tests plus rollback instructions.
+- Rejects path traversal, protected paths, duplicate paths, non-create operations, and tampered validation decisions.
+- Preparation-only: no code write, project command, Git action, or network action.
