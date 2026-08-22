@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.34",
+  "repository_verified_baseline_head": "ebfbcbc41d0ee0a35b30c43a9303baa6720bbc1d",
+  "repository_validation_run": 32191049639,
+  "repository_validation_number": 237,
+  "capability": "inherited_lineage_branch_action_receipt",
+  "exact_selected_parent_required": true,
+  "current_source_identity_preserved": true,
+  "inherited_source_identity_preserved_when_present": true,
+  "branch_boundary_selection_revalidation": true,
+  "repository_action_allowed_by_component": false
+}

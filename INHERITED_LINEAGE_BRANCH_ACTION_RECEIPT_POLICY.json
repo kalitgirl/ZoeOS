@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.34",
+  "rules": [
+    "Branch-action evidence requires a fingerprint-valid inherited-lineage selection-bound next-step preparation.",
+    "The observed branch name, base SHA, and initial head must exactly match the prepared branch and selected verified parent.",
+    "Current stable-parent source kind/rank must be preserved across branch creation.",
+    "Inherited source kind/rank and identity-preservation proof must also be preserved when inherited lineage exists.",
+    "Inherited lineage remains integrity evidence only and never changes the selected branch base.",
+    "Current or inherited source drift, wrong base, preparation tampering, false file-write claims, and false promotion claims fail closed.",
+    "The component is evidence-only and performs no repository mutation."
+  ],
+  "learning_note": "Preserve current and inherited provenance separately at every execution boundary. Branch creation must prove both survived unchanged when inherited lineage is present.",
+  "next_safe_step": "Update receipt-bound file-write preparation to consume this inherited-lineage branch receipt and preserve both current and inherited provenance through the first file-write plan."
+}
