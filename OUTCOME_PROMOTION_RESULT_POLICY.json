@@ -1,0 +1,10 @@
+{
+  "component_version": "0.77.0",
+  "rules": [
+    "Recorder observes promotion facts but never performs promotion.",
+    "Success requires all declared checks, exact ref observation, artifact observation, and release observation.",
+    "Missing or undeclared checks and tampered packets fail closed.",
+    "Outcome-preflight provenance and learned-recipe lineage remain sealed."
+  ],
+  "next_safe_step": "feed factual v0.77 results into the tamper-evident promotion-outcome learning ledger"
+}
