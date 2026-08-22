@@ -1,0 +1,28 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.22",
+  "base_verified_head": "006fd23c51ae5e097e112f856ea533c2fae0a184",
+  "base_verified_pr": 226,
+  "improvement": "BoundPlanReuseLearningHook",
+  "validation": {
+    "smoke_test": "PASS: 7 checks",
+    "py_compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "files": [
+    "zoeos_integration/bound_plan_reuse_learning_hook.py",
+    "tests/smoke_test_v1215519551222_bound_plan_reuse_learning_hook.py",
+    "manifests/bound_plan_reuse_learning_hook_v1215519551222.json",
+    "policies/BOUND_PLAN_REUSE_LEARNING_POLICY_v1215519551222.md",
+    "CHANGELOG_v1.21.5.5.19.55.12.22.md"
+  ]
+}
