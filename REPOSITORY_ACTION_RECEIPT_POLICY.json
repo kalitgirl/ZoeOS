@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.4",
+  "rules": [
+    "Only a fingerprint-valid v1.21.3 preparation may be receipted.",
+    "A successful branch-creation observation must use the exact prepared branch name and exact prepared base SHA.",
+    "The created branch head must equal the prepared base SHA, proving no extra commit or mutation occurred during branch creation.",
+    "The receipt is evidence only and grants no branch-creation, execution, file-modification, staging, push, merge, release, or promotion authority.",
+    "Failed actions, branch/base/head drift, tampering, false file-modification claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Use the receipt plus reviewed change scope to authorize preparation of the first non-writing patch draft, still requiring separate review before any repository file update."
+}

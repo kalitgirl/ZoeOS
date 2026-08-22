@@ -1,0 +1,17 @@
+{
+  "component_version": "1.21.4",
+  "repository_verified_baseline_head": "ff45f00437a9e195ac2d8e59719a5196127b11a3",
+  "repository_validation_run": 31938695521,
+  "repository_validation_number": 172,
+  "capability": "sealed_repository_branch_creation_receipt",
+  "requires_exact_v1213_preparation_fingerprint": true,
+  "branch_head_must_equal_prepared_base": true,
+  "receipt_is_evidence_only": true,
+  "modifies_project_files": false,
+  "execution_authority": false,
+  "branch_creation_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
