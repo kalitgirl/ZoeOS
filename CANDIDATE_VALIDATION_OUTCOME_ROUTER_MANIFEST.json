@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.5.3",
+  "repository_verified_baseline_head": "3cd521b0fcb5fc2e3ae2ac0d79bd55f331f0a82c",
+  "repository_validation_run": 31963547994,
+  "repository_validation_number": 184,
+  "observed_failed_child_head": "e29ea96ed9d22c04a91684de4e027c56c1be6404",
+  "observed_failed_child_validation_run": 31966757224,
+  "observed_failed_child_validation_number": 185,
+  "capability": "candidate_validation_outcome_router",
+  "routes_success_to_admission": true,
+  "routes_failure_to_quarantine": true,
+  "routes_incomplete_to_hold": true,
+  "decision_advisory_only": true,
+  "repository_action_performed": false,
+  "promotion_authority": false
+}

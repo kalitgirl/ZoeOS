@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.3",
+  "rules": [
+    "Every exact candidate validation fact is routed to exactly one of admission, quarantine, or hold.",
+    "Completed success routes to admission eligibility only.",
+    "Completed non-success routes to quarantine and must include the failed step.",
+    "Missing, queued, and in-progress validation route to hold and can never count as success.",
+    "The router is deterministic, evidence-sealed, and advisory-only.",
+    "It performs no repository writes and grants no promotion authority.",
+    "Route tampering, false stability claims, incomplete-success claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Feed quarantine routes directly into failed-child learning/quarantine records and admission routes into verified-candidate admission records."
+}
