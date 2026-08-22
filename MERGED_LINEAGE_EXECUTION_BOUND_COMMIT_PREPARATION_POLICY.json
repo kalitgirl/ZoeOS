@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.22",
+  "rules": [
+    "Commit preparation requires a fingerprint-valid merged-lineage file-write execution receipt.",
+    "The observed changed-file set and SHA-256 map must exactly match the files actually created by that execution.",
+    "Only added files are accepted; missing, extra, modified, deleted, or hash-drifted paths fail closed.",
+    "Selected stable-parent source kind and source rank remain preserved through commit preparation.",
+    "The component may mark staging as the next permitted action but performs no staging, commit, push, merge, or promotion.",
+    "Receipt tampering, lineage-rank tampering, false staging claims, and false promotion claims fail closed."
+  ],
+  "learning_note": "Before reporting PR additions/deletions, always re-read the live PR metadata for the exact final head SHA.",
+  "next_safe_step": "Update the exact-set staging executor to require this merged-lineage commit preparation and preserve source kind/rank in the staging receipt."
+}

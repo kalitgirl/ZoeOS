@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.22 — Merged-Lineage Execution-Bound Commit Preparation
+- Starts from repository-verified v1.21.5.5.19.21 head 76ea86bef305cb36c55737b82ae78908adfff158, ZoeOS runtime validation #225 success.
+- Preserves selected stable-parent source kind/rank from the real file-write execution receipt into commit preparation.
+- The observed changed-file set and every SHA-256 must exactly match the execution receipt.
+- Missing, extra, modified, deleted, or hash-drifted changes fail closed.
+- Staging may be marked as the next permitted step, but no staging, commit, push, merge, or promotion occurs here.
+- Carries forward the live-PR-stat learning rule for accurate additions/deletions reporting.
