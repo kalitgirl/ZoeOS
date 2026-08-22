@@ -1,0 +1,8 @@
+{
+  "component": "CycleResumeGuard",
+  "component_version": "1.21.5.5.19.55.12.37",
+  "source_component": "CycleCheckpointLedger",
+  "source_component_version": "1.21.5.5.19.55.12.36",
+  "purpose": "Safely resume a checkpointed ZoeOS self-improvement cycle only from verified ledger and clean snapshot state.",
+  "authority": {"execution": false, "repository_mutation": false, "network": false, "push": false, "merge": false, "release": false, "promotion": false}
+}
