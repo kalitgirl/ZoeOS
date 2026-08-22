@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.55.12.4 — Readiness-Only Local Commit Executor
+- Starts from repository-verified v1.21.5.5.19.55.12 head bb910b33c33c03879321c2809b021bb0c8ac2b62, ZoeOS runtime validation #271 success.
+- Makes fingerprint-valid commit-execution readiness the sole accepted local-commit input.
+- Raw commit-preparation authorization is deliberately not accepted, preventing required-test evidence from being bypassed.
+- Revalidates passing test evidence, exact staged paths/hashes, tracked-tree cleanliness, and untracked-file absence immediately before commit.
+- Creates exactly one local commit and verifies its parent, committed file/hash set, and clean repository state.
+- Rejects failed tests, staged drift, repository drift, readiness tampering, and false push claims.
+- No push, force-push, merge, release, or promotion is performed.

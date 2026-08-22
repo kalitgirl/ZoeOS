@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.5.19.55.11",
+  "repository_verified_baseline_head": "b1e11ce2d7fa1bc0afb101107d43e1208b5d4e8e",
+  "repository_validation_run": 32346919941,
+  "repository_validation_number": 269,
+  "capability": "verified_exact_set_staging_executor",
+  "fingerprint_valid_staging_authorization_required": true,
+  "clean_index_reverified": true,
+  "tracked_working_tree_clean_reverified": true,
+  "exact_untracked_path_set_reverified": true,
+  "authorized_hashes_reverified": true,
+  "exact_path_set_staged": true,
+  "staged_blob_hashes_verified": true,
+  "commit_allowed": false,
+  "push_allowed": false
+}

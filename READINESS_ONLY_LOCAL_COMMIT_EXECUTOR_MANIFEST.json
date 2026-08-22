@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.55.12.4",
+  "repository_verified_baseline_head": "bb910b33c33c03879321c2809b021bb0c8ac2b62",
+  "repository_validation_run": 32357513704,
+  "repository_validation_number": 271,
+  "capability": "readiness_only_local_commit_executor",
+  "commit_execution_readiness_fingerprint_required": true,
+  "raw_commit_preparation_not_accepted": true,
+  "passing_test_evidence_required": true,
+  "exact_staged_set_reverified": true,
+  "exact_one_local_commit": true,
+  "local_only_commit_scope": true,
+  "push_allowed": false,
+  "force_push_allowed": false
+}

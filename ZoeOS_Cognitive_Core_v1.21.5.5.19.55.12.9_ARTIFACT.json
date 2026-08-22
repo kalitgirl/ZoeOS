@@ -1,0 +1,31 @@
+{
+  "artifact_type": "zoeos_cognitive_core_component",
+  "version": "1.21.5.5.19.55.12.9",
+  "name": "Context-Bound Proposal Ranker",
+  "verified_baseline": {
+    "head_sha": "59b2b977eb1058a237fff6b1e731b2b3edb33a74",
+    "workflow": "ZoeOS runtime validation",
+    "run_id": 32412521051,
+    "run_number": 286,
+    "conclusion": "success"
+  },
+  "files": [
+    "zoeos_integration/context_bound_proposal_ranker.py",
+    "tests/smoke_test_v121551955129_context_bound_proposal_ranker.py",
+    "CONTEXT_BOUND_PROPOSAL_RANKER_MANIFEST.json",
+    "CONTEXT_BOUND_PROPOSAL_RANKER_POLICY.json",
+    "ZoeOS_Cognitive_Core_v1.21.5.5.19.55.12.9_CHANGELOG.txt"
+  ],
+  "behavior": {
+    "requires_verified_proposal_context": true,
+    "binds_current_repository_state": true,
+    "binds_verified_learning_history": true,
+    "blocks_dirty_or_protected_contexts": true,
+    "uses_historical_failure_rate": true,
+    "uses_reusable_learning_rules": true,
+    "protects_canonical_zoe_identity": true,
+    "protects_single_zoe_avatar": true,
+    "requires_tests_and_rollback": true,
+    "execution_authorized": false
+  }
+}
