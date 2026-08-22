@@ -1,0 +1,24 @@
+{
+  "component": "InspectionCheckpointFreshnessGuard",
+  "component_version": "1.21.5.5.19.55.12.40",
+  "source_component": "CyclePlanBindingResumeGuard",
+  "source_component_version": "1.21.5.5.19.55.12.39",
+  "purpose": "Prevent ZoeOS from resuming later self-improvement stages when the current project snapshot no longer matches the snapshot recorded by the stage-one project inspection checkpoint.",
+  "validation_rules": [
+    "cycle plan, ledger and current project snapshot must independently verify",
+    "inspect_project_state must be unique stage one",
+    "stage-one checkpoint must be the project inspection checkpoint",
+    "successful inspection checkpoint result fingerprint must equal current snapshot fingerprint",
+    "any project-state change after inspection forces a fresh cycle inspection",
+    "all authority fields remain false"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}

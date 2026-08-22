@@ -1,0 +1,26 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.39",
+  "base_verified_branch": "agent/cognitive-v1-21-5-5-19-55-12-38-cycle-resume-hardening",
+  "improvement": "CyclePlanBindingResumeGuard",
+  "validation": {
+    "smoke_test": "PASS: 8 checks",
+    "py_compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "files": [
+    "zoeos_integration/cycle_plan_binding_resume_guard.py",
+    "tests/smoke_test_v1215519551239_cycle_plan_binding_resume_guard.py",
+    "manifests/cycle_plan_binding_resume_guard_v1215519551239.json",
+    "policies/CYCLE_PLAN_BINDING_RESUME_POLICY_v1215519551239.md",
+    "CHANGELOG_v1.21.5.5.19.55.12.39.md"
+  ]
+}
