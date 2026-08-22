@@ -1,0 +1,27 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.40",
+  "base_verified_branch": "agent/cognitive-v1-21-5-5-19-55-12-39-cycle-plan-binding",
+  "base_verified_head": "62da35018a5e37a7b9c75166cf090bff26921c54",
+  "improvement": "InspectionCheckpointFreshnessGuard",
+  "validation": {
+    "smoke_test": "PASS: 9 checks",
+    "py_compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "files": [
+    "zoeos_integration/inspection_checkpoint_freshness_guard.py",
+    "tests/smoke_test_v1215519551240_inspection_checkpoint_freshness_guard.py",
+    "manifests/inspection_checkpoint_freshness_guard_v1215519551240.json",
+    "policies/INSPECTION_CHECKPOINT_FRESHNESS_POLICY_v1215519551240.md",
+    "CHANGELOG_v1.21.5.5.19.55.12.40.md"
+  ]
+}
