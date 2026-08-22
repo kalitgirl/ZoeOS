@@ -1,0 +1,20 @@
+{
+  "component_version": "1.09.0",
+  "repository_verified_baseline_head": "b6597aa80953d26f0df37e43cbfd5aa302b28696",
+  "repository_validation_run": 31897196391,
+  "repository_validation_number": 153,
+  "capability": "bounded_replay_safe_ci_validation_learning_ledger",
+  "default_capacity": 128,
+  "maximum_capacity": 4096,
+  "eviction_policy": "none_fail_closed_at_capacity",
+  "replays_increase_recurrence": false,
+  "recurring_failure_threshold_default": 2,
+  "executes_project_commands": false,
+  "modifies_project_files": false,
+  "performs_github_writes": false,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
