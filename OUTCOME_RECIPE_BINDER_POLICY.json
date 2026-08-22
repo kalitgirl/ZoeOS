@@ -1,0 +1,14 @@
+{
+  "component_version": "0.67.0",
+  "rules": [
+    "Only recipe-specific v0.66 factual outcome-learning recommendations are eligible for binding.",
+    "Exact learned recipe fingerprint and failure key must match a reviewed binding.",
+    "The learned proposal ID must still equal the reviewed binding source ID.",
+    "The target recipe must already exist in the sealed recipe registry.",
+    "Binding metadata may not contain commands, shell, scripts, steps, or execution content.",
+    "Generic outcome-learning and non-learned recommendations pass through unchanged.",
+    "Adapted recommendations remain advisory-only and non-executable.",
+    "No recipe is generated dynamically from learning."
+  ],
+  "next_safe_step": "compose this binder with the sealed-recipe preflight bridge so a recurring factual outcome blocker can prepare, but not execute, its exact reviewed regression preflight"
+}
