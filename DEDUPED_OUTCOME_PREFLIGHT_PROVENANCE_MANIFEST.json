@@ -1,0 +1,27 @@
+{
+  "component_version": "0.83.0",
+  "repository_verified_baseline_head": "f7084e52594ebc486f2f982e8d366250925b5b3e",
+  "repository_validation_run": 31808147043,
+  "capability": "distinct_outcome_recurrence_to_preflight_provenance",
+  "dedupe_contract": "outcome_fingerprint",
+  "minimum_distinct_outcomes": 2,
+  "verifies_full_learning_hash_chain": true,
+  "binds": [
+    "source outcome fingerprints",
+    "source learning record hashes",
+    "learning ledger tip hash",
+    "learned recipe fingerprint",
+    "failure key",
+    "reviewed sealed recipe",
+    "snapshot fingerprint",
+    "plan fingerprint",
+    "touched files",
+    "required tests"
+  ],
+  "metadata_only": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
