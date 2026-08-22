@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.20",
+  "rules": [
+    "The bounded history write boundary accepts only a fingerprint-valid restart-safe append authorization.",
+    "The exact generation and state fingerprint must match the authorization immediately before writing.",
+    "Persisted replay protection must already be verified by the authorization.",
+    "The generation file is written only inside a dedicated history root using temp-file, fsync, atomic replace, and SHA-256 readback verification.",
+    "An existing generation directory rejects replay rather than overwriting prior recovery evidence.",
+    "Wrong authorization kind, authorization tampering, generation/state substitution, unsafe destinations, receipt tampering, and false promotion claims fail closed.",
+    "No Git, staging, push, merge, release, or promotion operation is performed."
+  ],
+  "next_safe_step": "Feed the resulting restart-safe writer receipt directly into the persisted single-append consumption ledger so successful writes are durably marked consumed in the same orchestration cycle."
+}

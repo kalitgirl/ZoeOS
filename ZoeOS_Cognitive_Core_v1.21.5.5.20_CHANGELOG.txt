@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.20 — Restart-Safe Authorization-Bound Writer
+- Starts from repository-verified v1.21.5.5.19 head de73df1f69808f0644307f27e5b0e23e6c8ee38f, ZoeOS runtime validation #202 success.
+- Enforces the restart-safe append authorization at the actual bounded state-history write boundary.
+- Immediately before writing, the exact authorization seal, persisted replay-protection flag, generation, and state fingerprint are revalidated.
+- State history is written only to a dedicated generation directory with temp-file, fsync, atomic replace, and SHA-256 readback verification.
+- Existing generations reject replay instead of being overwritten.
+- Generation/state substitution, tampered or wrong authorization, unsafe destinations, receipt tampering, and false promotion claims fail closed.
+- No Git, staging, push, merge, release, or promotion authority is added.
