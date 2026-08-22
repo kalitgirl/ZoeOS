@@ -1,0 +1,3 @@
+# Stage Commit Continuation Policy v1.21.5.5.19.55.12.47
+
+After a StageCheckpointLedgerCommitter receipt is created, independently verify the receipt and the exact self-improvement cycle plan before deciding what happens next. A successful non-final stage may advance only to the immediately following planned stage. A failed stage must stop and route to failure reinspection before a new cycle. A successful final stage must end the cycle and route to verified cycle-outcome summarization. Reject plan mismatches, invented stage names, skipped stages, tampering, or inconsistent ledger state. This component is orchestration-only and grants no execution, repository mutation, network, project-command, push, merge, release, or promotion authority.
