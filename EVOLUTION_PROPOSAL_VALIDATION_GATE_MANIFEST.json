@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.5.19.45",
+  "repository_verified_baseline_head": "1f0aaeeb8ad28622a6543e76328247951212f054",
+  "repository_validation_run": 32236219728,
+  "repository_validation_number": 249,
+  "capability": "independent_evolution_proposal_validation_gate",
+  "protected_invariants_enforced": true,
+  "adaptive_risk_threshold": 0.6,
+  "minimum_confidence": 0.55,
+  "minimum_reversibility": 0.7,
+  "minimum_testability": 0.75,
+  "tests_required": true,
+  "rollback_required": true,
+  "validation_only": true,
+  "repository_action_allowed": false
+}

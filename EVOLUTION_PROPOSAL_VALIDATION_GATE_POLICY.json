@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.45",
+  "rules": [
+    "Execution preparation may begin only after a fingerprint-valid evolution proposal independently passes this gate.",
+    "Adaptive risk must not exceed the configured threshold.",
+    "Confidence, reversibility, and testability must meet minimum thresholds.",
+    "Every proposal must include explicit required tests and a rollback plan.",
+    "Canonical Zoe identity and the single-Zoe-avatar rule remain protected.",
+    "The gate validates only and never mutates the repository."
+  ],
+  "next_safe_step": "Add a bounded execution-preparation adapter that consumes only a fingerprint-valid proposal-validation decision."
+}

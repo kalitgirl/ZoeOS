@@ -1,0 +1,24 @@
+{
+  "component_version": "1.21.5.5.19.45",
+  "overall": "pass",
+  "repository_verified_baseline_head": "1f0aaeeb8ad28622a6543e76328247951212f054",
+  "repository_validation_run": 32236219728,
+  "repository_validation_number": 249,
+  "tests": {
+    "valid_bounded_proposal_permitted": "pass",
+    "deterministic_validation_decision": "pass",
+    "adaptive_risk_threshold_enforced": "pass",
+    "confidence_threshold_enforced": "pass",
+    "reversibility_threshold_enforced": "pass",
+    "testability_threshold_enforced": "pass",
+    "protected_single_zoe_invariant_enforced": "pass",
+    "rollback_plan_required": "pass",
+    "required_tests_enforced": "pass",
+    "proposal_tamper_rejected": "pass",
+    "decision_tamper_detected": "pass",
+    "false_project_command_claim_rejected": "pass"
+  },
+  "python_compile": "pass",
+  "metadata_json_parse": "pass",
+  "zip_crc": "pass"
+}
