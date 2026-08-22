@@ -22,3 +22,12 @@ Zoe Cognitive Core v1.21.5.5.19.16 — Verified Merge Stable-Parent Adapter
 - The adapter preserves validation identity and binds the source merge-verification fingerprint into the emitted guard.
 - Tampered merge evidence, wrong validation SHA, ineligible merge state, guard tampering, source substitution, and false promotion claims fail closed.
 - The component is evidence-only and performs no repository mutation.
+
+Zoe Cognitive Core v1.21.5.5.19.20 — Merged-Lineage Receipt-Bound File Write Preparation
+- Starts from repository-verified v1.21.5.5.19.19 head 97ed06aafa6b70b545ba998fd4e5d774e212b02b, ZoeOS runtime validation #223 success.
+- Extends merged-lineage source identity preservation from branch creation into the first file-write preparation boundary.
+- Selected source kind and source rank are copied from the sealed branch-action receipt and must remain internally consistent.
+- Only additive create operations under zoeos_integration/ and tests/ are permitted, with exact SHA-256 binding for every planned file.
+- Tampered branch receipts, path traversal, updates, duplicate paths, preparation tampering, false file-write claims, and false promotion claims fail closed.
+- Reinforces the reusable learning rule to read live GitHub PR stats immediately before reporting additions/deletions.
+- The component is preparation-only and performs no file or repository mutation.

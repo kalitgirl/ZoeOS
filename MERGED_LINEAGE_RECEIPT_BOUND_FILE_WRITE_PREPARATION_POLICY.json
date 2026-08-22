@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.20",
+  "rules": [
+    "File-write preparation requires a fingerprint-valid merged-lineage branch-action receipt.",
+    "The selected stable-parent source kind and source rank must remain preserved through write preparation.",
+    "A verified_merge_commit lineage may not be silently downgraded after branch creation.",
+    "Only additive create operations are permitted, limited to zoeos_integration/ and tests/.",
+    "Every planned file is bound to an exact SHA-256 before any later executor may write it.",
+    "Path traversal, duplicate targets, non-create operations, receipt tampering, false write claims, and false promotion claims fail closed.",
+    "The component is preparation-only and performs no file or repository mutation."
+  ],
+  "learning_note": "Live GitHub PR statistics must be read immediately before reporting additions/deletions; do not reuse previously observed counts.",
+  "next_safe_step": "Update the hash-bound create-only executor to require this merged-lineage file-write preparation and preserve source kind/rank in its execution receipt, completing lineage preservation through the first real file mutation."
+}
