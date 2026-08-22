@@ -1,0 +1,22 @@
+{
+  "component_version": "1.21.5.5.19.51",
+  "overall": "pass",
+  "repository_verified_baseline_head": "7cfe7c4d6da3d1a871aa71835182e3a47a18e5d8",
+  "repository_validation_run": 32268448312,
+  "repository_validation_number": 255,
+  "tests": {
+    "valid_staging_receipt_authorizes_local_commit": "pass",
+    "deterministic_commit_authorization": "pass",
+    "staged_path_set_drift_rejected": "pass",
+    "staged_blob_hash_drift_rejected": "pass",
+    "unstaged_tracked_drift_rejected": "pass",
+    "unexpected_untracked_file_rejected": "pass",
+    "staging_receipt_tamper_rejected": "pass",
+    "non_git_repository_rejected": "pass",
+    "authorization_tamper_detected": "pass",
+    "false_commit_claim_rejected": "pass"
+  },
+  "python_compile": "pass",
+  "metadata_json_parse": "pass",
+  "zip_crc": "pass"
+}
