@@ -1,0 +1,14 @@
+{
+  "version": "v0.7.0",
+  "status": "partial_evidence_found",
+  "source_commit_sha": "f1d0722463b88be267a0b613da700dbbeded4e1d",
+  "source_paths": [],
+  "evidence": [
+    "e8d3aef4589134ea0648cb6db43ea19bc4305997 — Add ZoeOS v0.7 smoke test",
+    "c2bf3f9e1c9c081a065fed8a96d37c9d0a1d06e1 — Add v0.7 smoke result",
+    "f41ac7440457e63e05a6904e08d6a807b5759d70 — Add v0.7 changelog",
+    "dbe01e03a2fbc575764e45cd0e55aed630531c70 — Add v0.7 release checksum",
+    "f1d0722463b88be267a0b613da700dbbeded4e1d — Add v0.7 internal checksum manifest"
+  ],
+  "notes": "Repository history preserves substantial v0.7 release evidence, but this PR does not claim a complete historical snapshot beyond what is directly evidenced."
+}
