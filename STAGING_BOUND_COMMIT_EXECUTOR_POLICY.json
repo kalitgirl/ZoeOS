@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.9",
+  "rules": [
+    "Commit execution requires a fingerprint-valid exact-set staging receipt.",
+    "Immediately before commit, the staged path set must exactly equal the sealed staging receipt.",
+    "Every staged blob SHA-256 must exactly match the sealed staging receipt.",
+    "The executor creates one local commit using fixed Git argument arrays and no shell.",
+    "After commit, the committed path set is verified and the index must be clean.",
+    "No push, merge, release, promotion, force-ref, or remote mutation is performed.",
+    "Extra staged paths, staged hash drift, tampered receipts, and false remote-action claims fail closed."
+  ],
+  "next_safe_step": "Add a commit-verification gate that binds repository smoke/CI evidence to this exact local commit SHA before ZoeOS may prepare a push."
+}
