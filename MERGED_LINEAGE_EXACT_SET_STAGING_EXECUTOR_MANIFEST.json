@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.23",
+  "repository_verified_baseline_head": "986abc0026fc702963bee03cc7298cb4b7488d98",
+  "repository_validation_run": 32130313972,
+  "repository_validation_number": 226,
+  "capability": "merged_lineage_exact_set_staging_executor",
+  "exact_path_set_required": true,
+  "exact_working_tree_hashes_required": true,
+  "clean_index_required_before_staging": true,
+  "selected_source_kind_preserved": true,
+  "selected_source_rank_preserved": true,
+  "commit_created": false,
+  "push_allowed": false
+}

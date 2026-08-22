@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.23",
+  "rules": [
+    "Staging execution requires a fingerprint-valid merged-lineage execution-bound commit preparation.",
+    "The Git index must be clean before staging begins.",
+    "Each authorized working-tree file must still match its exact prepared SHA-256 immediately before staging.",
+    "Only the exact authorized added-file path set may be staged.",
+    "The staged path set and staged blob SHA-256 map are reverified after staging.",
+    "Selected stable-parent source kind and source rank are preserved in the staging receipt.",
+    "No commit, push, merge, release, or promotion is performed.",
+    "Dirty index, hash drift, lineage tampering, non-repository targets, receipt tampering, false commit claims, and false promotion claims fail closed."
+  ],
+  "learning_note": "Always re-read live PR metadata for the final exact head SHA immediately before reporting changed-file/addition/deletion counts.",
+  "next_safe_step": "Update the staging-bound commit executor to require this merged-lineage staging receipt and preserve source kind/rank in the local commit receipt."
+}
