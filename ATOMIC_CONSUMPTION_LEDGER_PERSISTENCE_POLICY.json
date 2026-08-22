@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.17",
+  "rules": [
+    "Only a fingerprint-valid single-append consumption-ledger snapshot may be persisted.",
+    "Consumed authorizations must remain non-reusable and duplicate authorization fingerprints are rejected.",
+    "Persistence is restricted to a dedicated consumption-ledger artifact.",
+    "The ledger write uses temp-file, fsync, atomic replace, readback SHA-256 verification, JSON parsing, and post-write snapshot reverification.",
+    "Unsafe source-code/Git-like target directories are rejected.",
+    "The component performs no Git, staging, push, merge, release, or promotion operation."
+  ],
+  "next_safe_step": "Require the verified persisted consumption-ledger fingerprint before issuing any future extension-bound append authorization, so replay protection survives process restarts end-to-end."
+}

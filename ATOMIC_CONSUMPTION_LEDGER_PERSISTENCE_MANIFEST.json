@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.17",
+  "repository_verified_baseline_head": "ffe4c6aeffce94e4fe84e7bbfc8e1235741dc6a3",
+  "repository_validation_run": 32013492518,
+  "repository_validation_number": 199,
+  "capability": "atomic_consumption_ledger_persistence",
+  "dedicated_ledger_artifact_only": true,
+  "atomic_replace_required": true,
+  "post_write_checksum_verification": true,
+  "post_write_snapshot_reverification": true,
+  "repository_action_allowed": false,
+  "promotion_allowed": false
+}
