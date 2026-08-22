@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.30",
+  "rules": [
+    "Merge success alone never grants future stable-parent eligibility.",
+    "Verification requires a fingerprint-valid merged-lineage merge execution receipt.",
+    "Repository validation must be completed-success for the exact merge commit SHA.",
+    "Selected stable-parent source kind and source rank are preserved through merge-commit verification.",
+    "Only after exact-SHA validation may the merge commit become eligible as a future stable parent.",
+    "Wrong-SHA, pending/failed validation, lineage tampering, decision tampering, false promotion claims, and false branch-deletion claims fail closed.",
+    "The gate is evidence-only and performs no repository mutation."
+  ],
+  "learning_note": "Re-read live PR metadata for the exact final head before reporting additions/deletions.",
+  "next_safe_step": "Feed this merged-lineage merge-commit verification decision directly into the stable-parent guard adapter so verified merged lineage can close the loop without losing source identity."
+}
