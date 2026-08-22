@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.7 — Execution-Bound Commit Preparation
+- Starts from repository-verified v1.21.5.5.19.6 head 6199046183df4103e93f4bf0d92573f0975ae9d8, ZoeOS runtime validation #210 success.
+- Adds a commit-preparation gate bound to the sealed hash-bound file-write execution receipt.
+- The observed changed-file set must exactly match the execution receipt, with exact SHA-256 identity for every file.
+- Missing, extra, modified, deleted, or hash-mismatched changes fail closed.
+- The component permits staging as the next safe step but does not stage, commit, push, merge, release, or promote.
+- Tampered execution receipts, preparation tampering, false staging claims, and false promotion claims fail closed.

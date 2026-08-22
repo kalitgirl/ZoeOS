@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.7",
+  "rules": [
+    "Commit preparation requires a fingerprint-valid hash-bound file-write execution receipt.",
+    "The observed changed-file set must exactly equal the files created by the execution receipt.",
+    "Every observed file SHA-256 must exactly match the post-write hash in the execution receipt.",
+    "Only added files are permitted at this stage; modified, deleted, missing, or extra paths fail closed.",
+    "The preparation may mark staging as the next permitted step, but performs no staging, commit, push, merge, release, or promotion.",
+    "Tampered execution receipts and false action claims fail closed."
+  ],
+  "next_safe_step": "Add a staging executor that accepts only this commit-preparation fingerprint, stages exactly the authorized added files, verifies the staged set/hash identity, and emits a sealed receipt without creating a commit or pushing."
+}
