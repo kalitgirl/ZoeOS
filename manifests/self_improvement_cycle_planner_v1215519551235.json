@@ -1,0 +1,37 @@
+{
+  "component": "SelfImprovementCyclePlanner",
+  "component_version": "1.21.5.5.19.55.12.35",
+  "source_component": "ExecutorOutcomeLearningSummaryBuilder",
+  "source_component_version": "1.21.5.5.19.55.12.34",
+  "purpose": "Turn verified executor-outcome learning into a deterministic reusable self-improvement cycle ZoeOS can follow to prepare its next safe change.",
+  "stages": [
+    "inspect_project_state",
+    "prepare_bounded_candidates",
+    "validate_candidate_set",
+    "select_lowest_risk_candidate",
+    "bind_candidate_to_current_snapshot",
+    "prepare_non_executing_plan",
+    "preflight_plan_against_fresh_snapshot",
+    "prepare_external_executor_request",
+    "learn_from_verified_executor_outcome"
+  ],
+  "validation_rules": [
+    "source learning summary must independently verify",
+    "success and failure totals must match source entry count",
+    "source learning fingerprints must be unique",
+    "all cycle stages are ordered and non-mutating",
+    "every stage stops the cycle on failed validation",
+    "the cycle always restarts with project inspection",
+    "the cycle plan is SHA-256 fingerprinted"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}

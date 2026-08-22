@@ -1,0 +1,27 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.34",
+  "source_verified_version": "1.21.5.5.19.55.12.33",
+  "improvement": "ExecutorOutcomeLearningSummaryBuilder",
+  "validation": {
+    "smoke_test": "PASS: 7 checks",
+    "py_compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "files": [
+    "zoeos_integration/executor_outcome_learning_summary.py",
+    "tests/smoke_test_v1215519551234_executor_outcome_learning_summary.py",
+    "manifests/executor_outcome_learning_summary_v1215519551234.json",
+    "policies/EXECUTOR_OUTCOME_LEARNING_SUMMARY_POLICY_v1215519551234.md",
+    "CHANGELOG_v1.21.5.5.19.55.12.34.md"
+  ]
+}

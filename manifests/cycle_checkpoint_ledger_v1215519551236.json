@@ -1,0 +1,15 @@
+{
+  "component": "CycleCheckpointLedger",
+  "component_version": "1.21.5.5.19.55.12.36",
+  "source_component": "SelfImprovementCyclePlanner",
+  "source_component_version": "1.21.5.5.19.55.12.35",
+  "purpose": "Persist fingerprint-bound ordered checkpoints across ZoeOS self-improvement stages so a cycle can resume safely and stop on failure.",
+  "validation_rules": [
+    "cycle plan must verify",
+    "checkpoints must be strictly ordered",
+    "every stage result requires a 64-character fingerprint",
+    "failed stages stop the cycle",
+    "completed ledgers are independently fingerprint-verifiable"
+  ],
+  "authority": {"execution": false, "repository_mutation": false, "network": false, "push": false, "merge": false, "release": false, "promotion": false}
+}

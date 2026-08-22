@@ -1,0 +1,25 @@
+{
+  "component": "ExecutorOutcomeLearningSummaryBuilder",
+  "component_version": "1.21.5.5.19.55.12.34",
+  "source_component": "ExecutorOutcomeLearningHook",
+  "source_component_version": "1.21.5.5.19.55.12.33",
+  "purpose": "Aggregate fingerprint-verified executor outcome learning into the existing verified evolution-learning summary schema consumed by ZoeOS safe-step planning.",
+  "validation_rules": [
+    "every source learning record must independently verify",
+    "duplicate learning fingerprints are rejected",
+    "success and failure totals must exactly equal source record count",
+    "learned rules are deduplicated and ranked deterministically by frequency",
+    "source fingerprints are preserved exactly",
+    "output is advisory learning only and grants no execution or repository authority"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
