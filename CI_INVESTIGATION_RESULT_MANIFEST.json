@@ -1,0 +1,19 @@
+{
+  "component_version": "1.13.0",
+  "repository_verified_baseline_head": "d8fdfb13e6a9dcc432ff42019a2fdc3556050700",
+  "repository_validation_run": 31908445125,
+  "repository_validation_number": 157,
+  "capability": "sealed_read_only_ci_investigation_result",
+  "requires_exact_v112_plan_fingerprint": true,
+  "records_confirmed_not_found_and_inconclusive": true,
+  "deterministic_deduplication": true,
+  "recommended_next_action_is_advisory_only": true,
+  "executes_project_commands": false,
+  "modifies_project_files": false,
+  "performs_github_writes": false,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

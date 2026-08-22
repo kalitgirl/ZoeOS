@@ -1,0 +1,13 @@
+{
+  "component_version": "1.13.0",
+  "rules": [
+    "Only a fingerprint-valid v1.12 CI investigation plan may produce an investigation result.",
+    "Caller-supplied findings must have unique IDs, an allowed status, and explicit evidence text.",
+    "Overall finding is derived from finding statuses and cannot be claimed independently.",
+    "Identical factual observations deduplicate deterministically.",
+    "Recommended next-safe actions are advisory only.",
+    "The component performs no project commands, file modifications, or GitHub writes.",
+    "Tampered plans/results, duplicate finding IDs, false outcome claims, command/write claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Feed sealed v1.13 investigation results into a bounded investigation-learning ledger so Zoe can remember recurring confirmed root-cause patterns without replay inflation."
+}
