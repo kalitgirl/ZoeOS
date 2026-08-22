@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.54",
+  "rules": [
+    "Only a fingerprint-valid push-preparation authorization may be consumed.",
+    "Local HEAD, current branch, remote URL, and clean repository state are reverified immediately before push.",
+    "The remote branch must be absent or still point to the authorized previous_head.",
+    "Exactly one explicit HEAD-to-authorized-branch push is performed without force or deletion syntax.",
+    "The remote branch tip must equal the authorized commit SHA after push.",
+    "Force-push, remote branch deletion, merge, release, and promotion remain forbidden."
+  ],
+  "next_safe_step": "Add a repository-validation preparation gate that consumes only a fingerprint-valid push receipt and prepares validation/PR orchestration without merging or promoting."
+}

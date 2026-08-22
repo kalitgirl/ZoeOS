@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.54",
+  "repository_verified_baseline_head": "a9fddd1b1522d62f3b6e114fe79e56389307daad",
+  "repository_validation_run": 32285130459,
+  "repository_validation_number": 258,
+  "capability": "evolution_guarded_non_force_push_executor",
+  "fingerprint_valid_push_authorization_required": true,
+  "remote_fast_forward_precondition_required": true,
+  "exact_refspec_required": true,
+  "force_push_allowed": false,
+  "remote_branch_deletion_allowed": false,
+  "post_push_remote_tip_verification": true,
+  "merge_allowed": false,
+  "promotion_allowed": false
+}
