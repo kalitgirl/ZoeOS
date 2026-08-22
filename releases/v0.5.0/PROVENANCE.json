@@ -1,0 +1,8 @@
+{
+  "version": "v0.5.0",
+  "status": "partial_evidence_found",
+  "source_commit_sha": "bcdcff33ee31c41ffd48c42c29faafccf9bec017",
+  "source_paths": [],
+  "evidence": ["bcdcff33ee31c41ffd48c42c29faafccf9bec017 — Add v0.5 regression test"],
+  "notes": "Repository history proves v0.5 existed, but no self-contained v0.5 release snapshot was found. This PR records only verifiable provenance."
+}
