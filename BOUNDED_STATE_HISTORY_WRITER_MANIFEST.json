@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.12",
+  "repository_verified_baseline_head": "3683a007895191c72a9fe3496996e1b43423b658",
+  "repository_validation_run": 31993189109,
+  "repository_validation_number": 194,
+  "capability": "bounded_atomic_state_history_writer",
+  "max_generations_default": 16,
+  "state_generation_write_atomic": true,
+  "checksum_index_write_atomic": true,
+  "implicit_pruning_allowed": false,
+  "source_code_mutation_allowed": false,
+  "repository_action_allowed": false
+}

@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.12",
+  "rules": [
+    "Only a fingerprint-valid Zoe orchestration state may be added to local recovery history.",
+    "Each history generation is immutable once written and generation numbers must advance monotonically.",
+    "The state artifact and history index are both written with temp-file, fsync, and atomic replace semantics.",
+    "The index records per-generation SHA-256 and state fingerprints.",
+    "History capacity fails closed rather than silently deleting recovery evidence.",
+    "Writes are restricted to a dedicated state-history directory; source-code and Git locations are rejected.",
+    "No repository, staging, push, merge, release, or promotion action is performed."
+  ],
+  "next_safe_step": "Add cryptographic verification of every indexed generation before extending history, so a structurally valid but byte-tampered older entry cannot be carried forward."
+}
