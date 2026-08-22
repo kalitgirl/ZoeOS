@@ -1,0 +1,13 @@
+{
+  "component_version": "1.18.0",
+  "rules": [
+    "Only a fingerprint-valid v1.17 hypothesis detail may be reviewed.",
+    "The review decision binds one exact v1.17 hypothesis-detail fingerprint.",
+    "Approval permits preparation of a file-scope proposal only; it does not grant file scope itself.",
+    "Commands, touched files, patches, write actions, execution, staging, push, merge, release, and promotion remain forbidden.",
+    "Rejected reviews grant no file-scope-proposal permission.",
+    "Tampered details/bindings, preexisting file scope, command injection, resealed scope injection, false modification claims, and authority escalation fail closed.",
+    "Any eventual file scope and any code change remain separately review-gated."
+  ],
+  "next_safe_step": "Add a trusted file-scope proposal builder that consumes only an approved v1.18 detail-review fingerprint and maps the hypothesis through a fingerprint-sealed scope catalog, still without modifying code."
+}
