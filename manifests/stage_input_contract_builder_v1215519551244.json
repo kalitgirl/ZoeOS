@@ -1,0 +1,37 @@
+{
+  "component": "StageInputContractBuilder",
+  "component_version": "1.21.5.5.19.55.12.44",
+  "source_component": "ResumeStageDispatchPacketBuilder",
+  "source_component_version": "1.21.5.5.19.55.12.43",
+  "purpose": "Teach ZoeOS how to translate an exact resumed cycle stage into the correct reusable handler, required inputs, expected result kind, and checkpoint obligations.",
+  "stage_handlers": {
+    "inspect_project_state": "SelfInspectionSnapshotBuilder",
+    "prepare_bounded_candidates": "CandidateGenerationRequestBuilder",
+    "validate_candidate_set": "CandidateSetValidator",
+    "select_lowest_risk_candidate": "SafeCandidateSelector",
+    "bind_candidate_to_current_snapshot": "SelectedCandidateBindingGate",
+    "prepare_non_executing_plan": "ExecutionPlanBuilder",
+    "preflight_plan_against_fresh_snapshot": "ExecutionPlanPreflightGate",
+    "prepare_external_executor_request": "ExternalExecutorRequestBuilder",
+    "learn_from_verified_executor_outcome": "ExecutorOutcomeLearningHook"
+  },
+  "validation_rules": [
+    "cycle plan and resume dispatch must independently verify",
+    "dispatch must be bound to the exact cycle-plan fingerprint",
+    "dispatch stage order/name must exactly match the cycle plan",
+    "every supported cycle stage maps to an explicit handler and expected result kind",
+    "stage results must be fingerprint-valid and recorded in the checkpoint ledger",
+    "stage failure must stop the cycle and next-stage validation may not be skipped",
+    "all authority fields remain false"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}

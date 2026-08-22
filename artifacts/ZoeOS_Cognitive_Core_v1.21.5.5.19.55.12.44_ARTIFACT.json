@@ -1,0 +1,27 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.44",
+  "base_verified_branch": "agent/cognitive-v1-21-5-5-19-55-12-43-resume-stage-dispatch-hardening",
+  "improvement": "StageInputContractBuilder",
+  "validation": {
+    "smoke_test": "PASS: 9 checks",
+    "py_compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "files": [
+    "zoeos_integration/stage_input_contract_builder.py",
+    "tests/smoke_test_v1215519551244_stage_input_contract_builder.py",
+    "manifests/stage_input_contract_builder_v1215519551244.json",
+    "policies/STAGE_INPUT_CONTRACT_POLICY_v1215519551244.md",
+    "CHANGELOG_v1.21.5.5.19.55.12.44.md"
+  ]
+}

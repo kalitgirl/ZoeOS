@@ -1,0 +1,3 @@
+# Stage Input Contract Policy v1.21.5.5.19.55.12.44
+
+Build stage input contracts only from a fingerprint-valid self-improvement cycle plan and fingerprint-valid resume-stage dispatch packet bound to that exact plan. Require the dispatch stage order and name to match the plan, map the stage to one explicit ZoeOS handler, declare the handler's required inputs and expected fingerprinted result kind, and require the result to be recorded in the checkpoint ledger. Any unknown, mismatched, tampered, or stage-skipping dispatch is rejected. The contract is orchestration-only and grants no execution, repository mutation, network, project-command, push, merge, release, or promotion authority.
