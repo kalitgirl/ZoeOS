@@ -1,0 +1,27 @@
+{
+  "component": "CycleResumeGuard",
+  "component_version": "1.21.5.5.19.55.12.38",
+  "source_component_version": "1.21.5.5.19.55.12.37",
+  "improvement": "semantic checkpoint and snapshot validation hardening",
+  "purpose": "Prevent ZoeOS from resuming from internally inconsistent but correctly fingerprinted ledgers or underspecified project snapshots.",
+  "validation_rules": [
+    "ledger fingerprint and schema must verify",
+    "completed_stage_count must equal checkpoint count",
+    "checkpoint stage_order values must be contiguous",
+    "a failed checkpoint must be the final checkpoint",
+    "active ledger next_stage_order must equal completed_stage_count + 1",
+    "completed cycles require all stages successful",
+    "stopped cycles require the last stage to have failed",
+    "snapshot must be clean, fingerprint-valid, repository-bound, branch-bound, HEAD-bound, and internally consistent",
+    "all authority flags remain false"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
