@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5.19.41",
+  "rules": [
+    "Only fingerprint-valid evolution journal entries may influence proposal ranking.",
+    "History affects risk, not authorization: failures and rollbacks increase adaptive risk.",
+    "Every candidate requires explicit tests and a rollback plan.",
+    "Canonical Zoe identity, the single-Zoe-avatar rule, owner authorization, stable validation gates, and destructive-change safeguards remain protected.",
+    "The bridge outputs proposal input only and cannot execute project commands or mutate the repository."
+  ],
+  "next_safe_step": "Add an append-only local Evolution Journal Store with integrity chaining so Zoe can persist verified learning across runs without trusting mutable history."
+}
