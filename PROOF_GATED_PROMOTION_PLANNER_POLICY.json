@@ -1,0 +1,13 @@
+{
+  "component_version": "0.94.0",
+  "rules": [
+    "A recipe-specific learned promotion recommendation may remain recommended only when a fingerprint-valid v0.93 recurrence proof matches its learned recipe fingerprint.",
+    "The proof must show at least two unique outcome_fingerprints and replayed reports must not count as new evidence.",
+    "Missing, insufficient, mismatched, or tampered proof demotes learned advice to a non-learning fallback.",
+    "Global learned advice cannot bypass the recipe-specific proof route.",
+    "Existing non-learning recommendations remain authoritative.",
+    "The learned source marker is preserved for compatibility with the existing reviewed binding workflow.",
+    "The proof gate grants no execution, staging, push, merge, release, or promotion authority."
+  ],
+  "next_safe_step": "carry the verified v0.94 proof fingerprint into the existing reviewed recipe binding so downstream preflight provenance can prove the planner itself enforced genuine recurrence"
+}

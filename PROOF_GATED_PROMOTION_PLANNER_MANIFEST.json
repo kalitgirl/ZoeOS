@@ -1,0 +1,15 @@
+{
+  "component_version": "0.94.0",
+  "repository_verified_baseline_head": "f99ff90380101afe454f4d2af2639d12d3dbdefb",
+  "repository_validation_run": 31855615049,
+  "repository_validation_number": 137,
+  "capability": "proof_gated_promotion_outcome_planner",
+  "requires_v093_recurrence_proof_for_recipe_learning": true,
+  "preserves_existing_learned_source_contract": true,
+  "non_learning_recommendations_remain_authoritative": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
