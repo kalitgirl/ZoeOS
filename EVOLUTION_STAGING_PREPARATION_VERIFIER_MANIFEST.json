@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.49",
+  "repository_verified_baseline_head": "8efb57cc50ed22bbbfe9b1c3c39c57fe066a3bb4",
+  "repository_validation_run": 32256759384,
+  "repository_validation_number": 253,
+  "capability": "evolution_staging_preparation_verifier",
+  "fingerprint_valid_guarded_write_receipt_required": true,
+  "clean_index_required": true,
+  "tracked_working_tree_clean_required": true,
+  "exact_untracked_path_set_required": true,
+  "written_hash_reverification_required": true,
+  "staging_authorization_only": true,
+  "staging_allowed_by_component": false
+}
