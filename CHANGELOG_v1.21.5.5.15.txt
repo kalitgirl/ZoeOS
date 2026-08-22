@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.15 — Authorization-Bound History Writer
+- Starts from repository-verified v1.21.5.5.14 head 5cd5eb4601f5bb1eb0103e77d5ed95a0623bb22b, ZoeOS runtime validation #197 success.
+- Enforces the v1.21.5.5.14 single-append authorization at the actual bounded-history writer boundary.
+- Revalidates the authorization fingerprint, exact requested generation, and exact state fingerprint immediately before writing.
+- Requires the underlying bounded writer receipt to echo the authorized generation and state fingerprint.
+- Substituted state, generation drift, tampered authorization, missing writer-revalidation intent, receipt tampering, and false promotion claims fail closed.
+- File mutation remains limited to the dedicated state-history area; no Git or repository mutation is added.

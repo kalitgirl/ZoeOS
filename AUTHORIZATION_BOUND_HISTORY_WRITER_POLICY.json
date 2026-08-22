@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5.15",
+  "rules": [
+    "The bounded history writer may execute only behind a fingerprint-valid v1.21.5.5.14 single-append authorization.",
+    "Immediately before writing, the requested generation and exact state fingerprint must match the authorization.",
+    "The writer receipt must echo the same generation and state fingerprint or the operation fails closed.",
+    "The only allowed file mutation scope remains the dedicated local state-history area.",
+    "No Git, staging, push, merge, release, or promotion operation is performed."
+  ],
+  "next_safe_step": "Bind the writer receipt back to the authorization dedupe identity and mark a single-append authorization consumed in a local replay ledger so it cannot be reused for a second write."
+}
