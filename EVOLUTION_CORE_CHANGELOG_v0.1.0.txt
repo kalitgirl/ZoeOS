@@ -1,0 +1,8 @@
+ZoeOS Evolution Core v0.1.0 — Safe Evolution Proposal Engine
+- Starts from repository-verified Zoe Cognitive Core head b460d9e4b8771cb599d9f5366c92639c69c68339, runtime validation #243 success.
+- Introduces the first dedicated ZoeOS evolution module.
+- Learns from explicit success/failure observations and ranks bounded next-improvement candidates.
+- Requires tests and a rollback plan for every candidate.
+- Protects canonical Zoe identity, the single-Zoe-avatar rule, owner authorization boundaries, stable validation gates, and destructive-change safeguards.
+- Emits deterministic fingerprinted proposals only; it performs no code, Git, push, merge, or promotion action.
+- Next planned step: persistent Evolution Journal with confidence calibration from verified outcomes.
