@@ -1,0 +1,22 @@
+{
+  "version": "v0.9.0",
+  "status": "partial_evidence_found",
+  "source_commit_sha": "4ba6709b0b58a8b212f967ed74ac9dcb9d1b6b6a",
+  "source_paths": [],
+  "evidence": [
+    "4f538843785f633372702f5b11098d1190d3fa58 — ZoeOS v0.9: bump cognitive runtime version",
+    "cb4ef68a57d99ef4dca36fa55506d0078a5d26d7 — add skill dependency contract",
+    "56bb8a708d327fd7799e24e003f260388224ae08 — add runtime skill readiness to registry",
+    "db638cc0829ab0c4e91c25114ec78afd434af584 — preflight skills before invocation",
+    "115640473e598f30c3118549c17e6b13f91ff1c1 — add deterministic skill readiness gate",
+    "928febe2513b5ddec88d6b00b9f88832f4c4f9d4 — add skill dependency schema",
+    "2fe5038c9dcf5d07ed06e726b35f437a17fd16ce — add runtime skill preflight without changing avatar runtime",
+    "a78564d93c3cf96513615306685321a72569f039 — add skill runtime readiness policy",
+    "e40f59562050b2aa7bcb36f595029c25c51b32ef — add skill readiness smoke test",
+    "ffb18e3391856af93759029299d88af9058ca78f — Add ZoeOS v0.9 release changelog",
+    "c270a5410c9db3764962b3d41eb6addaae4c26c8 — Add ZoeOS v0.9 smoke-test evidence",
+    "05ad1ddf5389efa342fc4050c9693d6a960c8d76 — Record ZoeOS v0.9 live baseline provenance",
+    "4ba6709b0b58a8b212f967ed74ac9dcb9d1b6b6a — Add ZoeOS v0.9 patch checksum"
+  ],
+  "notes": "Repository history substantially documents v0.9.0; this provenance record does not fabricate an unproven complete release snapshot."
+}
