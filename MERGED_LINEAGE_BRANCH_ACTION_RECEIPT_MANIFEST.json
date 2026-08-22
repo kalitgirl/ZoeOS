@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.19",
+  "repository_verified_baseline_head": "608df9d6dd987e50d21e531bc221600c81bfec79",
+  "repository_validation_run": 32109628133,
+  "repository_validation_number": 222,
+  "capability": "merged_lineage_branch_action_receipt",
+  "exact_selected_parent_required": true,
+  "selected_source_kind_must_be_preserved": true,
+  "selected_source_rank_must_be_preserved": true,
+  "branch_boundary_selection_revalidation": true,
+  "repository_action_allowed_by_component": false
+}

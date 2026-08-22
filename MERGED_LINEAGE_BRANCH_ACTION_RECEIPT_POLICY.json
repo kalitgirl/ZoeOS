@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.19",
+  "rules": [
+    "Branch-action evidence requires a fingerprint-valid merged-lineage selection-bound next-step preparation.",
+    "The observed branch name, base SHA, and initial head must exactly match the prepared branch and selected verified parent.",
+    "The selected stable-parent source kind and source rank must be preserved across branch creation.",
+    "A verified_merge_commit source cannot be downgraded to verified_candidate after selection.",
+    "The branch-action receipt remains evidence-only and performs no repository mutation itself.",
+    "Source downgrade, source-rank drift, wrong base, moved initial head, preparation tampering, false file-write claims, and false promotion claims fail closed."
+  ],
+  "learning_note": "PR #156 was later observed with 13 deletions despite an earlier completion message claiming 0. Future reporting must read live PR stats before stating additive/deletion counts.",
+  "next_safe_step": "Bind the receipt-bound file-write preparation gate to this merged-lineage branch-action receipt so source identity remains preserved from stable-parent selection through branch creation and into the first file-write plan."
+}
