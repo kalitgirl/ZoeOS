@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.55.1",
+  "repository_verified_baseline_head": "8e3aca7918cd34624cacdf23c18d213902258cce",
+  "repository_validation_run": 32290859880,
+  "repository_validation_number": 259,
+  "capability": "validation_outcome_journal_ingestion_adapter",
+  "completed_validation_required": true,
+  "success_and_failure_supported": true,
+  "exact_head_provenance_preserved": true,
+  "workflow_run_identity_preserved": true,
+  "confidence_calibration": true,
+  "canonical_evolution_journal_output": true,
+  "journal_only": true,
+  "repository_action_allowed": false
+}

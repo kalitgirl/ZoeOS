@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.55.1 — Validation Outcome Journal Ingestion Adapter
+- Starts from repository-verified v1.21.5.5.19.54 head 8e3aca7918cd34624cacdf23c18d213902258cce, ZoeOS runtime validation #259 success.
+- Adds direct ingestion of completed exact-head repository-validation results into ZoeOS's canonical evolution journal format.
+- Preserves repository, workflow, exact head SHA, validation run ID, and run number in a nested provenance fingerprint.
+- Converts validation success/failure into deterministic positive/negative learning evidence and confidence calibration.
+- Detects journal/provenance tampering and rejects unfinished validation, unsupported conclusions, invalid SHA values, and invalid run identity.
+- Journal-only: no network action, repository mutation, merge, release, or promotion.
+- Next safe step: persist these entries in the append-only integrity-chained evolution journal and feed them through the reducer/proposal path.
