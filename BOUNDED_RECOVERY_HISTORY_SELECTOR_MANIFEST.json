@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.11",
+  "repository_verified_baseline_head": "dfbe2836fc38b3882a919cce0fb3066960426466",
+  "repository_validation_run": 31990220257,
+  "repository_validation_number": 193,
+  "capability": "bounded_verified_recovery_history_selection",
+  "max_history_candidates_default": 32,
+  "selects_newest_valid_generation": true,
+  "corrupt_newer_snapshot_falls_back": true,
+  "read_only_selection": true,
+  "repository_action_allowed": false
+}

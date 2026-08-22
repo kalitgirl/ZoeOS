@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.11 — Bounded Recovery History Selector
+- Starts from repository-verified v1.21.5.5.10 head dfbe2836fc38b3882a919cce0fb3066960426466, ZoeOS runtime validation #193 success.
+- Adds bounded recovery selection across multiple persisted ZoeOS state artifacts.
+- Each candidate must pass expected SHA-256, JSON, artifact-contract, and embedded state-fingerprint verification.
+- The highest valid generation is selected deterministically.
+- A corrupt or checksum-mismatched newer state safely falls back to the newest earlier valid generation.
+- Duplicate generations and all-invalid histories fail closed.
+- The selector is read-only and performs no repository action or promotion.
