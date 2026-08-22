@@ -1,0 +1,14 @@
+{
+  "component_version": "1.04.0",
+  "rules": [
+    "Only fingerprint-valid v1.03 ledger summaries using the replay-safe dedupe and fail-closed capacity policies may be consumed.",
+    "Only recurring validation_failure lessons at or above the configured recurrence threshold may become proposals.",
+    "Successful validation lessons are never converted into regression proposals.",
+    "Proposal count is bounded and deterministic; each proposal preserves the source summary fingerprint.",
+    "Regression targets are restricted to safe test identifiers parsed from the sealed failure lesson.",
+    "Every proposal requires review, is advisory only, and is non-executable.",
+    "Tampered summaries/results, replay-inflating policy, eviction policy changes, unsafe test identities, and authority escalation fail closed.",
+    "No execution, staging, push, merge, release, or promotion authority is granted."
+  ],
+  "next_safe_step": "Bind reviewer approval to one exact v1.04 proposal fingerprint before a regression recipe can be prepared, keeping execution outside the learning planner."
+}

@@ -1,0 +1,20 @@
+{
+  "component_version": "1.04.0",
+  "repository_verified_baseline_head": "e93aa361263f1c6634ae01cc3c210170a9dd2459",
+  "repository_validation_run": 31881274511,
+  "repository_validation_number": 147,
+  "verified_v103_ledger_blob": "9a1382e46f89bea71181781a5ee7915adf0fee92",
+  "capability": "bounded_recurring_lesson_to_reviewable_regression_proposals",
+  "default_max_proposals": 5,
+  "maximum_max_proposals": 20,
+  "default_minimum_recurrence": 2,
+  "consumes_only_sealed_v103_summary": true,
+  "success_lessons_are_ignored": true,
+  "required_review": true,
+  "advisory_only": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
