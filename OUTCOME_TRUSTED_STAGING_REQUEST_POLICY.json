@@ -1,0 +1,11 @@
+{
+  "component_version": "0.72.0",
+  "rules": [
+    "Only a passing v0.71 outcome-aware readiness decision may produce this request.",
+    "Decision and evidence must match on evidence fingerprint, outcome-preflight provenance fingerprint, baseline, touched files, and required tests.",
+    "Snapshot identity comes only from the already-sealed evidence because v0.71 intentionally does not duplicate it.",
+    "The existing TrustedStagingRequest remains authoritative for generic staging safety.",
+    "The final request remains non-executable and grants no push, merge, or promotion authority."
+  ],
+  "next_safe_step": "require the exact outcome-preflight provenance fingerprint in the factual validation-result recorder"
+}
