@@ -1,0 +1,21 @@
+{
+  "component_version": "1.14.0",
+  "repository_verified_baseline_head": "80c5d88481666a2e1df01f2dced86a781c0f79a0",
+  "repository_validation_run": 31911228077,
+  "repository_validation_number": 158,
+  "capability": "bounded_replay_safe_investigation_learning_ledger",
+  "requires_v113_investigation_result_fingerprint": true,
+  "default_capacity": 128,
+  "maximum_capacity": 4096,
+  "eviction_policy": "none_fail_closed_at_capacity",
+  "replays_increase_recurrence": false,
+  "recurring_confirmed_finding_threshold_default": 2,
+  "executes_project_commands": false,
+  "modifies_project_files": false,
+  "performs_github_writes": false,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

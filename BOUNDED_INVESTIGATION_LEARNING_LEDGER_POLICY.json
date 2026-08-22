@@ -1,0 +1,14 @@
+{
+  "component_version": "1.14.0",
+  "rules": [
+    "Only fingerprint-valid v1.13 CI investigation results may enter the ledger.",
+    "Exact replays deduplicate by the sealed investigation-result dedupe_key and never increase recurrence.",
+    "Recurring confirmed findings require distinct stored investigation results meeting the recurrence threshold.",
+    "Not-found and inconclusive findings are remembered but do not count as confirmed recurrence.",
+    "Dedupe identities are never automatically evicted; capacity exhaustion rejects new unique facts.",
+    "Exported state is fingerprint-sealed and restore revalidates every result, preserving replay protection.",
+    "The component performs no project commands, file modifications, or GitHub writes and grants no execution/staging/push/merge/promotion authority.",
+    "Tampered results/state, dedupe conflicts, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Add a review-only planner adapter that consumes recurring confirmed v1.14 findings and proposes bounded fix hypotheses without modifying code."
+}
