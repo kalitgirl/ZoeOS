@@ -1,0 +1,38 @@
+{
+  "component": "StageResultCheckpointAdapter",
+  "component_version": "1.21.5.5.19.55.12.45",
+  "source_component": "StageInputContractBuilder",
+  "source_component_version": "1.21.5.5.19.55.12.44",
+  "purpose": "Verify the concrete output of each ZoeOS self-improvement stage and turn it into a deterministic checkpoint payload compatible with CycleCheckpointLedger.",
+  "supported_result_kinds": {
+    "zoeos_project_state_snapshot": "snapshot_fingerprint",
+    "zoeos_candidate_generation_request": "candidate_generation_request_fingerprint",
+    "zoeos_validated_candidate_set": "validated_candidate_set_fingerprint",
+    "zoeos_selected_safe_candidate": "selected_safe_candidate_fingerprint",
+    "zoeos_selected_candidate_binding_decision": "selected_candidate_binding_fingerprint",
+    "zoeos_prepared_execution_plan": "execution_plan_fingerprint",
+    "zoeos_execution_plan_preflight_decision": "execution_plan_preflight_fingerprint",
+    "zoeos_external_executor_request": "external_executor_request_fingerprint",
+    "zoeos_executor_outcome_learning": "learning_fingerprint"
+  },
+  "validation_rules": [
+    "stage input contract must independently verify",
+    "result record kind must exactly match the contract expected_result_kind",
+    "stage result fingerprint must independently verify",
+    "result authority fields may not be elevated",
+    "checkpoint preserves exact stage order/name and result fingerprint",
+    "successful results continue validation; failed results stop the cycle",
+    "ledger_record payload must exactly match the verified checkpoint",
+    "all adapter authority fields remain false"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}

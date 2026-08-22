@@ -1,0 +1,3 @@
+# Stage Result Checkpoint Policy v1.21.5.5.19.55.12.45
+
+Record a self-improvement stage checkpoint only after the stage-input contract and the concrete stage result independently verify. Require the result record kind to exactly match the contract's expected result kind, verify the result's canonical fingerprint, reject any authority elevation, and preserve the exact stage order, stage name, and result fingerprint in the ledger payload. Successful results may continue through validation; failed results must be recorded and stop the cycle. This adapter is evidence-only and grants no execution or repository-mutation authority.
