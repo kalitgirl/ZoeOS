@@ -1,0 +1,10 @@
+{
+  "component": "ExecutorOutcomeLearningHook",
+  "component_version": "1.21.5.5.19.55.12.33",
+  "purpose": "Learn reusable next-step rules from fingerprint-verified external executor outcomes.",
+  "rules": [
+    "successful bounded changes reinforce matching scope and declared tests",
+    "failed validation requires reinspection before candidate reuse",
+    "learning grants no execution or repository authority"
+  ]
+}
