@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.12",
+  "rules": [
+    "Post-push verification requires a fingerprint-valid exact-SHA non-force push receipt.",
+    "The observed remote branch SHA must still exactly equal the pushed validated commit SHA.",
+    "Repository validation must be completed-success for that exact pushed SHA.",
+    "Only merge preparation becomes eligible after these checks; stable promotion remains blocked.",
+    "Remote drift, wrong validation SHA, pending/failed validation, tampered push receipts, false merge, and false promotion claims fail closed.",
+    "The component is advisory-only and performs no repository mutation."
+  ],
+  "next_safe_step": "Add a merge-preparation gate bound to this post-push verification fingerprint, requiring the PR head SHA to still equal the validated pushed SHA and the PR base to equal the intended verified parent branch before any merge can be executed."
+}

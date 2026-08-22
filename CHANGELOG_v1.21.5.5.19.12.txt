@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.12 — Post-Push Verification Gate
+- Starts from repository-verified v1.21.5.5.19.11 head f74da14d1546324cf35fb4ca32608cfa792eb0d1, ZoeOS runtime validation #215 success.
+- Adds a post-push exact-SHA verification gate before merge preparation can begin.
+- The observed remote branch SHA must still equal the pushed validated commit SHA.
+- Repository validation must be completed-success for that exact pushed SHA.
+- Only merge preparation becomes eligible; stable promotion remains explicitly blocked.
+- Remote SHA drift, wrong validation SHA, pending or failed validation, tampered push receipts, false merge claims, and false promotion claims fail closed.
+- The component performs no merge, release, promotion, push, or other repository mutation.
