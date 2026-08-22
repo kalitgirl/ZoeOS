@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.2",
+  "repository_verified_baseline_head": "3cd521b0fcb5fc2e3ae2ac0d79bd55f331f0a82c",
+  "repository_validation_run": 31963547994,
+  "repository_validation_number": 184,
+  "capability": "verified_candidate_admission_record",
+  "requires_exact_successful_promotion_gate": true,
+  "eligible_for_lineage_ingestion": true,
+  "performs_lineage_mutation": false,
+  "performs_repository_action": false,
+  "promotion_authority": false
+}

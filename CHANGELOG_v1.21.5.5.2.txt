@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.2 — Verified Candidate Admission
+- Starts from repository-verified v1.21.5.5.1 head 3cd521b0fcb5fc2e3ae2ac0d79bd55f331f0a82c, ZoeOS runtime validation #184 success.
+- Adds a sealed admission record between candidate promotion gating and stable-lineage insertion.
+- Only an exact completed-success promotion gate can produce an admission record.
+- Missing or incomplete validation states are rejected.
+- The record is deterministic, evidence-only, and carries exact parent/candidate SHA plus validation run/number.
+- It does not mutate lineage or perform repository actions.
+- Tampering, false mutation/promotion claims, and authority escalation fail closed.

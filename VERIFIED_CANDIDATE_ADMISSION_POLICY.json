@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.2",
+  "rules": [
+    "Only a fingerprint-valid promotion gate whose exact candidate SHA completed repository validation successfully may produce an admission record.",
+    "Missing, incomplete, or non-success validation cannot produce a stable-lineage admission record.",
+    "The admission record carries the exact candidate SHA, parent SHA, validation run, validation number, and promotion-gate fingerprint.",
+    "The admission record is evidence-only and does not itself mutate the stable-lineage ledger.",
+    "Exact replays deduplicate deterministically.",
+    "Tampered gates or admissions, false lineage mutation/promotion claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Teach Stable Lineage Ledger to accept only a fingerprint-valid verified-candidate admission record for child stable-node insertion."
+}
