@@ -1,0 +1,8 @@
+Zoe Cognitive Core v1.21.5.5.19.14 — Expected-Head Merge Executor
+- Starts from repository-verified v1.21.5.5.19.13 head 7287d2ed2abebc29169ba54e97519215e7bbdbc2, ZoeOS runtime validation #217 success.
+- Adds an expected-head merge executor that revalidates the live pull-request identity immediately before merge.
+- PR number/state, draft/mergeable flags, head SHA/branch, and base SHA/branch must still exactly match the sealed merge preparation.
+- The merge adapter is required to receive expected_head_sha equal to the validated PR head, preventing a moved head from being merged accidentally.
+- Adapter refusal or any identity drift cannot produce a successful merge receipt.
+- Stable promotion remains blocked after merge until the resulting merge commit is independently repository-validated.
+- Branch deletion, force-ref updates, release, and promotion remain forbidden.

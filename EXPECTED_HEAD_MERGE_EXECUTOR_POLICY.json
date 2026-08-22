@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.14",
+  "rules": [
+    "Merge execution requires a fingerprint-valid post-push-bound merge preparation.",
+    "The live PR is revalidated immediately before merge: number, open/unmerged/draft/mergeable state, head SHA/branch, and base SHA/branch must all exactly match.",
+    "The merge adapter must receive expected_head_sha equal to the validated PR head.",
+    "If the merge adapter refuses or the PR identity moved, no successful merge receipt may be emitted.",
+    "After merge, stable promotion remains blocked until the resulting merge commit is independently repository-validated.",
+    "Branch deletion, force-ref updates, release, and promotion are not performed.",
+    "Tampering and false action claims fail closed."
+  ],
+  "next_safe_step": "Add a merge-commit verification gate that requires completed-success repository validation on the exact merge commit SHA before ZoeOS may mark the merged step stable or use that merge commit as a future stable parent."
+}
