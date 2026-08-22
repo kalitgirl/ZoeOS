@@ -1,0 +1,17 @@
+{
+  "component_version": "1.11.0",
+  "repository_verified_baseline_head": "5784bb94a500763ee5146df043621205946f2d76",
+  "repository_validation_run": 31903067877,
+  "repository_validation_number": 155,
+  "capability": "review_bound_exact_ci_hardening_proposal_approval",
+  "requires_exact_v110_planner_fingerprint": true,
+  "requires_exact_proposal_identity": true,
+  "explicit_review_decision_required": true,
+  "approval_allows_investigation_plan_preparation_only": true,
+  "review_required_before_any_code_change": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
