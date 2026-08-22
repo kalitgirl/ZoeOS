@@ -1,0 +1,20 @@
+{
+  "component_version": "1.08.1",
+  "stable_parent_version": "1.07.0",
+  "repository_verified_baseline_head": "7b19a3799506a927795720e1c872c15c43fa6095",
+  "repository_validation_run": 31891877064,
+  "repository_validation_number": 151,
+  "observed_failed_attempt_version": "1.08.0",
+  "observed_failed_attempt_head": "8d63de108493a7accad71fa1ace609eff3af7dba",
+  "observed_failed_validation_run": 31894628585,
+  "observed_failed_validation_number": 152,
+  "capability": "sealed_replay_safe_ci_validation_learning_record",
+  "executes_project_commands": false,
+  "modifies_project_files": false,
+  "performs_github_writes": false,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
