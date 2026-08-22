@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.8",
+  "repository_verified_baseline_head": "bdca3b89b8a5de27c67089fb7c37a944ff064acc",
+  "repository_validation_run": 31980882216,
+  "repository_validation_number": 190,
+  "capability": "passing_handler_bound_in_memory_state_update",
+  "in_memory_mutation_allowed": true,
+  "file_mutation_allowed": false,
+  "repository_action_allowed": false,
+  "capacity_bounded": true,
+  "replay_idempotent": true,
+  "promotion_authority": false
+}

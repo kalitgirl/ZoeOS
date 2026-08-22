@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5.8",
+  "rules": [
+    "Only a fingerprint-valid passing v1.21.5.5.7 handler result may update Zoe's orchestration snapshot.",
+    "Stable-admission validation updates only stable_lineage; failed-candidate validation updates only failed_learning; recheck validation updates only held_candidates.",
+    "Exact replay is idempotent and cross-bucket candidate contradictions fail closed.",
+    "The state is capacity-bounded and fingerprint-sealed before and after each update.",
+    "This is an in-memory mutation only; file writes, commands, repository actions, staging, push, merge, release, and promotion remain forbidden."
+  ],
+  "next_safe_step": "Persist only a reviewed passing in-memory state snapshot to a dedicated ZoeOS state artifact with atomic write and checksum validation, while source-code and repository mutation remain separately gated."
+}
