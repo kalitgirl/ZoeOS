@@ -1,0 +1,13 @@
+{
+  "component_version": "0.93.0",
+  "rules": [
+    "Only sealed v0.92 learning receipts may support recurrence proof.",
+    "Recurrence is counted by unique outcome_fingerprint, never by report count.",
+    "Duplicate receipt fingerprints do not count and are rejected.",
+    "The same outcome_fingerprint with conflicting identity fails closed.",
+    "All supporting receipts must match one learned recipe fingerprint and one distinct-recurrence provenance fingerprint.",
+    "At least two unique factual outcomes are required by default.",
+    "The proof is declarative only and grants no execution, staging, push, merge, release, or promotion authority."
+  ],
+  "next_safe_step": "require this v0.93 recurrence proof before any future learned recommendation may cross a recurrence threshold or prepare a reviewed regression recipe"
+}

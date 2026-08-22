@@ -1,0 +1,14 @@
+{
+  "component_version": "0.93.0",
+  "repository_verified_baseline_head": "05f4c20b54f125f34f4868314ce31d7f63a2603e",
+  "repository_validation_run": 31852709728,
+  "capability": "distinct_recurrence_proof_from_idempotent_receipts",
+  "dedupe_contract": "outcome_fingerprint",
+  "minimum_unique_outcomes": 2,
+  "replayed_reports_count_as_new_evidence": false,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
