@@ -1,0 +1,9 @@
+{
+  "component_version": "1.21.5.5.4",
+  "repository_verified_baseline_head": "d00f5f26c5fc8ec5a68e7884ada13090f6f5b96c",
+  "repository_validation_run": 31969477541,
+  "repository_validation_number": 186,
+  "capability": "candidate_outcome_to_downstream_intake_bridge",
+  "performs_lineage_mutation": false,
+  "performs_repository_action": false
+}

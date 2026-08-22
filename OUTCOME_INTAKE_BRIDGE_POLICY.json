@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5.4",
+  "rules": [
+    "Completed success becomes admission intake.",
+    "Completed non-success becomes failed-candidate learning intake.",
+    "Missing, queued, and in-progress becomes hold intake.",
+    "Intakes are evidence-only and never mutate lineage or repositories.",
+    "Tampering, false lineage eligibility, mutation claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Require matching sealed intake kinds before stable-lineage admission or failed-candidate quarantine."
+}
