@@ -1,0 +1,25 @@
+{
+  "component": "ResumeStageDispatchPacketBuilder",
+  "component_version": "1.21.5.5.19.55.12.43",
+  "source_component_version": "1.21.5.5.19.55.12.42",
+  "improvement": "strict upstream resume-bundle stage-sequence validation",
+  "purpose": "Reject stage-skipping or internally inconsistent resume evidence before a dispatch packet is created.",
+  "validation_rules": [
+    "resume bundle fingerprint must verify",
+    "completed_stage_count must be a non-negative integer",
+    "next_stage_order must equal completed_stage_count + 1",
+    "stage-skipping bundles are rejected before dispatch creation",
+    "dispatch verification repeats the same stage-sequence invariant",
+    "all existing authority flags remain false"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}

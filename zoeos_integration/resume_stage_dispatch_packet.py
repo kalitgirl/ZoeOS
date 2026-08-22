@@ -57,9 +57,14 @@ class ResumeStageDispatchPacketBuilder:
             return False
         if value.get("required_next_action") != "resume_exact_verified_stage":
             return False
-        if not isinstance(value.get("next_stage_order"), int):
+
+        completed = value.get("completed_stage_count")
+        next_order = value.get("next_stage_order")
+        if not isinstance(completed, int) or completed < 0:
             return False
-        if value["next_stage_order"] < 1:
+        if not isinstance(next_order, int) or next_order < 1:
+            return False
+        if next_order != completed + 1:
             return False
         if not str(value.get("next_stage_name") or "").strip():
             return False
@@ -159,7 +164,11 @@ class ResumeStageDispatchPacketBuilder:
             return False
         if not str(value.get("stage_name") or "").strip():
             return False
-        if int(value.get("completed_stage_count") or -1) + 1 != value["stage_order"]:
+        if not isinstance(value.get("completed_stage_count"), int):
+            return False
+        if value["completed_stage_count"] < 0:
+            return False
+        if value["completed_stage_count"] + 1 != value["stage_order"]:
             return False
 
         requirements = dict(value.get("dispatch_requirements") or {})
