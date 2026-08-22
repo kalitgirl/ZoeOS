@@ -1,0 +1,19 @@
+{
+  "component_version": "1.15.0",
+  "repository_verified_baseline_head": "3538933795c0b2fec4dbd61e4bcb99a5f55144b1",
+  "repository_validation_run": 31914065595,
+  "repository_validation_number": 159,
+  "capability": "review_only_recurring_confirmed_investigation_finding_planner",
+  "requires_v114_summary_fingerprint": true,
+  "requires_distinct_result_recurrence": true,
+  "requires_distinct_plan_support": true,
+  "max_proposals_default": 5,
+  "executes_project_commands": false,
+  "modifies_project_files": false,
+  "performs_github_writes": false,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

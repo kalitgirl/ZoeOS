@@ -1,0 +1,12 @@
+{
+  "component_version": "1.15.0",
+  "rules": [
+    "Only fingerprint-valid v1.14 investigation-learning summaries may be planned from.",
+    "Recurring confirmed findings require the v1.14 recurrence threshold and distinct supporting plan fingerprints.",
+    "Empty recurrence produces no invented work.",
+    "Every proposal is bounded, review-required, advisory-only, non-executable, command-free, and contains no touched-file scope.",
+    "Finding IDs are labels only and must match a conservative safe identifier contract.",
+    "Tampered summaries/results, replay inflation, unsafe IDs, below-threshold recurrence, insufficient distinct-plan support, command/file injection, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Add an explicit review binder that can approve one exact v1.15 fix-hypothesis proposal fingerprint for bounded hypothesis-detail preparation only."
+}
