@@ -1,0 +1,20 @@
+{
+  "version": "v0.8.0",
+  "status": "partial_evidence_found",
+  "source_commit_sha": "185662bf4cc8bae353df537329f04c4503e6bac5",
+  "source_paths": [],
+  "evidence": [
+    "f8132409def21201c1a89205c56fe1178ae321e3 — ZoeOS v0.8 automatic skill discovery",
+    "8c3bfadf8656d2c69bfde8b55cb917541a97707b — Add ZoeOS v0.8 skill manifest validator",
+    "185662bf4cc8bae353df537329f04c4503e6bac5 — Bump ZoeOS to v0.8.0",
+    "114356b4bd4213810f06dca77d85bf4f17606f6f — Add ZoeOS v0.8 skill manifest schema",
+    "45ecea6045547a499a1c9f6d5fb373bbc186778a — Add ZoeOS v0.8 skill discovery smoke test",
+    "3577c3377b5ade0a591d3917064faa31023f2238 — Update ZoeOS system manifest for v0.8 extensibility",
+    "067f413800ce8b8831f284140e74d59912a766b8 — Regenerate ZoeOS v0.8 skill registry from manifests",
+    "5bb777e470b29da87763c30ee36b3716c82cd735 — Document ZoeOS v0.8 drop-in skill architecture",
+    "a6dd7f82b82e6be9272041cd56ea22869bc4992a — Add ZoeOS v0.8 release changelog",
+    "6485cbd83299e98a4837cf95a8755e8cd1224162 — Add ZoeOS v0.8 smoke-test evidence",
+    "66271f637bcf94ebcefd12df5023f439f3e80753 — Add ZoeOS v0.8 release checksum"
+  ],
+  "notes": "Repository history substantially documents v0.8.0. Later v0.8.1 and v0.8.2 avatar commits are distinct follow-on revisions and are not folded into this v0.8.0 provenance record."
+}
