@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.35",
+  "rules": [
+    "File-write preparation requires a fingerprint-valid inherited-lineage branch-action receipt.",
+    "The selected parent, current source kind/rank, and inherited source kind/rank must remain unchanged from branch evidence.",
+    "Inherited lineage remains integrity evidence only and cannot alter branch base or write scope.",
+    "Only additive create operations are permitted under zoeos_integration/ and tests/.",
+    "Every planned file is bound to an exact SHA-256 before a later executor may write it.",
+    "Current or inherited lineage tampering, path traversal, duplicate targets, non-create operations, false file-write claims, and false promotion claims fail closed.",
+    "The component is preparation-only and performs no file or repository mutation."
+  ],
+  "learning_note": "Repeated-cycle provenance must be preserved independently through every boundary. File-write plans must never flatten inherited lineage into current provenance.",
+  "next_safe_step": "Update the hash-bound create-only executor to require this inherited-lineage file-write preparation and preserve both current and inherited provenance in the execution receipt."
+}

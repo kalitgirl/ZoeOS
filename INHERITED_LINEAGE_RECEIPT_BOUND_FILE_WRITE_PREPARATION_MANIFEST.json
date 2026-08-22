@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.35",
+  "repository_verified_baseline_head": "ed571c855b4fbfe57a7efc65b9761300fab3c7ba",
+  "repository_validation_run": 32195903955,
+  "repository_validation_number": 238,
+  "capability": "inherited_lineage_branch_receipt_bound_file_write_preparation",
+  "current_source_identity_preserved": true,
+  "inherited_source_identity_preserved_when_present": true,
+  "create_only": true,
+  "content_sha256_binding_required": true,
+  "inherited_lineage_is_integrity_only": true,
+  "preparation_only": true,
+  "repository_action_allowed": false
+}
