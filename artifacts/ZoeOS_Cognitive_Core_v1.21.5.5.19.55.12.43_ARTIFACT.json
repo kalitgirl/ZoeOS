@@ -1,0 +1,27 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.43",
+  "base_verified_branch": "agent/cognitive-v1-21-5-5-19-55-12-42-resume-stage-dispatch",
+  "improvement": "ResumeStageDispatchPacketBuilder upstream sequence hardening",
+  "validation": {
+    "smoke_test": "PASS: 7 checks",
+    "py_compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "files": [
+    "zoeos_integration/resume_stage_dispatch_packet.py",
+    "tests/smoke_test_v1215519551243_resume_stage_dispatch_hardening.py",
+    "manifests/resume_stage_dispatch_packet_v1215519551243.json",
+    "policies/RESUME_STAGE_DISPATCH_POLICY_v1215519551243.md",
+    "CHANGELOG_v1.21.5.5.19.55.12.43.md"
+  ]
+}
