@@ -1,0 +1,12 @@
+{
+  "component_version": "0.92.0",
+  "rules": [
+    "Only semantically verified v0.91 factual promotion results may enter the bridge.",
+    "Learning is mapped to the established learned_promotion_outcome schema and delegated to the existing idempotent ingestion path.",
+    "Exact replay of one outcome_fingerprint must not append or inflate recurrence counts.",
+    "A sealed receipt preserves the distinct-recurrence provenance fingerprint and recurrence count that the legacy ledger does not store.",
+    "Promoter identity and raw ref observations are excluded from the learning event.",
+    "No execution, push, merge, release, or promotion authority is added."
+  ],
+  "next_safe_step": "use the sealed v0.92 learning receipt to prove that future recurrence thresholds count distinct factual promotion outcomes rather than repeated reports"
+}
