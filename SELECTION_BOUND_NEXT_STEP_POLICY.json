@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.3",
+  "rules": [
+    "Next-step preparation may consume only a fingerprint-valid stable-parent fallback selection.",
+    "The branch base must exactly equal the selected repository-verified stable parent SHA.",
+    "Candidates skipped as pending, missing, in-progress, or non-success remain parent-ineligible.",
+    "The selection fingerprint is bound into the next-step preparation and must be revalidated before any branch action.",
+    "Step identifiers use a conservative safe-character contract.",
+    "The component is preparation-only and performs no repository action or promotion."
+  ],
+  "next_safe_step": "Require any real branch-creation receipt to reference this exact selection-bound preparation fingerprint and prove the created branch started at the selected verified parent SHA."
+}

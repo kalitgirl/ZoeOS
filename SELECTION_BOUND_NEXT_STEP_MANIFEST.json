@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5.19.3",
+  "repository_verified_baseline_head": "de73df1f69808f0644307f27e5b0e23e6c8ee38f",
+  "repository_validation_number": 202,
+  "capability": "stable_parent_selection_bound_next_step_preparation",
+  "branch_base_must_equal_selected_parent": true,
+  "skipped_candidates_parent_ineligible": true,
+  "selection_revalidation_required": true,
+  "preparation_only": true,
+  "repository_action_allowed": false
+}
