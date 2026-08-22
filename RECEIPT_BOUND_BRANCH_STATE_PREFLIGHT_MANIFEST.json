@@ -1,0 +1,20 @@
+{
+  "component_version": "1.21.5",
+  "repository_verified_baseline_head": "db131163f1d86efce78d1148845d983710aad521",
+  "repository_validation_run": 31938811824,
+  "repository_validation_number": 174,
+  "capability": "receipt_bound_read_only_branch_state_preflight",
+  "requires_exact_v1214_repository_action_receipt": true,
+  "requires_observed_branch_name_match": true,
+  "requires_observed_head_sha_match": true,
+  "branch_drift_fails_closed": true,
+  "preflight_is_observation_only": true,
+  "repository_writes_by_component": false,
+  "file_modification_authority": false,
+  "branch_update_authority": false,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
