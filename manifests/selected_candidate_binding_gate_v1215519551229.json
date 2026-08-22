@@ -1,0 +1,25 @@
+{
+  "component": "SelectedCandidateBindingGate",
+  "component_version": "1.21.5.5.19.55.12.29",
+  "source_component": "SafeCandidateSelector",
+  "source_component_version": "1.21.5.5.19.55.12.28",
+  "purpose": "Bind one fingerprint-valid selected candidate to the exact clean project snapshot before any later execution-planning stage.",
+  "validation_rules": [
+    "selected safe-candidate fingerprint must independently verify",
+    "project snapshot fingerprint must independently verify and remain clean",
+    "selection snapshot fingerprint must exactly equal the current snapshot fingerprint",
+    "selected files must remain present in the bound snapshot",
+    "only blocker-free bindings may advance to execution planning",
+    "binding decision is SHA-256 fingerprinted and independently verifiable"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
