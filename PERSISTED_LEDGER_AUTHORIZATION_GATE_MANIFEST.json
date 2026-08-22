@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.18",
+  "repository_verified_baseline_head": "86389590a16ccc1d974518f490689405f43e1e63",
+  "repository_validation_run": 32018365385,
+  "repository_validation_number": 200,
+  "capability": "persisted_consumption_ledger_authorization_gate",
+  "requires_persisted_ledger_checksum": true,
+  "rejects_previously_consumed_authorization": true,
+  "restart_safe_replay_protection": true,
+  "decision_advisory_only": true,
+  "repository_action_allowed": false
+}

@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.18",
+  "rules": [
+    "Before issuing a future append authorization, ZoeOS must verify the persisted single-append consumption-ledger artifact and its caller-supplied SHA-256.",
+    "The persisted ledger snapshot fingerprint, consumed count, non-reusable entries, and source-ledger fingerprint must verify.",
+    "An authorization fingerprint already present in the persisted ledger is rejected even after process restart.",
+    "Only an unconsumed authorization fingerprint may receive a sealed advisory permit.",
+    "The gate is read-only and performs no file, Git, repository, or promotion action.",
+    "Checksum drift, corrupt JSON, ledger tampering, wrong artifact identity, decision tampering, and false action claims fail closed."
+  ],
+  "next_safe_step": "Bind this persisted-ledger authorization-gate fingerprint into Extension-Bound History Append so no append authorization can be issued without restart-safe replay verification."
+}
