@@ -1,0 +1,30 @@
+{
+  "component": "BoundPlanReuseLearningHook",
+  "component_version": "1.21.5.5.19.55.12.22",
+  "source_component": "BoundPlanReuseOrchestrator",
+  "source_component_version": "1.21.5.5.19.55.12.21",
+  "purpose": "Teach ZoeOS from successful and invalidated bound-plan reuse decisions.",
+  "inputs": [
+    "fingerprint-valid zoeos_bound_plan_reuse_decision"
+  ],
+  "outputs": [
+    "zoeos_bound_plan_reuse_learning_record"
+  ],
+  "validation_rules": [
+    "source reuse decision must independently verify",
+    "successful reuse records one success delta and no blockers",
+    "invalidated reuse records one failure delta and explicit blockers",
+    "known drift blockers are translated into bounded reusable lessons",
+    "learning records are SHA-256 fingerprinted and independently verifiable"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}

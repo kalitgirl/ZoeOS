@@ -1,0 +1,28 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.30",
+  "base_verified_head": "fc1e1183467f41285d2abc4d7c8f998fee3888a8",
+  "base_verified_pr": 233,
+  "improvement": "ExecutionPlanBuilder",
+  "validation": {
+    "smoke_test": "PASS: 8 checks",
+    "py_compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "files": [
+    "zoeos_integration/execution_plan_builder.py",
+    "tests/smoke_test_v1215519551230_execution_plan_builder.py",
+    "manifests/execution_plan_builder_v1215519551230.json",
+    "policies/EXECUTION_PLAN_POLICY_v1215519551230.md",
+    "CHANGELOG_v1.21.5.5.19.55.12.30.md"
+  ]
+}
