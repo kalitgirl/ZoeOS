@@ -1,0 +1,11 @@
+{
+  "component_version": "0.73.0",
+  "rules": [
+    "Only a fingerprint-valid v0.72 outcome-provenance trusted staging request may be recorded.",
+    "Every declared test ID must have exactly one supplied result and undeclared tests fail closed.",
+    "Passing and failing results both preserve the exact outcome-preflight provenance fingerprint and learned lineage.",
+    "The recorder does not run tests and cannot claim staging, push, merge, or promotion.",
+    "Learning output is privacy-minimised and advisory-only."
+  ],
+  "next_safe_step": "require exact v0.72 request and v0.73 result lineage agreement in outcome-aware promotion readiness"
+}
