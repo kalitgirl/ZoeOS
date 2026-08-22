@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.3",
+  "rules": [
+    "Only a fingerprint-valid v1.21.2 safe-baseline decision may prepare the next step.",
+    "The next-step branch base must equal the selected verified parent SHA exactly.",
+    "Failed, incomplete, and quarantined candidates remain learning-only and cannot become the branch base.",
+    "Step identifiers use a conservative safe-character contract and produce a deterministic suggested branch name.",
+    "Preparation records are sealed and advisory and never claim that a branch was actually created.",
+    "No branch creation, file modification, execution, staging, push, merge, release, or promotion authority is granted.",
+    "Tampered baseline decisions, unsafe step IDs, wrong base SHAs, false branch-created claims, quarantined-parent selection, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Add a repository-action receipt contract that records a real branch creation only when its branch base SHA exactly matches a verified v1.21.3 preparation fingerprint."
+}

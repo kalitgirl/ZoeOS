@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.2",
+  "repository_verified_baseline_head": "7f462440c61fc00d560dce8176a54ff55acf5bae",
+  "repository_validation_run": 31935594188,
+  "repository_validation_number": 168,
+  "capability": "advisory_safe_baseline_selector",
+  "uses_completed_success_as_eligibility_gate": true,
+  "quarantined_candidates_ineligible": true,
+  "failed_and_incomplete_candidates_learning_only": true,
+  "selection_is_advisory_only": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

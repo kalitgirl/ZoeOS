@@ -1,0 +1,19 @@
+{
+  "component_version": "1.21.3",
+  "repository_verified_baseline_head": "5e89e89861ba58871697d87293294024ec6bd600",
+  "repository_validation_run": 31938338403,
+  "repository_validation_number": 169,
+  "capability": "safe_baseline_bound_next_step_preparation",
+  "requires_exact_v1212_baseline_selection_fingerprint": true,
+  "branch_base_must_equal_selected_verified_parent": true,
+  "failed_and_quarantined_candidates_learning_only": true,
+  "branch_name_is_deterministic": true,
+  "performs_branch_creation": false,
+  "modifies_project_files": false,
+  "execution_authority": false,
+  "branch_creation_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
