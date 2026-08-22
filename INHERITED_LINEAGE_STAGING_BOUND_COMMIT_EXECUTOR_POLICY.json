@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.19.39",
+  "rules": [
+    "Commit execution requires a fingerprint-valid inherited-lineage exact-set staging receipt.",
+    "Immediately before commit, staged paths and staged blob SHA-256 values must exactly match the sealed receipt.",
+    "Current source kind/rank and inherited source kind/rank remain independently preserved in the commit receipt.",
+    "Inherited lineage remains integrity evidence only and does not change commit scope.",
+    "The executor creates one local commit, then verifies the committed path set and a clean index.",
+    "No push, merge, release, promotion, branch deletion, or remote mutation is performed.",
+    "Extra staged paths, staged hash drift, current/inherited lineage tampering, non-repository targets, receipt tampering, false push claims, and false promotion claims fail closed."
+  ],
+  "learning_note": "Repeated-cycle provenance must survive the local commit boundary without flattening current and inherited source identities.",
+  "next_safe_step": "Update exact-commit repository-validation push preparation to require this inherited-lineage commit receipt and preserve both current and inherited provenance into the push-preparation fingerprint."
+}
