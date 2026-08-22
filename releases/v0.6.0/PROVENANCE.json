@@ -1,0 +1,14 @@
+{
+  "version": "v0.6.0",
+  "status": "partial_evidence_found",
+  "source_commit_sha": "2d23ef866d186631cae6aa4d22a1800a3f7c43ee",
+  "source_paths": [],
+  "evidence": [
+    "a600952369e99009550c549278a625db48b79217 — Add v0.6 regression test",
+    "917f3a4c23d730a9a8d28ba64733de39766e8b20 — Add v0.6 smoke result",
+    "836df2bcc2727a202d520763d8d41a5e402e0b97 — Add v0.6 release provenance changelog",
+    "706cbc6eb68b5fa2d2ef6d9972462ec975d92e81 — Record original v0.6 chat release checksum",
+    "2d23ef866d186631cae6aa4d22a1800a3f7c43ee — Add preserved v0.6 checksum manifest"
+  ],
+  "notes": "Multiple repository commits preserve v0.6 regression, smoke, changelog and checksum evidence. The original complete release bundle is not reconstructed here unless directly evidenced by repository content."
+}
