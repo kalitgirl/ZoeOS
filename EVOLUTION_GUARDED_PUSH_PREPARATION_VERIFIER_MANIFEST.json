@@ -1,0 +1,17 @@
+{
+  "component_version": "1.21.5.5.19.53",
+  "repository_verified_baseline_head": "b5a5d26074263357237b979b2657227c1f7bc7bc",
+  "repository_validation_run": 32280153900,
+  "repository_validation_number": 257,
+  "capability": "evolution_guarded_push_preparation_verifier",
+  "fingerprint_valid_local_commit_receipt_required": true,
+  "exact_local_head_required": true,
+  "clean_repository_required": true,
+  "committed_path_and_hash_reverification": true,
+  "explicit_remote_url_verification": true,
+  "protected_branch_push_rejected": true,
+  "force_push_allowed": false,
+  "remote_branch_deletion_allowed": false,
+  "push_authorization_only": true,
+  "network_action_allowed": false
+}
