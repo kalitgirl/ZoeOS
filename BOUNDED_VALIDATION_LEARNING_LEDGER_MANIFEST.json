@@ -1,0 +1,19 @@
+{
+  "component_version": "1.03.0",
+  "repository_verified_baseline_head": "c47a104e1a6e1d8a8e25ae1bba317e14d3a04f9d",
+  "repository_validation_run": 31878677648,
+  "repository_validation_number": 146,
+  "verified_v102_learning_event_blob": "da6f313554a6cddb4bcddf479a4fcd862b95f87c",
+  "capability": "bounded_idempotent_validation_learning_ledger",
+  "default_capacity": 128,
+  "maximum_capacity": 4096,
+  "eviction_policy": "none_fail_closed_at_capacity",
+  "replays_increase_recurrence": false,
+  "summarizes_recurring_failure_patterns": true,
+  "export_restore_preserves_replay_protection": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
