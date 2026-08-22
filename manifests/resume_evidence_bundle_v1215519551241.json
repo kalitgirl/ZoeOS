@@ -1,0 +1,13 @@
+{
+  "component": "ResumeEvidenceBundleBuilder",
+  "component_version": "1.21.5.5.19.55.12.41",
+  "source_versions": ["1.21.5.5.19.55.12.39", "1.21.5.5.19.55.12.40"],
+  "purpose": "Combine independently verified plan-binding and freshness resume decisions into one exact, reusable evidence handoff for ZoeOS orchestration.",
+  "validation_rules": [
+    "both source decisions must independently verify and allow resume",
+    "plan, ledger, snapshot, repository, branch, HEAD, completed-stage and next-stage evidence must agree exactly",
+    "mismatched or blocked evidence is rejected",
+    "bundle is fingerprinted and non-executing"
+  ],
+  "authority": {"execution": false, "repository_mutation": false, "network": false, "push": false, "merge": false, "release": false, "promotion": false}
+}
