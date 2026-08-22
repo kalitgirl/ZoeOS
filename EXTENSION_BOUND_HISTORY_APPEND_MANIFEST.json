@@ -1,0 +1,14 @@
+{
+  "component_version": "1.21.5.5.14",
+  "repository_verified_baseline_head": "e49ae97936d1040f364ed80b5c06142399261251",
+  "repository_validation_run": 32000484550,
+  "repository_validation_number": 196,
+  "capability": "verified_extension_bound_history_append_gate",
+  "requires_exact_verified_extension_fingerprint": true,
+  "requested_generation_must_match_verified_next_generation": true,
+  "state_fingerprint_bound_into_authorization": true,
+  "authorization_is_single_append_scope": true,
+  "writer_revalidation_required": true,
+  "file_mutation_allowed": false,
+  "repository_action_allowed": false
+}

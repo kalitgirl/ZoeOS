@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.14",
+  "rules": [
+    "A history append may be authorized only from a fingerprint-valid Verified History Extension preparation.",
+    "The requested generation must exactly equal the next_generation that was cryptographically verified against the full prior history.",
+    "The exact state fingerprint to be appended is bound into the authorization.",
+    "The authorization is single-append scoped, deterministic, and evidence-only.",
+    "The downstream writer must revalidate this authorization before writing.",
+    "Generation drift, extension-proof tampering, invalid state fingerprints, false file mutation, and false promotion claims fail closed.",
+    "This component performs no file write or repository action."
+  ],
+  "next_safe_step": "Update the bounded state-history writer to require this exact append-authorization fingerprint and re-check generation plus state fingerprint immediately before its atomic write."
+}
