@@ -1,0 +1,20 @@
+{
+  "component_version": "1.17.0",
+  "repository_verified_baseline_head": "c5bc5e18b4a39353b0cd697972ce0f8dcbd9c828",
+  "repository_validation_run": 31918961093,
+  "repository_validation_number": 161,
+  "capability": "trusted_catalog_reviewable_fix_hypothesis_detail",
+  "requires_exact_v116_review_binding": true,
+  "requires_fingerprint_sealed_hypothesis_catalog": true,
+  "file_scope_allowed": false,
+  "commands_allowed": false,
+  "patches_allowed": false,
+  "write_actions_allowed": false,
+  "review_required_before_any_file_scope": true,
+  "review_required_before_any_code_change": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
