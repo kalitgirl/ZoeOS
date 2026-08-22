@@ -31,3 +31,12 @@ Zoe Cognitive Core v1.21.5.5.19.20 — Merged-Lineage Receipt-Bound File Write P
 - Tampered branch receipts, path traversal, updates, duplicate paths, preparation tampering, false file-write claims, and false promotion claims fail closed.
 - Reinforces the reusable learning rule to read live GitHub PR stats immediately before reporting additions/deletions.
 - The component is preparation-only and performs no file or repository mutation.
+
+Zoe Cognitive Core v1.21.5.5.19.21 — Merged-Lineage Hash-Bound Create Executor
+- Starts from repository-verified v1.21.5.5.19.20 head 2152a948cc54801ba91a674a92109d3e24c565e2, ZoeOS runtime validation #224 success.
+- Extends stable-parent source identity preservation through the first real file mutation boundary.
+- The executor requires the merged-lineage file-write preparation and copies selected source kind/rank into the sealed execution receipt.
+- Exact content-path set and SHA-256 are verified before writing; only absent files may be created.
+- Writes use temp-file, fsync, atomic replace, and post-write SHA-256 verification.
+- Source downgrade/tampering, hash mismatch, incomplete content, existing-target overwrite, false commit claims, and false promotion claims fail closed.
+- No Git, staging, commit, push, merge, release, or promotion action is performed.
