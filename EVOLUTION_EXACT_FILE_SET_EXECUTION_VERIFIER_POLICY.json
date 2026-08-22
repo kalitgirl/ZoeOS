@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.47",
+  "rules": [
+    "Only a fingerprint-valid execution preparation plan may be verified.",
+    "The intended-content path set must exactly match the planned path set.",
+    "Every planned create target must still be absent.",
+    "Every intended payload must still match its sealed SHA-256.",
+    "Every resolved target must remain inside the repository root.",
+    "Required tests and rollback instructions must remain present.",
+    "The verifier never writes files or performs repository actions."
+  ],
+  "next_safe_step": "Add a guarded create-only file writer that consumes only a fingerprint-valid execution-verification receipt, rechecks target absence and content hashes immediately before writing, writes only the exact sealed file set, and emits an auditable write receipt without staging or committing."
+}
