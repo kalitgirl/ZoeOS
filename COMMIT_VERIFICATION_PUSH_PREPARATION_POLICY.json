@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.10",
+  "rules": [
+    "Push preparation requires a fingerprint-valid local commit execution receipt.",
+    "Repository validation evidence must refer to the exact commit SHA.",
+    "Only completed-success validation with positive run and validation numbers is accepted.",
+    "Push preparation is limited to origin and the exact commit branch.",
+    "The preparation requires exact-SHA and non-force push semantics for the next step.",
+    "Pending, failed, wrong-SHA, wrong-branch, wrong-remote, tampered-receipt, false-push, and false-promotion states fail closed.",
+    "This component performs no push or other repository mutation."
+  ],
+  "next_safe_step": "Add a non-force exact-SHA push executor that accepts only this preparation, verifies local HEAD still equals the validated commit SHA and the remote target has not advanced unexpectedly, then pushes that one branch and emits a sealed receipt without merge or promotion."
+}

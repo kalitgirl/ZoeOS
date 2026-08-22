@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19.10 — Commit Verification Push Preparation
+- Starts from repository-verified v1.21.5.5.19.9 head b50067c564763fc408386fe59b2e8d4ea651d3ac, ZoeOS runtime validation #213 success.
+- Adds an exact-commit validation gate before push can even be prepared.
+- Repository validation evidence must identify the exact local commit SHA and must be completed-success with positive run/validation numbers.
+- Preparation is restricted to origin and the exact commit branch, with non-force exact-SHA push semantics required for the next step.
+- Pending, failed, wrong-SHA, wrong-remote, wrong-branch, tampered receipt, false push, and false promotion states fail closed.
+- Performs no push, merge, release, promotion, or other repository mutation.
