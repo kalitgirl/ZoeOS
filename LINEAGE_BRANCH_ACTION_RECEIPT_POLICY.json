@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.6",
+  "rules": [
+    "Only a fingerprint-valid v1.21.5.5 lineage-bound next-step preparation may be receipted.",
+    "The observed branch name must exactly match the prepared branch name.",
+    "The observed base SHA and initial branch head must exactly equal the selected verified lineage parent.",
+    "The receipt records an external repository action but does not itself create or move branches.",
+    "The receipt is evidence-only and grants no file-modification, branch-creation, push, merge, release, or promotion authority.",
+    "Wrong branch names, wrong base SHAs, moved initial heads, tampered preparation/receipts, false write claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Use the receipt plus a current branch observation to verify the branch has not drifted before any later write review."
+}

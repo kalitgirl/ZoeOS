@@ -1,0 +1,17 @@
+{
+  "component_version": "1.21.5.6",
+  "repository_verified_baseline_head": "594299524d739fe8b887b5c2ddf01182f8fcf90a",
+  "repository_validation_run": 31957635330,
+  "repository_validation_number": 182,
+  "capability": "lineage_bound_repository_branch_action_receipt",
+  "requires_exact_v12155_preparation_fingerprint": true,
+  "observed_branch_must_match_preparation": true,
+  "observed_base_sha_must_match_selected_parent": true,
+  "initial_branch_head_must_equal_base_sha": true,
+  "receipt_is_evidence_only": true,
+  "file_modification_authority": false,
+  "branch_creation_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
