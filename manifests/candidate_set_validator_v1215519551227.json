@@ -1,0 +1,26 @@
+{
+  "component": "CandidateSetValidator",
+  "component_version": "1.21.5.5.19.55.12.27",
+  "source_component": "CandidateGenerationRequestBuilder",
+  "source_component_version": "1.21.5.5.19.55.12.26",
+  "purpose": "Validate generated declarative candidates against the exact fingerprint-bound candidate-generation request before any selection step.",
+  "validation_rules": [
+    "source candidate-generation request must independently verify",
+    "candidate count may not exceed the request cap",
+    "candidate files must remain within the verified allowed file scope",
+    "candidate tests and rollback must exactly match the request",
+    "required learned rules must be present",
+    "network-dependent, destructive, promotion-required, project-command-executing, or non-reversible candidates are rejected",
+    "accepted and rejected candidates receive deterministic SHA-256 fingerprints"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}

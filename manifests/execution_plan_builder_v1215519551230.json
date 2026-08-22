@@ -1,0 +1,25 @@
+{
+  "component": "ExecutionPlanBuilder",
+  "component_version": "1.21.5.5.19.55.12.30",
+  "source_component": "SelectedCandidateBindingGate",
+  "source_component_version": "1.21.5.5.19.55.12.29",
+  "purpose": "Prepare a deterministic, non-executing execution plan from a fingerprint-valid selected-candidate binding while preserving exact snapshot, tests, and rollback.",
+  "validation_rules": [
+    "source selected-candidate binding must independently verify",
+    "source binding must be blocker-free and ready for execution planning",
+    "plan preserves exact selected files, tests, rollback, snapshot, branch, and HEAD",
+    "every plan step is explicitly non-mutating",
+    "plan requires an external executor and grants no execution authority",
+    "plan is SHA-256 fingerprinted and independently verifiable"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
