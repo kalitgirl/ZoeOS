@@ -1,0 +1,27 @@
+{
+  "component": "StageCommitContinuationDecisionBuilder",
+  "component_version": "1.21.5.5.19.55.12.47",
+  "source_component": "StageCheckpointLedgerCommitter",
+  "source_component_version": "1.21.5.5.19.55.12.46",
+  "purpose": "Turn a verified stage-checkpoint commit receipt into the exact next self-improvement orchestration decision: continue, stop for failure reinspection, or finish and summarize the cycle.",
+  "validation_rules": [
+    "cycle plan and commit receipt must independently verify",
+    "receipt cycle-plan fingerprint must equal the exact plan fingerprint",
+    "updated ledger stage_count must equal plan stage_count",
+    "committed stage name must match the cycle-plan stage at the committed order",
+    "continuation next_stage_order must equal committed_stage_order + 1",
+    "completion produces no next stage and requests verified outcome summarization",
+    "failure produces no next stage and requires reinspection before a new cycle",
+    "all authority fields remain false"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
