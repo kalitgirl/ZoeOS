@@ -1,0 +1,14 @@
+{
+  "component_version": "0.82.0",
+  "repository_verified_baseline_head": "ce9de12800d8c39537cf3f0e7d735197868b1035",
+  "repository_validation_run": 31803388969,
+  "capability": "deduplicated_reviewed_outcome_recipe_preflight",
+  "dedupe_contract": "outcome_fingerprint",
+  "sealed_recipe_scope_is_authoritative": true,
+  "preflight_readiness_is_authoritative": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
