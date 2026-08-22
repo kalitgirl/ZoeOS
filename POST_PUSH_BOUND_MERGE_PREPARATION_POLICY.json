@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.13",
+  "rules": [
+    "Merge preparation requires a fingerprint-valid post-push verification decision.",
+    "The live pull request head SHA and head branch must still exactly match the pushed, repository-validated candidate.",
+    "The live pull request base branch and base SHA must exactly match the intended verified parent.",
+    "The pull request must remain open, unmerged, mergeable, and draft.",
+    "Merge preparation may become eligible, but stable promotion remains blocked.",
+    "Head drift, base drift, branch drift, non-draft state, unmergeable state, tampering, false merge claims, and false promotion claims fail closed.",
+    "The component performs no merge, release, promotion, push, branch deletion, or ref mutation."
+  ],
+  "next_safe_step": "Add an expected-head merge executor that accepts only this merge-preparation fingerprint, re-fetches the PR immediately before merging, requires the same head/base identity, uses expected_head_sha, and emits a sealed merge receipt while keeping stable promotion blocked until the resulting merge commit is independently validated."
+}
