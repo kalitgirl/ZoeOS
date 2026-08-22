@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.7",
+  "rules": [
+    "Only a fingerprint-valid route-specific handler preparation may be validated.",
+    "Admission handlers require exact candidate/parent identity, completed-success validation, and an admission-record fingerprint.",
+    "Quarantine handlers require exact candidate/parent identity, completed non-success validation, failed-step evidence, and a quarantine-record fingerprint.",
+    "Hold handlers require exact candidate/branch identity and an exact-commit validation recheck observation.",
+    "Handlers emit sealed pass/fail evidence only and never mutate project, lineage, learning, or repository state.",
+    "False pass claims, tampering, command injection, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Allow downstream mutation-capable components to consume only a passing sealed validation-handler fingerprint, with the first mutation still limited to a bounded in-memory lineage/learning update."
+}

@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.7 — Route-Specific Validation Handlers
+- Starts from repository-verified v1.21.5.5.6 head 7da7c23329f5b0651cd6c954cb41fdaa4ae86b28, ZoeOS runtime validation #189 success.
+- Adds validation-only handlers for stable-lineage admission, failed-candidate quarantine/learning, and exact-candidate recheck paths.
+- Each handler consumes supplied evidence and emits a sealed pass/fail result against the explicit required-check contract.
+- Bad evidence produces a fail result rather than mutation or promotion.
+- Handlers remain commandless and cannot mutate project, lineage, learning, files, or repository state.
+- False pass claims, result tampering, command injection, and authority escalation fail closed.
