@@ -1,0 +1,17 @@
+{
+  "component_version": "1.02.0",
+  "repository_verified_baseline_head": "4759b6011b42743eb3be4c12883b4450398b3aa8",
+  "repository_validation_run": 31876105258,
+  "repository_validation_number": 145,
+  "verified_v101_validation_result_blob": "1da0fc375d6d422ed3bab202c1cf7ca501b69568",
+  "capability": "proof_bound_validation_result_to_learning_event",
+  "learns_from_success": true,
+  "learns_from_failure": true,
+  "deterministic_deduplication": true,
+  "next_safe_action_is_advisory_only": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

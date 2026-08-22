@@ -1,0 +1,11 @@
+{
+  "component_version": "1.02.0",
+  "rules": [
+    "Only fingerprint-valid v1.01 validation results may become learning events.",
+    "Passed and failed validations are learned separately, preserving failed test IDs.",
+    "Identical factual results deduplicate deterministically; distinct failure patterns stay distinct.",
+    "Next safe actions are advisory only.",
+    "Tampering, false-success shapes, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Add a bounded idempotent learning ledger for v1.02 events and summarize recurring failures without replay inflation."
+}
