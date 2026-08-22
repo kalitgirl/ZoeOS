@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.4",
+  "rules": [
+    "Only a fingerprint-valid selection-bound next-step preparation may be receipted.",
+    "The observed branch name must exactly equal the prepared branch name.",
+    "The observed base SHA and initial branch head must exactly equal the selected repository-verified parent SHA.",
+    "Candidates skipped by stable-parent selection remain forbidden as branch bases.",
+    "The branch-creation observation cannot claim file modifications or commit creation.",
+    "The receipt is deterministic, evidence-only, and grants no repository authority.",
+    "Tampering, branch-name drift, base substitution, moved initial heads, false write claims, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Bind this receipt into the first file-write preparation so ZoeOS can prove the branch was born from the verified parent before any project file is modified."
+}
