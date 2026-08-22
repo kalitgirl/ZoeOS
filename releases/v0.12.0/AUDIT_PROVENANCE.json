@@ -1,0 +1,10 @@
+{
+  "version": "v0.12.0",
+  "status": "existing_release_folder_verified",
+  "source_commit_sha": "f986a621de2e0b489bf72f706654af096faf46ba",
+  "source_paths": ["releases/v0.12.0"],
+  "evidence": [
+    "f986a621de2e0b489bf72f706654af096faf46ba — ZoeOS v0.12.0: model-backed Cognitive Core ChatBox"
+  ],
+  "notes": "The v0.12.0 release folder already exists on main. This PR adds audit provenance only and preserves the existing release contents."
+}
