@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.4",
+  "rules": [
+    "Only a fingerprint-valid stable-lineage snapshot may drive baseline selection.",
+    "Only completed successful stable nodes marked parent-eligible may be selected.",
+    "Failed candidates remain visible as learning evidence and are never selectable.",
+    "The selected parent is deterministic by validation number, validation run, then SHA.",
+    "The adapter is advisory only and performs no repository action.",
+    "Tampered snapshots, stable/failed overlap, false stable success, parent-eligible failed nodes, failed selection, and authority escalation fail closed."
+  ],
+  "next_safe_step": "Feed this sealed lineage-aware baseline decision into next-step preparation so ZoeOS can derive its next safe branch base directly from its own verified ancestry."
+}
