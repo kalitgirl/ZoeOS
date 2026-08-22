@@ -1,0 +1,25 @@
+{
+  "component": "CycleOutcomeLearningBridge",
+  "component_version": "1.21.5.5.19.55.12.49",
+  "source_component": "CycleOutcomeSummaryBuilder",
+  "source_component_version": "1.21.5.5.19.55.12.48",
+  "purpose": "Feed a verified successful full self-improvement cycle back into ZoeOS's existing evolution-learning summary schema.",
+  "validation_rules": [
+    "verified cycle outcome must independently verify",
+    "all planned stages must be present in order with success=true",
+    "carried learned rules are preserved",
+    "successful stage names become reusable full-cycle rules",
+    "next-cycle guidance always requires fresh project inspection",
+    "output is learning-only and grants no execution or repository authority"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}

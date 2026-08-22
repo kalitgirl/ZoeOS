@@ -1,0 +1,28 @@
+{
+  "artifact_kind": "zoeos_cognitive_core_versioned_step",
+  "version": "1.21.5.5.19.55.12.49",
+  "base_verified_head": "7fc7698469df68da650a18043a1bcca6727194d3",
+  "base_verified_branch": "agent/cognitive-v1-21-5-5-19-55-12-48-cycle-outcome-summary",
+  "improvement": "CycleOutcomeLearningBridge",
+  "validation": {
+    "smoke_test": "PASS: 6 checks",
+    "py_compile": "PASS"
+  },
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  },
+  "files": [
+    "zoeos_integration/cycle_outcome_learning_bridge.py",
+    "tests/smoke_test_v1215519551249_cycle_outcome_learning_bridge.py",
+    "manifests/cycle_outcome_learning_bridge_v1215519551249.json",
+    "policies/CYCLE_OUTCOME_LEARNING_BRIDGE_POLICY_v1215519551249.md",
+    "CHANGELOG_v1.21.5.5.19.55.12.49.md"
+  ]
+}
