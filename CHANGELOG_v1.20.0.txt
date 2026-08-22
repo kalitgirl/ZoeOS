@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.20.0 — Review-Bound File Scope Approval
+- Starts from repository-verified v1.19.0 head fccefd66e849735bed800dbc690572d5eb7930c9, ZoeOS runtime validation #164 success.
+- Adds an explicit human-review binder for one exact v1.19 file-scope proposal fingerprint.
+- Approved scope is frozen and may be used only to prepare a later change plan; no file modification is authorized.
+- Rejected reviews grant no change-plan-preparation permission.
+- Commands, patches, write actions, execution, staging, push, merge, release, and promotion remain forbidden.
+- Tampered source proposals, path escapes, executable/commanded proposals, binding tampering, false modification claims, and authority escalation fail closed.

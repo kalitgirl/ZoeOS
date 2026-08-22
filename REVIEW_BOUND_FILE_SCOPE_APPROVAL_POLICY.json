@@ -1,0 +1,13 @@
+{
+  "component_version": "1.20.0",
+  "rules": [
+    "Only a fingerprint-valid v1.19 file-scope proposal may be reviewed.",
+    "A review decision binds the exact v1.19 file-scope proposal fingerprint and freezes its candidate-file and required-test scope.",
+    "Approval permits change-plan preparation only and does not authorize any file modification.",
+    "Rejected reviews grant no change-plan-preparation permission.",
+    "Commands, patches, write actions, execution, staging, push, merge, release, and promotion remain forbidden.",
+    "Tampered source proposals, path escapes, executable or commanded proposals, binding tampering, false modification claims, and authority escalation fail closed.",
+    "Any eventual change plan and code modification remain separately review-gated."
+  ],
+  "next_safe_step": "Add a bounded change-plan builder that consumes only an approved v1.20 scope-review fingerprint and emits a non-executable plan restricted to the frozen files and required tests."
+}
