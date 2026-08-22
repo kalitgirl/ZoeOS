@@ -1,0 +1,16 @@
+{
+  "component_version": "0.95.0",
+  "repository_verified_baseline_head": "9321f1108d70a8c7f41c3271e797f61390005643",
+  "repository_validation_run": 31858474935,
+  "repository_validation_number": 138,
+  "capability": "proof_bound_reviewed_recipe_binding",
+  "preserves_v094_proof_fingerprint": true,
+  "preserves_distinct_recurrence_provenance": true,
+  "minimum_unique_outcomes": 2,
+  "preserves_existing_binder_rules": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}
