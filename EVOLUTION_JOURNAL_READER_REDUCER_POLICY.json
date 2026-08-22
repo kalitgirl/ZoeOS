@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.19.43",
+  "rules": [
+    "Only fingerprint-valid journal-only evolution entries may be reduced.",
+    "Duplicate journal fingerprints are rejected.",
+    "The reducer may summarize outcomes, confidence trends, repeated lessons, failure clusters, rollback patterns, recurring next steps, and component reliability.",
+    "Reduction output is advisory evidence only and never grants execution authority.",
+    "Proposal risk may increase from failure, rollback, or declining confidence history.",
+    "The reducer performs no project command, code modification, Git action, push, merge, release, or promotion.",
+    "Any later proposal engine must independently verify the reduction fingerprint before using it."
+  ],
+  "next_safe_step": "Wire the verified reduction into the proposal bridge so Zoe can rank future improvements from compact learned features while keeping raw journal history append-only and separately verifiable."
+}

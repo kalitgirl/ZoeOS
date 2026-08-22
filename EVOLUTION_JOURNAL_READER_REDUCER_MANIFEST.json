@@ -1,0 +1,16 @@
+{
+  "component_version": "1.21.5.5.19.43",
+  "repository_verified_baseline_head": "ba5d253d530447e9936ece426f9dad2358e5ca51",
+  "repository_validation_run": 32226316765,
+  "repository_validation_number": 247,
+  "capability": "verified_evolution_journal_reader_reducer",
+  "verified_journal_input_required": true,
+  "confidence_trend_analysis": true,
+  "repeated_lesson_detection": true,
+  "failure_cluster_detection": true,
+  "rollback_pattern_weighting": true,
+  "component_reliability_summary": true,
+  "proposal_risk_signal": true,
+  "advisory_only": true,
+  "repository_action_allowed": false
+}
