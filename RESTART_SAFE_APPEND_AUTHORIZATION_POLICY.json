@@ -1,0 +1,11 @@
+{
+  "component_version": "1.21.5.5.19",
+  "rules": [
+    "A new append authorization requires both a fingerprint-valid verified-history-extension proof and a fingerprint-valid persisted-ledger authorization permit.",
+    "The persisted-ledger permit must refer to the exact candidate authorization identity derived from history-extension fingerprint, next generation, and state fingerprint.",
+    "An already-consumed authorization can never receive a restart-safe append authorization.",
+    "The final authorization is single-append scoped and still requires writer-side revalidation.",
+    "Tampering, identity substitution, replay, false repository action, and false promotion claims fail closed."
+  ],
+  "next_safe_step": "Require the authorization-bound history writer to accept only this restart-safe authorization fingerprint, completing persisted replay protection through the write boundary."
+}

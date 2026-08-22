@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19",
+  "repository_verified_baseline_head": "277ac8cdc70053fbb6a00f3d626fb98aa3cb0c17",
+  "repository_validation_run": 32023795272,
+  "repository_validation_number": 201,
+  "capability": "restart_safe_append_authorization_binding",
+  "requires_verified_history_extension": true,
+  "requires_verified_persisted_consumption_ledger_gate": true,
+  "binds_exact_generation_and_state": true,
+  "restart_safe_replay_protection": true,
+  "repository_action_allowed": false
+}

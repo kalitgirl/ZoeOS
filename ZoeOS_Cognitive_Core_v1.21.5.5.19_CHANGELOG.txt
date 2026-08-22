@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.19 — Restart-Safe Append Authorization
+- Starts from repository-verified v1.21.5.5.18 head 277ac8cdc70053fbb6a00f3d626fb98aa3cb0c17, ZoeOS runtime validation #201 success.
+- Binds full-history cryptographic verification and persisted consumption-ledger replay verification into one append-authorization gate.
+- The persisted-ledger permit must match the exact authorization identity derived from history-extension fingerprint, next generation, and state fingerprint.
+- Previously consumed authorization identities cannot be authorized after a restart.
+- Final authorization remains single-append scoped and requires writer-side revalidation.
+- Tampering, generation/state identity substitution, replay, false repository-action claims, and false promotion claims fail closed.
