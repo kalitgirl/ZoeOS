@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.31",
+  "repository_verified_baseline_head": "164521eb390af89c67afcce1e09fa0acba4f4a0b",
+  "repository_validation_run": 32174743443,
+  "repository_validation_number": 234,
+  "capability": "merged_lineage_merge_commit_to_stable_parent_guard_adapter",
+  "merge_result_source_kind": "verified_merge_commit",
+  "merge_result_source_rank": 1,
+  "inherited_source_identity_preserved": true,
+  "exact_merge_commit_validation_required": true,
+  "repository_action_allowed": false
+}
