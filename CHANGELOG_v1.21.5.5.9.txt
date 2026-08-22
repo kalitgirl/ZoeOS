@@ -1,0 +1,7 @@
+Zoe Cognitive Core v1.21.5.5.9 — Atomic State Artifact Persistence
+- Starts from repository-verified v1.21.5.5.8 head c682c132ced65fe5f8faf09423c5e01c861256dc, ZoeOS runtime validation #191 success.
+- Adds atomic persistence for a validated Zoe orchestration state snapshot into a dedicated JSON state artifact.
+- Uses temporary-file write, flush, fsync, and os.replace, then reads the file back and verifies SHA-256 plus JSON integrity before reporting success.
+- Rejects tampered input state and obvious source-code directories as persistence targets.
+- Replacing an existing state artifact is atomic and checksum-verified.
+- No Git, source-code mutation, staging, push, merge, release, or promotion authority is added.

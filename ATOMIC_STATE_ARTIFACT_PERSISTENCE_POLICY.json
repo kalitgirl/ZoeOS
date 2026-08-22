@@ -1,0 +1,13 @@
+{
+  "component_version": "1.21.5.5.9",
+  "rules": [
+    "Only a fingerprint-valid Zoe orchestration state snapshot may be persisted.",
+    "Persistence is restricted to a caller-supplied dedicated state directory and a fixed state-artifact filename.",
+    "The write uses a temporary file, flush, fsync, and atomic os.replace.",
+    "Persisted bytes are read back, SHA-256 verified, and JSON parsed before success is reported.",
+    "Source-code directories are rejected by the state-directory guard.",
+    "The component performs no Git, staging, push, merge, release, or promotion operation.",
+    "Receipt tampering and false repository-action/promotion claims fail closed."
+  ],
+  "next_safe_step": "Add a reviewed state-artifact load-and-recovery path that verifies checksum and state fingerprint before ZoeOS restores persisted orchestration memory."
+}
