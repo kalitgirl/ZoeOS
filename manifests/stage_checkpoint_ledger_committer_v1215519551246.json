@@ -1,0 +1,32 @@
+{
+  "component": "StageCheckpointLedgerCommitter",
+  "component_version": "1.21.5.5.19.55.12.46",
+  "source_components": [
+    "StageResultCheckpointAdapter",
+    "CycleCheckpointLedger"
+  ],
+  "source_version": "1.21.5.5.19.55.12.45",
+  "purpose": "Atomically bind a verified stage-result checkpoint to the exact current cycle-ledger fingerprint and return the next immutable ledger state.",
+  "validation_rules": [
+    "current cycle ledger must independently verify",
+    "stage-result checkpoint must independently verify",
+    "checkpoint source_cycle_ledger_fingerprint must equal the exact current ledger fingerprint",
+    "checkpoint source_cycle_plan_fingerprint must equal the ledger cycle-plan fingerprint",
+    "checkpoint stage_order must equal ledger next_stage_order",
+    "replayed or foreign-ledger checkpoints are rejected",
+    "failed checkpoints are recorded and stop the cycle",
+    "successful final checkpoints mark the cycle complete",
+    "commit receipt embeds and re-verifies the updated ledger",
+    "all authority flags remain false"
+  ],
+  "authority": {
+    "execution": false,
+    "repository_mutation": false,
+    "network": false,
+    "project_commands": false,
+    "push": false,
+    "merge": false,
+    "release": false,
+    "promotion": false
+  }
+}
