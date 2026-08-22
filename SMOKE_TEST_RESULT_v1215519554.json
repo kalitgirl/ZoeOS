@@ -1,0 +1,27 @@
+{
+  "component_version": "1.21.5.5.19.55.4",
+  "overall": "pass",
+  "repository_verified_baseline_head": "cb08757ab2fe4c7cd07b3f97d157e1d14f55c589",
+  "repository_validation_run": 32319589429,
+  "repository_validation_number": 262,
+  "tests": {
+    "fingerprint_valid_reducer_input_consumed": "pass",
+    "source_entries_independently_reverified": "pass",
+    "outcome_rates_computed": "pass",
+    "confidence_trend_computed": "pass",
+    "repeated_lessons_detected": "pass",
+    "failure_clusters_detected": "pass",
+    "recurring_next_steps_detected": "pass",
+    "proposal_risk_signal_computed": "pass",
+    "journal_fingerprint_order_preserved": "pass",
+    "deterministic_reducer_output": "pass",
+    "input_tamper_rejected": "pass",
+    "fingerprint_order_drift_rejected": "pass",
+    "duplicate_entry_rejected": "pass",
+    "output_tamper_detected": "pass",
+    "false_repository_action_claim_rejected": "pass"
+  },
+  "python_compile": "pass",
+  "metadata_json_parse": "pass",
+  "zip_crc": "pass"
+}

@@ -1,0 +1,12 @@
+{
+  "component_version": "1.21.5.5.19.55.4",
+  "rules": [
+    "Only a fingerprint-valid verified reducer-input packet may be consumed.",
+    "Every canonical source journal entry and nested validation provenance is independently reverified.",
+    "Journal fingerprint order must match the source packet and duplicates are rejected.",
+    "Outcome rates, confidence trend, repeated lessons, failure clusters, recurring next steps, component reliability, and proposal risk are computed deterministically.",
+    "The learned-feature output is fingerprinted and ready for bounded proposal ranking.",
+    "The bridge is reduction-only and performs no network, repository, command, or code action."
+  ],
+  "next_safe_step": "Add a proposal-ranking adapter that consumes only a fingerprint-valid verified reducer output and turns learned features into a bounded candidate ranking while preserving protected Zoe identity and requiring tests plus rollback."
+}

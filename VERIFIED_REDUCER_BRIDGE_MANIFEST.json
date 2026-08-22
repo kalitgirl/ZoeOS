@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.55.4",
+  "repository_verified_baseline_head": "cb08757ab2fe4c7cd07b3f97d157e1d14f55c589",
+  "repository_validation_run": 32319589429,
+  "repository_validation_number": 262,
+  "capability": "verified_reducer_bridge",
+  "fingerprint_valid_reducer_input_required": true,
+  "source_entries_independently_reverified": true,
+  "journal_order_preserved": true,
+  "learned_feature_output": true,
+  "proposal_risk_signal": true,
+  "proposal_features_ready": true,
+  "reduction_only": true,
+  "repository_action_allowed": false
+}

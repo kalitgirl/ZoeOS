@@ -1,0 +1,15 @@
+{
+  "component_version": "1.21.5.5.19.55.5",
+  "repository_verified_baseline_head": "718cfd84138b3bcde93de715ed9353d6abcc5a9d",
+  "repository_validation_run": 32323639592,
+  "repository_validation_number": 263,
+  "capability": "verified_proposal_ranking_adapter",
+  "fingerprint_valid_reducer_output_required": true,
+  "adaptive_risk_from_learned_features": true,
+  "protected_invariants_enforced": true,
+  "tests_required": true,
+  "rollback_required": true,
+  "ranking_only": true,
+  "execution_allowed": false,
+  "repository_action_allowed": false
+}
