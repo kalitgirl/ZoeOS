@@ -1,7 +1,8 @@
 """Zoe ImageGen request planner and local-first execution router.
 
-v0.5 adds separate local style and composition conditioning while preserving
-identity/reference capability negotiation and truthful failure behavior.
+v0.6 adds a local Precision Editor for masked inpainting and deterministic
+outpainting while preserving the v0.5 identity/style/composition generation
+paths and truthful capability negotiation.
 """
 from __future__ import annotations
 
@@ -93,6 +94,8 @@ class ImageRequest:
             raise ImageGenRequestError(f"{mode} requires source_image")
         if mode == "inpaint" and not mask_image:
             raise ImageGenRequestError("inpaint requires mask_image")
+        if mode == "outpaint" and mask_image:
+            raise ImageGenRequestError("outpaint builds its mask automatically; mask_image must be omitted")
         if mask_image and not source_image:
             raise ImageGenRequestError("mask_image requires source_image")
         return {
@@ -132,6 +135,8 @@ def required_capabilities(request: ImageRequest) -> set[str]:
             required.add("style_reference")
         if "composition" in roles:
             required.add("composition_reference")
+        if data["mode"] != "generate":
+            required.add("reference_editing")
     if data["transparent_background"]:
         required.add("transparent_background")
     if data["negative_prompt"]:
@@ -153,6 +158,8 @@ def provider_capabilities(provider: str, env: dict[str, str] | None = None) -> s
             caps.update({"reference", "style_reference"})
         if env.get("ZOEIMAGEGEN_CONTROLNET_PATH", "").strip() and env.get("ZOEIMAGEGEN_CONTROLNET_PIPELINE_CLASS", "").strip():
             caps.update({"reference", "composition_reference"})
+        if env.get("ZOEIMAGEGEN_INPAINT_MODEL_PATH", "").strip():
+            caps.update({"inpaint", "outpaint"})
     return caps
 
 
@@ -202,7 +209,7 @@ def plan_request(
         "required_capabilities": needed,
         "fingerprint_sha256": fingerprint,
         "provenance": {
-            "schema": "zoeos.imagegen.request.v5",
+            "schema": "zoeos.imagegen.request.v6",
             "fingerprint_sha256": fingerprint,
             "provider_selected": provider,
             "local_first": True,
@@ -211,21 +218,7 @@ def plan_request(
     }
 
 
-def execute_request(request: ImageRequest, providers: Iterable[str] | None = None) -> dict[str, Any]:
-    plan = plan_request(request, providers)
-    if not plan["ok"]:
-        return plan
-    if plan["provider"] != "local":
-        plan["ok"] = False
-        plan["blocker"] = "hosted provider adapter is optional and not implemented in Zoe ImageGen v0.5"
-        return plan
-
-    data = request.normalized()
-    if data["mode"] != "generate":
-        plan["ok"] = False
-        plan["blocker"] = "v0.5 local backend currently executes generation only"
-        return plan
-
+def _execute_generation(data: dict[str, Any], plan: dict[str, Any]) -> dict[str, Any]:
     reference_plan = None
     identity_refs: list[dict[str, Any]] = []
     style_refs: list[dict[str, Any]] = []
@@ -235,30 +228,32 @@ def execute_request(request: ImageRequest, providers: Iterable[str] | None = Non
         try:
             reference_plan = build_reference_lock_plan(data["references"])
         except ReferenceLockError as exc:
-            plan["ok"] = False
-            plan["blocker"] = str(exc)
-            return plan
+            return plan | {"ok": False, "blocker": str(exc)}
         unsupported = [role for role, refs in reference_plan["other_roles"].items() if refs]
         if unsupported:
-            plan["ok"] = False
-            plan["blocker"] = "local Reference Lock v0.5 does not execute roles: " + ", ".join(sorted(unsupported))
-            return plan
+            return plan | {
+                "ok": False,
+                "blocker": "local Reference Lock v0.6 does not execute roles: " + ", ".join(sorted(unsupported)),
+            }
         identity_refs = reference_plan["identity"]["fusion_inputs"]
         style_refs = reference_plan["style"]["fusion_inputs"]
         composition_ref = reference_plan["composition"]["primary"]
 
-    from .local_backend import generate_text_to_image
-    result = generate_text_to_image(
-        data["prompt"],
-        width=data["width"],
-        height=data["height"],
-        negative_prompt=data["negative_prompt"],
-        seed=data["seed"],
-        count=data["count"],
-        identity_references=identity_refs,
-        style_references=style_refs,
-        composition_reference=composition_ref,
-    )
+    from .local_backend import LocalBackendError, generate_text_to_image
+    try:
+        result = generate_text_to_image(
+            data["prompt"],
+            width=data["width"],
+            height=data["height"],
+            negative_prompt=data["negative_prompt"],
+            seed=data["seed"],
+            count=data["count"],
+            identity_references=identity_refs,
+            style_references=style_refs,
+            composition_reference=composition_ref,
+        )
+    except LocalBackendError as exc:
+        return plan | {"ok": False, "blocker": str(exc)}
     result["request_fingerprint_sha256"] = plan["fingerprint_sha256"]
     result["reference_lock"] = reference_plan
     result["provenance"] = plan["provenance"] | {
@@ -270,6 +265,80 @@ def execute_request(request: ImageRequest, providers: Iterable[str] | None = Non
         "composition_reference_used": bool(composition_ref),
     }
     return result
+
+
+def _execute_precision_edit(data: dict[str, Any], plan: dict[str, Any]) -> dict[str, Any]:
+    if data["references"]:
+        return plan | {
+            "ok": False,
+            "blocker": "Precision Editor v0.6 does not yet combine reference conditioning with edits",
+        }
+    from .precision_editor import PrecisionEditError, build_precision_edit_plan
+    try:
+        edit_plan = build_precision_edit_plan(
+            mode=data["mode"],
+            source_image=data["source_image"],
+            mask_image=data["mask_image"],
+            target_width=data["width"],
+            target_height=data["height"],
+        )
+    except PrecisionEditError as exc:
+        return plan | {"ok": False, "blocker": str(exc)}
+
+    from .local_backend import LocalBackendError, inpaint_image, outpaint_image
+    try:
+        if data["mode"] == "inpaint":
+            result = inpaint_image(
+                data["prompt"],
+                source_image=data["source_image"],
+                mask_image=data["mask_image"],
+                negative_prompt=data["negative_prompt"],
+                seed=data["seed"],
+                count=data["count"],
+            )
+        else:
+            result = outpaint_image(
+                data["prompt"],
+                source_image=data["source_image"],
+                target_width=data["width"],
+                target_height=data["height"],
+                negative_prompt=data["negative_prompt"],
+                seed=data["seed"],
+                count=data["count"],
+            )
+    except LocalBackendError as exc:
+        return plan | {"ok": False, "blocker": str(exc), "precision_edit": edit_plan}
+
+    result["request_fingerprint_sha256"] = plan["fingerprint_sha256"]
+    result["precision_edit"] = edit_plan
+    result["provenance"] = plan["provenance"] | {
+        "backend": "local_diffusers_inpaint",
+        "network_required": False,
+        "precision_edit_fingerprint_sha256": edit_plan["fingerprint_sha256"],
+        "mask_semantics": edit_plan["mask_semantics"],
+    }
+    return result
+
+
+def execute_request(request: ImageRequest, providers: Iterable[str] | None = None) -> dict[str, Any]:
+    plan = plan_request(request, providers)
+    if not plan["ok"]:
+        return plan
+    if plan["provider"] != "local":
+        return plan | {
+            "ok": False,
+            "blocker": "hosted provider adapter is optional and not implemented in Zoe ImageGen v0.6",
+        }
+
+    data = request.normalized()
+    if data["mode"] == "generate":
+        return _execute_generation(data, plan)
+    if data["mode"] in {"inpaint", "outpaint"}:
+        return _execute_precision_edit(data, plan)
+    return plan | {
+        "ok": False,
+        "blocker": f"v0.6 local backend does not yet execute {data['mode']} mode",
+    }
 
 
 def main(payload: dict[str, Any] | None = None) -> dict[str, Any]:
