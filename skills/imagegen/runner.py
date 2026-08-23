@@ -1,8 +1,7 @@
 """Zoe ImageGen request planner and local-first execution router.
 
-v0.2 keeps the public request contract provider-agnostic while making direct
-on-device model loading the preferred runtime. Hosted providers remain optional
-adapters rather than mandatory dependencies.
+v0.3 adds truthful local identity conditioning through Reference Lock while
+keeping hosted providers optional rather than mandatory dependencies.
 """
 from __future__ import annotations
 
@@ -17,10 +16,8 @@ REFERENCE_ROLES = {"identity", "subject", "style", "composition", "content"}
 OUTPUT_FORMATS = {"png", "jpeg", "webp"}
 QUALITY_LEVELS = {"draft", "standard", "high", "ultra"}
 
-PROVIDER_CAPABILITIES: dict[str, set[str]] = {
-    "local": {
-        "generate", "seed", "negative_prompt", "multiple_images",
-    },
+BASE_PROVIDER_CAPABILITIES: dict[str, set[str]] = {
+    "local": {"generate", "seed", "negative_prompt", "multiple_images"},
     "openai": {
         "generate", "edit", "variation", "reference", "identity_reference",
         "transparent_background", "high_fidelity_input", "multiple_images",
@@ -29,11 +26,11 @@ PROVIDER_CAPABILITIES: dict[str, set[str]] = {
 
 
 class ImageGenRequestError(ValueError):
-    """Raised when an image request is malformed or internally contradictory."""
+    pass
 
 
 class NoCompatibleProviderError(RuntimeError):
-    """Raised when no configured provider can satisfy all required capabilities."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -76,7 +73,6 @@ class ImageRequest:
         mode = self.mode.strip().lower()
         quality = self.quality.strip().lower()
         output_format = self.output_format.strip().lower()
-
         if not prompt:
             raise ImageGenRequestError("prompt must not be empty")
         if mode not in MODES:
@@ -91,7 +87,6 @@ class ImageRequest:
             raise ImageGenRequestError("count must be between 1 and 8")
         if self.seed is not None and int(self.seed) < 0:
             raise ImageGenRequestError("seed must be non-negative")
-
         source_image = self.source_image.strip() if self.source_image else None
         mask_image = self.mask_image.strip() if self.mask_image else None
         if mode in {"edit", "variation", "inpaint", "outpaint"} and not source_image:
@@ -100,8 +95,6 @@ class ImageRequest:
             raise ImageGenRequestError("inpaint requires mask_image")
         if mask_image and not source_image:
             raise ImageGenRequestError("mask_image requires source_image")
-
-        refs = [ref.normalized() for ref in self.references]
         return {
             "prompt": prompt,
             "mode": mode,
@@ -115,7 +108,7 @@ class ImageRequest:
             "seed": int(self.seed) if self.seed is not None else None,
             "source_image": source_image,
             "mask_image": mask_image,
-            "references": refs,
+            "references": [ref.normalized() for ref in self.references],
         }
 
 
@@ -124,8 +117,7 @@ def canonical_json(value: dict[str, Any]) -> str:
 
 
 def request_fingerprint(request: ImageRequest) -> str:
-    payload = canonical_json(request.normalized()).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
+    return hashlib.sha256(canonical_json(request.normalized()).encode("utf-8")).hexdigest()
 
 
 def required_capabilities(request: ImageRequest) -> set[str]:
@@ -151,8 +143,16 @@ def required_capabilities(request: ImageRequest) -> set[str]:
     return required
 
 
+def provider_capabilities(provider: str, env: dict[str, str] | None = None) -> set[str]:
+    caps = set(BASE_PROVIDER_CAPABILITIES.get(provider, set()))
+    if provider == "local":
+        env = env or os.environ
+        if env.get("ZOEIMAGEGEN_IP_ADAPTER_PATH", "").strip():
+            caps.update({"reference", "identity_reference"})
+    return caps
+
+
 def configured_providers(env: dict[str, str] | None = None) -> list[str]:
-    """Return configured runtimes in local-first priority order."""
     env = env or os.environ
     providers: list[str] = []
     if env.get("ZOEIMAGEGEN_MODEL_PATH", "").strip():
@@ -162,31 +162,35 @@ def configured_providers(env: dict[str, str] | None = None) -> list[str]:
     return providers
 
 
-def choose_provider(request: ImageRequest, providers: Iterable[str] | None = None) -> str:
-    candidates = list(providers if providers is not None else configured_providers())
+def choose_provider(
+    request: ImageRequest,
+    providers: Iterable[str] | None = None,
+    env: dict[str, str] | None = None,
+) -> str:
+    candidates = list(providers if providers is not None else configured_providers(env))
     needed = required_capabilities(request)
     for provider in candidates:
-        capabilities = PROVIDER_CAPABILITIES.get(provider, set())
-        if needed <= capabilities:
+        if needed <= provider_capabilities(provider, env):
             return provider
-    detail = {"required": sorted(needed), "configured": candidates}
     raise NoCompatibleProviderError(
-        "no configured image provider satisfies request capabilities: " + canonical_json(detail)
+        "no configured image provider satisfies request capabilities: "
+        + canonical_json({"required": sorted(needed), "configured": candidates})
     )
 
 
-def plan_request(request: ImageRequest, providers: Iterable[str] | None = None) -> dict[str, Any]:
+def plan_request(
+    request: ImageRequest,
+    providers: Iterable[str] | None = None,
+    env: dict[str, str] | None = None,
+) -> dict[str, Any]:
     normalized = request.normalized()
     fingerprint = request_fingerprint(request)
     needed = sorted(required_capabilities(request))
     try:
-        provider = choose_provider(request, providers)
-        ready = True
-        blocker = None
+        provider = choose_provider(request, providers, env)
+        ready, blocker = True, None
     except NoCompatibleProviderError as exc:
-        provider = None
-        ready = False
-        blocker = str(exc)
+        provider, ready, blocker = None, False, str(exc)
     return {
         "ok": ready,
         "provider": provider,
@@ -194,7 +198,7 @@ def plan_request(request: ImageRequest, providers: Iterable[str] | None = None) 
         "required_capabilities": needed,
         "fingerprint_sha256": fingerprint,
         "provenance": {
-            "schema": "zoeos.imagegen.request.v2",
+            "schema": "zoeos.imagegen.request.v3",
             "fingerprint_sha256": fingerprint,
             "provider_selected": provider,
             "local_first": True,
@@ -204,36 +208,54 @@ def plan_request(request: ImageRequest, providers: Iterable[str] | None = None) 
 
 
 def execute_request(request: ImageRequest, providers: Iterable[str] | None = None) -> dict[str, Any]:
-    """Execute a request when a real backend exists; otherwise fail truthfully."""
     plan = plan_request(request, providers)
     if not plan["ok"]:
         return plan
-
     if plan["provider"] == "local":
         data = request.normalized()
         if data["mode"] != "generate":
             plan["ok"] = False
-            plan["blocker"] = "v0.2 local backend currently executes text-to-image generation only"
+            plan["blocker"] = "v0.3 local backend currently executes generation only"
             return plan
-        from .local_backend import generate_text_to_image
 
+        reference_plan = None
+        primary_identity = None
+        if data["references"]:
+            from .reference_lock import build_reference_lock_plan, ReferenceLockError
+            try:
+                reference_plan = build_reference_lock_plan(data["references"])
+            except ReferenceLockError as exc:
+                plan["ok"] = False
+                plan["blocker"] = str(exc)
+                return plan
+            primary_identity = reference_plan["identity"]["primary"]
+            unsupported_roles = [
+                role for role, refs in reference_plan["other_roles"].items() if refs
+            ]
+            if unsupported_roles:
+                plan["ok"] = False
+                plan["blocker"] = (
+                    "local Reference Lock v0.3 executes identity references only; unsupported roles: "
+                    + ", ".join(sorted(unsupported_roles))
+                )
+                return plan
+
+        from .local_backend import generate_text_to_image
         result = generate_text_to_image(
-            data["prompt"],
-            width=data["width"],
-            height=data["height"],
-            negative_prompt=data["negative_prompt"],
-            seed=data["seed"],
-            count=data["count"],
+            data["prompt"], width=data["width"], height=data["height"],
+            negative_prompt=data["negative_prompt"], seed=data["seed"], count=data["count"],
+            identity_reference=primary_identity,
         )
         result["request_fingerprint_sha256"] = plan["fingerprint_sha256"]
+        result["reference_lock"] = reference_plan
         result["provenance"] = plan["provenance"] | {
             "backend": "local_diffusers",
             "network_required": False,
+            "reference_lock_fingerprint_sha256": reference_plan.get("fingerprint_sha256") if reference_plan else None,
         }
         return result
-
     plan["ok"] = False
-    plan["blocker"] = "hosted provider adapter is optional and not implemented in Zoe ImageGen v0.2"
+    plan["blocker"] = "hosted provider adapter is optional and not implemented in Zoe ImageGen v0.3"
     return plan
 
 
@@ -241,27 +263,17 @@ def main(payload: dict[str, Any] | None = None) -> dict[str, Any]:
     payload = payload or {}
     refs = tuple(
         ReferenceImage(
-            source=str(item.get("source", "")),
-            role=str(item.get("role", "content")),
+            source=str(item.get("source", "")), role=str(item.get("role", "content")),
             strength=float(item.get("strength", 1.0)),
-        )
-        for item in payload.get("references", [])
+        ) for item in payload.get("references", [])
     )
     request = ImageRequest(
-        prompt=str(payload.get("prompt", "")),
-        mode=str(payload.get("mode", "generate")),
-        width=int(payload.get("width", 1024)),
-        height=int(payload.get("height", 1024)),
-        count=int(payload.get("count", 1)),
-        quality=str(payload.get("quality", "standard")),
+        prompt=str(payload.get("prompt", "")), mode=str(payload.get("mode", "generate")),
+        width=int(payload.get("width", 1024)), height=int(payload.get("height", 1024)),
+        count=int(payload.get("count", 1)), quality=str(payload.get("quality", "standard")),
         output_format=str(payload.get("output_format", "png")),
         transparent_background=bool(payload.get("transparent_background", False)),
-        negative_prompt=payload.get("negative_prompt"),
-        seed=payload.get("seed"),
-        source_image=payload.get("source_image"),
-        mask_image=payload.get("mask_image"),
-        references=refs,
+        negative_prompt=payload.get("negative_prompt"), seed=payload.get("seed"),
+        source_image=payload.get("source_image"), mask_image=payload.get("mask_image"), references=refs,
     )
-    if bool(payload.get("execute", False)):
-        return execute_request(request)
-    return plan_request(request)
+    return execute_request(request) if bool(payload.get("execute", False)) else plan_request(request)
