@@ -17,6 +17,14 @@ from .v1_editor import V1EditorConfig, inpaint_with_references, v1_editor_status
 from .v1_self_repair import repair_image_closed_loop_v1
 from .model_profiles import get_profile, list_profiles, preferred_stack_status, profile_status
 from .benchmark import benchmark_definition, evaluate_scorecard, v1_acceptance_status
+from .tattoo_detailing import (
+    TattooDetailError,
+    apply_tattoo_detailing,
+    build_tattoo_detail_plan,
+    build_tattoo_detail_prompt,
+    normalize_tattoo_targets,
+    tattoo_detail_status,
+)
 
 __all__ = [
     "ImageRequest", "ReferenceImage", "execute_request", "plan_request", "request_fingerprint",
@@ -27,4 +35,6 @@ __all__ = [
     "V1EditorConfig", "inpaint_with_references", "v1_editor_status", "repair_image_closed_loop_v1",
     "get_profile", "list_profiles", "preferred_stack_status", "profile_status",
     "benchmark_definition", "evaluate_scorecard", "v1_acceptance_status",
+    "TattooDetailError", "apply_tattoo_detailing", "build_tattoo_detail_plan",
+    "build_tattoo_detail_prompt", "normalize_tattoo_targets", "tattoo_detail_status",
 ]
