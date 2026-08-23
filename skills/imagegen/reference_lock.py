@@ -1,9 +1,10 @@
 """Deterministic local reference routing for Zoe ImageGen.
 
-v0.4 promotes identity references from primary-only routing to a deterministic
-multi-reference fusion plan. Every identity reference receives a normalized
-weight; execution can pass the complete ordered set to a compatible local
-IP-Adapter pipeline instead of silently discarding secondary references.
+v0.5 keeps identity, style and composition controls separate. Identity and
+style references receive deterministic normalized fusion weights. Composition
+uses a deterministic primary structural reference for a local ControlNet path
+while preserving any secondary composition references for later multi-control
+fusion rather than silently claiming they were consumed.
 """
 from __future__ import annotations
 
@@ -26,7 +27,12 @@ class LockedReference:
     index: int
 
     def as_dict(self) -> dict[str, Any]:
-        return {"source": self.source, "role": self.role, "strength": self.strength, "index": self.index}
+        return {
+            "source": self.source,
+            "role": self.role,
+            "strength": self.strength,
+            "index": self.index,
+        }
 
 
 def _local_file(source: str) -> str:
@@ -34,7 +40,7 @@ def _local_file(source: str) -> str:
     if not raw:
         raise ReferenceLockError("reference source must not be empty")
     if "://" in raw:
-        raise ReferenceLockError("Reference Lock v0.4 requires local reference files")
+        raise ReferenceLockError("Reference Lock v0.5 requires local reference files")
     path = Path(raw).expanduser().resolve()
     if not path.exists():
         raise ReferenceLockError(f"reference file does not exist: {path}")
@@ -43,14 +49,30 @@ def _local_file(source: str) -> str:
     return str(path)
 
 
-def _identity_fusion(identity: list[LockedReference]) -> list[dict[str, Any]]:
-    if not identity:
+def _ordered(refs: list[LockedReference]) -> list[LockedReference]:
+    return sorted(refs, key=lambda ref: (-ref.strength, ref.index, ref.source))
+
+
+def _weighted(refs: list[LockedReference]) -> list[dict[str, Any]]:
+    refs = _ordered(refs)
+    if not refs:
         return []
-    total = sum(ref.strength for ref in identity)
+    total = sum(ref.strength for ref in refs)
     if total <= 0.0:
-        weight = 1.0 / len(identity)
-        return [ref.as_dict() | {"fusion_weight": weight} for ref in identity]
-    return [ref.as_dict() | {"fusion_weight": ref.strength / total} for ref in identity]
+        weight = 1.0 / len(refs)
+        return [ref.as_dict() | {"fusion_weight": weight} for ref in refs]
+    return [ref.as_dict() | {"fusion_weight": ref.strength / total} for ref in refs]
+
+
+def _weighted_role(refs: list[LockedReference], method: str) -> dict[str, Any]:
+    fused = _weighted(refs)
+    return {
+        "primary": fused[0] if fused else None,
+        "secondary": fused[1:] if len(fused) > 1 else [],
+        "fusion_inputs": fused,
+        "execution_mode": method if len(fused) == 1 else (f"multi_{method}" if fused else "none"),
+        "fusion_weight_sum": sum(item["fusion_weight"] for item in fused),
+    }
 
 
 def build_reference_lock_plan(references: Iterable[dict[str, Any]]) -> dict[str, Any]:
@@ -60,25 +82,38 @@ def build_reference_lock_plan(references: Iterable[dict[str, Any]]) -> dict[str,
         strength = float(item.get("strength", 1.0))
         if not 0.0 <= strength <= 1.0:
             raise ReferenceLockError("reference strength must be between 0 and 1")
-        locked.append(LockedReference(_local_file(str(item.get("source", ""))), role, strength, index))
+        locked.append(
+            LockedReference(
+                source=_local_file(str(item.get("source", ""))),
+                role=role,
+                strength=strength,
+                index=index,
+            )
+        )
 
-    identity = [ref for ref in locked if ref.role == "identity"]
-    identity.sort(key=lambda ref: (-ref.strength, ref.index, ref.source))
-    fused = _identity_fusion(identity)
-    primary = fused[0] if fused else None
-    secondary = fused[1:] if len(fused) > 1 else []
+    identity = _weighted_role([ref for ref in locked if ref.role == "identity"], "ip_adapter")
+    identity["secondary_fusion"] = "enabled" if identity["secondary"] else "not_needed"
+
+    style = _weighted_role([ref for ref in locked if ref.role == "style"], "style_ip_adapter")
+    style["secondary_fusion"] = "enabled" if style["secondary"] else "not_needed"
+
+    composition_refs = _ordered([ref for ref in locked if ref.role == "composition"])
+    composition = {
+        "primary": composition_refs[0].as_dict() if composition_refs else None,
+        "secondary": [ref.as_dict() for ref in composition_refs[1:]],
+        "execution_mode": "controlnet" if composition_refs else "none",
+        "secondary_fusion": "planned_not_executed" if len(composition_refs) > 1 else "not_needed",
+    }
 
     payload = {
-        "schema": "zoeos.imagegen.reference-lock.v2",
-        "identity": {
-            "primary": primary,
-            "secondary": secondary,
-            "fusion_inputs": fused,
-            "execution_mode": "multi_ip_adapter" if len(fused) > 1 else ("primary_ip_adapter" if fused else "none"),
-            "secondary_fusion": "enabled" if len(fused) > 1 else "not_needed",
-            "fusion_weight_sum": sum(item["fusion_weight"] for item in fused),
+        "schema": "zoeos.imagegen.reference-lock.v3",
+        "identity": identity,
+        "style": style,
+        "composition": composition,
+        "other_roles": {
+            role: [ref.as_dict() for ref in locked if ref.role == role]
+            for role in ("subject", "content")
         },
-        "other_roles": {role: [ref.as_dict() for ref in locked if ref.role == role] for role in ("subject", "style", "composition", "content")},
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     payload["fingerprint_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
