@@ -1,10 +1,4 @@
-"""Zoe ImageGen v0.9 service entrypoint.
-
-Normal requests remain backward-compatible with runner.main. When auto_repair
-is explicitly requested on an executed local generation/edit, the service
-selects the best measurable candidate, runs the bounded semantic self-repair
-loop, and returns the verified repaired image only when the loop accepts it.
-"""
+"""Zoe ImageGen v1.0 service entrypoint."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,13 +6,12 @@ from typing import Any
 
 from .runner import main as runner_main
 from .quality_intelligence import rank_candidate_images
-from .semantic_detector import (
-    SemanticDetectorConfig,
-    SemanticDetectorError,
-    detect_semantic_defects,
-    semantic_detector_status,
-)
+from .semantic_detector import SemanticDetectorConfig, SemanticDetectorError, detect_semantic_defects, semantic_detector_status
 from .self_repair import SelfRepairError, repair_image_closed_loop, self_repair_status
+from .v1_self_repair import repair_image_closed_loop_v1
+from .v1_editor import v1_editor_status
+from .model_profiles import list_profiles, preferred_stack_status, profile_status
+from .benchmark import benchmark_definition, evaluate_scorecard, v1_acceptance_status
 
 
 def _local_image(path_raw: str):
@@ -35,11 +28,12 @@ def _local_image(path_raw: str):
         raise ValueError(f"failed to decode image: {exc}") from exc
 
 
-def _primary_edit_references(result: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+def _edit_references(result: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any] | None]:
     lock = result.get("reference_lock") or {}
-    identity = (lock.get("identity") or {}).get("primary")
-    style = (lock.get("style") or {}).get("primary")
-    return identity, style
+    identity = list((lock.get("identity") or {}).get("fusion_inputs") or [])
+    style = list((lock.get("style") or {}).get("fusion_inputs") or [])
+    composition = (lock.get("composition") or {}).get("primary")
+    return identity, style, composition
 
 
 def _direct_quality_action(payload: dict[str, Any]) -> dict[str, Any] | None:
@@ -51,7 +45,37 @@ def _direct_quality_action(payload: dict[str, Any]) -> dict[str, Any] | None:
             "ok": True,
             "semantic_detector": semantic_detector_status(),
             "self_repair": self_repair_status(),
+            "v1_editor": v1_editor_status(),
+            "preferred_model_stack": preferred_stack_status(),
         }
+    if action == "model_profiles":
+        return {"ok": True, "profiles": list_profiles(), "preferred_stack": preferred_stack_status()}
+    if action == "model_profile_status":
+        try:
+            return {"ok": True, "profile_status": profile_status(str(payload.get("profile_id", "")))}
+        except Exception as exc:
+            return {"ok": False, "blocker": str(exc)}
+    if action == "benchmark_definition":
+        return {"ok": True, "benchmark": benchmark_definition()}
+    if action == "benchmark_evaluate":
+        scores = payload.get("scores") or {}
+        if not isinstance(scores, dict):
+            return {"ok": False, "blocker": "benchmark scores must be an object"}
+        result = evaluate_scorecard(scores, profile_id=str(payload.get("profile_id", "preferred-v1-stack")))
+        return {"ok": True, "benchmark_result": result}
+    if action == "v1_acceptance":
+        scores = payload.get("scores") or {}
+        if not isinstance(scores, dict):
+            return {"ok": False, "blocker": "acceptance scores must be an object"}
+        preferred = preferred_stack_status()
+        editor = v1_editor_status()
+        acceptance = v1_acceptance_status(
+            scorecard=scores,
+            profile_ready=bool(preferred["ready"]),
+            offline_runtime_ready=bool(editor["ready"] and editor.get("offline_by_default", False)),
+            contract_tests_green=bool(payload.get("contract_tests_green", False)),
+        )
+        return {"ok": True, "acceptance": acceptance, "preferred_stack": preferred, "v1_editor": editor}
     if action == "semantic_detect":
         try:
             image = _local_image(str(payload.get("source_image", "")))
@@ -63,7 +87,7 @@ def _direct_quality_action(payload: dict[str, Any]) -> dict[str, Any] | None:
     if action == "self_repair":
         try:
             image = _local_image(str(payload.get("source_image", "")))
-            repaired = repair_image_closed_loop(
+            repaired = repair_image_closed_loop_v1(
                 image,
                 original_prompt=str(payload.get("prompt", "")),
                 negative_prompt=payload.get("negative_prompt"),
@@ -89,18 +113,13 @@ def main(payload: dict[str, Any] | None = None) -> dict[str, Any]:
     if not auto_repair:
         return result
 
-    status = self_repair_status()
-    result["self_repair_status"] = status
-    if not status["ready"]:
-        return result | {
-            "ok": False,
-            "generation_or_edit_completed": bool(result.get("ok") and result.get("images")),
-            "blocker": "auto_repair requested but local self-repair runtime is not ready: " + "; ".join(status["blockers"]),
-        }
+    legacy_status = self_repair_status()
+    editor_status = v1_editor_status()
+    result["self_repair_status"] = legacy_status
+    result["v1_editor_status"] = editor_status
 
-    # Planning requests can report readiness without executing inference.
     if not bool(payload.get("execute", False)):
-        result["auto_repair_ready"] = True
+        result["auto_repair_ready"] = bool(legacy_status["ready"] or editor_status["ready"])
         return result
     if not result.get("ok"):
         return result
@@ -108,41 +127,65 @@ def main(payload: dict[str, Any] | None = None) -> dict[str, Any]:
     if not images:
         return result | {"ok": False, "blocker": "auto_repair requested but image backend returned no images"}
 
-    try:
-        ranking = rank_candidate_images(images)
-        selected_index = int(ranking["selected_index"])
-        selected = images[selected_index]
-        identity_ref, style_ref = _primary_edit_references(result)
-        repaired = repair_image_closed_loop(
-            selected,
-            original_prompt=str(payload.get("prompt", "")),
-            negative_prompt=payload.get("negative_prompt"),
-            seed=payload.get("seed"),
-            max_repairs=int(payload.get("auto_repair_max", 3)),
-            candidates_per_repair=int(payload.get("auto_repair_candidates", 2)),
-            minimum_utility_gain=float(payload.get("auto_repair_min_gain", 0.005)),
-            identity_reference=identity_ref,
-            style_reference=style_ref,
-        )
-    except SelfRepairError as exc:
+    ranking = rank_candidate_images(images)
+    selected = images[int(ranking["selected_index"])]
+    identity_refs, style_refs, composition_ref = _edit_references(result)
+    use_v1 = bool(editor_status["ready"])
+    requires_v1 = bool(len(identity_refs) > 1 or len(style_refs) > 1 or composition_ref)
+    if requires_v1 and not use_v1:
         return result | {
             "ok": False,
             "generation_or_edit_completed": True,
-            "candidate_ranking": ranking if "ranking" in locals() else None,
-            "blocker": str(exc),
+            "candidate_ranking": ranking,
+            "blocker": "v1 multi-reference/composition self-repair requested but v1 editor is not ready: " + "; ".join(editor_status.get("blockers", [])),
         }
+
+    try:
+        if use_v1:
+            repaired = repair_image_closed_loop_v1(
+                selected,
+                original_prompt=str(payload.get("prompt", "")),
+                negative_prompt=payload.get("negative_prompt"),
+                seed=payload.get("seed"),
+                max_repairs=int(payload.get("auto_repair_max", 3)),
+                candidates_per_repair=int(payload.get("auto_repair_candidates", 2)),
+                minimum_utility_gain=float(payload.get("auto_repair_min_gain", 0.005)),
+                identity_references=identity_refs,
+                style_references=style_refs,
+                composition_reference=composition_ref,
+            )
+        else:
+            if not legacy_status["ready"]:
+                return result | {"ok": False, "generation_or_edit_completed": True, "blocker": "auto_repair requested but local self-repair runtime is not ready: " + "; ".join(legacy_status["blockers"])}
+            identity = identity_refs[0] if identity_refs else None
+            style = style_refs[0] if style_refs else None
+            repaired = repair_image_closed_loop(
+                selected,
+                original_prompt=str(payload.get("prompt", "")),
+                negative_prompt=payload.get("negative_prompt"),
+                seed=payload.get("seed"),
+                max_repairs=int(payload.get("auto_repair_max", 3)),
+                candidates_per_repair=int(payload.get("auto_repair_candidates", 2)),
+                minimum_utility_gain=float(payload.get("auto_repair_min_gain", 0.005)),
+                identity_reference=identity,
+                style_reference=style,
+            )
+    except SelfRepairError as exc:
+        return result | {"ok": False, "generation_or_edit_completed": True, "candidate_ranking": ranking, "blocker": str(exc)}
 
     result["candidate_ranking_before_self_repair"] = ranking
     result["self_repair"] = repaired
     result["images"] = [repaired["image"]]
     result.setdefault("provenance", {})
-    result["provenance"].update(
-        {
-            "self_repair_schema": repaired["schema"],
-            "self_repair_fingerprint_sha256": repaired["fingerprint_sha256"],
-            "self_repair_attempted": repaired["attempted_repairs"],
-            "self_repair_accepted": repaired["accepted_repairs"],
-            "self_repair_kept_original": repaired["kept_original"],
-        }
-    )
+    result["provenance"].update({
+        "self_repair_schema": repaired["schema"],
+        "self_repair_fingerprint_sha256": repaired["fingerprint_sha256"],
+        "self_repair_attempted": repaired["attempted_repairs"],
+        "self_repair_accepted": repaired["accepted_repairs"],
+        "self_repair_kept_original": repaired["kept_original"],
+        "v1_multi_reference_repair": bool(use_v1),
+        "identity_reference_count": len(identity_refs),
+        "style_reference_count": len(style_refs),
+        "composition_reference_preserved": bool(composition_ref),
+    })
     return result
