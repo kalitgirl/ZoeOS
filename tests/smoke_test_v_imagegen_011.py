@@ -25,9 +25,10 @@ assert "geometric fox tattoo" in prompt
 plan = build_tattoo_detail_plan([
     {"reference_source": str(ref), "bbox": [10, 12, 30, 34], "description": "geometric fox tattoo"}
 ], "portrait at a DJ booth")
-assert plan["execution"] == "sequential_targeted_v1_inpaint"
+assert plan["execution"] == "sequential_targeted_v1_inpaint_verify_retry"
 assert plan["identity_references_preserved"] is True
 assert plan["targets"][0]["tattoo_reference_strength"] == 1.0
+assert plan["verification"]["fail_closed_exactness_claim"] is True
 assert len(plan["fingerprint_sha256"]) == 64
 assert build_tattoo_detail_plan([
     {"reference_source": str(ref), "bbox": [10, 12, 30, 34], "description": "geometric fox tattoo"}
@@ -56,8 +57,11 @@ assert tattoo_detail_seed(None, 3) is None
 
 status = tattoo_detail_status(env={"ZOEIMAGEGEN_INPAINT_MODEL_PATH": str(root)})
 assert status["ready"] is False and "STYLE_ADAPTER" in status["blockers"][0]
-ready = tattoo_detail_status(env={"ZOEIMAGEGEN_INPAINT_MODEL_PATH": str(root), "ZOEIMAGEGEN_INPAINT_STYLE_ADAPTER_PATH": str(root)})
-assert ready["ready"] is True and ready["preserves_identity_references"] is True
+configured = tattoo_detail_status(env={"ZOEIMAGEGEN_INPAINT_MODEL_PATH": str(root), "ZOEIMAGEGEN_INPAINT_STYLE_ADAPTER_PATH": str(root)})
+assert configured["preserves_identity_references"] is True
+assert all("STYLE_ADAPTER" not in blocker for blocker in configured["blockers"])
+assert "similarity_verifier" in configured
+assert configured["ready"] == configured["similarity_verifier"]["ready"]
 
 try:
     normalize_tattoo_targets([{"reference_source": str(ref), "bbox": [0, 0, 0, 5]}])
