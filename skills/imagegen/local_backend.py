@@ -1,4 +1,4 @@
-"""Direct, offline-capable local inference backend for Zoe ImageGen v0.5."""
+"""Direct, offline-capable local inference backend for Zoe ImageGen v0.6."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -27,6 +27,8 @@ class LocalModelConfig:
     style_adapter_weight_name: str | None = None
     controlnet_path: str | None = None
     controlnet_pipeline_class: str | None = None
+    inpaint_model_path: str | None = None
+    inpaint_pipeline_class: str = "AutoPipelineForInpainting"
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "LocalModelConfig":
@@ -46,6 +48,8 @@ class LocalModelConfig:
             style_adapter_weight_name=env.get("ZOEIMAGEGEN_STYLE_ADAPTER_WEIGHT", "").strip() or None,
             controlnet_path=env.get("ZOEIMAGEGEN_CONTROLNET_PATH", "").strip() or None,
             controlnet_pipeline_class=env.get("ZOEIMAGEGEN_CONTROLNET_PIPELINE_CLASS", "").strip() or None,
+            inpaint_model_path=env.get("ZOEIMAGEGEN_INPAINT_MODEL_PATH", "").strip() or None,
+            inpaint_pipeline_class=env.get("ZOEIMAGEGEN_INPAINT_PIPELINE_CLASS", "AutoPipelineForInpainting").strip() or "AutoPipelineForInpainting",
         )
 
     def validate(self) -> Path:
@@ -58,11 +62,14 @@ class LocalModelConfig:
             ("IP-Adapter", self.ip_adapter_path),
             ("style adapter", self.style_adapter_path),
             ("ControlNet", self.controlnet_path),
+            ("inpaint model", self.inpaint_model_path),
         ):
             if raw:
                 path = Path(raw).expanduser().resolve()
                 if not path.exists():
                     raise LocalBackendError(f"local {label} path does not exist: {path}")
+                if label in {"ControlNet", "inpaint model"} and not path.is_dir():
+                    raise LocalBackendError(f"local {label} path must be a directory: {path}")
         if self.controlnet_path and not self.controlnet_pipeline_class:
             raise LocalBackendError("ZOEIMAGEGEN_CONTROLNET_PIPELINE_CLASS is required with ZOEIMAGEGEN_CONTROLNET_PATH")
         return model
@@ -81,6 +88,8 @@ class LocalModelConfig:
                 "style_adapter_weight_name": self.style_adapter_weight_name,
                 "controlnet_path": self.controlnet_path,
                 "controlnet_pipeline_class": self.controlnet_pipeline_class,
+                "inpaint_model_path": self.inpaint_model_path,
+                "inpaint_pipeline_class": self.inpaint_pipeline_class,
             },
             sort_keys=True,
             separators=(",", ":"),
@@ -121,6 +130,7 @@ def runtime_status(config: LocalModelConfig | None = None) -> dict[str, Any]:
         "identity_conditioning_configured": bool(config and config.ip_adapter_path),
         "style_conditioning_configured": bool(config and config.style_adapter_path),
         "composition_conditioning_configured": bool(config and config.controlnet_path),
+        "precision_editor_configured": bool(config and config.inpaint_model_path),
         "config_fingerprint_sha256": config.fingerprint() if config else None,
         "blockers": blockers,
     }
@@ -143,6 +153,13 @@ def _resolve_dtype(torch: Any, requested: str, device: str) -> Any:
     if requested != "auto":
         raise LocalBackendError(f"unsupported dtype: {requested}")
     return torch.float16 if device in {"cuda", "mps"} else torch.float32
+
+
+def _generator(torch: Any, device: str, seed: int | None):
+    if seed is None:
+        return None
+    generator_device = "cpu" if device == "mps" else device
+    return torch.Generator(device=generator_device).manual_seed(int(seed))
 
 
 def _load_ip_adapter(pipe: Any, path: str, weight_name: str | None, local_files_only: bool) -> None:
@@ -205,6 +222,39 @@ def load_pipeline(config: LocalModelConfig | None = None) -> tuple[Any, dict[str
     }
 
 
+def load_inpaint_pipeline(config: LocalModelConfig | None = None) -> tuple[Any, dict[str, Any]]:
+    config = config or LocalModelConfig.from_env()
+    config.validate()
+    if not config.inpaint_model_path:
+        raise LocalBackendError("ZOEIMAGEGEN_INPAINT_MODEL_PATH is not configured")
+
+    import torch  # type: ignore
+    import diffusers  # type: ignore
+
+    device = _resolve_device(torch, config.device)
+    dtype = _resolve_dtype(torch, config.dtype, device)
+    pipeline_type = getattr(diffusers, config.inpaint_pipeline_class, None)
+    if pipeline_type is None:
+        raise LocalBackendError(f"diffusers has no pipeline class named {config.inpaint_pipeline_class}")
+    model_path = Path(config.inpaint_model_path).expanduser().resolve()
+    try:
+        pipe = pipeline_type.from_pretrained(
+            str(model_path),
+            torch_dtype=dtype,
+            local_files_only=config.local_files_only,
+        ).to(device)
+    except Exception as exc:
+        raise LocalBackendError(f"failed to load local inpaint model: {exc}") from exc
+    return pipe, {
+        "device": device,
+        "dtype": str(dtype),
+        "pipeline_class": config.inpaint_pipeline_class,
+        "model_path": str(model_path),
+        "offline": config.local_files_only,
+        "config_fingerprint_sha256": config.fingerprint(),
+    }
+
+
 def _open_rgb(source: str):
     from PIL import Image  # type: ignore
     try:
@@ -242,10 +292,7 @@ def generate_text_to_image(
     pipe, metadata = load_pipeline(config)
     import torch  # type: ignore
 
-    generator = None
-    if seed is not None:
-        gen_device = "cpu" if metadata["device"] == "mps" else metadata["device"]
-        generator = torch.Generator(device=gen_device).manual_seed(int(seed))
+    generator = _generator(torch, metadata["device"], seed)
     kwargs: dict[str, Any] = {
         "prompt": prompt,
         "width": int(width),
@@ -302,4 +349,107 @@ def generate_text_to_image(
         "style_conditioning": style_meta,
         "composition_conditioning": composition_meta,
         "runtime": metadata,
+    }
+
+
+def inpaint_image(
+    prompt: str,
+    *,
+    source_image: str,
+    mask_image: str,
+    negative_prompt: str | None = None,
+    seed: int | None = None,
+    count: int = 1,
+    config: LocalModelConfig | None = None,
+) -> dict[str, Any]:
+    from .precision_editor import PrecisionEditError, load_inpaint_inputs
+
+    try:
+        source, mask, edit_meta = load_inpaint_inputs(source_image, mask_image)
+    except PrecisionEditError as exc:
+        raise LocalBackendError(str(exc)) from exc
+    pipe, runtime = load_inpaint_pipeline(config)
+    import torch  # type: ignore
+
+    kwargs: dict[str, Any] = {
+        "prompt": prompt.strip(),
+        "image": source,
+        "mask_image": mask,
+        "num_images_per_prompt": int(count),
+    }
+    if not kwargs["prompt"]:
+        raise LocalBackendError("prompt must not be empty")
+    if negative_prompt:
+        kwargs["negative_prompt"] = negative_prompt
+    generator = _generator(torch, runtime["device"], seed)
+    if generator is not None:
+        kwargs["generator"] = generator
+    try:
+        result = pipe(**kwargs)
+    except Exception as exc:
+        raise LocalBackendError(f"local inpaint failed: {exc}") from exc
+    images = list(getattr(result, "images", []) or [])
+    if not images:
+        raise LocalBackendError("local inpaint pipeline returned no images")
+    return {
+        "ok": True,
+        "images": images,
+        "backend": "local_diffusers_inpaint",
+        "mode": "inpaint",
+        "seed": seed,
+        "edit": edit_meta,
+        "runtime": runtime,
+    }
+
+
+def outpaint_image(
+    prompt: str,
+    *,
+    source_image: str,
+    target_width: int,
+    target_height: int,
+    negative_prompt: str | None = None,
+    seed: int | None = None,
+    count: int = 1,
+    config: LocalModelConfig | None = None,
+) -> dict[str, Any]:
+    from .precision_editor import PrecisionEditError, prepare_outpaint_canvas
+
+    try:
+        canvas, mask, edit_meta = prepare_outpaint_canvas(source_image, target_width, target_height)
+    except PrecisionEditError as exc:
+        raise LocalBackendError(str(exc)) from exc
+    pipe, runtime = load_inpaint_pipeline(config)
+    import torch  # type: ignore
+
+    kwargs: dict[str, Any] = {
+        "prompt": prompt.strip(),
+        "image": canvas,
+        "mask_image": mask,
+        "width": int(target_width),
+        "height": int(target_height),
+        "num_images_per_prompt": int(count),
+    }
+    if not kwargs["prompt"]:
+        raise LocalBackendError("prompt must not be empty")
+    if negative_prompt:
+        kwargs["negative_prompt"] = negative_prompt
+    generator = _generator(torch, runtime["device"], seed)
+    if generator is not None:
+        kwargs["generator"] = generator
+    try:
+        result = pipe(**kwargs)
+    except Exception as exc:
+        raise LocalBackendError(f"local outpaint failed: {exc}") from exc
+    images = list(getattr(result, "images", []) or [])
+    if not images:
+        raise LocalBackendError("local outpaint pipeline returned no images")
+    return {
+        "ok": True,
+        "images": images,
+        "backend": "local_diffusers_inpaint",
+        "mode": "outpaint",
+        "seed": seed,
+        "edit": edit_meta,
+        "runtime": runtime,
     }
