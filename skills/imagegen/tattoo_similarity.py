@@ -151,7 +151,7 @@ def compare_tattoo_region(
     score = max(0.0, min(1.0, (0.50 * edge_similarity) + (0.30 * tone_similarity) + (0.20 * ink_similarity)))
 
     report = {
-        "schema": "zoeos.imagegen.tattoo-similarity.v2",
+        "schema": "zoeos.imagegen.tattoo-similarity.v1",
         "reference_source": str(ref_path),
         "bbox": {"left": left, "top": top, "right": right, "bottom": bottom},
         "sample_size": size,
@@ -187,7 +187,7 @@ def verify_tattoo_targets(
         decision = tattoo_similarity_decision(report["score"], threshold=threshold, attempt=0, max_retries=0)
         results.append({"target_id": str(target.get("target_id", "tattoo")), "report": report, "decision": decision})
     payload = {
-        "schema": "zoeos.imagegen.tattoo-verification.v2",
+        "schema": "zoeos.imagegen.tattoo-verification.v1",
         "threshold": threshold,
         "targets": results,
         "all_verified": all(item["decision"]["verified"] for item in results),
