@@ -1,4 +1,4 @@
-"""Zoe ImageGen v1.0 service entrypoint."""
+"""Zoe ImageGen v1.0.1 service entrypoint."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,6 +12,12 @@ from .v1_self_repair import repair_image_closed_loop_v1
 from .v1_editor import v1_editor_status
 from .model_profiles import list_profiles, preferred_stack_status, profile_status
 from .benchmark import benchmark_definition, evaluate_scorecard, v1_acceptance_status
+from .tattoo_detailing import (
+    TattooDetailError,
+    apply_tattoo_detailing,
+    build_tattoo_detail_plan,
+    tattoo_detail_status,
+)
 
 
 def _local_image(path_raw: str):
@@ -46,6 +52,7 @@ def _direct_quality_action(payload: dict[str, Any]) -> dict[str, Any] | None:
             "semantic_detector": semantic_detector_status(),
             "self_repair": self_repair_status(),
             "v1_editor": v1_editor_status(),
+            "tattoo_detail": tattoo_detail_status(),
             "preferred_model_stack": preferred_stack_status(),
         }
     if action == "model_profiles":
@@ -76,6 +83,27 @@ def _direct_quality_action(payload: dict[str, Any]) -> dict[str, Any] | None:
             contract_tests_green=bool(payload.get("contract_tests_green", False)),
         )
         return {"ok": True, "acceptance": acceptance, "preferred_stack": preferred, "v1_editor": editor}
+    if action == "tattoo_detail_plan":
+        try:
+            plan = build_tattoo_detail_plan(list(payload.get("tattoo_targets", []) or []), str(payload.get("prompt", "")))
+            return {"ok": True, "tattoo_detail_plan": plan, "tattoo_detail_status": tattoo_detail_status()}
+        except TattooDetailError as exc:
+            return {"ok": False, "blocker": str(exc)}
+    if action == "tattoo_detail":
+        try:
+            image = _local_image(str(payload.get("source_image", "")))
+            detailed = apply_tattoo_detailing(
+                image,
+                list(payload.get("tattoo_targets", []) or []),
+                original_prompt=str(payload.get("prompt", "")),
+                negative_prompt=payload.get("negative_prompt"),
+                seed=payload.get("seed"),
+                identity_references=list(payload.get("identity_references", []) or []),
+                style_references=list(payload.get("style_references", []) or []),
+            )
+            return {"ok": True, "images": [detailed["image"]], "tattoo_detail": detailed}
+        except (ValueError, TattooDetailError) as exc:
+            return {"ok": False, "blocker": str(exc)}
     if action == "semantic_detect":
         try:
             image = _local_image(str(payload.get("source_image", "")))
@@ -102,15 +130,8 @@ def _direct_quality_action(payload: dict[str, Any]) -> dict[str, Any] | None:
     return {"ok": False, "blocker": f"unsupported quality_action: {action}"}
 
 
-def main(payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    payload = payload or {}
-    direct = _direct_quality_action(payload)
-    if direct is not None:
-        return direct
-
-    result = runner_main(payload)
-    auto_repair = bool(payload.get("auto_repair", False))
-    if not auto_repair:
+def _apply_auto_repair(result: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
+    if not bool(payload.get("auto_repair", False)):
         return result
 
     legacy_status = self_repair_status()
@@ -188,4 +209,69 @@ def main(payload: dict[str, Any] | None = None) -> dict[str, Any]:
         "style_reference_count": len(style_refs),
         "composition_reference_preserved": bool(composition_ref),
     })
+    return result
+
+
+def _apply_tattoo_detail(result: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
+    targets = list(payload.get("tattoo_targets", []) or [])
+    requested = bool(payload.get("tattoo_detail", False)) or bool(targets)
+    if not requested:
+        return result
+
+    status = tattoo_detail_status()
+    result["tattoo_detail_status"] = status
+    if not bool(payload.get("execute", False)):
+        try:
+            result["tattoo_detail_plan"] = build_tattoo_detail_plan(targets, str(payload.get("prompt", "")))
+        except TattooDetailError as exc:
+            return result | {"ok": False, "blocker": str(exc)}
+        result["tattoo_detail_ready"] = bool(status["ready"])
+        return result
+    if not status["ready"]:
+        return result | {
+            "ok": False,
+            "generation_or_edit_completed": bool(result.get("ok") and result.get("images")),
+            "blocker": "tattoo detail requested but v1 tattoo runtime is not ready: " + "; ".join(status.get("blockers", [])),
+        }
+    if not result.get("ok"):
+        return result
+    images = list(result.get("images", []) or [])
+    if not images:
+        return result | {"ok": False, "blocker": "tattoo detail requested but image backend returned no images"}
+
+    identity_refs, style_refs, _ = _edit_references(result)
+    try:
+        detailed = apply_tattoo_detailing(
+            images[0],
+            targets,
+            original_prompt=str(payload.get("prompt", "")),
+            negative_prompt=payload.get("negative_prompt"),
+            seed=payload.get("seed"),
+            identity_references=identity_refs,
+            style_references=style_refs,
+        )
+    except TattooDetailError as exc:
+        return result | {"ok": False, "generation_or_edit_completed": True, "blocker": str(exc)}
+
+    result["tattoo_detail"] = detailed
+    result["images"] = [detailed["image"]]
+    result.setdefault("provenance", {})
+    result["provenance"].update({
+        "tattoo_detail_schema": detailed["schema"],
+        "tattoo_detail_fingerprint_sha256": detailed["fingerprint_sha256"],
+        "tattoo_detail_applied_targets": detailed["applied_targets"],
+        "tattoo_detail_after_self_repair": bool(result.get("self_repair")),
+    })
+    return result
+
+
+def main(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    payload = payload or {}
+    direct = _direct_quality_action(payload)
+    if direct is not None:
+        return direct
+
+    result = runner_main(payload)
+    result = _apply_auto_repair(result, payload)
+    result = _apply_tattoo_detail(result, payload)
     return result
