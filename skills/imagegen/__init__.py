@@ -9,47 +9,22 @@ from .quality_intelligence import (
     evaluate_reference_files,
     rank_candidate_images,
     score_quality_metrics,
-)
-from .semantic_detector import (
-    SemanticDetectorConfig,
-    SemanticDetectorError,
-    build_semantic_prompt,
-    detect_semantic_defects,
-    parse_semantic_output,
     semantic_detector_status,
 )
-from .self_repair import (
-    SelfRepairError,
-    compare_repair_candidate,
-    repair_image_closed_loop,
-    repair_utility,
-    self_repair_status,
-)
+from .semantic_detector import SemanticDetectorConfig, detect_semantic_defects
+from .self_repair import repair_image_closed_loop
+from .v1_editor import V1EditorConfig, inpaint_with_references, v1_editor_status
+from .v1_self_repair import repair_image_closed_loop_v1
+from .model_profiles import get_profile, list_profiles, preferred_stack_status, profile_status
+from .benchmark import benchmark_definition, evaluate_scorecard, v1_acceptance_status
 
 __all__ = [
-    "ImageRequest",
-    "ReferenceImage",
-    "execute_request",
-    "plan_request",
-    "request_fingerprint",
-    "LocalBackendError",
-    "LocalModelConfig",
-    "runtime_status",
-    "QualityIntelligenceError",
-    "QualityMetrics",
-    "build_targeted_repair_plan",
-    "evaluate_reference_files",
-    "rank_candidate_images",
-    "score_quality_metrics",
-    "SemanticDetectorConfig",
-    "SemanticDetectorError",
-    "build_semantic_prompt",
-    "detect_semantic_defects",
-    "parse_semantic_output",
-    "semantic_detector_status",
-    "SelfRepairError",
-    "compare_repair_candidate",
-    "repair_image_closed_loop",
-    "repair_utility",
-    "self_repair_status",
+    "ImageRequest", "ReferenceImage", "execute_request", "plan_request", "request_fingerprint",
+    "LocalBackendError", "LocalModelConfig", "runtime_status",
+    "QualityIntelligenceError", "QualityMetrics", "build_targeted_repair_plan",
+    "evaluate_reference_files", "rank_candidate_images", "score_quality_metrics", "semantic_detector_status",
+    "SemanticDetectorConfig", "detect_semantic_defects", "repair_image_closed_loop",
+    "V1EditorConfig", "inpaint_with_references", "v1_editor_status", "repair_image_closed_loop_v1",
+    "get_profile", "list_profiles", "preferred_stack_status", "profile_status",
+    "benchmark_definition", "evaluate_scorecard", "v1_acceptance_status",
 ]
