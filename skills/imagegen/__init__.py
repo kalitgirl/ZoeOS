@@ -9,7 +9,21 @@ from .quality_intelligence import (
     evaluate_reference_files,
     rank_candidate_images,
     score_quality_metrics,
+)
+from .semantic_detector import (
+    SemanticDetectorConfig,
+    SemanticDetectorError,
+    build_semantic_prompt,
+    detect_semantic_defects,
+    parse_semantic_output,
     semantic_detector_status,
+)
+from .self_repair import (
+    SelfRepairError,
+    compare_repair_candidate,
+    repair_image_closed_loop,
+    repair_utility,
+    self_repair_status,
 )
 
 __all__ = [
@@ -27,5 +41,15 @@ __all__ = [
     "evaluate_reference_files",
     "rank_candidate_images",
     "score_quality_metrics",
+    "SemanticDetectorConfig",
+    "SemanticDetectorError",
+    "build_semantic_prompt",
+    "detect_semantic_defects",
+    "parse_semantic_output",
     "semantic_detector_status",
+    "SelfRepairError",
+    "compare_repair_candidate",
+    "repair_image_closed_loop",
+    "repair_utility",
+    "self_repair_status",
 ]
