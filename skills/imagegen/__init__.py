@@ -23,7 +23,10 @@ from .tattoo_detailing import (
     build_tattoo_detail_plan,
     build_tattoo_detail_prompt,
     normalize_tattoo_targets,
+    tattoo_detail_seed,
     tattoo_detail_status,
+    tattoo_editor_references,
+    tattoo_reference_entry,
 )
 
 __all__ = [
@@ -36,5 +39,6 @@ __all__ = [
     "get_profile", "list_profiles", "preferred_stack_status", "profile_status",
     "benchmark_definition", "evaluate_scorecard", "v1_acceptance_status",
     "TattooDetailError", "apply_tattoo_detailing", "build_tattoo_detail_plan",
-    "build_tattoo_detail_prompt", "normalize_tattoo_targets", "tattoo_detail_status",
+    "build_tattoo_detail_prompt", "normalize_tattoo_targets", "tattoo_detail_seed",
+    "tattoo_detail_status", "tattoo_editor_references", "tattoo_reference_entry",
 ]
