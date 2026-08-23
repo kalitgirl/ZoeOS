@@ -1,8 +1,8 @@
-"""Provider-agnostic image generation request planner for ZoeOS.
+"""Zoe ImageGen request planner and local-first execution router.
 
-v0.1.0 intentionally performs no model inference. It validates and fingerprints
-requests, then chooses a compatible configured provider. Provider adapters can
-be added without changing the public request contract.
+v0.2 keeps the public request contract provider-agnostic while making direct
+on-device model loading the preferred runtime. Hosted providers remain optional
+adapters rather than mandatory dependencies.
 """
 from __future__ import annotations
 
@@ -18,14 +18,12 @@ OUTPUT_FORMATS = {"png", "jpeg", "webp"}
 QUALITY_LEVELS = {"draft", "standard", "high", "ultra"}
 
 PROVIDER_CAPABILITIES: dict[str, set[str]] = {
+    "local": {
+        "generate", "seed", "negative_prompt", "multiple_images",
+    },
     "openai": {
         "generate", "edit", "variation", "reference", "identity_reference",
         "transparent_background", "high_fidelity_input", "multiple_images",
-    },
-    "local": {
-        "generate", "edit", "variation", "inpaint", "outpaint", "reference",
-        "style_reference", "composition_reference", "seed", "negative_prompt",
-        "transparent_background", "multiple_images",
     },
 }
 
@@ -154,12 +152,13 @@ def required_capabilities(request: ImageRequest) -> set[str]:
 
 
 def configured_providers(env: dict[str, str] | None = None) -> list[str]:
+    """Return configured runtimes in local-first priority order."""
     env = env or os.environ
     providers: list[str] = []
+    if env.get("ZOEIMAGEGEN_MODEL_PATH", "").strip():
+        providers.append("local")
     if env.get("OPENAI_API_KEY", "").strip():
         providers.append("openai")
-    if env.get("ZOEIMAGEGEN_LOCAL_URL", "").strip():
-        providers.append("local")
     return providers
 
 
@@ -195,12 +194,47 @@ def plan_request(request: ImageRequest, providers: Iterable[str] | None = None) 
         "required_capabilities": needed,
         "fingerprint_sha256": fingerprint,
         "provenance": {
-            "schema": "zoeos.imagegen.request.v1",
+            "schema": "zoeos.imagegen.request.v2",
             "fingerprint_sha256": fingerprint,
             "provider_selected": provider,
+            "local_first": True,
         },
         "blocker": blocker,
     }
+
+
+def execute_request(request: ImageRequest, providers: Iterable[str] | None = None) -> dict[str, Any]:
+    """Execute a request when a real backend exists; otherwise fail truthfully."""
+    plan = plan_request(request, providers)
+    if not plan["ok"]:
+        return plan
+
+    if plan["provider"] == "local":
+        data = request.normalized()
+        if data["mode"] != "generate":
+            plan["ok"] = False
+            plan["blocker"] = "v0.2 local backend currently executes text-to-image generation only"
+            return plan
+        from .local_backend import generate_text_to_image
+
+        result = generate_text_to_image(
+            data["prompt"],
+            width=data["width"],
+            height=data["height"],
+            negative_prompt=data["negative_prompt"],
+            seed=data["seed"],
+            count=data["count"],
+        )
+        result["request_fingerprint_sha256"] = plan["fingerprint_sha256"]
+        result["provenance"] = plan["provenance"] | {
+            "backend": "local_diffusers",
+            "network_required": False,
+        }
+        return result
+
+    plan["ok"] = False
+    plan["blocker"] = "hosted provider adapter is optional and not implemented in Zoe ImageGen v0.2"
+    return plan
 
 
 def main(payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -228,4 +262,6 @@ def main(payload: dict[str, Any] | None = None) -> dict[str, Any]:
         mask_image=payload.get("mask_image"),
         references=refs,
     )
+    if bool(payload.get("execute", False)):
+        return execute_request(request)
     return plan_request(request)
