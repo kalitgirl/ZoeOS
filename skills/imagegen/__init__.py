@@ -40,6 +40,15 @@ from .tattoo_similarity import (
     tattoo_similarity_status,
     verify_tattoo_targets,
 )
+from .tattoo_alignment import (
+    DEFAULT_ALIGNMENT_MAX_CANDIDATES,
+    TattooAlignmentError,
+    align_reference_to_subject,
+    alignment_search_contract,
+    build_alignment_candidates,
+    select_best_alignment_candidate,
+    tattoo_alignment_status,
+)
 
 __all__ = [
     "ImageRequest", "ReferenceImage", "execute_request", "plan_request", "request_fingerprint",
@@ -56,4 +65,7 @@ __all__ = [
     "DEFAULT_TATTOO_SIMILARITY_RETRIES", "DEFAULT_TATTOO_SIMILARITY_THRESHOLD",
     "TattooSimilarityError", "compare_tattoo_region", "normalize_similarity_threshold",
     "tattoo_retry_seed", "tattoo_similarity_decision", "tattoo_similarity_status", "verify_tattoo_targets",
+    "DEFAULT_ALIGNMENT_MAX_CANDIDATES", "TattooAlignmentError", "align_reference_to_subject",
+    "alignment_search_contract", "build_alignment_candidates", "select_best_alignment_candidate",
+    "tattoo_alignment_status",
 ]
