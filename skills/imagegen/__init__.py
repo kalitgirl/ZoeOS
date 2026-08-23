@@ -22,11 +22,23 @@ from .tattoo_detailing import (
     apply_tattoo_detailing,
     build_tattoo_detail_plan,
     build_tattoo_detail_prompt,
+    build_tattoo_retry_prompt,
     normalize_tattoo_targets,
     tattoo_detail_seed,
     tattoo_detail_status,
     tattoo_editor_references,
     tattoo_reference_entry,
+)
+from .tattoo_similarity import (
+    DEFAULT_TATTOO_SIMILARITY_RETRIES,
+    DEFAULT_TATTOO_SIMILARITY_THRESHOLD,
+    TattooSimilarityError,
+    compare_tattoo_region,
+    normalize_similarity_threshold,
+    tattoo_retry_seed,
+    tattoo_similarity_decision,
+    tattoo_similarity_status,
+    verify_tattoo_targets,
 )
 
 __all__ = [
@@ -39,6 +51,9 @@ __all__ = [
     "get_profile", "list_profiles", "preferred_stack_status", "profile_status",
     "benchmark_definition", "evaluate_scorecard", "v1_acceptance_status",
     "TattooDetailError", "apply_tattoo_detailing", "build_tattoo_detail_plan",
-    "build_tattoo_detail_prompt", "normalize_tattoo_targets", "tattoo_detail_seed",
+    "build_tattoo_detail_prompt", "build_tattoo_retry_prompt", "normalize_tattoo_targets", "tattoo_detail_seed",
     "tattoo_detail_status", "tattoo_editor_references", "tattoo_reference_entry",
+    "DEFAULT_TATTOO_SIMILARITY_RETRIES", "DEFAULT_TATTOO_SIMILARITY_THRESHOLD",
+    "TattooSimilarityError", "compare_tattoo_region", "normalize_similarity_threshold",
+    "tattoo_retry_seed", "tattoo_similarity_decision", "tattoo_similarity_status", "verify_tattoo_targets",
 ]
