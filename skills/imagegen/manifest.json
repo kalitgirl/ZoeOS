@@ -21,6 +21,7 @@
     "offline_by_default": true,
     "direct_local_model_loading": true,
     "local_runtime": "diffusers",
+    "local_requirements": "skills/imagegen/requirements-local.txt",
     "local_model_path_env": "ZOEIMAGEGEN_MODEL_PATH",
     "local_network_downloads_default": false,
     "local_inference_implementation": true,
