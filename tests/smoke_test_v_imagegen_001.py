@@ -31,7 +31,7 @@ composition = ImageRequest(
     prompt="two boats aligned bow-to-bow",
     references=(ReferenceImage("ref://layout", role="composition", strength=0.8),),
 )
-assert choose_provider(composition, ["local"]) == "local"
+expect_error(lambda: choose_provider(composition, ["local"]), NoCompatibleProviderError)
 expect_error(lambda: choose_provider(composition, ["openai"]), NoCompatibleProviderError)
 
 inpaint = ImageRequest(
@@ -40,7 +40,7 @@ inpaint = ImageRequest(
     source_image="file://source.png",
     mask_image="file://mask.png",
 )
-assert choose_provider(inpaint, ["local"]) == "local"
+expect_error(lambda: choose_provider(inpaint, ["local"]), NoCompatibleProviderError)
 expect_error(
     lambda: ImageRequest(prompt="repair the hand", mode="inpaint", source_image="file://x.png").normalized(),
     ImageGenRequestError,
