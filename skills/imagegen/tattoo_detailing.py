@@ -61,6 +61,30 @@ def normalize_tattoo_targets(targets: list[dict[str, Any]] | tuple[dict[str, Any
     return normalized
 
 
+def tattoo_detail_seed(seed: int | None, index: int) -> int | None:
+    return None if seed is None else int(seed) + 2000 + int(index)
+
+
+def tattoo_reference_entry(target: dict[str, Any], index: int) -> dict[str, Any]:
+    return {
+        "source": str(target["reference_source"]),
+        "strength": 1.0,
+        "fusion_weight": 1.0,
+        "index": 10000 + int(index),
+    }
+
+
+def tattoo_editor_references(
+    target: dict[str, Any],
+    index: int,
+    identity_references: list[dict[str, Any]] | None = None,
+    style_references: list[dict[str, Any]] | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    identities = list(identity_references or [])
+    styles = list(style_references or [])
+    return identities, styles + [tattoo_reference_entry(target, index)]
+
+
 def tattoo_detail_status(env: dict[str, str] | None = None) -> dict[str, Any]:
     try:
         from .v1_editor import V1EditorConfig
@@ -138,7 +162,7 @@ def apply_tattoo_detailing(
     targets = normalize_tattoo_targets(tattoo_targets)
     if editor_fn is None:
         from .v1_editor import inpaint_with_references as editor_fn
-    identities = list(identity_references or [])
+    base_identities = list(identity_references or [])
     base_styles = list(style_references or [])
     events: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="zoe-imagegen-tattoo-") as tmp:
@@ -148,15 +172,15 @@ def apply_tattoo_detailing(
             source_path = root / f"source-{index:02d}.png"
             mask_path = root / f"mask-{index:02d}.png"
             current.save(source_path, format="PNG"); mask.save(mask_path, format="PNG")
-            task_seed = None if seed is None else int(seed) + 2000 + index
-            tattoo_ref = {"source": target["reference_source"], "strength": 1.0, "fusion_weight": 1.0, "index": 10000 + index}
+            task_seed = tattoo_detail_seed(seed, index)
+            identities, styles = tattoo_editor_references(target, index, base_identities, base_styles)
             try:
                 edited = editor_fn(
                     build_tattoo_detail_prompt(target["description"], original_prompt),
                     source_image=str(source_path),
                     mask_image=str(mask_path),
                     identity_references=identities,
-                    style_references=base_styles + [tattoo_ref],
+                    style_references=styles,
                     composition_reference=None,
                     negative_prompt=negative_prompt,
                     seed=task_seed,
