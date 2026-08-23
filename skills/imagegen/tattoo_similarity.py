@@ -1,9 +1,10 @@
-"""Local tattoo reference-similarity verification for Zoe ImageGen v1.0.2.
+"""Local tattoo reference-similarity verification for Zoe ImageGen v1.0.3.
 
-The verifier is deliberately local and deterministic. It compares only the
-explicit tattoo target region against its supplied reference and never upgrades
-a weak result into an "exact" claim. Pillow is imported lazily so contract tests
-remain dependency-free.
+The verifier is local and deterministic. It compares only the explicit tattoo
+target region against its supplied reference and never upgrades a weak result
+into an "exact" claim. Before scoring, the reference is aligned through the
+bounded v1.0.3 rotation/aspect/shear/keystone search. Pillow is imported lazily
+so contract tests remain dependency-free.
 """
 from __future__ import annotations
 
@@ -12,6 +13,8 @@ import importlib.util
 import json
 from pathlib import Path
 from typing import Any
+
+from .tattoo_alignment import align_reference_to_subject, tattoo_alignment_status
 
 
 class TattooSimilarityError(RuntimeError):
@@ -61,13 +64,17 @@ def tattoo_similarity_decision(
 
 def tattoo_similarity_status() -> dict[str, Any]:
     pillow = importlib.util.find_spec("PIL") is not None
+    alignment = tattoo_alignment_status()
+    blockers = [] if pillow else ["python package 'Pillow' is not installed"]
+    blockers.extend([item for item in alignment.get("blockers", []) if item not in blockers])
     return {
-        "ready": pillow,
-        "runtime": "local_pillow_structural_tattoo_verifier",
+        "ready": not blockers,
+        "runtime": "local_pillow_perspective_aligned_structural_tattoo_verifier",
         "offline": True,
         "default_threshold": DEFAULT_TATTOO_SIMILARITY_THRESHOLD,
         "default_retries": DEFAULT_TATTOO_SIMILARITY_RETRIES,
-        "blockers": [] if pillow else ["python package 'Pillow' is not installed"],
+        "alignment": alignment,
+        "blockers": blockers,
     }
 
 
@@ -102,6 +109,7 @@ def compare_tattoo_region(
     bbox: list[int] | tuple[int, int, int, int],
     *,
     sample_size: int = 128,
+    alignment_max_candidates: int = 81,
 ) -> dict[str, Any]:
     try:
         from PIL import Image, ImageFilter, ImageOps  # type: ignore
@@ -124,10 +132,16 @@ def compare_tattoo_region(
     crop = subject.crop((left, top, right, bottom))
     size = max(32, min(256, int(sample_size)))
     crop_gray = ImageOps.autocontrast(crop.convert("L")).resize((size, size), Image.Resampling.LANCZOS)
-    ref_gray = ImageOps.autocontrast(reference.convert("L")).resize((size, size), Image.Resampling.LANCZOS)
+
+    try:
+        aligned = align_reference_to_subject(reference, crop, sample_size=size, max_candidates=alignment_max_candidates)
+    except Exception as exc:
+        raise TattooSimilarityError(f"tattoo reference alignment failed: {exc}") from exc
+    ref_gray = aligned["image"]
+    alignment_report = aligned["report"]
+
     crop_edge = ImageOps.autocontrast(crop_gray.filter(ImageFilter.FIND_EDGES))
     ref_edge = ImageOps.autocontrast(ref_gray.filter(ImageFilter.FIND_EDGES))
-
     crop_values = _vector(crop_gray); ref_values = _vector(ref_gray)
     crop_edges = _vector(crop_edge); ref_edges = _vector(ref_edge)
     tone_similarity = _similarity(crop_values, ref_values)
@@ -137,7 +151,7 @@ def compare_tattoo_region(
     score = max(0.0, min(1.0, (0.50 * edge_similarity) + (0.30 * tone_similarity) + (0.20 * ink_similarity)))
 
     report = {
-        "schema": "zoeos.imagegen.tattoo-similarity.v1",
+        "schema": "zoeos.imagegen.tattoo-similarity.v2",
         "reference_source": str(ref_path),
         "bbox": {"left": left, "top": top, "right": right, "bottom": bottom},
         "sample_size": size,
@@ -149,7 +163,10 @@ def compare_tattoo_region(
             "subject_ink_coverage": round(crop_ink, 6),
             "reference_ink_coverage": round(ref_ink, 6),
         },
-        "method": "normalized_grayscale_edge_tone_ink",
+        "alignment": alignment_report,
+        "method": "perspective_aligned_grayscale_edge_tone_ink",
+        "mirror_used": False,
+        "full_cylindrical_unwrap": False,
         "offline": True,
     }
     canonical = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -170,10 +187,12 @@ def verify_tattoo_targets(
         decision = tattoo_similarity_decision(report["score"], threshold=threshold, attempt=0, max_retries=0)
         results.append({"target_id": str(target.get("target_id", "tattoo")), "report": report, "decision": decision})
     payload = {
-        "schema": "zoeos.imagegen.tattoo-verification.v1",
+        "schema": "zoeos.imagegen.tattoo-verification.v2",
         "threshold": threshold,
         "targets": results,
         "all_verified": all(item["decision"]["verified"] for item in results),
+        "alignment_enabled": True,
+        "mirror_allowed": False,
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     payload["fingerprint_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
