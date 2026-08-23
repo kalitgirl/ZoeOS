@@ -1,10 +1,10 @@
 """Deterministic local reference routing for Zoe ImageGen.
 
-v0.5 keeps identity, style and composition controls separate. Identity and
-style references receive deterministic normalized fusion weights. Composition
-uses a deterministic primary structural reference for a local ControlNet path
-while preserving any secondary composition references for later multi-control
-fusion rather than silently claiming they were consumed.
+v0.6 preserves the v0.5 identity, style and composition Reference Lock model.
+Identity and style references receive deterministic normalized fusion weights.
+Composition uses a deterministic primary structural reference for a local
+ControlNet path while preserving secondary composition references for a later
+multi-control fusion milestone.
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _local_file(source: str) -> str:
     if not raw:
         raise ReferenceLockError("reference source must not be empty")
     if "://" in raw:
-        raise ReferenceLockError("Reference Lock v0.5 requires local reference files")
+        raise ReferenceLockError("Reference Lock v0.6 requires local reference files")
     path = Path(raw).expanduser().resolve()
     if not path.exists():
         raise ReferenceLockError(f"reference file does not exist: {path}")
