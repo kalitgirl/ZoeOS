@@ -1,9 +1,8 @@
-"""Local precision editing primitives for Zoe ImageGen v0.6.
+"""Local precision editing primitives for Zoe ImageGen v0.7.
 
-The editor keeps image manipulation deterministic and offline. Inpainting uses
-an explicit user mask where white pixels are regenerated and black pixels are
-preserved. Outpainting expands the source onto a larger centred canvas and
-builds that mask automatically.
+The editor keeps image manipulation deterministic and offline. White mask
+pixels are regenerated and black pixels are preserved. v0.7 adds explicit
+feather/dilate controls plus transparent repair and object-removal presets.
 """
 from __future__ import annotations
 
@@ -15,6 +14,22 @@ from typing import Any
 
 class PrecisionEditError(ValueError):
     """Raised when an edit request cannot be executed precisely and locally."""
+
+
+EDIT_PRESETS = {"precise", "repair", "object_remove"}
+_PRESET_DEFAULTS = {
+    "precise": {"feather": 0.0, "dilate": 0, "prompt_suffix": ""},
+    "repair": {
+        "feather": 2.0,
+        "dilate": 2,
+        "prompt_suffix": "Repair only the masked defect and preserve the surrounding image faithfully.",
+    },
+    "object_remove": {
+        "feather": 4.0,
+        "dilate": 8,
+        "prompt_suffix": "Remove the masked object and reconstruct the surrounding background naturally without adding a replacement object.",
+    },
+}
 
 
 def local_image_file(source: str, label: str = "image") -> str:
@@ -31,6 +46,54 @@ def local_image_file(source: str, label: str = "image") -> str:
     return str(path)
 
 
+def resolve_edit_controls(
+    preset: str = "precise",
+    feather_radius: float = 0.0,
+    dilate_radius: int = 0,
+) -> dict[str, Any]:
+    preset = str(preset or "precise").strip().lower()
+    if preset not in EDIT_PRESETS:
+        raise PrecisionEditError(f"unsupported edit preset: {preset}")
+    requested_feather = float(feather_radius)
+    requested_dilate = int(dilate_radius)
+    if not 0.0 <= requested_feather <= 64.0:
+        raise PrecisionEditError("mask feather radius must be between 0 and 64 pixels")
+    if not 0 <= requested_dilate <= 64:
+        raise PrecisionEditError("mask dilate radius must be between 0 and 64 pixels")
+    defaults = _PRESET_DEFAULTS[preset]
+    return {
+        "preset": preset,
+        "requested": {"feather_radius": requested_feather, "dilate_radius": requested_dilate},
+        "effective": {
+            "feather_radius": max(requested_feather, float(defaults["feather"])),
+            "dilate_radius": max(requested_dilate, int(defaults["dilate"])),
+        },
+        "prompt_suffix": str(defaults["prompt_suffix"]),
+    }
+
+
+def apply_edit_prompt(prompt: str, controls: dict[str, Any]) -> str:
+    base = str(prompt or "").strip()
+    if not base:
+        raise PrecisionEditError("edit prompt must not be empty")
+    suffix = str(controls.get("prompt_suffix") or "").strip()
+    return f"{base} {suffix}".strip() if suffix else base
+
+
+def process_mask(mask: Any, *, feather_radius: float = 0.0, dilate_radius: int = 0):
+    """Return a transformed L-mode mask using local Pillow operations only."""
+    from PIL import ImageFilter  # type: ignore
+
+    transformed = mask.convert("L")
+    dilate = int(dilate_radius)
+    feather = float(feather_radius)
+    if dilate:
+        transformed = transformed.filter(ImageFilter.MaxFilter(dilate * 2 + 1))
+    if feather:
+        transformed = transformed.filter(ImageFilter.GaussianBlur(radius=feather))
+    return transformed
+
+
 def build_precision_edit_plan(
     *,
     mode: str,
@@ -38,10 +101,13 @@ def build_precision_edit_plan(
     mask_image: str | None = None,
     target_width: int = 1024,
     target_height: int = 1024,
+    preset: str = "precise",
+    feather_radius: float = 0.0,
+    dilate_radius: int = 0,
 ) -> dict[str, Any]:
     mode = str(mode).strip().lower()
     if mode not in {"inpaint", "outpaint"}:
-        raise PrecisionEditError("Precision Editor v0.6 supports inpaint and outpaint")
+        raise PrecisionEditError("Precision Editor v0.7 supports inpaint and outpaint")
     source = local_image_file(source_image, "source image")
     mask = None
     if mode == "inpaint":
@@ -54,6 +120,7 @@ def build_precision_edit_plan(
     width, height = int(target_width), int(target_height)
     if not 256 <= width <= 4096 or not 256 <= height <= 4096:
         raise PrecisionEditError("target width and height must be between 256 and 4096")
+    controls = resolve_edit_controls(preset, feather_radius, dilate_radius)
 
     payload = {
         "schema": "zoeos.imagegen.precision-edit.v1",
@@ -63,6 +130,7 @@ def build_precision_edit_plan(
         "target_canvas": {"width": width, "height": height} if mode == "outpaint" else None,
         "mask_semantics": {"white": "regenerate", "black": "preserve"},
         "placement": "center" if mode == "outpaint" else "source_aligned",
+        "controls": controls,
         "network_required": False,
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -70,8 +138,14 @@ def build_precision_edit_plan(
     return payload
 
 
-def load_inpaint_inputs(source_image: str, mask_image: str):
-    """Load and validate aligned source/mask images lazily with Pillow."""
+def load_inpaint_inputs(
+    source_image: str,
+    mask_image: str,
+    *,
+    feather_radius: float = 0.0,
+    dilate_radius: int = 0,
+):
+    """Load, align and transform source/mask images lazily with Pillow."""
     from PIL import Image  # type: ignore
 
     source_path = local_image_file(source_image, "source image")
@@ -88,14 +162,23 @@ def load_inpaint_inputs(source_image: str, mask_image: str):
     extrema = mask.getextrema()
     if not extrema or extrema[1] == 0:
         raise PrecisionEditError("inpaint mask has no editable pixels; white marks the region to regenerate")
-    return source, mask, {
+    processed = process_mask(mask, feather_radius=feather_radius, dilate_radius=dilate_radius)
+    return source, processed, {
         "source_size": {"width": source.width, "height": source.height},
         "mask_semantics": {"white": "regenerate", "black": "preserve"},
+        "mask_controls": {"feather_radius": float(feather_radius), "dilate_radius": int(dilate_radius)},
     }
 
 
-def prepare_outpaint_canvas(source_image: str, target_width: int, target_height: int):
-    """Centre a source image on a larger canvas and create an outpaint mask."""
+def prepare_outpaint_canvas(
+    source_image: str,
+    target_width: int,
+    target_height: int,
+    *,
+    feather_radius: float = 0.0,
+    dilate_radius: int = 0,
+):
+    """Centre a source image on a larger canvas and create a processed outpaint mask."""
     from PIL import Image  # type: ignore
 
     source_path = local_image_file(source_image, "source image")
@@ -119,8 +202,8 @@ def prepare_outpaint_canvas(source_image: str, target_width: int, target_height:
     canvas = Image.new("RGB", (width, height), (0, 0, 0))
     canvas.paste(source, (left, top))
     mask = Image.new("L", (width, height), 255)
-    preserved = Image.new("L", source.size, 0)
-    mask.paste(preserved, (left, top))
+    mask.paste(Image.new("L", source.size, 0), (left, top))
+    processed = process_mask(mask, feather_radius=feather_radius, dilate_radius=dilate_radius)
     metadata = {
         "source_size": {"width": source.width, "height": source.height},
         "target_size": {"width": width, "height": height},
@@ -131,6 +214,7 @@ def prepare_outpaint_canvas(source_image: str, target_width: int, target_height:
             "bottom": top + source.height,
         },
         "mask_semantics": {"white": "regenerate", "black": "preserve"},
+        "mask_controls": {"feather_radius": float(feather_radius), "dilate_radius": int(dilate_radius)},
         "placement": "center",
     }
-    return canvas, mask, metadata
+    return canvas, processed, metadata
