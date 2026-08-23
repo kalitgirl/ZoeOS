@@ -5,7 +5,7 @@ root=Path(tempfile.mkdtemp()); refs=[]
 for name,data,strength in [('face',b'face',1.0),('body',b'body',0.7),('detail',b'detail',0.3)]:
     p=root/f'{name}.png'; p.write_bytes(data); refs.append({'source':str(p),'role':'identity','strength':strength})
 plan=build_reference_lock_plan(refs); fusion=plan['identity']['fusion_inputs']
-assert plan['schema']=='zoeos.imagegen.reference-lock.v2'
+assert plan['schema']=='zoeos.imagegen.reference-lock.v3'
 assert plan['identity']['execution_mode']=='multi_ip_adapter'
 assert plan['identity']['secondary_fusion']=='enabled'
 assert len(fusion)==3
