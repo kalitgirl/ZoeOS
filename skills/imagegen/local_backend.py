@@ -1,8 +1,8 @@
 """Direct, offline-capable local inference backend for Zoe ImageGen.
 
-This module intentionally talks to model weights on local disk rather than a
-hosted API or HTTP inference service.  It imports heavy ML dependencies lazily
-so ZoeOS and CI can validate the orchestration layer on machines without a GPU.
+This module talks to model weights on local disk rather than a hosted API or
+HTTP inference service. Heavy ML dependencies are imported lazily so ZoeOS and
+CI can validate orchestration on machines without a GPU.
 """
 from __future__ import annotations
 
@@ -26,6 +26,8 @@ class LocalModelConfig:
     dtype: str = "auto"
     pipeline_class: str = "AutoPipelineForText2Image"
     local_files_only: bool = True
+    ip_adapter_path: str | None = None
+    ip_adapter_weight_name: str | None = None
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "LocalModelConfig":
@@ -33,6 +35,8 @@ class LocalModelConfig:
         model_path = env.get("ZOEIMAGEGEN_MODEL_PATH", "").strip()
         if not model_path:
             raise LocalBackendError("ZOEIMAGEGEN_MODEL_PATH is not configured")
+        adapter = env.get("ZOEIMAGEGEN_IP_ADAPTER_PATH", "").strip() or None
+        weight = env.get("ZOEIMAGEGEN_IP_ADAPTER_WEIGHT", "").strip() or None
         return cls(
             model_path=model_path,
             device=env.get("ZOEIMAGEGEN_DEVICE", "auto").strip() or "auto",
@@ -40,7 +44,9 @@ class LocalModelConfig:
             pipeline_class=env.get(
                 "ZOEIMAGEGEN_PIPELINE_CLASS", "AutoPipelineForText2Image"
             ).strip() or "AutoPipelineForText2Image",
-            local_files_only=env.get("ZOEIMAGEGEN_ALLOW_NETWORK", "0").strip() not in {"1", "true", "yes"},
+            local_files_only=env.get("ZOEIMAGEGEN_ALLOW_NETWORK", "0").strip().lower() not in {"1", "true", "yes"},
+            ip_adapter_path=adapter,
+            ip_adapter_weight_name=weight,
         )
 
     def validate(self) -> Path:
@@ -49,6 +55,10 @@ class LocalModelConfig:
             raise LocalBackendError(f"local model path does not exist: {path}")
         if not path.is_dir():
             raise LocalBackendError(f"local model path must be a directory: {path}")
+        if self.ip_adapter_path:
+            adapter = Path(self.ip_adapter_path).expanduser().resolve()
+            if not adapter.exists():
+                raise LocalBackendError(f"local IP-Adapter path does not exist: {adapter}")
         return path
 
     def fingerprint(self) -> str:
@@ -59,6 +69,8 @@ class LocalModelConfig:
                 "dtype": self.dtype,
                 "pipeline_class": self.pipeline_class,
                 "local_files_only": self.local_files_only,
+                "ip_adapter_path": str(Path(self.ip_adapter_path).expanduser()) if self.ip_adapter_path else None,
+                "ip_adapter_weight_name": self.ip_adapter_weight_name,
             },
             sort_keys=True,
             separators=(",", ":"),
@@ -92,8 +104,10 @@ def runtime_status(config: LocalModelConfig | None = None) -> dict[str, Any]:
             config = None
 
     model_path = None
+    identity_conditioning = False
     if config is not None:
         model_path = str(Path(config.model_path).expanduser())
+        identity_conditioning = bool(config.ip_adapter_path)
         try:
             config.validate()
         except LocalBackendError as exc:
@@ -104,6 +118,7 @@ def runtime_status(config: LocalModelConfig | None = None) -> dict[str, Any]:
         "offline_by_default": True,
         "dependencies": deps,
         "model_path": model_path,
+        "identity_conditioning_configured": identity_conditioning,
         "config_fingerprint_sha256": config.fingerprint() if config else None,
         "blockers": blockers,
     }
@@ -129,18 +144,14 @@ def _resolve_dtype(torch: Any, requested: str, device: str) -> Any:
         return mapping[requested]
     if requested != "auto":
         raise LocalBackendError(f"unsupported dtype: {requested}")
-    if device == "cuda":
-        return torch.float16
-    if device == "mps":
+    if device in {"cuda", "mps"}:
         return torch.float16
     return torch.float32
 
 
 def load_pipeline(config: LocalModelConfig | None = None) -> tuple[Any, dict[str, Any]]:
-    """Load a Diffusers pipeline strictly from the configured local directory."""
     config = config or LocalModelConfig.from_env()
     model_path = config.validate()
-
     status = runtime_status(config)
     if not status["ready"]:
         raise LocalBackendError("local image runtime is not ready: " + "; ".join(status["blockers"]))
@@ -150,20 +161,25 @@ def load_pipeline(config: LocalModelConfig | None = None) -> tuple[Any, dict[str
 
     pipeline_type = getattr(diffusers, config.pipeline_class, None)
     if pipeline_type is None:
-        raise LocalBackendError(
-            f"diffusers has no pipeline class named {config.pipeline_class}"
-        )
+        raise LocalBackendError(f"diffusers has no pipeline class named {config.pipeline_class}")
 
     device = _resolve_device(torch, config.device)
     dtype = _resolve_dtype(torch, config.dtype, device)
     try:
         pipe = pipeline_type.from_pretrained(
-            str(model_path),
-            torch_dtype=dtype,
-            local_files_only=config.local_files_only,
+            str(model_path), torch_dtype=dtype, local_files_only=config.local_files_only
         )
         pipe = pipe.to(device)
-    except Exception as exc:  # preserve upstream detail without claiming success
+        if config.ip_adapter_path:
+            if not hasattr(pipe, "load_ip_adapter"):
+                raise LocalBackendError("selected local pipeline does not support IP-Adapter identity conditioning")
+            kwargs: dict[str, Any] = {"local_files_only": config.local_files_only}
+            if config.ip_adapter_weight_name:
+                kwargs["weight_name"] = config.ip_adapter_weight_name
+            pipe.load_ip_adapter(str(Path(config.ip_adapter_path).expanduser().resolve()), **kwargs)
+    except LocalBackendError:
+        raise
+    except Exception as exc:
         raise LocalBackendError(f"failed to load local image model: {exc}") from exc
 
     metadata = {
@@ -172,6 +188,7 @@ def load_pipeline(config: LocalModelConfig | None = None) -> tuple[Any, dict[str
         "pipeline_class": config.pipeline_class,
         "model_path": str(model_path),
         "offline": config.local_files_only,
+        "identity_conditioning": bool(config.ip_adapter_path),
         "config_fingerprint_sha256": config.fingerprint(),
     }
     return pipe, metadata
@@ -185,12 +202,16 @@ def generate_text_to_image(
     negative_prompt: str | None = None,
     seed: int | None = None,
     count: int = 1,
+    identity_reference: dict[str, Any] | None = None,
     config: LocalModelConfig | None = None,
 ) -> dict[str, Any]:
-    """Run real local text-to-image inference and return PIL images plus metadata."""
     prompt = prompt.strip()
     if not prompt:
         raise LocalBackendError("prompt must not be empty")
+
+    config = config or LocalModelConfig.from_env()
+    if identity_reference and not config.ip_adapter_path:
+        raise LocalBackendError("identity reference requested but no local IP-Adapter is configured")
 
     pipe, metadata = load_pipeline(config)
     import torch  # type: ignore
@@ -212,6 +233,21 @@ def generate_text_to_image(
     if generator is not None:
         kwargs["generator"] = generator
 
+    identity_meta = None
+    if identity_reference:
+        from PIL import Image  # type: ignore
+
+        source = str(identity_reference["source"])
+        strength = float(identity_reference.get("strength", 1.0))
+        try:
+            ref_image = Image.open(source).convert("RGB")
+        except Exception as exc:
+            raise LocalBackendError(f"failed to load identity reference image: {exc}") from exc
+        if hasattr(pipe, "set_ip_adapter_scale"):
+            pipe.set_ip_adapter_scale(strength)
+        kwargs["ip_adapter_image"] = ref_image
+        identity_meta = {"source": source, "strength": strength, "method": "ip_adapter"}
+
     try:
         result = pipe(**kwargs)
     except Exception as exc:
@@ -226,5 +262,6 @@ def generate_text_to_image(
         "images": images,
         "backend": "local_diffusers",
         "seed": seed,
+        "identity_conditioning": identity_meta,
         "runtime": metadata,
     }
