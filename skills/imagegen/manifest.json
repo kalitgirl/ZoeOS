@@ -3,7 +3,7 @@
   "skill_id": "imagegen",
   "name": "Zoe ImageGen",
   "family": "Zoe ImageGen",
-  "description": "Zoe-native local image generation, reference-conditioned precision editing, Quality Intelligence, semantic defect detection, closed-loop self-repair, verified tattoo-detail refinement, locked local model profiles and a truthful v1 acceptance benchmark.",
+  "description": "Zoe-native local image generation, reference-conditioned precision editing, Quality Intelligence, semantic defect detection, closed-loop self-repair, verified and perspective-aligned tattoo-detail refinement, locked local model profiles and a truthful v1 acceptance benchmark.",
   "user_surface": "single_chatbox",
   "status": "experimental",
   "independent_app": false,
@@ -23,11 +23,12 @@
     "tests/smoke_test_v_imagegen_009.py",
     "tests/smoke_test_v_imagegen_010.py",
     "tests/smoke_test_v_imagegen_011.py",
-    "tests/smoke_test_v_imagegen_012.py"
+    "tests/smoke_test_v_imagegen_012.py",
+    "tests/smoke_test_v_imagegen_013.py"
   ],
   "entrypoint": "skills.imagegen.service:main",
   "metadata": {
-    "project_version": "1.0.2",
+    "project_version": "1.0.3",
     "release_state": "v1_code_candidate_quality_requires_real_local_benchmark",
     "architecture_target": "zoe_native_sovereign_image_generation",
     "zero_mandatory_external_apis": true,
@@ -98,7 +99,7 @@
     "tattoo_similarity_verifier": true,
     "tattoo_similarity_schema": "zoeos.imagegen.tattoo-similarity.v1",
     "tattoo_verification_schema": "zoeos.imagegen.tattoo-verification.v1",
-    "tattoo_similarity_runtime": "local_pillow_structural_tattoo_verifier",
+    "tattoo_similarity_runtime": "local_pillow_perspective_aligned_structural_tattoo_verifier",
     "tattoo_similarity_default_threshold": 0.84,
     "tattoo_similarity_default_retries": 2,
     "tattoo_similarity_max_retries": 6,
@@ -106,6 +107,16 @@
     "tattoo_similarity_micro_repair": true,
     "tattoo_similarity_retry_seed_progression": "base_seed_plus_3000_plus_target_index_times_100_plus_retry_index",
     "tattoo_exactness_claim_fails_closed_below_threshold": true,
+    "tattoo_perspective_alignment": true,
+    "tattoo_alignment_schema": "zoeos.imagegen.tattoo-alignment.v1",
+    "tattoo_alignment_contract_schema": "zoeos.imagegen.tattoo-alignment-contract.v1",
+    "tattoo_alignment_runtime": "local_pillow_affine_keystone_grid",
+    "tattoo_alignment_transform_axes": ["rotation_degrees", "aspect_x", "shear_x", "keystone"],
+    "tattoo_alignment_default_max_candidates": 81,
+    "tattoo_alignment_mirroring": false,
+    "tattoo_alignment_full_cylindrical_unwrap": false,
+    "tattoo_alignment_applied_before_similarity_scoring": true,
+    "tattoo_alignment_deterministic_tie_break": "highest_score_then_lowest_transform_cost_then_candidate_index",
     "benchmark_schema": "zoeos.imagegen.benchmark.v1",
     "benchmark_result_schema": "zoeos.imagegen.benchmark-result.v1",
     "acceptance_schema": "zoeos.imagegen.v1-acceptance.v1",
@@ -123,10 +134,11 @@
     "deterministic_self_repair_fingerprint": true,
     "deterministic_tattoo_detail_fingerprint": true,
     "deterministic_tattoo_similarity_fingerprint": true,
+    "deterministic_tattoo_alignment_fingerprint": true,
     "deterministic_benchmark_fingerprint": true,
     "provenance_json": true,
     "optional_hosted_adapters": ["openai"],
     "hosted_adapters_required": false,
-    "post_v1_targets": ["native_qwen_profile_execution_routing", "automatic_tattoo_region_detection", "tattoo_perspective_alignment", "generic_edit_mode", "variation_mode", "multi_controlnet_composition_fusion", "identity_embedding_cache", "semantic_detector_model_benchmarks"]
+    "post_v1_targets": ["native_qwen_profile_execution_routing", "automatic_tattoo_region_detection", "tattoo_cylindrical_surface_unwrap", "generic_edit_mode", "variation_mode", "multi_controlnet_composition_fusion", "identity_embedding_cache", "semantic_detector_model_benchmarks"]
   }
 }
