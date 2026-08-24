@@ -1,0 +1,17 @@
+{
+  "schema": "zoeos.self-build-readiness-manifest.v1",
+  "version": "0.14.1",
+  "implementation": "zoeos_integration/self_build_readiness.py",
+  "entrypoint": "build_self_build_readiness",
+  "policy": "SELF_BUILD_READINESS_POLICY.json",
+  "output_schema": "zoeos.self-build-readiness.v1",
+  "required_test": "tests/smoke_test_v0141_self_build_readiness.py",
+  "properties": [
+    "deterministic",
+    "hash_only_control_snapshot",
+    "integrity_aware_learning_inputs",
+    "advisory_only",
+    "fail_closed_missing_controls",
+    "explicit_preflight_handoff"
+  ]
+}
