@@ -1,0 +1,23 @@
+{
+  "schema": "zoeos.self-build-readiness-policy.v1",
+  "version": "0.14.1",
+  "purpose": "Prepare a deterministic advisory handoff from project inspection to the existing self-change preflight.",
+  "required_inputs": ["system_version", "baseline_commit_sha", "SELF_INSPECTION_MANIFEST.json"],
+  "rules": {
+    "baseline_commit_sha_must_be_40_hex": true,
+    "inspect_only_declared_control_files": true,
+    "use_integrity_checked_learning_via_existing_planner": true,
+    "missing_control_files_fail_closed": true,
+    "planner_recommendation_must_be_non_executable": true,
+    "deterministic_fingerprint_required": true,
+    "handoff_target": "self_change_preflight"
+  },
+  "authority": {
+    "advisory_only": true,
+    "execute_commands": false,
+    "edit_files": false,
+    "stage_or_push": false,
+    "merge": false,
+    "promote": false
+  }
+}
