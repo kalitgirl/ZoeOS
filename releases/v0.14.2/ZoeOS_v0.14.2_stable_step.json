@@ -1,0 +1,28 @@
+{
+  "baseline_commit_sha": "148883785fd40889db1e210665355754644a4740",
+  "capability": {
+    "authority": "advisory_only",
+    "blocks_on": [
+      "readiness packet fingerprint mismatch",
+      "baseline commit mismatch",
+      "control snapshot drift",
+      "prior readiness failure",
+      "authority escalation"
+    ],
+    "entrypoint": "zoeos_integration.self_build_readiness_verifier:verify_self_build_readiness",
+    "input_schema": "zoeos.self-build-readiness.v1",
+    "output_schema": "zoeos.self-build-readiness-verification.v1"
+  },
+  "connected_destination": "github:kalitgirl/ZoeOS",
+  "implementation_head_sha": "61128df762c22495424217a468f1f979aed41e4b",
+  "name": "SelfBuildReadiness Drift Verifier",
+  "required_test": "tests/smoke_test_v0142_readiness_verifier.py",
+  "schema": "zoeos.stable-step-artifact.v1",
+  "validation": {
+    "result": "success",
+    "run_id": 32826326065,
+    "run_number": 475,
+    "workflow": "ZoeOS runtime validation"
+  },
+  "version": "0.14.2"
+}
