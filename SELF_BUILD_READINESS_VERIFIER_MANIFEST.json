@@ -1,0 +1,18 @@
+{
+  "schema": "zoeos.self-build-readiness-verifier-manifest.v1",
+  "version": "0.14.2",
+  "implementation": "zoeos_integration/self_build_readiness_verifier.py",
+  "entrypoint": "verify_self_build_readiness",
+  "policy": "SELF_BUILD_READINESS_VERIFIER_POLICY.json",
+  "input_schema": "zoeos.self-build-readiness.v1",
+  "output_schema": "zoeos.self-build-readiness-verification.v1",
+  "required_test": "tests/smoke_test_v0142_readiness_verifier.py",
+  "properties": [
+    "deterministic",
+    "packet_integrity_check",
+    "baseline_binding_check",
+    "hash_only_state_revalidation",
+    "authority_escalation_rejection",
+    "fail_closed_state_drift"
+  ]
+}
