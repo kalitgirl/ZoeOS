@@ -1,0 +1,22 @@
+{
+  "schema": "zoeos.self-build-readiness-verifier-policy.v1",
+  "version": "0.14.2",
+  "purpose": "Revalidate a SelfBuildReadiness packet immediately before self-change preflight handoff.",
+  "rules": {
+    "verify_packet_fingerprint": true,
+    "baseline_commit_must_match": true,
+    "revalidate_hash_only_control_snapshot": true,
+    "state_drift_blocks_handoff": true,
+    "authority_escalation_blocks_handoff": true,
+    "prior_readiness_required": true,
+    "deterministic_verification_fingerprint_required": true
+  },
+  "authority": {
+    "advisory_only": true,
+    "execute_commands": false,
+    "edit_files": false,
+    "stage_or_push": false,
+    "merge": false,
+    "promote": false
+  }
+}

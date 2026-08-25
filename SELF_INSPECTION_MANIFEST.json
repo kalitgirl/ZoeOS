@@ -12,7 +12,11 @@
     "SELF_CHANGE_PREFLIGHT_POLICY.json",
     "SELF_CHANGE_PREFLIGHT_MANIFEST.json",
     "PREFLIGHT_LEARNING_POLICY.json",
-    "PREFLIGHT_LEARNING_MANIFEST.json"
+    "PREFLIGHT_LEARNING_MANIFEST.json",
+    "SELF_BUILD_READINESS_POLICY.json",
+    "SELF_BUILD_READINESS_MANIFEST.json",
+    "SELF_BUILD_READINESS_VERIFIER_POLICY.json",
+    "SELF_BUILD_READINESS_VERIFIER_MANIFEST.json"
   ],
   "required_validation": [
     "v04_release_gate_regression",
@@ -51,7 +55,14 @@
     "v029_planner_consumes_verified_preflight_learning",
     "v029_tamper_detection",
     "v029_tampered_learning_ignored",
-    "v029_learning_hook_failure_isolated"
+    "v029_learning_hook_failure_isolated",
+    "v0141_readiness_packet_deterministic",
+    "v0141_missing_control_fails_closed",
+    "v0142_readiness_revalidation_deterministic",
+    "v0142_control_drift_blocks_handoff",
+    "v0142_packet_tamper_blocks_handoff",
+    "v0142_baseline_mismatch_blocks_handoff",
+    "v0142_authority_escalation_blocks_handoff"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection, a self-change preflight bundle bound to the current project-state snapshot, immediate pre-staging revalidation, advisory-only learning from integrity-verified preflight outcomes, and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection, a deterministic SelfBuildReadiness packet, immediate readiness revalidation against the same baseline and current hash-only control snapshot, a self-change preflight bundle bound to current project state, immediate pre-staging revalidation, advisory-only learning from integrity-verified outcomes, and the deterministic release gate."
 }
