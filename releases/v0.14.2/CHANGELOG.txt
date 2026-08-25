@@ -1,0 +1,11 @@
+ZoeOS v0.14.2 — SelfBuildReadiness Drift Verifier
+=================================================
+- Adds an independent verifier for the v0.14.1 SelfBuildReadiness packet immediately before self-change preflight handoff.
+- Recomputes and checks the readiness packet SHA-256 fingerprint.
+- Requires the packet baseline commit to match the explicitly expected stable baseline.
+- Revalidates the hash-only declared control-file snapshot and blocks handoff on changed, missing, or newly appeared declared files.
+- Blocks handoff if prior readiness is false, the handoff target changed, or advisory-only authority was escalated.
+- Produces a deterministic verification fingerprint and passes no execution, edit, push, merge, or promotion authority.
+- Updates self-development orchestration and self-inspection controls so future ZoeOS build loops reuse the verifier automatically.
+- Adds dedicated smoke coverage for deterministic revalidation, drift detection, tamper rejection, baseline mismatch, authority escalation, and malformed baseline input.
+- Implementation head 61128df762c22495424217a468f1f979aed41e4b passed ZoeOS runtime validation #475 before release evidence was sealed.
