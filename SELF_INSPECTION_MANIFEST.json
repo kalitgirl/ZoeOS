@@ -1,5 +1,5 @@
 {
-  "version": "0.29.0",
+  "version": "0.30.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
@@ -16,7 +16,9 @@
     "SELF_BUILD_READINESS_POLICY.json",
     "SELF_BUILD_READINESS_MANIFEST.json",
     "SELF_BUILD_READINESS_VERIFIER_POLICY.json",
-    "SELF_BUILD_READINESS_VERIFIER_MANIFEST.json"
+    "SELF_BUILD_READINESS_VERIFIER_MANIFEST.json",
+    "SELF_BUILD_HANDOFF_SEAL_POLICY.json",
+    "SELF_BUILD_HANDOFF_SEAL_MANIFEST.json"
   ],
   "required_validation": [
     "v04_release_gate_regression",
@@ -62,7 +64,14 @@
     "v0142_control_drift_blocks_handoff",
     "v0142_packet_tamper_blocks_handoff",
     "v0142_baseline_mismatch_blocks_handoff",
-    "v0142_authority_escalation_blocks_handoff"
+    "v0142_authority_escalation_blocks_handoff",
+    "v0143_handoff_seal_deterministic",
+    "v0143_exact_readiness_verification_binding",
+    "v0143_mismatched_verification_blocks_handoff",
+    "v0143_failed_verification_blocks_handoff",
+    "v0143_authority_escalation_blocks_handoff",
+    "v0143_tampered_readiness_rejected",
+    "v0143_seal_has_no_execution_authority"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection, a deterministic SelfBuildReadiness packet, immediate readiness revalidation against the same baseline and current hash-only control snapshot, a self-change preflight bundle bound to current project state, immediate pre-staging revalidation, advisory-only learning from integrity-verified outcomes, and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection, a deterministic SelfBuildReadiness packet, immediate readiness revalidation against the same baseline and current hash-only control snapshot, a deterministic handoff seal binding that exact packet to that exact successful verification, a self-change preflight bundle bound to current project state, immediate pre-staging revalidation, advisory-only learning from integrity-verified outcomes, and the deterministic release gate."
 }

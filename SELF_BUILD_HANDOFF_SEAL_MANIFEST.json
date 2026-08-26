@@ -1,0 +1,21 @@
+{
+  "schema": "zoeos.self-build-handoff-seal-manifest.v1",
+  "version": "0.14.3",
+  "implementation": "zoeos_integration/self_build_handoff_seal.py",
+  "entrypoint": "seal_self_build_handoff",
+  "policy": "SELF_BUILD_HANDOFF_SEAL_POLICY.json",
+  "input_schemas": [
+    "zoeos.self-build-readiness.v1",
+    "zoeos.self-build-readiness-verification.v1"
+  ],
+  "output_schema": "zoeos.self-build-handoff-seal.v1",
+  "required_test": "tests/smoke_test_v0143_handoff_seal.py",
+  "properties": [
+    "deterministic",
+    "cross_input_fingerprint_binding",
+    "baseline_binding_check",
+    "authority_escalation_rejection",
+    "blocker_propagation",
+    "advisory_only"
+  ]
+}
