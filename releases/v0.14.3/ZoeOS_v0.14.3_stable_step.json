@@ -1,0 +1,34 @@
+{
+  "baseline_commit_sha": "0ebb3bc5c76773cbe73dcc6a55c6a65218ffffc6",
+  "capability": {
+    "authority": "advisory_only",
+    "blocks_on": [
+      "readiness fingerprint mismatch",
+      "verification fingerprint mismatch",
+      "verification not bound to exact readiness packet",
+      "baseline commit mismatch",
+      "prior readiness or verification failure",
+      "existing blockers",
+      "unexpected handoff target",
+      "authority escalation"
+    ],
+    "entrypoint": "zoeos_integration.self_build_handoff_seal:seal_self_build_handoff",
+    "input_schemas": [
+      "zoeos.self-build-readiness.v1",
+      "zoeos.self-build-readiness-verification.v1"
+    ],
+    "output_schema": "zoeos.self-build-handoff-seal.v1"
+  },
+  "connected_destination": "github:kalitgirl/ZoeOS",
+  "implementation_head_sha": "eeb3cd3614d1d8aaf4ccb0f4500b78a7997e8bf2",
+  "name": "Verified SelfBuild Handoff Seal",
+  "required_test": "tests/smoke_test_v0143_handoff_seal.py",
+  "schema": "zoeos.stable-step-artifact.v1",
+  "validation": {
+    "result": "success",
+    "run_id": 32947952788,
+    "run_number": 478,
+    "workflow": "ZoeOS runtime validation"
+  },
+  "version": "0.14.3"
+}
