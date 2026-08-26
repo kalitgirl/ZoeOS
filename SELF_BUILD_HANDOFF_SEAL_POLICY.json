@@ -1,0 +1,24 @@
+{
+  "schema": "zoeos.self-build-handoff-seal-policy.v1",
+  "version": "0.14.3",
+  "purpose": "Bind one integrity-verified SelfBuildReadiness packet to its exact readiness verification before self-change preflight.",
+  "rules": {
+    "readiness_fingerprint_must_verify": true,
+    "verification_fingerprint_must_verify": true,
+    "verification_must_reference_exact_readiness_fingerprint": true,
+    "baseline_commit_must_match_both_inputs": true,
+    "both_inputs_must_be_ready": true,
+    "both_inputs_must_be_blocker_free": true,
+    "both_inputs_must_target_self_change_preflight": true,
+    "authority_escalation_blocks_seal": true,
+    "deterministic_seal_fingerprint_required": true
+  },
+  "authority": {
+    "advisory_only": true,
+    "execute_commands": false,
+    "edit_files": false,
+    "stage_or_push": false,
+    "merge": false,
+    "promote": false
+  }
+}
