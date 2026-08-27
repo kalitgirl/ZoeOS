@@ -1,0 +1,22 @@
+{
+  "schema": "zoeos.self-build-handoff-freshness-manifest.v1",
+  "component": "SelfBuildHandoffFreshnessGate",
+  "version": "0.14.4",
+  "module": "zoeos_integration.self_build_handoff_freshness",
+  "entrypoint": "verify_self_build_handoff_freshness",
+  "inputs": [
+    "verified self-build handoff seal",
+    "current repository commit SHA",
+    "optional expected seal fingerprint"
+  ],
+  "outputs": [
+    "deterministic freshness verification",
+    "blocker list",
+    "sha256 fingerprint"
+  ],
+  "required_before": "self_change_preflight",
+  "network_required": false,
+  "external_dependencies": [],
+  "tests": ["tests/smoke_test_v0144_handoff_freshness.py"],
+  "authority": "advisory_evidence_only"
+}
