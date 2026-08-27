@@ -1,0 +1,19 @@
+{
+  "version": "0.92.0",
+  "purpose": "Persist a deterministic factual handoff from one validated ZoeOS build-loop step to the next.",
+  "rules": {
+    "requires_base_version": true,
+    "requires_base_commit": true,
+    "requires_artifact_sha256": true,
+    "requires_declared_touched_files": true,
+    "requires_test_results": true,
+    "failed_tests_must_remain_failed": true,
+    "path_escape_rejected": true,
+    "next_step_is_advisory_only": true,
+    "executable": false,
+    "push_authority": false,
+    "merge_authority": false,
+    "promotion_authority": false,
+    "false_success_claims_forbidden": true
+  }
+}

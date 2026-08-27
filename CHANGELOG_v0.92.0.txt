@@ -1,0 +1,7 @@
+Zoe Cognitive Core v0.92.0 — Deterministic Build-Loop Handoff
+==============================================================
+- Starts from verified Zoe Cognitive Core v0.91.0 promotion commit 528a811a1c0af25aacc6a4ea689e2df44961006f.
+- Adds a deterministic, SHA-256-fingerprinted handoff record for the next ZoeOS build-loop run.
+- Carries factual base version/commit, artifact checksum, touched files, test outcomes and one advisory next-step proposal.
+- Failed validation remains failed; path escapes, tampering, executable next steps, authority escalation and false promotion claims fail closed.
+- Adds no execution, push, merge or promotion authority and does not modify unrelated runtime behavior.
