@@ -1,0 +1,38 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.14.4",
+  "name": "SelfBuild Handoff Freshness Gate",
+  "stable_lineage_predecessor": "0.14.3",
+  "repository_baseline_commit_sha": "39a4fde0b245fe436887eb13142f8997dabbd7e0",
+  "preserved_main_additions": [
+    "Zoe ImageGen v1.0.3 merge"
+  ],
+  "improvement": {
+    "component": "SelfBuildHandoffFreshnessGate",
+    "module": "zoeos_integration/self_build_handoff_freshness.py",
+    "purpose": "Revalidate a sealed SelfBuild handoff at consumption time and block stale seals when repository state changed after sealing.",
+    "checks": [
+      "handoff seal integrity",
+      "optional expected seal fingerprint binding",
+      "current commit equals sealed baseline",
+      "self-change-preflight handoff target",
+      "seal ready and blocker-free",
+      "advisory-only authority"
+    ],
+    "authority": "advisory_evidence_only"
+  },
+  "validation": {
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_number": 482,
+    "implementation_head_sha": "58ef8de15282cb8fe5427ce00c029b7372702498",
+    "implementation_result": "success",
+    "release_head_requires_revalidation": true
+  },
+  "release_files": [
+    "SELF_BUILD_HANDOFF_FRESHNESS_POLICY.json",
+    "SELF_BUILD_HANDOFF_FRESHNESS_MANIFEST.json",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "SELF_INSPECTION_MANIFEST.json",
+    "tests/smoke_test_v0144_handoff_freshness.py"
+  ]
+}
