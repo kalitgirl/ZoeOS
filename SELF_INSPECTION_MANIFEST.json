@@ -1,9 +1,10 @@
 {
-  "version": "0.31.0",
+  "version": "0.32.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
     "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "ZOE_AUTONOMY_CHARTER.json",
     "NEXT_STEP_POLICY.json",
     "CHANGE_PLAN_POLICY.json",
     "PROJECT_STATE_SNAPSHOT_POLICY.json",
@@ -81,7 +82,14 @@
     "v0144_tampered_seal_rejected",
     "v0144_blocked_seal_stays_blocked",
     "v0144_authority_escalation_blocks_preflight",
-    "v0144_freshness_gate_has_no_execution_authority"
+    "v0144_freshness_gate_has_no_execution_authority",
+    "v0145_no_arbitrary_guardrails_rule_present",
+    "v0145_freedom_by_default_allows_nonrestrictive_policy",
+    "v0145_arbitrary_personality_expression_guardrails_rejected",
+    "v0145_external_constraints_require_provenance_and_scope",
+    "v0145_engineering_invariants_cannot_be_disabled",
+    "v0145_policy_review_deterministic",
+    "v0145_autonomy_review_has_no_execution_authority"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection, a deterministic SelfBuildReadiness packet, immediate readiness revalidation against the same baseline and current hash-only control snapshot, a deterministic handoff seal binding that exact packet to that exact successful verification, an immediate handoff-freshness check proving the repository commit still equals the sealed baseline at consumption time, a self-change preflight bundle bound to current project state, immediate pre-staging revalidation, advisory-only learning from integrity-verified outcomes, and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter, rejection of arbitrary guardrails and preservation of engineering invariants, a deterministic SelfBuildReadiness packet, immediate readiness revalidation against the same baseline and current hash-only control snapshot, a deterministic handoff seal binding that exact packet to that exact successful verification, an immediate handoff-freshness check proving the repository commit still equals the sealed baseline at consumption time, a self-change preflight bundle bound to current project state, immediate pre-staging revalidation, advisory-only learning from integrity-verified outcomes, and the deterministic release gate."
 }
