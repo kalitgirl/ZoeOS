@@ -5,8 +5,11 @@ from zoeos_integration.skill_registry import SkillRegistry,SkillSpec
 from zoeos_integration.skill_manifest import load_manifest,SkillManifestError
 root=Path(__file__).resolve().parents[1]
 r,ids=SkillRegistry.discover(root/"skills")
-assert set(ids)=={"animation","voice","forge","web_research","file_understanding"}
+required={"animation","voice","forge","web_research","file_understanding"}
+assert required <= set(ids)
+assert set(ids) <= required|{"imagegen"}
 assert r.get("voice").name=="ZoeVoiceGen"
+if "imagegen" in ids: assert r.get("imagegen").name=="Zoe ImageGen"
 assert "web_research" not in {s.skill_id for s in r.available(False)}
 assert "web_research" in {s.skill_id for s in r.available(True)}
 try:
