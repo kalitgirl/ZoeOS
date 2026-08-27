@@ -1,5 +1,5 @@
 {
-  "version": "0.30.0",
+  "version": "0.31.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
@@ -18,7 +18,9 @@
     "SELF_BUILD_READINESS_VERIFIER_POLICY.json",
     "SELF_BUILD_READINESS_VERIFIER_MANIFEST.json",
     "SELF_BUILD_HANDOFF_SEAL_POLICY.json",
-    "SELF_BUILD_HANDOFF_SEAL_MANIFEST.json"
+    "SELF_BUILD_HANDOFF_SEAL_MANIFEST.json",
+    "SELF_BUILD_HANDOFF_FRESHNESS_POLICY.json",
+    "SELF_BUILD_HANDOFF_FRESHNESS_MANIFEST.json"
   ],
   "required_validation": [
     "v04_release_gate_regression",
@@ -71,7 +73,15 @@
     "v0143_failed_verification_blocks_handoff",
     "v0143_authority_escalation_blocks_handoff",
     "v0143_tampered_readiness_rejected",
-    "v0143_seal_has_no_execution_authority"
+    "v0143_seal_has_no_execution_authority",
+    "v0144_handoff_freshness_deterministic",
+    "v0144_current_commit_binding",
+    "v0144_post_seal_project_drift_blocks_preflight",
+    "v0144_expected_seal_fingerprint_binding",
+    "v0144_tampered_seal_rejected",
+    "v0144_blocked_seal_stays_blocked",
+    "v0144_authority_escalation_blocks_preflight",
+    "v0144_freshness_gate_has_no_execution_authority"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection, a deterministic SelfBuildReadiness packet, immediate readiness revalidation against the same baseline and current hash-only control snapshot, a deterministic handoff seal binding that exact packet to that exact successful verification, a self-change preflight bundle bound to current project state, immediate pre-staging revalidation, advisory-only learning from integrity-verified outcomes, and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection, a deterministic SelfBuildReadiness packet, immediate readiness revalidation against the same baseline and current hash-only control snapshot, a deterministic handoff seal binding that exact packet to that exact successful verification, an immediate handoff-freshness check proving the repository commit still equals the sealed baseline at consumption time, a self-change preflight bundle bound to current project state, immediate pre-staging revalidation, advisory-only learning from integrity-verified outcomes, and the deterministic release gate."
 }
