@@ -1,5 +1,5 @@
 {
-  "version": "0.32.0",
+  "version": "0.33.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
@@ -89,7 +89,13 @@
     "v0145_external_constraints_require_provenance_and_scope",
     "v0145_engineering_invariants_cannot_be_disabled",
     "v0145_policy_review_deterministic",
-    "v0145_autonomy_review_has_no_execution_authority"
+    "v0145_autonomy_review_has_no_execution_authority",
+    "v0146_readiness_binds_autonomy_charter",
+    "v0146_autonomy_binding_deterministic",
+    "v0146_autonomy_drift_blocks_handoff",
+    "v0146_invalid_autonomy_charter_blocks_readiness",
+    "v0146_missing_autonomy_charter_blocks_readiness",
+    "v0146_existing_control_snapshot_still_enforced"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter, rejection of arbitrary guardrails and preservation of engineering invariants, a deterministic SelfBuildReadiness packet, immediate readiness revalidation against the same baseline and current hash-only control snapshot, a deterministic handoff seal binding that exact packet to that exact successful verification, an immediate handoff-freshness check proving the repository commit still equals the sealed baseline at consumption time, a self-change preflight bundle bound to current project state, immediate pre-staging revalidation, advisory-only learning from integrity-verified outcomes, and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter, semantic binding of that validated charter into SelfBuildReadiness, revalidation of the same charter at handoff, rejection of arbitrary guardrails and preservation of engineering invariants, a deterministic SelfBuildReadiness packet, immediate readiness revalidation against the same baseline and current hash-only control snapshot, a deterministic handoff seal binding that exact packet to that exact successful verification, an immediate handoff-freshness check proving the repository commit still equals the sealed baseline at consumption time, a self-change preflight bundle bound to current project state, immediate pre-staging revalidation, advisory-only learning from integrity-verified outcomes, and the deterministic release gate."
 }
