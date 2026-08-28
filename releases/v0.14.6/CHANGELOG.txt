@@ -1,0 +1,8 @@
+ZoeOS v0.14.6
+
+- Binds the validated Zoe autonomy charter into SelfBuildReadiness with a deterministic semantic SHA-256 fingerprint.
+- Revalidates the same autonomy-charter evidence immediately before self-change-preflight handoff.
+- Missing, invalid, or semantically changed autonomy charter data now blocks readiness/handoff.
+- Preserves compatibility for older fixtures that do not declare the autonomy charter in their inspection manifest.
+- Extends self-development orchestration to require autonomy evidence continuity across readiness creation and handoff.
+- Adds six dedicated v0.14.6 smoke checks while retaining the existing control-snapshot and advisory-authority boundaries.

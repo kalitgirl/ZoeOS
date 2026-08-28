@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 
+from .autonomy_policy import validate_autonomy_charter
 from .project_state_snapshot import ProjectStateSnapshot
 
 SCHEMA = "zoeos.self-build-readiness-verification.v1"
@@ -23,18 +24,27 @@ def _fingerprint_without_field(payload: dict, field: str) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def verify_self_build_readiness(
-    root,
-    packet: dict,
-    *,
-    expected_baseline_commit_sha: str,
-) -> dict:
-    """Revalidate a SelfBuildReadiness packet immediately before preflight handoff.
+def _current_autonomy_evidence(root: Path):
+    path = root / "ZOE_AUTONOMY_CHARTER.json"
+    if not path.is_file():
+        return None, "autonomy_charter_missing"
+    try:
+        charter = json.loads(path.read_text(encoding="utf-8"))
+        validate_autonomy_charter(charter)
+    except Exception as exc:
+        return None, f"autonomy_charter_invalid:{exc.__class__.__name__}"
+    canonical = json.dumps(charter, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return {
+        "schema": charter["schema"],
+        "version": str(charter.get("version") or ""),
+        "key_rule": charter["key_rule"],
+        "default_posture": charter["default_posture"],
+        "charter_fingerprint_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+    }, None
 
-    Verification is hash-only and advisory. It checks packet integrity, baseline
-    binding, safe authority, prior readiness, and current control-file state.
-    It cannot execute commands, edit files, stage/push, merge, or promote.
-    """
+
+def verify_self_build_readiness(root, packet: dict, *, expected_baseline_commit_sha: str) -> dict:
+    """Revalidate a readiness packet and any autonomy charter it binds."""
     root = Path(root).resolve()
     if not isinstance(packet, dict):
         raise SelfBuildReadinessVerificationError("readiness_packet_must_be_object")
@@ -55,10 +65,8 @@ def verify_self_build_readiness(
     packet_sha = str(packet.get("baseline_commit_sha") or "").lower()
     if packet_sha != expected_sha:
         blockers.append("baseline_commit_sha_mismatch")
-
     if packet.get("ready_for_self_change_preflight") is not True:
         blockers.append("readiness_packet_not_ready")
-
     if packet.get("handoff") != "self_change_preflight":
         blockers.append("unexpected_handoff_target")
 
@@ -87,6 +95,22 @@ def verify_self_build_readiness(
         except Exception as exc:
             blockers.append(f"control_snapshot_revalidation_failed:{exc.__class__.__name__}")
 
+    packet_autonomy = packet.get("autonomy_charter_evidence")
+    autonomy_current = True
+    autonomy_current_evidence = None
+    if packet_autonomy is not None:
+        if not isinstance(packet_autonomy, dict):
+            blockers.append("autonomy_charter_evidence_invalid")
+            autonomy_current = False
+        else:
+            autonomy_current_evidence, autonomy_error = _current_autonomy_evidence(root)
+            if autonomy_error:
+                blockers.append(autonomy_error)
+                autonomy_current = False
+            elif autonomy_current_evidence != packet_autonomy:
+                blockers.append("autonomy_charter_evidence_drift")
+                autonomy_current = False
+
     result = {
         "schema": SCHEMA,
         "readiness_schema": packet.get("schema"),
@@ -94,6 +118,8 @@ def verify_self_build_readiness(
         "readiness_fingerprint_sha256": claimed_fingerprint,
         "packet_integrity_ok": claimed_fingerprint == actual_fingerprint,
         "control_snapshot_current": bool(drift.get("ok")),
+        "autonomy_charter_current": autonomy_current,
+        "autonomy_charter_evidence": autonomy_current_evidence,
         "drift": {
             "changed": list(drift.get("changed") or []),
             "missing": list(drift.get("missing") or []),

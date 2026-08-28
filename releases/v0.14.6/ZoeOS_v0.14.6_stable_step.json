@@ -1,0 +1,42 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.14.6",
+  "name": "Autonomy Charter Readiness Binding",
+  "stable_lineage_predecessor": "0.14.5",
+  "repository_baseline_commit_sha": "64ada138da6f1593f780c6307bc819ae501f90a7",
+  "implementation_head_sha": "ed80e00f9399b06f1316a331388f38e506e8c6e3",
+  "improvement": {
+    "component": "AutonomyCharterReadinessBinding",
+    "modules": [
+      "zoeos_integration/self_build_readiness.py",
+      "zoeos_integration/self_build_readiness_verifier.py"
+    ],
+    "purpose": "Semantically validate and fingerprint the Zoe autonomy charter inside SelfBuildReadiness, then independently revalidate the same charter evidence immediately before handoff.",
+    "blocks": [
+      "missing autonomy charter",
+      "invalid autonomy charter",
+      "semantic autonomy charter drift",
+      "existing control snapshot drift"
+    ],
+    "authority": "advisory_evidence_only"
+  },
+  "self_development": {
+    "orchestration_version": "1.2",
+    "self_inspection_manifest_version": "0.33.0",
+    "learning_effect": "Future self-build preparation must carry validated autonomy-charter evidence and cannot silently omit or replace the NO_ARBITRARY_GUARDRAILS charter between readiness creation and handoff."
+  },
+  "validation": {
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_number": 487,
+    "implementation_head_sha": "ed80e00f9399b06f1316a331388f38e506e8c6e3",
+    "implementation_result": "success",
+    "release_head_requires_revalidation": true
+  },
+  "release_files": [
+    "zoeos_integration/self_build_readiness.py",
+    "zoeos_integration/self_build_readiness_verifier.py",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "SELF_INSPECTION_MANIFEST.json",
+    "tests/smoke_test_v0146_autonomy_readiness_binding.py"
+  ]
+}

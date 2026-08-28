@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 
+from .autonomy_policy import validate_autonomy_charter
 from .next_step_planner import NextStepPlanner
 from .project_state_snapshot import ProjectStateSnapshot
 
@@ -23,13 +24,29 @@ def _canonical_sha(value: str) -> str:
     return sha
 
 
-def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha: str):
-    """Build a deterministic, advisory-only packet for the next safe ZoeOS build step.
+def _autonomy_evidence(root: Path, required: list[str]):
+    if "ZOE_AUTONOMY_CHARTER.json" not in required:
+        return None, None
+    path = root / "ZOE_AUTONOMY_CHARTER.json"
+    if not path.is_file():
+        return None, "autonomy_charter_missing"
+    try:
+        charter = json.loads(path.read_text(encoding="utf-8"))
+        validate_autonomy_charter(charter)
+    except Exception as exc:
+        return None, f"autonomy_charter_invalid:{exc.__class__.__name__}"
+    canonical = json.dumps(charter, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return {
+        "schema": charter["schema"],
+        "version": str(charter.get("version") or ""),
+        "key_rule": charter["key_rule"],
+        "default_posture": charter["default_posture"],
+        "charter_fingerprint_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+    }, None
 
-    This function inspects trusted local control files and existing integrity-aware
-    learning through NextStepPlanner. It never executes commands, edits files,
-    stages changes, merges branches, or promotes releases.
-    """
+
+def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha: str):
+    """Build a deterministic, advisory-only packet for the next safe ZoeOS build step."""
     root = Path(root).resolve()
     sha = _canonical_sha(baseline_commit_sha)
     manifest_path = root / "SELF_INSPECTION_MANIFEST.json"
@@ -48,10 +65,14 @@ def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha
     snapshot = ProjectStateSnapshot(root).capture(required, system_version=system_version)
     planner = NextStepPlanner(root).propose()
     recommended = dict(planner.get("recommended") or {})
+    autonomy, autonomy_error = _autonomy_evidence(root, required)
+
     blockers = []
     if manifest_error:
         blockers.append(manifest_error)
     blockers.extend(f"missing_control_file:{p}" for p in snapshot.get("missing", []))
+    if autonomy_error:
+        blockers.append(autonomy_error)
     if recommended.get("executable") is not False:
         blockers.append("planner_proposal_not_explicitly_non_executable")
 
@@ -60,6 +81,7 @@ def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha
         "system_version": str(system_version),
         "baseline_commit_sha": sha,
         "control_snapshot": snapshot,
+        "autonomy_charter_evidence": autonomy,
         "planner_state": planner.get("state") or {},
         "recommended_next_step": recommended,
         "alternatives": list(planner.get("alternatives") or []),
