@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from threading import RLock
 
 from zoeos_integration.avatar_activity import AvatarActivityController
+from zoeos_integration.chat_attachment_stager import ChatAttachmentStager
 
 
 @dataclass
@@ -17,9 +18,11 @@ class RuntimeMessage:
 class ZoeVisualRuntime:
     """Stateful bridge between ZoeOS cognition and the persistent avatar UI."""
 
-    def __init__(self, avatar: AvatarActivityController | None = None, cognitive_session=None):
+    def __init__(self, avatar: AvatarActivityController | None = None, cognitive_session=None,
+                 attachment_stager: ChatAttachmentStager | None = None):
         self.avatar = avatar or AvatarActivityController()
         self.cognitive_session = cognitive_session
+        self.attachment_stager = attachment_stager or ChatAttachmentStager()
         self._messages: list[RuntimeMessage] = []
         self._lock = RLock()
 
@@ -45,6 +48,13 @@ class ZoeVisualRuntime:
 
     def event(self, event_type: str, **payload) -> dict:
         with self._lock:
+            if str(event_type).startswith("attachment_"):
+                result = self.attachment_stager.handle(str(event_type), payload)
+                return {
+                    **result,
+                    "avatar": self.avatar.current.to_dict(),
+                    "timestamp": self._now(),
+                }
             state = self.avatar.on_event(event_type, **payload)
             return {"ok": True, "avatar": state.to_dict(), "timestamp": self._now()}
 
