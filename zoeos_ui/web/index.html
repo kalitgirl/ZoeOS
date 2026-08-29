@@ -4,17 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080714">
-  <title>ZoeOS v0.14.0</title>
+  <title>ZoeOS v0.30.1</title>
   <link rel="stylesheet" href="/web/styles.css">
   <link rel="stylesheet" href="/web/persistence.css">
   <link rel="stylesheet" href="/web/rig.css">
   <link rel="stylesheet" href="/web/persistent-presence.css">
   <link rel="stylesheet" href="/web/cognitive-status.css">
+  <link rel="stylesheet" href="/web/voice-attachments.css">
 </head>
 <body>
 <div class="app-shell">
   <aside class="sidebar glass">
-    <div class="brand">Zoe<span>OS</span><small>v0.14.0</small></div>
+    <div class="brand">Zoe<span>OS</span><small>v0.30.1</small></div>
     <nav aria-label="ZoeOS">
       <button class="nav-item active" data-view="home"><span>⌂</span> Home</button>
       <button class="nav-item" data-view="projects"><span>▣</span> Projects</button>
@@ -92,7 +93,11 @@
   </main>
 
   <form id="chatForm" class="chatbox glass" autocomplete="off">
+    <div id="voiceArtifactTray" class="voice-artifact-tray" hidden></div>
+    <div id="chatAttachmentTray" class="chat-attachment-tray" hidden></div>
     <button type="button" class="heart-chat" aria-label="Zoe">♡</button>
+    <button type="button" id="attachBtn" class="attach-audio" aria-label="Attach audio for ZoeVoiceGen" title="Attach audio">＋</button>
+    <input id="chatAttachmentInput" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac" multiple hidden>
     <input id="chatInput" maxlength="4000" placeholder="Ask Zoe anything…" aria-label="Ask Zoe anything">
     <button type="button" id="micBtn" class="mic" aria-label="Speak to Zoe">◉</button>
     <button class="send" aria-label="Send">↑</button>
@@ -100,6 +105,7 @@
 </div>
 <script src="/web/voice-output.js"></script>
 <script src="/web/app.js"></script>
+<script src="/web/voice-attachments.js"></script>
 <script src="/web/rig.js"></script>
 <script src="/web/rig-status.js"></script>
 <script src="/web/cognitive-status.js"></script>
