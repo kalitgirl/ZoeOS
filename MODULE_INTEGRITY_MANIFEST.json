@@ -1,0 +1,18 @@
+{
+  "schema": "zoeos.module-integrity-manifest.v1",
+  "component_version": "0.30.2",
+  "module": "zoeos_integration/module_integrity.py",
+  "policy": "MODULE_INTEGRITY_POLICY.json",
+  "active_contracts": [
+    {
+      "module": "ZoeVoiceGen",
+      "system_key": "zoevoicegen",
+      "active_pointer": "modules/ZoeVoiceGen/CURRENT.json",
+      "minimum_compatible_version": "1.2",
+      "release_integrity_required_before_runtime": true
+    }
+  ],
+  "required_test": "tests/smoke_test_v0302_module_integrity_gate.py",
+  "failure_mode": "fail_closed_and_report_blocker",
+  "authority": "advisory_validation_only"
+}
