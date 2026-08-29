@@ -1,0 +1,18 @@
+{
+  "schema": "zoeos.verified-outcome-learning-manifest.v1",
+  "version": "0.14.7",
+  "module": "zoeos_integration/verified_outcome_learning.py",
+  "policy": "VERIFIED_OUTCOME_LEARNING_POLICY.json",
+  "journal_schema": "zoeos.verified-outcome-journal.v1",
+  "evidence_schema": "zoeos.development-outcome-evidence.v1",
+  "required_checks": [
+    "v0147_verified_outcome_evidence_deterministic",
+    "v0147_success_and_failure_outcomes_hash_chained",
+    "v0147_tampered_evidence_rejected",
+    "v0147_corrupt_journal_blocks_learning",
+    "v0147_verified_failures_influence_learning",
+    "v0147_success_requires_validation_and_autonomy_allow",
+    "v0147_outcome_learning_has_no_execution_authority"
+  ],
+  "planner_contract": "Only learning_signals produced after journal integrity verification may influence future candidate ranking, and those signals remain advisory-only."
+}
