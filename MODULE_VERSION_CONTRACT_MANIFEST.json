@@ -8,7 +8,15 @@
       "module": "ZoeVoiceGen",
       "system_key": "zoevoicegen",
       "active_pointer": "modules/ZoeVoiceGen/CURRENT.json",
-      "minimum_compatible_version": "1.2"
+      "minimum_compatible_version": "1.2",
+      "active_release_integrity": [
+        "base64_parts_decode",
+        "archive_sha256_matches_pointer",
+        "zip_crc_integrity",
+        "entrypoint_present",
+        "runtime_extraction",
+        "module_health"
+      ]
     }
   ],
   "required_test": "tests/smoke_test_v0302_module_version_contract.py",
