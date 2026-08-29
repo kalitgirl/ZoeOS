@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "repository": "kalitgirl/ZoeOS",
+  "canonical_rule": "newest_verified_implementation_wins",
+  "parallel_canonical_worklines_forbidden": true,
+  "chat_rule": "one_skill_per_development_chat",
+  "shared_code_change_rule": "A skill chat may change shared ZoeOS interfaces only when required by that skill and must not fork another skill's implementation.",
+  "worklines": [
+    {"id": "core", "chat_name": "ZoeOS Core & Cognitive", "canonical_paths": ["zoeos_integration/", "run_zoeos.py"], "role": "shared runtime, cognitive routing, orchestration and learning"},
+    {"id": "ui_avatar", "chat_name": "ZoeOS UI & Zoe Avatar", "canonical_paths": ["zoeos_ui/", "character/"], "role": "single ChatBox, persistent canonical Zoe and visual runtime"},
+    {"id": "macos", "chat_name": "ZoeOS macOS & Xcode", "canonical_paths": ["macOS/ZoeOS/"], "role": "native SwiftUI/Xcode shell"},
+    {"id": "animation", "chat_name": "Zoe Animation", "canonical_paths": ["skills/animation/", "Zoeanimation/", "zoe_animation/"], "role": "animation, lip-sync, motion and rendering"},
+    {"id": "voice", "chat_name": "ZoeVoiceGen", "canonical_paths": ["skills/voicegen/"], "role": "voice isolation, VC and TTS"},
+    {"id": "forge", "chat_name": "ZoeForge", "canonical_paths": ["skills/zoeforge/"], "role": "3D generation, validation and export"},
+    {"id": "imagegen", "chat_name": "Zoe ImageGen", "canonical_paths": ["skills/imagegen/"], "role": "image generation and editing"},
+    {"id": "evolution", "chat_name": "Zoe Evolution", "canonical_paths": ["skills/evolution/"], "role": "proposal-only self-improvement learning"},
+    {"id": "web", "chat_name": "Zoe Web Research", "canonical_paths": ["skills/web-research/"], "role": "fresh web evidence"},
+    {"id": "files", "chat_name": "Zoe File Understanding", "canonical_paths": ["skills/file-understanding/"], "role": "multimodal uploaded-file understanding"}
+  ],
+  "legacy_or_external_sources": [
+    {"source": "standalone ZoeOS v1.1.0 chat artifact", "status": "noncanonical_legacy", "merge_rule": "concepts may be absorbed only when absent from newer repository code; never overwrite newer main files"},
+    {"source": "Zoe Animation Studio v0.1.0 standalone artifact", "status": "superseded", "merge_rule": "do not overwrite current animation workline"},
+    {"source": "EchoSeal Voice Studio", "status": "absorbed_into_ZoeVoiceGen", "merge_rule": "do not restore as a separate ZoeOS skill"},
+    {"source": "Zoe Cognitive Core v1.21.4 changelog", "status": "reference_only_source_code_not_imported", "merge_rule": "do not claim code merged until source is verified and compared with current core"},
+    {"source": "ZoeOS Evolution Core v0.1.0", "status": "imported_as_skills/evolution", "source_sha256": "585ea25ab36b18b3910c0d5b62a7d7ad05ec533cebc3cbfb84903c8d35c534d0"}
+  ]
+}

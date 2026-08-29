@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "skill_id": "evolution",
+  "name": "Zoe Evolution",
+  "family": "ZoeOS Evolution Core",
+  "description": "Proposal-only evolution skill that learns from verified outcomes and ranks bounded, testable ZoeOS improvements without executing repository changes.",
+  "user_surface": "single_chatbox",
+  "status": "registered",
+  "independent_app": false,
+  "inputs": ["verified_outcomes", "improvement_candidates", "component_version", "proposal_for_verification"],
+  "outputs": ["evolution_proposal", "proposal_verification"],
+  "requires_internet": false,
+  "permissions": [],
+  "tests": ["tests/smoke_test_evolution_skill_v001.py", "tests/test_skill_package_layout.py"],
+  "entrypoint": "skills.evolution.runner:main",
+  "metadata": {
+    "component_version": "0.1.0",
+    "source_artifact_sha256": "585ea25ab36b18b3910c0d5b62a7d7ad05ec533cebc3cbfb84903c8d35c534d0",
+    "proposal_only": true,
+    "self_modification_allowed": false,
+    "repository_actions_allowed": false,
+    "protected_invariants": [
+      "canonical_zoe_identity",
+      "single_zoe_avatar",
+      "owner_authorization_boundary",
+      "stable_validation_gate",
+      "no_destructive_unreviewed_changes"
+    ]
+  }
+}
