@@ -1,0 +1,22 @@
+{
+  "schema": "zoeos.module-integrity-policy.v1",
+  "version": "0.30.2",
+  "purpose": "Make independently versioned ZoeOS modules upgrade-safe and fail closed when active package bytes do not match their declared release evidence.",
+  "rules": {
+    "exact_active_version_source": "modules/<Module>/CURRENT.json",
+    "system_manifest_must_match_active_pointer": true,
+    "historical_regressions_use_minimum_compatible_version": true,
+    "active_version_below_minimum_is_rejected": true,
+    "release_path_must_match_active_version": true,
+    "base64_parts_may_restore_only_mathematically_required_final_padding": true,
+    "decoded_package_sha256_must_match_pointer": true,
+    "checksum_mismatch_blocks_runtime_without_repair_guessing": true,
+    "checksum_valid_packages_must_pass_zip_crc_and_entrypoint_checks": true,
+    "pointer_metadata_alone_never_proves_runtime_readiness": true,
+    "corrupt_historical_package_bytes_are_not_silently_rewritten": true
+  },
+  "minimum_compatible_versions": {
+    "ZoeVoiceGen": "1.2"
+  },
+  "authority": "advisory_validation_only"
+}
