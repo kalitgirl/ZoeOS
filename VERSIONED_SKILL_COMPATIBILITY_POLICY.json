@@ -1,0 +1,19 @@
+{
+  "schema": "zoeos.versioned-skill-compatibility-policy.v1",
+  "version": "0.30.2",
+  "purpose": "Prevent intentional versioned sub-skill upgrades from being broken by stale historical exact-version assertions while still requiring the active module pointer, system manifest, release path, archive evidence and entrypoint to agree exactly.",
+  "rules": [
+    "Historical compatibility tests may use an explicit minimum-version floor when their owned behavior remains backward compatible.",
+    "The current system manifest project version must exactly equal the selected version in modules/<Module>/CURRENT.json.",
+    "The active release path must be releases/v<selected-version> and that release directory must exist.",
+    "The active release must expose at least one archive part matching the declared archive_parts_glob.",
+    "The archive SHA-256 must be a lowercase 64-hex digest and the versioned entrypoint must name the selected version.",
+    "Compatibility validation is evidence-only and cannot execute module code, edit files, stage/push, merge, or promote releases."
+  ],
+  "current_binding": {
+    "module": "ZoeVoiceGen",
+    "module_dir": "modules/ZoeVoiceGen",
+    "system_manifest_key": "zoevoicegen",
+    "historical_minimum_version": "1.2"
+  }
+}
