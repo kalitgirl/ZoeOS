@@ -1,14 +1,22 @@
 {
   "schema": "zoeos.module-version-contract-policy.v1",
   "version": "0.30.2",
-  "purpose": "Prevent historical regression tests from freezing obsolete exact versions of independently versioned ZoeOS modules while still detecting incompatible downgrades, pointer drift and corrupt release metadata.",
+  "purpose": "Prevent historical regression tests from freezing obsolete exact versions of independently versioned ZoeOS modules while detecting incompatible downgrades, pointer drift, corrupt release metadata, bad packaged bytes, and runtime extraction failures.",
   "rules": {
     "exact_active_version_source": "modules/<Module>/CURRENT.json",
     "system_manifest_must_match_active_pointer": true,
     "historical_regressions_assert_minimum_compatible_version": true,
     "downgrades_below_minimum_fail_closed": true,
     "release_path_must_match_active_version": true,
-    "active_archive_sha256_must_be_valid": true
+    "active_archive_sha256_must_be_valid": true,
+    "active_release_parts_must_decode": true,
+    "omitted_final_base64_padding_may_be_restored_only_when_length_allows": true,
+    "decoded_archive_must_match_active_pointer_sha256": true,
+    "active_archive_zip_integrity_required": true,
+    "active_entrypoint_must_exist_in_archive": true,
+    "runtime_extraction_and_health_required_before_promotion": true,
+    "historical_release_folders_are_immutable": true,
+    "checksum_repairs_require_new_packaging_revision": true
   },
   "minimum_compatible_versions": {
     "ZoeVoiceGen": "1.2"
