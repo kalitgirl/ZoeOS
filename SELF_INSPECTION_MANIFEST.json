@@ -1,5 +1,5 @@
 {
-  "version": "0.35.0",
+  "version": "0.36.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
@@ -9,6 +9,8 @@
     "VERIFIED_OUTCOME_LEARNING_MANIFEST.json",
     "VERSIONED_SKILL_COMPATIBILITY_POLICY.json",
     "VERSIONED_SKILL_COMPATIBILITY_MANIFEST.json",
+    "VERSION_PIN_DRIFT_POLICY.json",
+    "VERSION_PIN_DRIFT_MANIFEST.json",
     "NEXT_STEP_POLICY.json",
     "CHANGE_PLAN_POLICY.json",
     "PROJECT_STATE_SNAPSHOT_POLICY.json",
@@ -113,7 +115,14 @@
     "v0302_invalid_archive_evidence_rejected",
     "v0302_release_path_drift_rejected",
     "v0302_validator_deterministic",
-    "v0302_validator_has_no_execution_authority"
+    "v0302_validator_has_no_execution_authority",
+    "v0303_current_repo_has_no_stale_exact_voice_version_pins",
+    "v0303_stale_exact_pin_detected",
+    "v0303_minimum_version_assertion_not_flagged",
+    "v0303_unparseable_test_blocks_scan",
+    "v0303_current_exact_pin_classified_without_blocking",
+    "v0303_scanner_deterministic",
+    "v0303_scanner_has_no_execution_authority"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter, verified-outcome learning controls, and versioned-skill compatibility controls; exact agreement between each active versioned module pointer and the system manifest while historical backward-compatible tests use explicit minimum floors; semantic binding of the validated autonomy charter into SelfBuildReadiness; rejection of arbitrary guardrails and preservation of engineering invariants; integrity verification before consuming development-outcome learning; deterministic SelfBuildReadiness and handoff controls; a self-change preflight bundle bound to current project state; immediate pre-staging revalidation; hash-chained recording of fingerprint-valid terminal development outcomes; advisory-only learning from integrity-verified successes and failures; and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter, verified-outcome learning controls, versioned-skill compatibility controls, and version-pin drift controls; exact agreement between each active versioned module pointer and the system manifest while historical backward-compatible tests use explicit minimum floors; a clean static drift scan for stale exact historical version pins before compatible-upgrade planning; semantic binding of the validated autonomy charter into SelfBuildReadiness; rejection of arbitrary guardrails and preservation of engineering invariants; integrity verification before consuming development-outcome learning; deterministic SelfBuildReadiness and handoff controls; a self-change preflight bundle bound to current project state; immediate pre-staging revalidation; hash-chained recording of fingerprint-valid terminal development outcomes; advisory-only learning from integrity-verified successes and failures; and the deterministic release gate."
 }
