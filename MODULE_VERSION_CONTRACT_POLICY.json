@@ -1,0 +1,17 @@
+{
+  "schema": "zoeos.module-version-contract-policy.v1",
+  "version": "0.30.2",
+  "purpose": "Prevent historical regression tests from freezing obsolete exact versions of independently versioned ZoeOS modules while still detecting incompatible downgrades, pointer drift and corrupt release metadata.",
+  "rules": {
+    "exact_active_version_source": "modules/<Module>/CURRENT.json",
+    "system_manifest_must_match_active_pointer": true,
+    "historical_regressions_assert_minimum_compatible_version": true,
+    "downgrades_below_minimum_fail_closed": true,
+    "release_path_must_match_active_version": true,
+    "active_archive_sha256_must_be_valid": true
+  },
+  "minimum_compatible_versions": {
+    "ZoeVoiceGen": "1.2"
+  },
+  "authority": "advisory_validation_only"
+}
