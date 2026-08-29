@@ -1,7 +1,9 @@
 import copy
 import hashlib
+import io
 import json
 import tempfile
+import zipfile
 from pathlib import Path
 
 from skills.voicegen.module_runner import ZoeVoiceGenRunner, _decode_base64_parts
@@ -20,8 +22,8 @@ report = validate_module_version_contract(
     minimum_compatible_version="1.2",
 )
 assert report["compatible"] is True
-assert report["system_version"] == "1.3"
-assert report["active_pointer_version"] == "1.3"
+assert report["system_version"] == "1.3.1"
+assert report["active_pointer_version"] == "1.3.1"
 assert report["blockers"] == []
 assert len(report["fingerprint_sha256"]) == 64
 
@@ -35,6 +37,9 @@ assert actual_archive_sha == current["archive_sha256"], (
     actual_archive_sha,
     current["archive_sha256"],
 )
+with zipfile.ZipFile(io.BytesIO(archive)) as zf:
+    assert zf.testzip() is None, "active_module_zip_crc_failure"
+    assert current["entrypoint"] in zf.namelist(), "active_module_entrypoint_missing_from_zip"
 
 with tempfile.TemporaryDirectory() as tmp:
     runner = ZoeVoiceGenRunner(Path(tmp) / "voicegen")
@@ -73,7 +78,7 @@ future = validate_module_version_contract(
 assert future["compatible"] is True
 
 mismatch = copy.deepcopy(future_system)
-mismatch["zoevoicegen"]["project_version"] = "1.3"
+mismatch["zoevoicegen"]["project_version"] = "1.3.1"
 report_mismatch = validate_module_version_contract(
     mismatch,
     future_pointer,
@@ -134,6 +139,7 @@ assert report["authority"]["may_promote"] is False
 print(json.dumps({
     "v0302_current_zoevoicegen_contract_valid": "pass",
     "v0302_active_release_bytes_match_pointer_checksum": "pass",
+    "v0302_active_release_zip_integrity": "pass",
     "v0302_active_release_runtime_extracts": "pass",
     "v0302_unpadded_base64_parts_decode_safely": "pass",
     "v0302_future_compatible_upgrade_not_frozen": "pass",
