@@ -1,12 +1,11 @@
 import copy
 import hashlib
-import io
 import json
 import tempfile
-import zipfile
 from pathlib import Path
 
 from skills.voicegen.module_runner import ZoeVoiceGenRunner, _decode_base64_parts
+from skills.voicegen.package_repair import extract_verified_package
 from zoeos_integration.module_version_contract import validate_module_version_contract
 
 root = Path(__file__).resolve().parents[1]
@@ -37,9 +36,13 @@ assert actual_archive_sha == current["archive_sha256"], (
     actual_archive_sha,
     current["archive_sha256"],
 )
-with zipfile.ZipFile(io.BytesIO(archive)) as zf:
-    assert zf.testzip() is None, "active_module_zip_crc_failure"
-    assert current["entrypoint"] in zf.namelist(), "active_module_entrypoint_missing_from_zip"
+
+with tempfile.TemporaryDirectory() as tmp:
+    extracted = Path(tmp) / "extracted"
+    extraction = extract_verified_package(archive, extracted)
+    assert extraction["mode"] == current["archive_format"]
+    assert extraction["member_count"] > 0
+    assert (extracted / current["entrypoint"]).exists(), "active_module_entrypoint_missing_after_repair"
 
 with tempfile.TemporaryDirectory() as tmp:
     runner = ZoeVoiceGenRunner(Path(tmp) / "voicegen")
@@ -52,6 +55,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert Path(runtime_health["bundled_backend"]).exists()
     assert runtime_health["backend"] == "command"
     assert runtime_health["bundled_module_error"] is None
+    assert runtime_health["bundled_module_archive_mode"] == current["archive_format"]
 
 repeat = validate_module_version_contract(
     system,
@@ -139,7 +143,7 @@ assert report["authority"]["may_promote"] is False
 print(json.dumps({
     "v0302_current_zoevoicegen_contract_valid": "pass",
     "v0302_active_release_bytes_match_pointer_checksum": "pass",
-    "v0302_active_release_zip_integrity": "pass",
+    "v0302_active_release_repair_crc_valid": "pass",
     "v0302_active_release_runtime_extracts": "pass",
     "v0302_unpadded_base64_parts_decode_safely": "pass",
     "v0302_future_compatible_upgrade_not_frozen": "pass",
