@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import argparse
 import base64
+import binascii
 import hashlib
 import json
 import os
@@ -24,6 +25,20 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _decode_base64_parts(parts: list[Path]) -> bytes:
+    """Decode concatenated base64 release parts, accepting omitted final padding only."""
+    encoded = "".join(part.read_text(encoding="ascii").strip() for part in parts)
+    remainder = len(encoded) % 4
+    if remainder == 1:
+        raise RuntimeError("voicegen_module_base64_length_invalid")
+    if remainder:
+        encoded += "=" * (4 - remainder)
+    try:
+        return base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise RuntimeError("voicegen_module_base64_invalid") from exc
+
+
 class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
     """Versioned ZoeVoiceGen module bridge for ZoeOS.
 
@@ -37,6 +52,7 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
         super().__init__(runtime_root)
         self.bundled_backend: str | None = None
         self.bundled_module_version: str | None = None
+        self.bundled_module_error: str | None = None
         if not self.url and not self.command:
             project_root = Path(__file__).resolve().parents[2]
             backend = self._resolve_bundled_module(project_root)
@@ -48,6 +64,7 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
         module_root = project_root / "modules" / "ZoeVoiceGen"
         current_path = module_root / "CURRENT.json"
         if not current_path.exists():
+            self.bundled_module_error = "voicegen_module_pointer_missing"
             return None
         try:
             current = json.loads(current_path.read_text(encoding="utf-8"))
@@ -59,8 +76,7 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
             parts = sorted(release_dir.glob(str(current.get("archive_parts_glob") or "package.part*")))
             if not parts:
                 raise RuntimeError("voicegen_module_parts_missing")
-            encoded = "".join(part.read_text(encoding="ascii").strip() for part in parts)
-            archive = base64.b64decode(encoded, validate=True)
+            archive = _decode_base64_parts(parts)
             expected = str(current["archive_sha256"]).lower()
             if hashlib.sha256(archive).hexdigest() != expected:
                 raise RuntimeError("voicegen_module_checksum_mismatch")
@@ -87,8 +103,10 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
             if not backend.exists():
                 raise RuntimeError("voicegen_module_entrypoint_missing")
             self.bundled_module_version = version
+            self.bundled_module_error = None
             return backend
-        except Exception:
+        except Exception as exc:
+            self.bundled_module_error = str(exc) or exc.__class__.__name__
             return None
 
     def _command_health(self) -> dict | None:
@@ -145,6 +163,7 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
                 "operations": (detailed or {}).get("operations") or {},
                 "bundled_backend": self.bundled_backend,
                 "bundled_module_version": self.bundled_module_version,
+                "bundled_module_error": self.bundled_module_error,
             }
             if not ready:
                 result["error"] = "voicegen_command_not_executable"
@@ -158,6 +177,7 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
                 "operations": {},
                 "bundled_backend": self.bundled_backend,
                 "bundled_module_version": self.bundled_module_version,
+                "bundled_module_error": self.bundled_module_error,
             }
         result.update({
             "voice_id": self.voice_id,
