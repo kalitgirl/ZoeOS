@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.30.1",
+  "version": "0.30.2",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -143,7 +143,9 @@
   },
   "zoevoicegen": {
     "registered_skill_id": "voice",
-    "project_version": "1.3",
+    "project_version": "1.3.1",
+    "source_release_version": "1.3",
+    "packaging_revision": true,
     "entrypoint": "skills.voicegen.module_runner:main",
     "vc_first": true,
     "voice_isolation_is_core_preprocessing": true,
@@ -194,7 +196,10 @@
     "chat_audio_attachment_cleanup": "after_voice_job",
     "next_voice_runtime_step": "voice_profile_picker_and_training_handoff",
     "versioned_module_root": "modules/ZoeVoiceGen",
-    "active_release_pointer": "modules/ZoeVoiceGen/CURRENT.json"
+    "active_release_pointer": "modules/ZoeVoiceGen/CURRENT.json",
+    "module_version_contract": "MODULE_VERSION_CONTRACT_POLICY.json",
+    "active_release_bytes_require_checksum_match": true,
+    "active_release_runtime_extraction_verified_before_promotion": true
   },
   "core_orchestration": {
     "component_version": "0.29.0",
@@ -231,7 +236,8 @@
     "fake_generation_forbidden": true,
     "accepted_change_plan_does_not_mean_executed": true,
     "ready_to_stage_does_not_mean_executed_or_promoted": true,
-    "learned_preflight_signal_does_not_mean_executable": true
+    "learned_preflight_signal_does_not_mean_executable": true,
+    "module_pointer_metadata_does_not_prove_runtime_health": true
   },
   "character": {
     "canonical_manifest": "character/ZoeOS_Character_Manifest_v1.0.json",
