@@ -1,0 +1,6 @@
+Draft until validation succeeds:
+- add deterministic static version-pin drift scanner for historical Python tests
+- block stale exact version pins below the active compatible module version
+- ignore minimum-compatible assertions such as >=
+- fail closed on unparseable scanned tests
+- integrate drift inspection into ZoeOS self-development orchestration and self-inspection
