@@ -1,0 +1,26 @@
+{
+  "schema": "zoeos.versioned-skill-compatibility-manifest.v1",
+  "version": "0.30.2",
+  "component": "VersionedSkillCompatibilityGate",
+  "module": "zoeos_integration/versioned_skill_compatibility.py",
+  "control_files": [
+    "VERSIONED_SKILL_COMPATIBILITY_POLICY.json",
+    "ZOEOS_SYSTEM_MANIFEST.json",
+    "modules/ZoeVoiceGen/CURRENT.json"
+  ],
+  "current_contract": {
+    "module": "ZoeVoiceGen",
+    "minimum_compatible_version": "1.2",
+    "exact_active_version_source": "modules/ZoeVoiceGen/CURRENT.json",
+    "exact_system_version_source": "ZOEOS_SYSTEM_MANIFEST.json#zoevoicegen.project_version"
+  },
+  "required_checks": [
+    "historical compatibility floor accepts current upgrade",
+    "system manifest and active pointer versions match exactly",
+    "active release path is version-consistent and present",
+    "archive digest and package parts are declared",
+    "entrypoint names the selected version",
+    "validator output is deterministic",
+    "validator has no execution or repository-write authority"
+  ]
+}
