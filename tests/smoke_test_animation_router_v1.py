@@ -7,7 +7,7 @@ sys.path.insert(0, str(ROOT))
 
 from zoe_animation import GenerationRequest, GeneratorRouter, HardwareProfile, UPSTREAMS
 from zoe_animation.router import installed_profile
-from zoe_animation.upstream import EXCLUDED_ADAPTERS
+from zoe_animation.upstream import EXCLUDED_ADAPTERS, FUTURE_LICENCE_RECHECK_TRIGGERS
 
 router = GeneratorRouter()
 
@@ -58,13 +58,35 @@ except RuntimeError:
 else:
     raise AssertionError("VRAM-incompatible adapters unexpectedly remained routable")
 
-assert UPSTREAMS["ltx2"].repo_url == "https://github.com/Lightricks/LTX-2.git"
-assert UPSTREAMS["ltx2"].redistribution == "do_not_bundle_upstream_code_or_weights"
-assert UPSTREAMS["diffusers"].repo_url == "https://github.com/huggingface/diffusers.git"
+# Current upstream compatibility policy. Third-party code and weights stay external to ZoeOS.
+ltx2 = UPSTREAMS["ltx2"]
+assert ltx2.repo_url == "https://github.com/Lightricks/LTX-2.git"
+assert ltx2.redistribution == "do_not_bundle_upstream_code_or_weights"
+assert ltx2.recommended_version == "1.2.0"
+assert ltx2.recommended_model_family == "LTX-2.5"
+assert "torch~=2.7" in ltx2.dependency_constraints
+assert "transformers>=5.8.0,<5.15" in ltx2.dependency_constraints
+assert ltx2.uk_personal_use_compatible is True
+assert ltx2.licence_recheck_triggers == FUTURE_LICENCE_RECHECK_TRIGGERS
+
+comfyui = UPSTREAMS["comfyui"]
+assert comfyui.repo_url == "https://github.com/Comfy-Org/ComfyUI.git"
+assert comfyui.recommended_version == "0.33.1"
+assert "torch>=2.7" in comfyui.dependency_constraints
+
+diffusers = UPSTREAMS["diffusers"]
+assert diffusers.repo_url == "https://github.com/huggingface/diffusers.git"
+assert diffusers.recommended_version == "0.40.0"
+
+assert EXCLUDED_ADAPTERS["hunyuanvideo"] == "uk_territory_excluded_by_current_license"
+assert EXCLUDED_ADAPTERS["wav2lip"] == "excluded_until_public_license_changes_for_project_integration"
 
 print(json.dumps({
     "animation_router_v1": "pass",
     "ltx2_external_upstream_contract": "pass",
+    "ltx2_25_compatibility_policy": "pass",
+    "comfyui_0331_policy": "pass",
+    "diffusers_0400_policy": "pass",
     "hardware_aware_selection": "pass",
     "known_empty_inventory": "pass",
     "legacy_adapter_routing": "pass",
