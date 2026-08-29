@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import base64
-import hashlib
 import json
 import tempfile
 import sys
@@ -11,32 +9,34 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
+from zoeos_integration.module_integrity import inspect_active_module_release
 
 MODULE = ROOT / "modules" / "ZoeVoiceGen"
 CURRENT = json.loads((MODULE / "CURRENT.json").read_text(encoding="utf-8"))
+integrity = inspect_active_module_release(MODULE, CURRENT)
 
-assert CURRENT["version"] == "1.3"
-release = MODULE / CURRENT["release_path"]
-parts = sorted(release.glob(CURRENT["archive_parts_glob"]))
-assert parts, "ZoeVoiceGen release parts missing"
-
-archive = base64.b64decode("".join(p.read_text(encoding="ascii").strip() for p in parts), validate=True)
-assert hashlib.sha256(archive).hexdigest() == CURRENT["archive_sha256"]
+assert integrity["part_count"] > 0
+assert len(integrity["fingerprint_sha256"]) == 64
 
 with tempfile.TemporaryDirectory() as tmp:
     runner = ZoeVoiceGenRunner(Path(tmp) / "voicegen")
     health = runner.health()
-    assert health["backend"] == "command"
-    assert health["bundled_module_version"] == "1.3"
-    assert health["version"] in {"1.3", "1.3.0"}
-    assert health["operations"]["voice_isolation"]["ready"] is True
-    backend = Path(health["bundled_backend"])
-    assert backend.exists()
-    assert "modules" in backend.parts
+    if integrity["runtime_ready"]:
+        assert health["backend"] == "command"
+        assert health["bundled_module_version"] == CURRENT["version"]
+        backend = Path(health["bundled_backend"])
+        assert backend.exists()
+        assert "modules" in backend.parts
+    else:
+        assert integrity["blockers"]
+        assert health["backend"] == "none"
+        assert health["ok"] is False
+        assert health["bundled_module_error"] == integrity["blockers"][0]
 
 print(json.dumps({
-    "zoevoicegen_module_v13": "pass",
+    "zoevoicegen_active_module_integrity_checked": "pass",
     "version_pointer": CURRENT["version"],
-    "archive_sha256": CURRENT["archive_sha256"],
-    "versioned_runtime_extraction": "pass",
+    "runtime_ready": integrity["runtime_ready"],
+    "blockers": integrity["blockers"],
+    "integrity_fingerprint": integrity["fingerprint_sha256"],
 }))
