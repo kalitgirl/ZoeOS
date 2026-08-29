@@ -3,7 +3,7 @@
   "skill_id": "animation",
   "name": "Zoe Animation",
   "family": "Zoe Animation Studio",
-  "description": "Animation, character motion, lip-sync and rendering orchestration with hardware-aware local generator routing.",
+  "description": "ZoeOS sub-skill for animation, character motion, lip-sync and rendering orchestration with hardware-aware local generator routing.",
   "user_surface": "single_chatbox",
   "status": "registered",
   "independent_app": false,
@@ -14,6 +14,8 @@
   "tests": ["tests/smoke_test_v080.py", "tests/smoke_test_animation_router_v1.py"],
   "entrypoint": "zoe_animation.router.GeneratorRouter",
   "metadata": {
+    "component_type": "sub_skill",
+    "sub_skill_of": "ZoeOS",
     "generator_router": "v1",
     "local_generation": true,
     "external_upstream_adapters": true,
