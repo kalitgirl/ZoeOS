@@ -14,7 +14,8 @@
   "tests": [
     "tests/smoke_test_v080.py",
     "tests/smoke_test_v0140_voice.py",
-    "tests/smoke_test_zoevoicegen_module_v13.py"
+    "tests/smoke_test_zoevoicegen_module_v13.py",
+    "tests/smoke_test_chatbox_audio_handoff_v0301.py"
   ],
   "entrypoint": "skills.voicegen.module_runner:main",
   "metadata": {
@@ -32,6 +33,11 @@
     "target_speaker_singer_extraction_supported": true,
     "operations": ["voice_isolation", "voice_conversion", "native_tts", "quick_clone_tts"],
     "versioned_module_root": "modules/ZoeVoiceGen",
-    "active_release_pointer": "modules/ZoeVoiceGen/CURRENT.json"
+    "active_release_pointer": "modules/ZoeVoiceGen/CURRENT.json",
+    "chatbox_audio_attachment_handoff": true,
+    "chatbox_audio_attachment_slots": ["source", "target_reference"],
+    "chatbox_chunk_bytes": 393216,
+    "chatbox_attachment_max_bytes": 67108864,
+    "chatbox_attachment_persistence": "conversation"
   }
 }
