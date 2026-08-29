@@ -7,7 +7,7 @@ sys.path.insert(0, str(ROOT))
 
 from zoe_animation import GenerationRequest, GeneratorRouter, HardwareProfile, UPSTREAMS
 from zoe_animation.router import installed_profile
-from zoe_animation.upstream import EXCLUDED_ADAPTERS, FUTURE_LICENCE_RECHECK_TRIGGERS
+from zoe_animation.upstream import EXCLUDED_ADAPTERS, FUTURE_LICENCE_RECHECK_TRIGGERS, UPSTREAM_CONFIG_PATH
 
 router = GeneratorRouter()
 
@@ -58,6 +58,13 @@ except RuntimeError:
 else:
     raise AssertionError("VRAM-incompatible adapters unexpectedly remained routable")
 
+# Routine compatibility updates now live under the isolated Zoeanimation module boundary.
+assert UPSTREAM_CONFIG_PATH == ROOT / "Zoeanimation" / "config" / "upstreams.json"
+assert UPSTREAM_CONFIG_PATH.is_file()
+registry = json.loads(UPSTREAM_CONFIG_PATH.read_text(encoding="utf-8"))
+assert registry["schema_version"] == 1
+assert registry["upstreams"]["ltx2"]["recommended_model_family"] == "LTX-2.5"
+
 # Current upstream compatibility policy. Third-party code and weights stay external to ZoeOS.
 ltx2 = UPSTREAMS["ltx2"]
 assert ltx2.repo_url == "https://github.com/Lightricks/LTX-2.git"
@@ -83,6 +90,8 @@ assert EXCLUDED_ADAPTERS["wav2lip"] == "excluded_until_public_license_changes_fo
 
 print(json.dumps({
     "animation_router_v1": "pass",
+    "zoeanimation_module_boundary": "pass",
+    "isolated_upstream_registry": "pass",
     "ltx2_external_upstream_contract": "pass",
     "ltx2_25_compatibility_policy": "pass",
     "comfyui_0331_policy": "pass",

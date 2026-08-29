@@ -18,6 +18,11 @@
     "local_generation": true,
     "external_upstream_adapters": true,
     "bundled_model_weights": false,
+    "module_root": "Zoeanimation",
+    "upstream_registry": "Zoeanimation/config/upstreams.json",
+    "update_index": "Zoeanimation/UPDATE_INDEX.json",
+    "update_changelog": "Zoeanimation/updates/CHANGELOG.md",
+    "core_isolation_policy": "routine_animation_updates_stay_under_Zoeanimation",
     "preferred_backends": ["ltx2", "wan22", "liveportrait", "comfyui", "cogvideox", "diffusers"],
     "legacy_backends": ["ltx_video", "wan21"],
     "excluded_backends": ["hunyuanvideo", "wav2lip"]

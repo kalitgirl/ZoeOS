@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "licence_recheck_triggers": [
+    "distribution",
+    "public_release",
+    "paid_use",
+    "saas",
+    "zoeos_distribution"
+  ],
+  "upstreams": {
+    "ltx2": {
+      "name": "LTX-2",
+      "repo_url": "https://github.com/Lightricks/LTX-2.git",
+      "install_mode": "external_clone_or_upstream_download",
+      "redistribution": "do_not_bundle_upstream_code_or_weights",
+      "local_personal_enabled": true,
+      "recommended_version": "1.2.0",
+      "recommended_model_family": "LTX-2.5",
+      "dependency_constraints": ["torch~=2.7", "transformers>=5.8.0,<5.15"],
+      "uk_personal_use_compatible": true,
+      "licence_recheck_triggers": ["distribution", "public_release", "paid_use", "saas", "zoeos_distribution"],
+      "notes": "Preferred Lightricks backend. Use official upstream code and model downloads externally. LTX-2.5 requires the matching LTX-tuned Gemma 4 encoder rather than stock Gemma 4."
+    },
+    "ltx_video": {
+      "name": "LTX-Video legacy",
+      "repo_url": "https://github.com/Lightricks/LTX-Video.git",
+      "install_mode": "external_clone_or_upstream_download",
+      "redistribution": "do_not_bundle_weights",
+      "local_personal_enabled": true,
+      "dependency_constraints": [],
+      "uk_personal_use_compatible": true,
+      "licence_recheck_triggers": [],
+      "notes": "Legacy compatibility path for older LTX-Video checkpoints."
+    },
+    "wan22": {
+      "name": "Wan2.2",
+      "repo_url": "https://github.com/Wan-Video/Wan2.2.git",
+      "install_mode": "external_clone_or_upstream_download",
+      "redistribution": "upstream_managed",
+      "local_personal_enabled": true,
+      "dependency_constraints": [],
+      "uk_personal_use_compatible": true,
+      "licence_recheck_triggers": []
+    },
+    "wan21": {
+      "name": "Wan2.1",
+      "repo_url": "https://github.com/Wan-Video/Wan2.1.git",
+      "install_mode": "external_clone_or_upstream_download",
+      "redistribution": "upstream_managed",
+      "local_personal_enabled": true,
+      "dependency_constraints": [],
+      "uk_personal_use_compatible": true,
+      "licence_recheck_triggers": []
+    },
+    "cogvideox": {
+      "name": "CogVideoX",
+      "repo_url": "https://github.com/THUDM/CogVideo.git",
+      "install_mode": "external_clone_or_upstream_download",
+      "redistribution": "upstream_managed",
+      "local_personal_enabled": true,
+      "dependency_constraints": [],
+      "uk_personal_use_compatible": true,
+      "licence_recheck_triggers": []
+    },
+    "liveportrait": {
+      "name": "LivePortrait",
+      "repo_url": "https://github.com/KwaiVGI/LivePortrait.git",
+      "install_mode": "external_clone_or_upstream_download",
+      "redistribution": "upstream_managed",
+      "local_personal_enabled": true,
+      "dependency_constraints": [],
+      "uk_personal_use_compatible": true,
+      "licence_recheck_triggers": [],
+      "notes": "Keep its model/dependency terms separate from ZoeOS itself."
+    },
+    "comfyui": {
+      "name": "ComfyUI",
+      "repo_url": "https://github.com/Comfy-Org/ComfyUI.git",
+      "install_mode": "external_clone_or_existing_local_install",
+      "redistribution": "do_not_vendor_by_default",
+      "local_personal_enabled": true,
+      "recommended_version": "0.33.1",
+      "dependency_constraints": ["torch>=2.7"],
+      "uk_personal_use_compatible": true,
+      "licence_recheck_triggers": [],
+      "notes": "Use as a local workflow execution backend. Pin to the current tested release until a newer official release passes Zoe regression tests."
+    },
+    "diffusers": {
+      "name": "Hugging Face Diffusers",
+      "repo_url": "https://github.com/huggingface/diffusers.git",
+      "install_mode": "python_environment_dependency",
+      "redistribution": "dependency_only",
+      "local_personal_enabled": true,
+      "recommended_version": "0.40.0",
+      "dependency_constraints": [],
+      "uk_personal_use_compatible": true,
+      "licence_recheck_triggers": [],
+      "notes": "Compatibility target includes official LTX-2.5 and Wan-Animate-2 support."
+    }
+  },
+  "excluded_adapters": {
+    "hunyuanvideo": "uk_territory_excluded_by_current_license",
+    "wav2lip": "excluded_until_public_license_changes_for_project_integration"
+  }
+}
