@@ -116,7 +116,7 @@
     "runtime_execution_receipts": true,
     "skill_package_layout": "skills/<name>/{SKILL.md,manifest.json}",
     "per_skill_instruction_file_required": true,
-    "skill_package_layout_test": "tests/test_skill_package_layout.py"
+    "skill_package_layout_test": "tests/smoke_test_skill_package_layout.py"
   },
   "zoeforge": {
     "registered_skill_id": "forge",

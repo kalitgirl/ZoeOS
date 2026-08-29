@@ -8,7 +8,7 @@ skills/<name>/
 `-- manifest.json  Machine-readable runtime contract
 ```
 
-Runtime code, references, assets, and other files may live in the same skill folder when that skill needs them. A skill manifest without its own non-empty `SKILL.md` is rejected during discovery.
+Runtime code, references, assets, and other files may live in the same skill folder when that skill needs them. Repository validation rejects a skill manifest without its own non-empty `SKILL.md`.
 
 ## Adding a skill
 
@@ -16,6 +16,6 @@ Runtime code, references, assets, and other files may live in the same skill fol
 2. Create `skills/<name>/manifest.json` using `SKILL_MANIFEST_SCHEMA.json`.
 3. Keep `user_surface` as `single_chatbox` and `independent_app` as `false`.
 4. Declare inputs, outputs, permissions, internet requirements, and at least one deterministic test.
-5. Run `python tests/test_skill_package_layout.py` and the tests declared in the manifest.
+5. Run `python tests/smoke_test_skill_package_layout.py` and the tests declared in the manifest.
 
 ZoeOS discovers valid packages automatically. `SKILL_REGISTRY.json` is a compatibility snapshot, not the source of truth, so adding a skill does not require a central registry edit. Invalid packages and duplicate `skill_id` values are rejected. Disabled skills remain packaged but are not added to the active runtime registry.

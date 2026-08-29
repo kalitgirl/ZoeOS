@@ -1,6 +1,6 @@
 from dataclasses import dataclass,field,asdict
 from pathlib import Path
-from .skill_manifest import load_manifest,SkillManifestError
+from .skill_manifest import load_manifest
 @dataclass(frozen=True)
 class SkillSpec:
     skill_id:str; name:str; family:str; description:str; inputs:tuple[str,...]=(); outputs:tuple[str,...]=()
@@ -17,9 +17,6 @@ class SkillRegistry:
     def discover(cls,skills_root):
         root=Path(skills_root); r=cls(); ids=[]
         for p in sorted(root.glob("*/manifest.json")):
-            instructions=p.with_name("SKILL.md")
-            if not instructions.is_file() or not instructions.read_text(encoding="utf-8").strip():
-                raise SkillManifestError(str(p.parent)+":missing_or_empty_SKILL.md")
             m=load_manifest(p)
             if m.status=="disabled":continue
             r.register(SkillSpec(m.skill_id,m.name,m.family,m.description,m.inputs,m.outputs,m.requires_internet,True,
