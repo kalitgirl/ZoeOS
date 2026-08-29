@@ -7,6 +7,7 @@ from zoeos_integration.workspace import ProjectWorkspace
 from zoeos_integration.workflow_templates import WorkflowTemplate,WorkflowTemplateStore
 from zoeos_integration.capability_policy import CapabilityPolicy
 from zoeos_integration.resumable_workflow import ResumableWorkflowRunner
+from zoeos_integration.module_integrity import validate_module_version_contract
 
 tmp=Path(tempfile.mkdtemp())
 sp=tmp/'state.json'; store=RuntimeStateStore(sp)
@@ -49,10 +50,16 @@ assert second.status=='succeeded' and second.completed==['prepare','forge','anim
 assert calls.count('prepare')==1 and calls.count('forge')==1 and calls.count('animate')==2
 rolled=runner.rollback_to('wf1',1); assert rolled.status=='rolled_back' and rolled.completed==['prepare']
 
-system=json.loads((Path(__file__).resolve().parents[1]/'ZOEOS_SYSTEM_MANIFEST.json').read_text())
-core=json.loads((Path(__file__).resolve().parents[1]/'CORE_ORCHESTRATION_MANIFEST.json').read_text())
+root=Path(__file__).resolve().parents[1]
+system=json.loads((root/'ZOEOS_SYSTEM_MANIFEST.json').read_text())
+core=json.loads((root/'CORE_ORCHESTRATION_MANIFEST.json').read_text())
+voice_current=json.loads((root/'modules/ZoeVoiceGen/CURRENT.json').read_text())
+voice_contract=validate_module_version_contract(
+    system,voice_current,
+    system_key='zoevoicegen',module_name='ZoeVoiceGen',minimum_compatible_version='1.2'
+)
 assert tuple(int(x) for x in core['component_version'].split('.')) >= (0,25,0)
-assert system['zoevoicegen']['project_version']=='1.2'
+assert voice_contract['compatible'] is True
 assert system['zoeforge']['engine']=='ZoeForge v1.1 / Hunyuan3D-2mv'
 assert system['interface']['zoevoicegen_preferred_speech_output'] is True
 assert system['internet']['phone_animation_requires_ready_started_web_execution'] is True
