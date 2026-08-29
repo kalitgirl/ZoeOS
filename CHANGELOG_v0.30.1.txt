@@ -1,0 +1,11 @@
+ZoeOS v0.30.1 — ChatBox Audio Handoff
+
+- Adds phone-friendly audio attachments directly to the primary ZoeOS ChatBox.
+- Uses 384 KB chunked local staging so full songs do not need to fit inside the ChatBox JSON request limit.
+- Supports one source audio file plus an optional second target/reference voice file.
+- SHA-256 hashes completed staged uploads and keeps them conversation-scoped.
+- Routes attached audio from the ChatBox into ZoeVoiceGen v1.3 voice isolation or voice conversion.
+- Returns a playable generated WAV plus Save WAV and provenance links in the main interface.
+- Deletes staged source/reference files after the ZoeVoiceGen job completes or fails.
+- Keeps ZoeVoiceGen releases separately versioned under modules/ZoeVoiceGen.
+- Preserves the existing Cognitive Core, Evolution skill, avatar runtime, native TTS, Quick Clone TTS, and browser-TTS fallback.
