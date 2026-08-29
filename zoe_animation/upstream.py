@@ -11,7 +11,21 @@ class UpstreamSpec:
     install_mode: str
     redistribution: str
     local_personal_enabled: bool = True
+    recommended_version: str | None = None
+    recommended_model_family: str | None = None
+    dependency_constraints: tuple[str, ...] = ()
+    uk_personal_use_compatible: bool = True
+    licence_recheck_triggers: tuple[str, ...] = ()
     notes: str = ""
+
+
+FUTURE_LICENCE_RECHECK_TRIGGERS = (
+    "distribution",
+    "public_release",
+    "paid_use",
+    "saas",
+    "zoeos_distribution",
+)
 
 
 UPSTREAMS: dict[str, UpstreamSpec] = {
@@ -21,7 +35,15 @@ UPSTREAMS: dict[str, UpstreamSpec] = {
         repo_url="https://github.com/Lightricks/LTX-2.git",
         install_mode="external_clone_or_upstream_download",
         redistribution="do_not_bundle_upstream_code_or_weights",
-        notes="Preferred Lightricks backend. Zoe should use the official upstream repository and model downloads in place.",
+        recommended_version="1.2.0",
+        recommended_model_family="LTX-2.5",
+        dependency_constraints=("torch~=2.7", "transformers>=5.8.0,<5.15"),
+        uk_personal_use_compatible=True,
+        licence_recheck_triggers=FUTURE_LICENCE_RECHECK_TRIGGERS,
+        notes=(
+            "Preferred Lightricks backend. Zoe should use the official upstream repository and model downloads in place. "
+            "LTX-2 1.2.0 adds LTX-2.5 support; every LTX-2.5 pipeline must use the matching LTX-tuned Gemma 4 encoder rather than stock Gemma 4."
+        ),
     ),
     "ltx_video": UpstreamSpec(
         adapter_id="ltx_video",
@@ -63,10 +85,15 @@ UPSTREAMS: dict[str, UpstreamSpec] = {
     "comfyui": UpstreamSpec(
         adapter_id="comfyui",
         name="ComfyUI",
-        repo_url="https://github.com/comfyanonymous/ComfyUI.git",
+        repo_url="https://github.com/Comfy-Org/ComfyUI.git",
         install_mode="external_clone_or_existing_local_install",
         redistribution="do_not_vendor_by_default",
-        notes="Use as a local workflow execution backend and keep workflows adapter-neutral where possible.",
+        recommended_version="0.33.1",
+        dependency_constraints=("torch>=2.7",),
+        notes=(
+            "Use as a local workflow execution backend and keep workflows adapter-neutral where possible. "
+            "Target the latest official stable 0.33.1 release until a newer official release is regression-tested."
+        ),
     ),
     "diffusers": UpstreamSpec(
         adapter_id="diffusers",
@@ -74,13 +101,17 @@ UPSTREAMS: dict[str, UpstreamSpec] = {
         repo_url="https://github.com/huggingface/diffusers.git",
         install_mode="python_environment_dependency",
         redistribution="dependency_only",
-        notes="Compatibility target is the current tested 0.39.x line; pin only after local regression testing.",
+        recommended_version="0.40.0",
+        notes=(
+            "Compatibility target is 0.40.x. Diffusers 0.40.0 adds official LTX-2.5 and Wan-Animate-2 support; "
+            "pin to 0.40.0 until Zoe's local video regression suite validates a newer release."
+        ),
     ),
 }
 
 # Explicit project exclusions. They remain visible here so an adapter cannot be
 # accidentally enabled simply by being installed on the host machine.
 EXCLUDED_ADAPTERS = {
-    "hunyuanvideo": "disabled_for_zoe_project",
-    "wav2lip": "not_integrated_under_current_project_rule",
+    "hunyuanvideo": "uk_territory_excluded_by_current_license",
+    "wav2lip": "excluded_until_public_license_changes_for_project_integration",
 }
