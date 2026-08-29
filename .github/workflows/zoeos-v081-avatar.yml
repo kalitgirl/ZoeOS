@@ -116,6 +116,7 @@ jobs:
               return data
 
           expected=json.load(open('ZOEOS_SYSTEM_MANIFEST.json'))['version']
+          voice_current=json.load(open('modules/ZoeVoiceGen/CURRENT.json'))
           health=json.load(open('/tmp/health.json'))
           assert health == {'ok': True, 'service': 'zoeos-ui', 'version': expected}
 
@@ -134,12 +135,17 @@ jobs:
           assert 'forge' in cognitive['executor_bindings']
           assert 'voice' in cognitive['executor_bindings']
           assert cognitive['executor_bindings']['voice']['executor_connected'] is True
-          assert cognitive['executor_bindings']['voice']['healthy'] is False
-          assert cognitive['voice_output']['ok'] is False
 
-          voice=get_json('http://127.0.0.1:8765/api/voice/health', 503)
-          assert voice['error'] == 'voicegen_backend_not_configured'
+          voice=get_json('http://127.0.0.1:8765/api/voice/health')
+          assert voice['ok'] is True
+          assert voice['backend'] == 'command'
+          assert voice['bundled_module_version'] == voice_current['version']
           assert voice['browser_tts_fallback_is_external'] is True
+          operations=voice.get('operations') or {}
+          assert operations.get('voice_isolation', {}).get('ready') is True
+          assert cognitive['executor_bindings']['voice']['healthy'] is True
+          assert cognitive['voice_output']['ok'] is True
+          assert cognitive['voice_output']['bundled_module_version'] == voice_current['version']
 
           waved=post_json('http://127.0.0.1:8765/api/avatar/event', {'event_type':'wave'})
           assert waved['avatar']['gesture'] == 'wave'
@@ -158,16 +164,37 @@ jobs:
           assert animation_chat['ok'] is False
           assert 'not connected' in animation_chat['message'].lower()
 
+          native_ready=bool(operations.get('native_tts', {}).get('ready'))
           voice_chat=post_json('http://127.0.0.1:8765/api/chat', {'message':'tts: hello from Zoe'})
           assert voice_chat['skill_id'] == 'voice'
-          assert voice_chat['ok'] is False
-          assert voice_chat['execution_receipt']['status'] == 'blocked'
-          assert 'health_check_not_passing' in voice_chat['execution_receipt']['blockers']
+          if native_ready:
+              assert voice_chat['ok'] is True
+              assert voice_chat['execution_receipt']['status'] == 'succeeded'
+          else:
+              assert voice_chat['ok'] is False
+              assert voice_chat['execution_receipt']['status'] == 'failed'
 
-          voice_tts=post_json('http://127.0.0.1:8765/api/voice/tts', {'text':'hello'}, 503)
-          assert voice_tts['ok'] is False
-          assert voice_tts['fallback'] == 'browser_tts'
-          assert 'voicegen_backend_not_configured' in voice_tts['error']
+          voice_tts=post_json(
+              'http://127.0.0.1:8765/api/voice/tts',
+              {'text':'hello'},
+              200 if native_ready else 503,
+          )
+          if native_ready:
+              assert voice_tts['ok'] is True
+              assert voice_tts['audio_url'].startswith('/api/voice/audio?artifact_id=')
+              assert voice_tts['provenance_url'].startswith('/api/voice/provenance?artifact_id=')
+          else:
+              assert voice_tts['ok'] is False
+              assert voice_tts['fallback'] == 'browser_tts'
+              assert 'voicegen_operation_not_ready:native_tts' in voice_tts['error']
+
+          invalid_isolation=post_json(
+              'http://127.0.0.1:8765/api/voice/isolate',
+              {'source_audio': None},
+              400,
+          )
+          assert invalid_isolation['ok'] is False
+          assert invalid_isolation['error'] == 'source_audio_required'
 
           learning=get_json('http://127.0.0.1:8765/api/cognitive/learning')
           assert learning['ok'] is True
@@ -179,12 +206,14 @@ jobs:
               'state_api':'pass',
               'capabilities_api':'pass',
               'cognitive_health_api':'pass',
-              'voice_health_truthful_when_unconfigured':'pass',
+              'bundled_voice_module_health':'pass',
+              'voice_operation_readiness_truthful':'pass',
               'local_fallback_chat':'pass',
               'avatar_chat_command':'pass',
               'unconnected_animation_truthfulness':'pass',
-              'voice_skill_blocked_without_backend':'pass',
-              'voice_api_browser_fallback_signal':'pass',
+              'voice_chat_tracks_native_tts_readiness':'pass',
+              'voice_tts_tracks_native_tts_readiness':'pass',
+              'voice_isolation_input_validation':'pass',
               'execution_learning_api':'pass'
           }, indent=2))
           PY
