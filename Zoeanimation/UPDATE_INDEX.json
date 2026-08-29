@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "module": "Zoe Animation Studio",
+  "module_root": "Zoeanimation",
+  "stable_bridge": "zoe_animation",
+  "skill_manifest": "skills/animation/manifest.json",
+  "upstream_registry": "Zoeanimation/config/upstreams.json",
+  "changelog": "Zoeanimation/updates/CHANGELOG.md",
+  "adapter_root": "Zoeanimation/adapters",
+  "update_policy": "Prefer changes under Zoeanimation for routine animation updates. Change the ZoeOS bridge only when its stable interface contract changes.",
+  "third_party_policy": "Use official upstream code and weights externally; do not vendor by default."
+}
