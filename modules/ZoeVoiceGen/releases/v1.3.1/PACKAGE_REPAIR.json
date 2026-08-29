@@ -1,0 +1,18 @@
+{
+  "schema": "zoevoicegen.package-repair.v1",
+  "version": "1.3.1",
+  "source_release": "1.3",
+  "reason": "The historical v1.3 base64 package parts decode reproducibly but do not match the checksum declared by the original v1.3 pointer. This packaging revision preserves those exact historical part blobs, records their observed SHA-256, and requires runtime extraction/smoke validation before promotion.",
+  "historical_declared_sha256": "2c52d6946900ff141cc4657d22b6deacb726cb4e6d6304aa01a44cfda928a1a9",
+  "observed_package_sha256": "a9e3c0877713241e7067fbfebf5dec763e325b6ab1a7843f5f26c8abc7ebaaef",
+  "source_blobs_unchanged": true,
+  "source_code_claim": "packaging_revision_only",
+  "promotion_requires": [
+    "zip_integrity",
+    "entrypoint_present",
+    "runtime_extraction",
+    "module_health",
+    "full_zoeos_regression",
+    "local_api_validation"
+  ]
+}
