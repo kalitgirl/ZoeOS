@@ -4,7 +4,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 import argparse
 import base64
-import hashlib
 import json
 import os
 import shlex
@@ -15,6 +14,7 @@ import uuid
 import zipfile
 from urllib import request
 
+from zoeos_integration.module_integrity import ModuleIntegrityError, load_verified_module_archive
 from .runner import ZoeVoiceGenRunner as LegacyZoeVoiceGenRunner, _sha256_file
 
 SUPPORTED_OPERATIONS = {"native_tts", "quick_clone_tts", "voice_isolation", "voice_conversion"}
@@ -28,15 +28,16 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
     """Versioned ZoeVoiceGen module bridge for ZoeOS.
 
     External HTTP/CLI backends still take precedence. If neither is configured,
-    the bridge reconstructs the immutable release selected by
-    modules/ZoeVoiceGen/CURRENT.json, verifies its SHA-256, safely extracts it
-    to the ZoeOS runtime cache, and executes that release's backend.py.
+    the bridge loads the immutable release selected by modules/ZoeVoiceGen/CURRENT.json
+    only after its package integrity evidence verifies. Invalid package evidence
+    fails closed and is reported through health rather than guessed or repaired.
     """
 
     def __init__(self, runtime_root: str | os.PathLike | None = None):
         super().__init__(runtime_root)
         self.bundled_backend: str | None = None
         self.bundled_module_version: str | None = None
+        self.bundled_module_error: str | None = None
         if not self.url and not self.command:
             project_root = Path(__file__).resolve().parents[2]
             backend = self._resolve_bundled_module(project_root)
@@ -48,22 +49,12 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
         module_root = project_root / "modules" / "ZoeVoiceGen"
         current_path = module_root / "CURRENT.json"
         if not current_path.exists():
+            self.bundled_module_error = "active_pointer_missing"
             return None
         try:
             current = json.loads(current_path.read_text(encoding="utf-8"))
             version = str(current["version"])
-            release_dir = (module_root / str(current["release_path"])).resolve()
-            module_resolved = module_root.resolve()
-            if release_dir != module_resolved and module_resolved not in release_dir.parents:
-                raise RuntimeError("voicegen_module_release_outside_root")
-            parts = sorted(release_dir.glob(str(current.get("archive_parts_glob") or "package.part*")))
-            if not parts:
-                raise RuntimeError("voicegen_module_parts_missing")
-            encoded = "".join(part.read_text(encoding="ascii").strip() for part in parts)
-            archive = base64.b64decode(encoded, validate=True)
-            expected = str(current["archive_sha256"]).lower()
-            if hashlib.sha256(archive).hexdigest() != expected:
-                raise RuntimeError("voicegen_module_checksum_mismatch")
+            archive = load_verified_module_archive(module_root, current)
 
             cache_root = self.runtime_root / "modules" / version
             backend = cache_root / str(current["entrypoint"])
@@ -87,8 +78,13 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
             if not backend.exists():
                 raise RuntimeError("voicegen_module_entrypoint_missing")
             self.bundled_module_version = version
+            self.bundled_module_error = None
             return backend
-        except Exception:
+        except ModuleIntegrityError as exc:
+            self.bundled_module_error = str(exc)
+            return None
+        except Exception as exc:
+            self.bundled_module_error = str(exc) or exc.__class__.__name__
             return None
 
     def _command_health(self) -> dict | None:
@@ -145,6 +141,7 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
                 "operations": (detailed or {}).get("operations") or {},
                 "bundled_backend": self.bundled_backend,
                 "bundled_module_version": self.bundled_module_version,
+                "bundled_module_error": self.bundled_module_error,
             }
             if not ready:
                 result["error"] = "voicegen_command_not_executable"
@@ -158,6 +155,7 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
                 "operations": {},
                 "bundled_backend": self.bundled_backend,
                 "bundled_module_version": self.bundled_module_version,
+                "bundled_module_error": self.bundled_module_error,
             }
         result.update({
             "voice_id": self.voice_id,
