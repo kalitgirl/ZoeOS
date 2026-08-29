@@ -1,12 +1,16 @@
 {
   "schema_version": 1,
-  "module": "Zoe Animation Studio",
+  "component_type": "sub_skill",
+  "sub_skill": "Zoe Animation Studio",
+  "parent_system": "ZoeOS",
+  "independent_app": false,
+  "user_surface": "single_chatbox",
   "module_root": "Zoeanimation",
   "stable_bridge": "zoe_animation",
   "skill_manifest": "skills/animation/manifest.json",
   "upstream_registry": "Zoeanimation/config/upstreams.json",
   "changelog": "Zoeanimation/updates/CHANGELOG.md",
   "adapter_root": "Zoeanimation/adapters",
-  "update_policy": "Prefer changes under Zoeanimation for routine animation updates. Change the ZoeOS bridge only when its stable interface contract changes.",
+  "update_policy": "Prefer changes under Zoeanimation for routine animation updates. Change the ZoeOS bridge only when the stable Zoe Animation sub-skill interface contract changes.",
   "third_party_policy": "Use official upstream code and weights externally; do not vendor by default."
 }
