@@ -1,0 +1,7 @@
+{
+  "version": "0.30.3",
+  "scanner": "zoeos_integration.version_pin_drift:scan_version_pin_drift",
+  "runs_after": "zoeos_integration.versioned_skill_compatibility:validate_versioned_skill_contract",
+  "planning_rule": "compatible versioned-skill upgrades must have no stale exact historical version pins and no unparseable scanned tests",
+  "execution_authority": false
+}
