@@ -1,10 +1,12 @@
 {
   "schema_version": 1,
   "module": "ZoeVoiceGen",
-  "version": "1.3",
-  "release_path": "releases/v1.3",
-  "archive_sha256": "2c52d6946900ff141cc4657d22b6deacb726cb4e6d6304aa01a44cfda928a1a9",
+  "version": "1.3.1",
+  "release_path": "releases/v1.3.1",
+  "archive_sha256": "a9e3c0877713241e7067fbfebf5dec763e325b6ab1a7843f5f26c8abc7ebaaef",
   "archive_encoding": "base64_parts",
   "archive_parts_glob": "package.part*",
-  "entrypoint": "ZoeVoiceGen_v1.3/backend.py"
+  "entrypoint": "ZoeVoiceGen_v1.3/backend.py",
+  "packaging_revision": true,
+  "source_release": "1.3"
 }
