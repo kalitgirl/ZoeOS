@@ -1,0 +1,17 @@
+{
+  "schema": "zoeos.module-version-contract-manifest.v1",
+  "component_version": "0.30.2",
+  "module": "zoeos_integration/module_version_contract.py",
+  "policy": "MODULE_VERSION_CONTRACT_POLICY.json",
+  "active_contracts": [
+    {
+      "module": "ZoeVoiceGen",
+      "system_key": "zoevoicegen",
+      "active_pointer": "modules/ZoeVoiceGen/CURRENT.json",
+      "minimum_compatible_version": "1.2"
+    }
+  ],
+  "required_test": "tests/smoke_test_v0302_module_version_contract.py",
+  "failure_mode": "fail_closed",
+  "authority": "advisory_validation_only"
+}
