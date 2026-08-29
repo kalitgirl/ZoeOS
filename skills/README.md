@@ -8,7 +8,7 @@ skills/<name>/
 `-- manifest.json  Machine-readable runtime contract
 ```
 
-Runtime code, references, assets, and other files may live in the same skill folder when that skill needs them. A skill manifest without its own non-empty `SKILL.md` is rejected during discovery.
+Runtime code, references, assets, and other files may live in the same skill folder when that skill needs them. Repository validation rejects a skill manifest without its own non-empty `SKILL.md`.
 
 ## Adding a skill
 
