@@ -1,10 +1,12 @@
 {
-  "version": "0.34.0",
+  "version": "0.35.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
     "SELF_DEVELOPMENT_ORCHESTRATION.md",
     "ZOE_AUTONOMY_CHARTER.json",
+    "MODULE_VERSION_CONTRACT_POLICY.json",
+    "MODULE_VERSION_CONTRACT_MANIFEST.json",
     "VERIFIED_OUTCOME_LEARNING_POLICY.json",
     "VERIFIED_OUTCOME_LEARNING_MANIFEST.json",
     "NEXT_STEP_POLICY.json",
@@ -104,7 +106,15 @@
     "v0147_corrupt_journal_blocks_learning",
     "v0147_verified_failures_influence_learning",
     "v0147_success_requires_validation_and_autonomy_allow",
-    "v0147_outcome_learning_has_no_execution_authority"
+    "v0147_outcome_learning_has_no_execution_authority",
+    "v0302_current_zoevoicegen_contract_valid",
+    "v0302_future_compatible_upgrade_not_frozen",
+    "v0302_system_pointer_mismatch_rejected",
+    "v0302_incompatible_downgrade_rejected",
+    "v0302_release_path_drift_rejected",
+    "v0302_archive_checksum_shape_enforced",
+    "v0302_contract_deterministic",
+    "v0302_contract_has_no_execution_authority"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter and verified-outcome learning controls, semantic binding of that validated charter into SelfBuildReadiness, revalidation of the same charter at handoff, rejection of arbitrary guardrails and preservation of engineering invariants, integrity verification before consuming development-outcome learning, deterministic SelfBuildReadiness and handoff controls, a self-change preflight bundle bound to current project state, immediate pre-staging revalidation, hash-chained recording of fingerprint-valid terminal development outcomes, advisory-only learning from integrity-verified successes and failures, and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection including module-version contracts, the Zoe autonomy charter and verified-outcome learning controls; exact active module versions must match their CURRENT.json pointers while historical regressions enforce minimum compatible versions rather than obsolete exact pins; independently versioned module pointers must have coherent release paths and checksum metadata; semantic autonomy binding, readiness/handoff controls, project-state preflight, integrity-verified learning, terminal outcome journaling and the deterministic release gate must all remain valid."
 }
