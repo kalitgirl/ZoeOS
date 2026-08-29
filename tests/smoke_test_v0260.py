@@ -2,6 +2,7 @@ import json,sys,tempfile
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from zoeos_integration.project_state_snapshot import ProjectStateSnapshot
+from zoeos_integration.module_version_contract import validate_module_version_contract
 
 tmp=Path(tempfile.mkdtemp())
 (tmp/"README.md").write_text("alpha")
@@ -49,10 +50,15 @@ assert not target.with_suffix(".json.tmp").exists()
 root=Path(__file__).resolve().parents[1]
 system=json.loads((root/"ZOEOS_SYSTEM_MANIFEST.json").read_text())
 core=json.loads((root/"CORE_ORCHESTRATION_MANIFEST.json").read_text())
+voice_current=json.loads((root/"modules/ZoeVoiceGen/CURRENT.json").read_text())
+voice_contract=validate_module_version_contract(
+    system,voice_current,
+    system_key="zoevoicegen",module_name="ZoeVoiceGen",minimum_compatible_version="1.2"
+)
 assert tuple(int(x) for x in system["version"].split(".")) >= (0,26,0)
 assert system["core_orchestration"]["project_state_snapshot"] is True
 assert core["project_state_snapshot"] is True
-assert system["zoevoicegen"]["project_version"]=="1.2"
+assert voice_contract["compatible"] is True
 assert system["zoeforge"]["engine"]=="ZoeForge v1.1 / Hunyuan3D-2mv"
 assert system["truthfulness"]["unfinished_media_engines_are_not_marked_complete"] is True
 
