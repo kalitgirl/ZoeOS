@@ -13,9 +13,9 @@ import shutil
 import subprocess
 import sys
 import uuid
-import zipfile
 from urllib import request
 
+from .package_repair import extract_verified_package
 from .runner import ZoeVoiceGenRunner as LegacyZoeVoiceGenRunner, _sha256_file
 
 SUPPORTED_OPERATIONS = {"native_tts", "quick_clone_tts", "voice_isolation", "voice_conversion"}
@@ -43,9 +43,9 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
     """Versioned ZoeVoiceGen module bridge for ZoeOS.
 
     External HTTP/CLI backends still take precedence. If neither is configured,
-    the bridge reconstructs the immutable release selected by
-    modules/ZoeVoiceGen/CURRENT.json, verifies its SHA-256, safely extracts it
-    to the ZoeOS runtime cache, and executes that release's backend.py.
+    the bridge reconstructs the release selected by modules/ZoeVoiceGen/CURRENT.json,
+    verifies its SHA-256, safely extracts either a normal ZIP or an explicitly
+    recoverable CRC-verified local-header stream, and executes that release's backend.py.
     """
 
     def __init__(self, runtime_root: str | os.PathLike | None = None):
@@ -53,6 +53,8 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
         self.bundled_backend: str | None = None
         self.bundled_module_version: str | None = None
         self.bundled_module_error: str | None = None
+        self.bundled_module_archive_mode: str | None = None
+        self.bundled_module_member_count: int | None = None
         if not self.url and not self.command:
             project_root = Path(__file__).resolve().parents[2]
             backend = self._resolve_bundled_module(project_root)
@@ -87,19 +89,19 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
                 stage = self.runtime_root / "modules" / f".{version}.extracting"
                 shutil.rmtree(stage, ignore_errors=True)
                 extract_root = stage / "content"
-                extract_root.mkdir(parents=True, exist_ok=True)
-                archive_path = stage / "release.zip"
-                archive_path.write_bytes(archive)
-                with zipfile.ZipFile(archive_path) as zf:
-                    root = extract_root.resolve()
-                    for member in zf.infolist():
-                        target = (extract_root / member.filename).resolve()
-                        if target != root and root not in target.parents:
-                            raise RuntimeError("voicegen_module_archive_path_escape")
-                    zf.extractall(extract_root)
+                report = extract_verified_package(archive, extract_root)
+                expected_format = str(current.get("archive_format") or "zip")
+                if report["mode"] != expected_format:
+                    raise RuntimeError(
+                        f"voicegen_module_archive_format_mismatch:{report['mode']}:{expected_format}"
+                    )
                 shutil.rmtree(cache_root, ignore_errors=True)
                 extract_root.replace(cache_root)
                 shutil.rmtree(stage, ignore_errors=True)
+                self.bundled_module_archive_mode = report["mode"]
+                self.bundled_module_member_count = int(report["member_count"])
+            else:
+                self.bundled_module_archive_mode = str(current.get("archive_format") or "zip")
             if not backend.exists():
                 raise RuntimeError("voicegen_module_entrypoint_missing")
             self.bundled_module_version = version
@@ -164,6 +166,8 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
                 "bundled_backend": self.bundled_backend,
                 "bundled_module_version": self.bundled_module_version,
                 "bundled_module_error": self.bundled_module_error,
+                "bundled_module_archive_mode": self.bundled_module_archive_mode,
+                "bundled_module_member_count": self.bundled_module_member_count,
             }
             if not ready:
                 result["error"] = "voicegen_command_not_executable"
@@ -178,6 +182,8 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
                 "bundled_backend": self.bundled_backend,
                 "bundled_module_version": self.bundled_module_version,
                 "bundled_module_error": self.bundled_module_error,
+                "bundled_module_archive_mode": self.bundled_module_archive_mode,
+                "bundled_module_member_count": self.bundled_module_member_count,
             }
         result.update({
             "voice_id": self.voice_id,
