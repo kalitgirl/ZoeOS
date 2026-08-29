@@ -127,12 +127,7 @@
     await Promise.all(items.map((item) => avatarEvent('attachment_cancel', { attachment_id: item.id }).catch(() => {})));
   }
 
-  async function runVoiceCommand(text) {
-    const operation = intentFor(text);
-    if (!operation) {
-      showZoeMessage('I’ve got the audio. Tell me “isolate this voice” or “convert this voice” so I know which ZoeVoiceGen workflow you want.');
-      return;
-    }
+  async function runVoiceCommand(text, operation) {
     if (!files.length) return;
     if (files.some((file) => file.size <= 0 || file.size > MAX_BYTES)) {
       showZoeMessage('That audio file is too large for the local ChatBox handoff. The current limit is 64 MB per file.');
@@ -221,8 +216,13 @@
       showZoeMessage('Tell me what to do with the attached audio, for example “isolate this voice”.');
       return;
     }
+    const operation = intentFor(text);
+    if (!operation) {
+      showZoeMessage('I’ve got the audio. Tell me “isolate this voice” or “convert this voice” so I know which ZoeVoiceGen workflow you want.');
+      return;
+    }
     input.value = '';
-    runVoiceCommand(text);
+    runVoiceCommand(text, operation);
   }, true);
 
   renderFiles();
