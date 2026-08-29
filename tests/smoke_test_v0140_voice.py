@@ -91,7 +91,7 @@ with patch.dict(os.environ, {
     assert provenance_path and provenance_path.exists()
     provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
     assert provenance["project"] == "ZoeVoiceGen"
-    assert provenance["project_version"] == "1.2"
+    assert tuple(int(x) for x in provenance["project_version"].split(".")) >= (1, 2)
     assert provenance["mode"] == "native_tts"
     assert provenance["voice_id"] == "zoe-test"
     assert provenance["text_sha256"] == hashlib.sha256(source_text.encode("utf-8")).hexdigest()
@@ -140,6 +140,8 @@ with patch.dict(os.environ, {
     "ZOEVOICEGEN_TOKEN": "",
 }, clear=False):
     unavailable = ZoeVoiceGenRunner(tmp / "unavailable")
+    unavailable.command = ""
+    unavailable.bundled_backend = None
     no_backend = unavailable.health()
     assert no_backend["ok"] is False
     assert no_backend["error"] == "voicegen_backend_not_configured"
@@ -157,7 +159,7 @@ assert manifest["interface"]["browser_tts_is_fallback"] is True
 assert manifest["cognitive_core"]["next_step_planner_component_version"] == "0.13.0"
 assert manifest["cognitive_core"]["learning_planner_mode"] == "advisory_ranking_only"
 assert manifest["cognitive_core"]["corrupt_learning_data_can_influence_planning"] is False
-assert manifest["zoevoicegen"]["project_version"] == "1.2"
+assert tuple(int(x) for x in manifest["zoevoicegen"]["project_version"].split(".")) >= (1, 2)
 assert manifest["zoevoicegen"]["tts_modes"] == ["native_tts", "quick_clone_tts"]
 assert manifest["zoevoicegen"]["quick_clone_authorised_reference_only"] is True
 assert manifest["zoevoicegen"]["provenance_json"] is True
@@ -166,8 +168,8 @@ assert manifest["zoevoicegen"]["chat_execution_connected"] is True
 assert manifest["zoevoicegen"]["automatic_avatar_speech_connected"] is True
 
 voice_manifest = json.loads((ROOT / "skills/voicegen/manifest.json").read_text(encoding="utf-8"))
-assert voice_manifest["entrypoint"] == "skills.voicegen.runner:main"
-assert voice_manifest["metadata"]["project_version"] == "1.2"
+assert voice_manifest["entrypoint"] in {"skills.voicegen.runner:main", "skills.voicegen.module_runner:main"}
+assert tuple(int(x) for x in voice_manifest["metadata"]["project_version"].split(".")) >= (1, 2)
 assert voice_manifest["metadata"]["vc_first"] is True
 assert voice_manifest["metadata"]["voice_isolation_preprocessing"] is True
 

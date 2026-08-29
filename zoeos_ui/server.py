@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from skills.voicegen.runner import ZoeVoiceGenRunner
+from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.zoeforge.runner import ZoeForgeRunner
 from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession
 from zoeos_integration.connectivity import ConnectivityState
@@ -57,7 +57,11 @@ def _forge_payload(_message: str) -> dict:
 
 
 def _voice_healthy() -> bool:
-    return bool(VOICEGEN.health().get("ok"))
+    report = VOICEGEN.health()
+    if not report.get("ok"):
+        return False
+    operations = report.get("operations") or {}
+    return any(bool((operations.get(op) or {}).get("ready")) for op in ("native_tts", "quick_clone_tts", "voice_isolation", "voice_conversion")) or not operations
 
 
 def _strip_voice_prefix(message: str) -> str:
@@ -108,6 +112,20 @@ def _voice_execute(payload: dict) -> dict:
             str(payload.get("text") or ""),
             mode="quick_clone_tts",
             reference_audio=payload.get("reference_audio"),
+        )
+    if operation == "voice_isolation":
+        return VOICEGEN.isolate(
+            payload.get("source_audio"),
+            target_reference=payload.get("target_reference"),
+            mode=payload.get("mode", "auto"),
+        )
+    if operation == "voice_conversion":
+        return VOICEGEN.convert(
+            payload.get("source_audio"),
+            target_reference=payload.get("target_reference"),
+            pitch_shift=payload.get("pitch_shift", 0.0),
+            formant_shift=payload.get("formant_shift", 0.0),
+            retrieval_strength=payload.get("retrieval_strength", 0.0),
         )
     raise RuntimeError(f"voice_operation_not_connected:{operation}")
 
@@ -243,6 +261,44 @@ class ZoeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/chat":
             result = RUNTIME.chat(str(body.get("message", "")))
             return _json(self, 400 if result.get("error") == "empty_message" else 200, result)
+        if parsed.path == "/api/voice/isolate":
+            try:
+                result = VOICEGEN.isolate(
+                    body.get("source_audio"),
+                    target_reference=body.get("target_reference"),
+                    mode=str(body.get("mode", "auto")),
+                    target_backend=body.get("target_backend"),
+                    target_threshold=body.get("target_threshold"),
+                    keep_intermediates=body.get("keep_intermediates"),
+                )
+            except ValueError as exc:
+                return _json(self, 400, {"ok": False, "error": str(exc)})
+            except RuntimeError as exc:
+                return _json(self, 503, {"ok": False, "error": str(exc)})
+            artifact_id = result["artifact_id"]
+            result["audio_url"] = f"/api/voice/audio?artifact_id={artifact_id}"
+            result["provenance_url"] = f"/api/voice/provenance?artifact_id={artifact_id}"
+            return _json(self, 200, result)
+        if parsed.path == "/api/voice/convert":
+            try:
+                result = VOICEGEN.convert(
+                    body.get("source_audio"),
+                    target_reference=body.get("target_reference"),
+                    pitch_shift=body.get("pitch_shift", 0.0),
+                    formant_shift=body.get("formant_shift", 0.0),
+                    retrieval_strength=body.get("retrieval_strength", 0.0),
+                    content_backend=body.get("content_backend"),
+                    pitch_backend=body.get("pitch_backend"),
+                    vocoder_backend=body.get("vocoder_backend"),
+                )
+            except ValueError as exc:
+                return _json(self, 400, {"ok": False, "error": str(exc)})
+            except RuntimeError as exc:
+                return _json(self, 503, {"ok": False, "error": str(exc)})
+            artifact_id = result["artifact_id"]
+            result["audio_url"] = f"/api/voice/audio?artifact_id={artifact_id}"
+            result["provenance_url"] = f"/api/voice/provenance?artifact_id={artifact_id}"
+            return _json(self, 200, result)
         if parsed.path == "/api/voice/tts":
             text = str(body.get("text", ""))
             mode = str(body.get("mode", "native_tts"))

@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -136,11 +136,11 @@
   },
   "zoevoicegen": {
     "registered_skill_id": "voice",
-    "project_version": "1.2",
-    "entrypoint": "skills.voicegen.runner:main",
+    "project_version": "1.3",
+    "entrypoint": "skills.voicegen.module_runner:main",
     "vc_first": true,
     "voice_isolation_is_core_preprocessing": true,
-    "target_speaker_singer_extraction_planned": true,
+    "target_speaker_singer_extraction_planned": false,
     "tts_modes": [
       "native_tts",
       "quick_clone_tts"
@@ -152,6 +152,7 @@
     "provenance_json": true,
     "synthetic_audio_marking_optional": true,
     "runtime_backends": [
+      "bundled_command",
       "private_http",
       "local_command"
     ],
@@ -163,12 +164,28 @@
     "synthetic_marking_environment_variable": "ZOEVOICEGEN_SYNTHETIC_MARKING",
     "health_api": "/api/voice/health",
     "tts_api": "/api/voice/tts",
+    "isolation_api": "/api/voice/isolate",
+    "conversion_api": "/api/voice/convert",
     "audio_api": "/api/voice/audio",
     "provenance_api": "/api/voice/provenance",
     "chat_execution_connected": true,
     "automatic_avatar_speech_connected": true,
     "browser_tts_fallback": true,
-    "fake_audio_success_forbidden": true
+    "fake_audio_success_forbidden": true,
+    "target_speaker_singer_extraction_supported": true,
+    "bundled_backend": "modules/ZoeVoiceGen/CURRENT.json",
+    "operations": [
+      "voice_isolation",
+      "voice_conversion",
+      "native_tts",
+      "quick_clone_tts"
+    ],
+    "runtime_voice_isolation_connected": true,
+    "runtime_voice_conversion_connected": true,
+    "chat_audio_attachment_handoff_connected": false,
+    "next_voice_runtime_step": "chatbox_audio_attachment_handoff",
+    "versioned_module_root": "modules/ZoeVoiceGen",
+    "active_release_pointer": "modules/ZoeVoiceGen/CURRENT.json"
   },
   "core_orchestration": {
     "component_version": "0.29.0",
