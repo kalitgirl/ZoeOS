@@ -1,1 +1,0 @@
-Implementation candidate only. Do not treat as stable until repository runtime validation passes and final artifact/checksum/changelog are added and revalidated.
