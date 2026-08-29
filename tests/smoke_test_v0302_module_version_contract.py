@@ -1,12 +1,17 @@
+import base64
 import copy
+import hashlib
 import json
+import tempfile
 from pathlib import Path
 
+from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from zoeos_integration.module_version_contract import validate_module_version_contract
 
 root = Path(__file__).resolve().parents[1]
+module_root = root / "modules" / "ZoeVoiceGen"
 system = json.loads((root / "ZOEOS_SYSTEM_MANIFEST.json").read_text())
-current = json.loads((root / "modules/ZoeVoiceGen/CURRENT.json").read_text())
+current = json.loads((module_root / "CURRENT.json").read_text())
 
 report = validate_module_version_contract(
     system,
@@ -20,6 +25,29 @@ assert report["system_version"] == "1.3"
 assert report["active_pointer_version"] == "1.3"
 assert report["blockers"] == []
 assert len(report["fingerprint_sha256"]) == 64
+
+release = module_root / current["release_path"]
+parts = sorted(release.glob(current["archive_parts_glob"]))
+assert parts, ("active_module_release_parts_missing", release)
+encoded = "".join(part.read_text(encoding="ascii").strip() for part in parts)
+archive = base64.b64decode(encoded, validate=True)
+actual_archive_sha = hashlib.sha256(archive).hexdigest()
+assert actual_archive_sha == current["archive_sha256"], (
+    "active_module_archive_checksum_mismatch",
+    actual_archive_sha,
+    current["archive_sha256"],
+)
+
+with tempfile.TemporaryDirectory() as tmp:
+    runner = ZoeVoiceGenRunner(Path(tmp) / "voicegen")
+    runtime_health = runner.health()
+    assert runtime_health["bundled_module_version"] == current["version"], (
+        "active_module_runtime_resolution_failed",
+        runtime_health,
+    )
+    assert runtime_health["bundled_backend"], ("active_module_backend_missing", runtime_health)
+    assert Path(runtime_health["bundled_backend"]).exists()
+    assert runtime_health["backend"] == "command"
 
 repeat = validate_module_version_contract(
     system,
@@ -106,6 +134,8 @@ assert report["authority"]["may_promote"] is False
 
 print(json.dumps({
     "v0302_current_zoevoicegen_contract_valid": "pass",
+    "v0302_active_release_bytes_match_pointer_checksum": "pass",
+    "v0302_active_release_runtime_extracts": "pass",
     "v0302_future_compatible_upgrade_not_frozen": "pass",
     "v0302_system_pointer_mismatch_rejected": "pass",
     "v0302_incompatible_downgrade_rejected": "pass",
