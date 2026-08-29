@@ -167,7 +167,7 @@ jobs:
           voice_tts=post_json('http://127.0.0.1:8765/api/voice/tts', {'text':'hello'}, 503)
           assert voice_tts['ok'] is False
           assert voice_tts['fallback'] == 'browser_tts'
-          assert 'voicegen_backend_not_configured' in voice_tts['error']
+          assert 'voicegen_operation_not_ready:native_tts' in voice_tts['error']
 
           learning=get_json('http://127.0.0.1:8765/api/cognitive/learning')
           assert learning['ok'] is True

@@ -1,5 +1,5 @@
 {
-  "version": "0.34.0",
+  "version": "0.35.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
@@ -7,6 +7,8 @@
     "ZOE_AUTONOMY_CHARTER.json",
     "VERIFIED_OUTCOME_LEARNING_POLICY.json",
     "VERIFIED_OUTCOME_LEARNING_MANIFEST.json",
+    "VERSIONED_SKILL_COMPATIBILITY_POLICY.json",
+    "VERSIONED_SKILL_COMPATIBILITY_MANIFEST.json",
     "NEXT_STEP_POLICY.json",
     "CHANGE_PLAN_POLICY.json",
     "PROJECT_STATE_SNAPSHOT_POLICY.json",
@@ -104,7 +106,14 @@
     "v0147_corrupt_journal_blocks_learning",
     "v0147_verified_failures_influence_learning",
     "v0147_success_requires_validation_and_autonomy_allow",
-    "v0147_outcome_learning_has_no_execution_authority"
+    "v0147_outcome_learning_has_no_execution_authority",
+    "v0302_historical_voice_contract_accepts_newer_compatible_release",
+    "v0302_active_pointer_matches_system_manifest_exactly",
+    "v0302_below_compatibility_floor_rejected",
+    "v0302_invalid_archive_evidence_rejected",
+    "v0302_release_path_drift_rejected",
+    "v0302_validator_deterministic",
+    "v0302_validator_has_no_execution_authority"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter and verified-outcome learning controls, semantic binding of that validated charter into SelfBuildReadiness, revalidation of the same charter at handoff, rejection of arbitrary guardrails and preservation of engineering invariants, integrity verification before consuming development-outcome learning, deterministic SelfBuildReadiness and handoff controls, a self-change preflight bundle bound to current project state, immediate pre-staging revalidation, hash-chained recording of fingerprint-valid terminal development outcomes, advisory-only learning from integrity-verified successes and failures, and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter, verified-outcome learning controls, and versioned-skill compatibility controls; exact agreement between each active versioned module pointer and the system manifest while historical backward-compatible tests use explicit minimum floors; semantic binding of the validated autonomy charter into SelfBuildReadiness; rejection of arbitrary guardrails and preservation of engineering invariants; integrity verification before consuming development-outcome learning; deterministic SelfBuildReadiness and handoff controls; a self-change preflight bundle bound to current project state; immediate pre-staging revalidation; hash-chained recording of fingerprint-valid terminal development outcomes; advisory-only learning from integrity-verified successes and failures; and the deterministic release gate."
 }

@@ -1,0 +1,65 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.30.2",
+  "name": "Versioned Skill Compatibility Gate",
+  "stable_lineage_predecessor": "0.30.1",
+  "repository_baseline_commit_sha": "855b48f09ca2e9ce3a436e14a1d97d817a51eb47",
+  "implementation_head_sha": "c0e5a03b9bfdcff8d45c11ce6df9bfe519686239",
+  "improvement": {
+    "component": "VersionedSkillCompatibilityGate",
+    "module": "zoeos_integration/versioned_skill_compatibility.py",
+    "purpose": "Allow verified backward-compatible versioned sub-skill upgrades without stale historical exact-version assertions while requiring exact agreement for the active module pointer and current system manifest.",
+    "current_binding": {
+      "module": "ZoeVoiceGen",
+      "historical_minimum_version": "1.2",
+      "active_version": "1.3",
+      "active_pointer": "modules/ZoeVoiceGen/CURRENT.json"
+    },
+    "checks": [
+      "historical compatibility floor",
+      "exact active pointer and system manifest version match",
+      "release path version consistency",
+      "active release directory presence",
+      "archive SHA-256 format",
+      "declared package parts present",
+      "entrypoint version match"
+    ],
+    "authority": "advisory_validation_only"
+  },
+  "preserved_functionality": [
+    "ZoeVoiceGen v1.3 versioned module integration",
+    "v0.30.1 ChatBox chunked audio attachment handoff",
+    "Cognitive Core learning and self-development controls",
+    "NO_ARBITRARY_GUARDRAILS autonomy charter",
+    "ZoeForge, Zoe Animation, ImageGen and canonical avatar behavior"
+  ],
+  "self_development": {
+    "orchestration_version": "1.4",
+    "self_inspection_manifest_version": "0.35.0",
+    "learning_effect": "Future self-development must distinguish backward-compatible historical minimum-version contracts from exact current active-module selection, preventing stale test pins from blocking valid upgrades while still failing closed on active pointer drift."
+  },
+  "validation": {
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_number": 525,
+    "implementation_head_sha": "c0e5a03b9bfdcff8d45c11ce6df9bfe519686239",
+    "implementation_result": "success",
+    "compile_python": "success",
+    "full_regression_smoke_suite": "success",
+    "browser_runtime_syntax": "success",
+    "truthful_dashboard_markup": "success",
+    "local_api_exercise": "success",
+    "release_head_requires_revalidation": true
+  },
+  "release_files": [
+    "zoeos_integration/versioned_skill_compatibility.py",
+    "VERSIONED_SKILL_COMPATIBILITY_POLICY.json",
+    "VERSIONED_SKILL_COMPATIBILITY_MANIFEST.json",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "SELF_INSPECTION_MANIFEST.json",
+    "tests/smoke_test_v0250.py",
+    "tests/smoke_test_v0260.py",
+    "tests/smoke_test_v0302_versioned_skill_compatibility.py",
+    ".github/workflows/zoeos-v081-avatar.yml",
+    "ZOEOS_SYSTEM_MANIFEST.json"
+  ]
+}
