@@ -1,17 +1,24 @@
 {
   "schema": "zoeos.self-build-readiness-manifest.v1",
-  "version": "0.14.1",
+  "version": "0.30.4",
   "implementation": "zoeos_integration/self_build_readiness.py",
   "entrypoint": "build_self_build_readiness",
   "policy": "SELF_BUILD_READINESS_POLICY.json",
   "output_schema": "zoeos.self-build-readiness.v1",
   "required_test": "tests/smoke_test_v0141_self_build_readiness.py",
+  "additional_required_tests": [
+    "tests/smoke_test_v0304_readiness_versioned_skill_binding.py"
+  ],
   "properties": [
     "deterministic",
     "hash_only_control_snapshot",
     "integrity_aware_learning_inputs",
     "advisory_only",
     "fail_closed_missing_controls",
-    "explicit_preflight_handoff"
+    "explicit_preflight_handoff",
+    "binds_versioned_skill_compatibility_when_declared",
+    "binds_version_pin_drift_when_declared",
+    "versioned_skill_blockers_fail_closed",
+    "legacy_inspection_contracts_preserved"
   ]
 }
