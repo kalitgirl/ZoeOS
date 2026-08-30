@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.30.2",
+  "version": "0.30.4",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -65,7 +65,11 @@
     "preflight_learning_thread_safe": true,
     "preflight_learning_guides_next_step_planner": true,
     "corrupt_preflight_learning_can_influence_planning": false,
-    "self_change_preflight_learning_hook_is_advisory": true
+    "self_change_preflight_learning_hook_is_advisory": true,
+    "self_build_readiness_component_version": "0.30.4",
+    "self_build_readiness_binds_versioned_skill_compatibility": true,
+    "self_build_readiness_binds_version_pin_drift": true,
+    "versioned_skill_blockers_fail_closed_before_preflight": true
   },
   "cognitive_transport": {
     "primary_protocol": "openai_responses",
@@ -127,7 +131,9 @@
     "versioned_skill_compatibility_gate": true,
     "historical_skill_version_contracts_use_explicit_minimums": true,
     "active_versioned_module_pointer_must_match_system_manifest": true,
-    "versioned_skill_compatibility_policy": "VERSIONED_SKILL_COMPATIBILITY_POLICY.json"
+    "versioned_skill_compatibility_policy": "VERSIONED_SKILL_COMPATIBILITY_POLICY.json",
+    "version_pin_drift_inspection": true,
+    "version_pin_drift_blocks_readiness_when_declared": true
   },
   "zoeforge": {
     "registered_skill_id": "forge",
@@ -235,7 +241,8 @@
     "fake_generation_forbidden": true,
     "accepted_change_plan_does_not_mean_executed": true,
     "ready_to_stage_does_not_mean_executed_or_promoted": true,
-    "learned_preflight_signal_does_not_mean_executable": true
+    "learned_preflight_signal_does_not_mean_executable": true,
+    "readiness_evidence_does_not_mean_executed_or_promoted": true
   },
   "character": {
     "canonical_manifest": "character/ZoeOS_Character_Manifest_v1.0.json",

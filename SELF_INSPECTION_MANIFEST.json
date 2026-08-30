@@ -1,5 +1,5 @@
 {
-  "version": "0.36.0",
+  "version": "0.37.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
@@ -122,7 +122,14 @@
     "v0303_unparseable_test_blocks_scan",
     "v0303_current_exact_pin_classified_without_blocking",
     "v0303_scanner_deterministic",
-    "v0303_scanner_has_no_execution_authority"
+    "v0303_scanner_has_no_execution_authority",
+    "v0304_readiness_binds_versioned_skill_contract",
+    "v0304_readiness_binds_version_pin_drift",
+    "v0304_stale_pin_blocks_readiness",
+    "v0304_invalid_versioned_contract_blocks_readiness",
+    "v0304_legacy_readiness_without_version_controls_preserved",
+    "v0304_readiness_binding_deterministic",
+    "v0304_readiness_binding_has_no_execution_authority"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter, verified-outcome learning controls, versioned-skill compatibility controls, and version-pin drift controls; exact agreement between each active versioned module pointer and the system manifest while historical backward-compatible tests use explicit minimum floors; a clean static drift scan for stale exact historical version pins before compatible-upgrade planning; semantic binding of the validated autonomy charter into SelfBuildReadiness; rejection of arbitrary guardrails and preservation of engineering invariants; integrity verification before consuming development-outcome learning; deterministic SelfBuildReadiness and handoff controls; a self-change preflight bundle bound to current project state; immediate pre-staging revalidation; hash-chained recording of fingerprint-valid terminal development outcomes; advisory-only learning from integrity-verified successes and failures; and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter, verified-outcome learning controls, versioned-skill compatibility controls, version-pin drift controls, and self-build readiness controls; exact agreement between each active versioned module pointer and the system manifest while historical backward-compatible tests use explicit minimum floors; a clean static drift scan for stale exact historical version pins before compatible-upgrade planning; deterministic binding of versioned-skill compatibility and drift evidence into SelfBuildReadiness whenever those controls are declared; semantic binding of the validated autonomy charter into SelfBuildReadiness; rejection of arbitrary guardrails and preservation of engineering invariants; integrity verification before consuming development-outcome learning; deterministic SelfBuildReadiness and handoff controls; a self-change preflight bundle bound to current project state; immediate pre-staging revalidation; hash-chained recording of fingerprint-valid terminal development outcomes; advisory-only learning from integrity-verified successes and failures; and the deterministic release gate."
 }

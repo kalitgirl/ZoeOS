@@ -8,9 +8,16 @@ from pathlib import Path
 from .autonomy_policy import validate_autonomy_charter
 from .next_step_planner import NextStepPlanner
 from .project_state_snapshot import ProjectStateSnapshot
+from .version_pin_drift import scan_version_pin_drift
+from .versioned_skill_compatibility import (
+    VersionedSkillCompatibilityError,
+    validate_versioned_skill_contract,
+)
 
 SCHEMA = "zoeos.self-build-readiness.v1"
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+_VERSIONED_COMPAT_CONTROL = "VERSIONED_SKILL_COMPATIBILITY_MANIFEST.json"
+_VERSION_PIN_DRIFT_CONTROL = "VERSION_PIN_DRIFT_MANIFEST.json"
 
 
 class SelfBuildReadinessError(ValueError):
@@ -45,6 +52,46 @@ def _autonomy_evidence(root: Path, required: list[str]):
     }, None
 
 
+def _versioned_skill_evidence(root: Path, required: list[str]):
+    """Bind versioned-skill safety evidence only when the inspection contract requires it.
+
+    This preserves older generic SelfBuildReadiness fixtures while making the
+    current ZoeOS inspection contract fail closed on versioned-module drift.
+    The validators are inspection-only and never import or execute scanned
+    test modules.
+    """
+    wants_compatibility = _VERSIONED_COMPAT_CONTROL in required
+    wants_drift = _VERSION_PIN_DRIFT_CONTROL in required
+    if not (wants_compatibility or wants_drift):
+        return None, []
+
+    evidence = {
+        "compatibility": None,
+        "version_pin_drift": None,
+    }
+    blockers: list[str] = []
+
+    try:
+        contract = validate_versioned_skill_contract(root)
+    except VersionedSkillCompatibilityError as exc:
+        blockers.append(f"versioned_skill_compatibility:{exc}")
+        return evidence, blockers
+
+    if wants_compatibility:
+        evidence["compatibility"] = contract
+
+    if wants_drift:
+        try:
+            drift = scan_version_pin_drift(root)
+        except VersionedSkillCompatibilityError as exc:
+            blockers.append(f"versioned_skill_compatibility:{exc}")
+        else:
+            evidence["version_pin_drift"] = drift
+            blockers.extend(f"version_pin_drift:{item}" for item in drift.get("upgrade_blockers", []))
+
+    return evidence, sorted(set(blockers))
+
+
 def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha: str):
     """Build a deterministic, advisory-only packet for the next safe ZoeOS build step."""
     root = Path(root).resolve()
@@ -66,6 +113,7 @@ def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha
     planner = NextStepPlanner(root).propose()
     recommended = dict(planner.get("recommended") or {})
     autonomy, autonomy_error = _autonomy_evidence(root, required)
+    versioned_skill_evidence, versioned_skill_blockers = _versioned_skill_evidence(root, required)
 
     blockers = []
     if manifest_error:
@@ -73,6 +121,7 @@ def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha
     blockers.extend(f"missing_control_file:{p}" for p in snapshot.get("missing", []))
     if autonomy_error:
         blockers.append(autonomy_error)
+    blockers.extend(versioned_skill_blockers)
     if recommended.get("executable") is not False:
         blockers.append("planner_proposal_not_explicitly_non_executable")
 
@@ -82,6 +131,7 @@ def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha
         "baseline_commit_sha": sha,
         "control_snapshot": snapshot,
         "autonomy_charter_evidence": autonomy,
+        "versioned_skill_evidence": versioned_skill_evidence,
         "planner_state": planner.get("state") or {},
         "recommended_next_step": recommended,
         "alternatives": list(planner.get("alternatives") or []),
