@@ -69,7 +69,7 @@ assert registry["upstreams"]["ltx2"]["recommended_model_family"] == "LTX-2.5"
 ltx2 = UPSTREAMS["ltx2"]
 assert ltx2.repo_url == "https://github.com/Lightricks/LTX-2.git"
 assert ltx2.redistribution == "do_not_bundle_upstream_code_or_weights"
-assert ltx2.recommended_version == "1.2.0"
+assert ltx2.recommended_version == "1.3.0"
 assert ltx2.recommended_model_family == "LTX-2.5"
 assert "torch~=2.7" in ltx2.dependency_constraints
 assert "transformers>=5.8.0,<5.15" in ltx2.dependency_constraints
@@ -93,7 +93,7 @@ print(json.dumps({
     "zoeanimation_module_boundary": "pass",
     "isolated_upstream_registry": "pass",
     "ltx2_external_upstream_contract": "pass",
-    "ltx2_25_compatibility_policy": "pass",
+    "ltx2_130_policy": "pass",
     "comfyui_0331_policy": "pass",
     "diffusers_0400_policy": "pass",
     "hardware_aware_selection": "pass",
