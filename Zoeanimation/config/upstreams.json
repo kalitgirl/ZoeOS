@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "licence_recheck_triggers": [
     "distribution",
     "public_release",
@@ -18,6 +18,7 @@
       "recommended_model_family": "LTX-2.5",
       "dependency_constraints": ["torch~=2.7", "transformers>=5.8.0,<5.15"],
       "uk_personal_use_compatible": true,
+      "requires_territory_confirmation": false,
       "licence_recheck_triggers": ["distribution", "public_release", "paid_use", "saas", "zoeos_distribution"],
       "notes": "Preferred Lightricks backend. Use official upstream code and model downloads externally. LTX-2.5 requires the matching LTX-tuned Gemma 4 encoder rather than stock Gemma 4. LTX-2 1.3.0 changes video pipeline returns to PipelineOutput and changes/removes several DFR and decoder APIs, so any executable Zoe LTX adapter must use result.video/result.audio fields, distilled-checkpoint DFR inputs and the current decode_video(keyframes=) interface."
     },
@@ -29,6 +30,7 @@
       "local_personal_enabled": true,
       "dependency_constraints": [],
       "uk_personal_use_compatible": true,
+      "requires_territory_confirmation": false,
       "licence_recheck_triggers": [],
       "notes": "Legacy compatibility path for older LTX-Video checkpoints."
     },
@@ -40,6 +42,7 @@
       "local_personal_enabled": true,
       "dependency_constraints": [],
       "uk_personal_use_compatible": true,
+      "requires_territory_confirmation": false,
       "licence_recheck_triggers": []
     },
     "wan21": {
@@ -50,6 +53,7 @@
       "local_personal_enabled": true,
       "dependency_constraints": [],
       "uk_personal_use_compatible": true,
+      "requires_territory_confirmation": false,
       "licence_recheck_triggers": []
     },
     "cogvideox": {
@@ -60,6 +64,7 @@
       "local_personal_enabled": true,
       "dependency_constraints": [],
       "uk_personal_use_compatible": true,
+      "requires_territory_confirmation": false,
       "licence_recheck_triggers": []
     },
     "liveportrait": {
@@ -70,6 +75,7 @@
       "local_personal_enabled": true,
       "dependency_constraints": [],
       "uk_personal_use_compatible": true,
+      "requires_territory_confirmation": false,
       "licence_recheck_triggers": [],
       "notes": "Keep its model/dependency terms separate from ZoeOS itself."
     },
@@ -82,6 +88,7 @@
       "recommended_version": "0.33.1",
       "dependency_constraints": ["torch>=2.7"],
       "uk_personal_use_compatible": true,
+      "requires_territory_confirmation": false,
       "licence_recheck_triggers": [],
       "notes": "Use as a local workflow execution backend. Official v0.34.0 was released 2026-08-26 and includes useful Gemma 4/video changes, but keep Zoe pinned to the tested 0.33.1 target for now because open upstream v0.34.0 reports include video masking/context regressions. Re-test before changing the recommended version."
     },
@@ -94,12 +101,27 @@
       "recommended_version": "0.40.0",
       "dependency_constraints": [],
       "uk_personal_use_compatible": true,
+      "requires_territory_confirmation": false,
       "licence_recheck_triggers": [],
       "notes": "Compatibility target includes official LTX-2.5 and Wan-Animate-2 support."
+    },
+    "hunyuanvideo": {
+      "name": "HunyuanVideo 1.5",
+      "repo_url": "https://github.com/Tencent-Hunyuan/HunyuanVideo-1.5.git",
+      "install_mode": "external_clone_or_upstream_download",
+      "redistribution": "do_not_vendor_by_default",
+      "local_personal_enabled": true,
+      "recommended_version": "1.5",
+      "recommended_model_family": "HunyuanVideo-1.5",
+      "dependency_constraints": ["python>=3.10", "nvidia_cuda", "vram>=14GB_with_offloading"],
+      "uk_personal_use_compatible": false,
+      "requires_territory_confirmation": true,
+      "territory_summary": "Tencent licence Territory is worldwide excluding the European Union, United Kingdom and South Korea. The runtime confirmation is a ZoeOS routing gate only and does not alter Tencent's licence.",
+      "licence_recheck_triggers": ["distribution", "public_release", "paid_use", "saas", "zoeos_distribution", "territory_change"],
+      "notes": "Conditionally enabled for explicit personal local use only after the user confirms the generation is actually occurring within Tencent's permitted Territory. Do not use VPN/IP location as proof of territory. Use official upstream code and weights externally. Official HunyuanVideo-1.5 supports T2V and I2V and documents a 14 GB minimum VRAM requirement with model offloading."
     }
   },
   "excluded_adapters": {
-    "hunyuanvideo": "uk_territory_excluded_by_current_license",
     "wav2lip": "excluded_until_public_license_changes_for_project_integration"
   }
 }

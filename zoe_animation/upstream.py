@@ -17,6 +17,8 @@ class UpstreamSpec:
     recommended_model_family: str | None = None
     dependency_constraints: tuple[str, ...] = ()
     uk_personal_use_compatible: bool = True
+    requires_territory_confirmation: bool = False
+    territory_summary: str = ""
     licence_recheck_triggers: tuple[str, ...] = ()
     notes: str = ""
 
@@ -28,7 +30,7 @@ UPSTREAM_CONFIG_PATH = ZOEANIMATION_ROOT / "config" / "upstreams.json"
 def _load_policy() -> tuple[tuple[str, ...], dict[str, UpstreamSpec], dict[str, str]]:
     """Load volatile animation compatibility policy from the isolated module folder."""
     raw = json.loads(UPSTREAM_CONFIG_PATH.read_text(encoding="utf-8"))
-    if raw.get("schema_version") != 1:
+    if raw.get("schema_version") not in {1, 2}:
         raise RuntimeError("Unsupported Zoeanimation upstream registry schema")
 
     triggers = tuple(str(item) for item in raw.get("licence_recheck_triggers", []))
@@ -46,6 +48,8 @@ def _load_policy() -> tuple[tuple[str, ...], dict[str, UpstreamSpec], dict[str, 
             recommended_model_family=item.get("recommended_model_family"),
             dependency_constraints=tuple(str(value) for value in item.get("dependency_constraints", [])),
             uk_personal_use_compatible=bool(item.get("uk_personal_use_compatible", True)),
+            requires_territory_confirmation=bool(item.get("requires_territory_confirmation", False)),
+            territory_summary=str(item.get("territory_summary", "")),
             licence_recheck_triggers=tuple(str(value) for value in item.get("licence_recheck_triggers", [])),
             notes=str(item.get("notes", "")),
         )
