@@ -1,0 +1,7 @@
+ZoeOS v0.30.5 - Readiness-Bound Versioned-Skill Evidence Revalidation
+
+- Recompute versioned-skill compatibility and static version-pin drift evidence immediately before self-change preflight handoff.
+- Require the handoff-time evidence to exactly match the evidence previously bound into SelfBuildReadiness.
+- Fail closed if the active module changes, a new stale exact version pin appears, scanned tests become unparseable, or semantically altered evidence no longer matches current project state.
+- Preserve legacy workspaces that do not declare versioned-skill evidence and keep all verifier authority advisory-only.
+- Advance self-development orchestration to v1.7 and self-inspection to v0.38.0 while preserving the verified mainline functionality present on baseline commit 70086dcf1fe5fe8a964988139cd9e68a7664a2e3.
