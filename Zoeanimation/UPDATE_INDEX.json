@@ -11,6 +11,8 @@
   "upstream_registry": "Zoeanimation/config/upstreams.json",
   "changelog": "Zoeanimation/updates/CHANGELOG.md",
   "adapter_root": "Zoeanimation/adapters",
+  "conditional_backends": ["hunyuanvideo"],
   "update_policy": "Prefer changes under Zoeanimation for routine animation updates. Change the ZoeOS bridge only when the stable Zoe Animation sub-skill interface contract changes.",
-  "third_party_policy": "Use official upstream code and weights externally; do not vendor by default."
+  "third_party_policy": "Use official upstream code and weights externally; do not vendor by default.",
+  "territory_policy": "A territory-gated backend may be routed only after explicit runtime confirmation that use is occurring within that upstream licence's permitted territory. A ZoeOS override does not alter third-party licence terms."
 }
