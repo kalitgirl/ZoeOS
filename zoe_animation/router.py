@@ -25,6 +25,7 @@ class GenerationRequest:
     audio: bool = False
     custom_workflow: bool = False
     preferred_adapter: str | None = None
+    territory_override_confirmed: bool = False
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,7 @@ TASK_SCORES: dict[str, dict[str, int]] = {
         "ltx2": 46,
         "wan22": 43,
         "cogvideox": 34,
+        "hunyuanvideo": 33,
         "ltx_video": 31,
         "wan21": 31,
         "diffusers": 30,
@@ -49,6 +51,7 @@ TASK_SCORES: dict[str, dict[str, int]] = {
         "ltx2": 48,
         "wan22": 45,
         "cogvideox": 34,
+        "hunyuanvideo": 33,
         "ltx_video": 32,
         "wan21": 32,
         "diffusers": 31,
@@ -71,6 +74,7 @@ MIN_VRAM_HINTS = {
     "ltx_video": 8,
     "ltx2": 12,
     "wan21": 12,
+    "hunyuanvideo": 14,
     "wan22": 16,
     "comfyui": 4,
     "diffusers": 4,
@@ -89,7 +93,10 @@ class GeneratorRouter:
         for adapter_id, task_score in base.items():
             if adapter_id in EXCLUDED_ADAPTERS:
                 continue
-            if adapter_id not in UPSTREAMS:
+            spec = UPSTREAMS.get(adapter_id)
+            if spec is None or not spec.local_personal_enabled:
+                continue
+            if spec.requires_territory_confirmation and not request.territory_override_confirmed:
                 continue
             if inventory_known and adapter_id not in hardware.installed_adapters:
                 continue
@@ -101,6 +108,8 @@ class GeneratorRouter:
             score = task_score
             reasons: list[str] = [f"task:{task}+{task_score}"]
 
+            if spec.requires_territory_confirmation:
+                reasons.append("territory_confirmed")
             if hardware.vram_gb >= min_vram and min_vram > 0:
                 score += 20
                 reasons.append("hardware_fit+20")
