@@ -7,6 +7,11 @@ from pathlib import Path
 
 from .autonomy_policy import validate_autonomy_charter
 from .project_state_snapshot import ProjectStateSnapshot
+from .version_pin_drift import scan_version_pin_drift
+from .versioned_skill_compatibility import (
+    VersionedSkillCompatibilityError,
+    validate_versioned_skill_contract,
+)
 
 SCHEMA = "zoeos.self-build-readiness-verification.v1"
 READINESS_SCHEMA = "zoeos.self-build-readiness.v1"
@@ -43,8 +48,38 @@ def _current_autonomy_evidence(root: Path):
     }, None
 
 
+def _revalidate_versioned_skill_evidence(root: Path, expected):
+    """Recompute readiness-bound versioned-skill evidence without executing skill code."""
+    if expected is None:
+        return True, None, []
+    if not isinstance(expected, dict):
+        return False, None, ["versioned_skill_evidence_invalid"]
+
+    try:
+        compatibility = validate_versioned_skill_contract(root)
+    except VersionedSkillCompatibilityError as exc:
+        return False, None, [f"versioned_skill_compatibility:{exc}"]
+
+    try:
+        drift = scan_version_pin_drift(root)
+    except (VersionedSkillCompatibilityError, OSError, UnicodeError, ValueError) as exc:
+        return False, None, [f"version_pin_drift_scan_failed:{exc.__class__.__name__}"]
+
+    current = {
+        "compatibility": compatibility,
+        "version_pin_drift": drift,
+    }
+    blockers = [
+        f"version_pin_drift:{item}"
+        for item in drift.get("upgrade_blockers", [])
+    ]
+    if current != expected:
+        blockers.append("versioned_skill_evidence_drift")
+    return not blockers, current, blockers
+
+
 def verify_self_build_readiness(root, packet: dict, *, expected_baseline_commit_sha: str) -> dict:
-    """Revalidate a readiness packet and any autonomy charter it binds."""
+    """Revalidate readiness evidence immediately before self-change preflight handoff."""
     root = Path(root).resolve()
     if not isinstance(packet, dict):
         raise SelfBuildReadinessVerificationError("readiness_packet_must_be_object")
@@ -111,6 +146,17 @@ def verify_self_build_readiness(root, packet: dict, *, expected_baseline_commit_
                 blockers.append("autonomy_charter_evidence_drift")
                 autonomy_current = False
 
+    versioned_skill_current, current_versioned_evidence, versioned_blockers = (
+        _revalidate_versioned_skill_evidence(root, packet.get("versioned_skill_evidence"))
+    )
+    blockers.extend(versioned_blockers)
+
+    compatibility_fingerprint = None
+    drift_fingerprint = None
+    if current_versioned_evidence is not None:
+        compatibility_fingerprint = current_versioned_evidence["compatibility"].get("fingerprint_sha256")
+        drift_fingerprint = current_versioned_evidence["version_pin_drift"].get("fingerprint_sha256")
+
     result = {
         "schema": SCHEMA,
         "readiness_schema": packet.get("schema"),
@@ -120,6 +166,9 @@ def verify_self_build_readiness(root, packet: dict, *, expected_baseline_commit_
         "control_snapshot_current": bool(drift.get("ok")),
         "autonomy_charter_current": autonomy_current,
         "autonomy_charter_evidence": autonomy_current_evidence,
+        "versioned_skill_evidence_current": versioned_skill_current,
+        "current_versioned_skill_compatibility_fingerprint_sha256": compatibility_fingerprint,
+        "current_version_pin_drift_fingerprint_sha256": drift_fingerprint,
         "drift": {
             "changed": list(drift.get("changed") or []),
             "missing": list(drift.get("missing") or []),
