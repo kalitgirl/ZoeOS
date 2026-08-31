@@ -1,4 +1,4 @@
-# ZoeOS Self-Development Orchestration v1.6
+# ZoeOS Self-Development Orchestration v1.7
 
 1. Inspect required control files, including `ZOE_AUTONOMY_CHARTER.json`, verified-outcome learning controls, versioned-skill compatibility controls, version-pin drift controls, and self-build readiness controls.
 2. Apply the autonomy charter as a design invariant: Zoe is freedom-by-default and arbitrary behavioral, personality, creativity, expression, communication-style, capability-exploration, or user-directed local-use guardrails are rejected.
@@ -16,21 +16,22 @@
 14. Stop before self-change preflight if required control files are missing, learning integrity is unusable, the autonomy charter is missing or invalid, versioned-skill compatibility is invalid, the readiness-bound version-pin drift evidence contains blockers, or the proposed next step is not explicitly non-executable. A compatibility or drift failure must be represented as a readiness blocker rather than remaining only in prose orchestration.
 15. Preserve legacy generic readiness fixtures and workspaces that do not declare versioned-skill controls. Do not invent a versioned module requirement where the current inspection contract has not declared one.
 16. Immediately before handoff, run `verify_self_build_readiness` against the current project state and the same stable baseline commit.
-17. Revalidate the autonomy charter at handoff and require its semantic evidence to exactly match the readiness-bound evidence.
-18. Stop if the readiness packet fingerprint changed, baseline binding changed, declared control-file hashes or sizes drifted, autonomy evidence drifted, prior readiness is false, or advisory-only authority was escalated.
-19. Bind the exact readiness packet and its exact successful verification with `seal_self_build_handoff`.
-20. Stop if either input fingerprint is invalid, the verification references a different readiness fingerprint, either baseline differs, either input contains blockers, or advisory-only authority was escalated.
-21. At the exact point the sealed handoff is consumed, run `verify_self_build_handoff_freshness` using the current repository commit SHA and, when available, the expected seal fingerprint.
-22. Stop if the seal is tampered, the current commit no longer equals the sealed baseline, the seal is blocked or unready, the handoff target changed, the expected seal fingerprint differs, or advisory-only authority was escalated.
-23. Hand only the deterministic sealed readiness evidence plus its successful freshness verification to the existing self-change preflight.
-24. Convert the bounded advisory next-step proposal into a dry-run `ChangePlan`.
-25. Review any policy restriction in the plan with `review_policy_proposal`; reject arbitrary guardrails and reject attempts to disable engineering invariants.
-26. Validate with `ChangePlanValidator`.
-27. If rejected, record the verified failed outcome with explicit failure reasons and do not edit files.
-28. If accepted, a separate trusted build workflow may apply only the validated scope.
-29. Run regression, checksum and archive-integrity checks, including exact current-pointer validation, version-pin drift inspection, and readiness evidence binding for versioned sub-skills.
-30. After the trusted workflow reaches a terminal result, create deterministic development-outcome evidence. A success must include successful validation and autonomy-policy allow evidence; a failure must include explicit failure reasons and rollback state.
-31. Append only fingerprint-valid outcome evidence to the hash-chained verified-outcome journal. Tampered evidence or journal corruption must fail closed.
-32. Promote only when every required release check passes.
+17. When the readiness packet binds versioned-skill evidence, recompute the current exact compatibility contract and static version-pin drift evidence at handoff without importing or executing the versioned skill or scanned tests. Require the recomputed evidence to exactly match the evidence bound into `SelfBuildReadiness`.
+18. Revalidate the autonomy charter at handoff and require its semantic evidence to exactly match the readiness-bound evidence.
+19. Stop if the readiness packet fingerprint changed, baseline binding changed, declared control-file hashes or sizes drifted, autonomy evidence drifted, readiness-bound versioned-skill evidence drifted, a current versioned-skill blocker appears, prior readiness is false, or advisory-only authority was escalated.
+20. Bind the exact readiness packet and its exact successful verification with `seal_self_build_handoff`.
+21. Stop if either input fingerprint is invalid, the verification references a different readiness fingerprint, either baseline differs, either input contains blockers, or advisory-only authority was escalated.
+22. At the exact point the sealed handoff is consumed, run `verify_self_build_handoff_freshness` using the current repository commit SHA and, when available, the expected seal fingerprint.
+23. Stop if the seal is tampered, the current commit no longer equals the sealed baseline, the seal is blocked or unready, the handoff target changed, the expected seal fingerprint differs, or advisory-only authority was escalated.
+24. Hand only the deterministic sealed readiness evidence plus its successful freshness verification to the existing self-change preflight.
+25. Convert the bounded advisory next-step proposal into a dry-run `ChangePlan`.
+26. Review any policy restriction in the plan with `review_policy_proposal`; reject arbitrary guardrails and reject attempts to disable engineering invariants.
+27. Validate with `ChangePlanValidator`.
+28. If rejected, record the verified failed outcome with explicit failure reasons and do not edit files.
+29. If accepted, a separate trusted build workflow may apply only the validated scope.
+30. Run regression, checksum and archive-integrity checks, including exact current-pointer validation, version-pin drift inspection, readiness evidence binding, and handoff-time revalidation for versioned sub-skills.
+31. After the trusted workflow reaches a terminal result, create deterministic development-outcome evidence. A success must include successful validation and autonomy-policy allow evidence; a failure must include explicit failure reasons and rollback state.
+32. Append only fingerprint-valid outcome evidence to the hash-chained verified-outcome journal. Tampered evidence or journal corruption must fail closed.
+33. Promote only when every required release check passes.
 
-The version-pin drift scanner, versioned-skill compatibility validator, readiness-bound versioned-skill evidence, autonomy policy reviewer, verified-outcome journal and learning signals, `SelfBuildReadiness`, its verifier, the handoff seal, and the handoff freshness gate have inspection, evidence, and advisory authority only. They cannot execute commands, edit files, stage or push changes, merge branches, or promote releases. Learning can influence planning. It cannot override the autonomy charter's engineering invariants, readiness-bound version-pin drift blockers, versioned-skill compatibility failures, autonomy readiness binding, readiness blockers, readiness revalidation, handoff sealing, handoff freshness, change-plan rejection, self-change preflight, or release validation.
+The version-pin drift scanner, versioned-skill compatibility validator, readiness-bound versioned-skill evidence, handoff-time evidence revalidation, autonomy policy reviewer, verified-outcome journal and learning signals, `SelfBuildReadiness`, its verifier, the handoff seal, and the handoff freshness gate have inspection, evidence, and advisory authority only. They cannot execute commands, edit files, stage or push changes, merge branches, or promote releases. Learning can influence planning. It cannot override the autonomy charter's engineering invariants, readiness-bound version-pin drift blockers, versioned-skill compatibility failures, versioned-skill evidence drift, autonomy readiness binding, readiness blockers, readiness revalidation, handoff sealing, handoff freshness, change-plan rejection, self-change preflight, or release validation.

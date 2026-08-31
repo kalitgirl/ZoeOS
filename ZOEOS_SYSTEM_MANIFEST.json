@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.30.4",
+  "version": "0.30.5",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -69,7 +69,10 @@
     "self_build_readiness_component_version": "0.30.4",
     "self_build_readiness_binds_versioned_skill_compatibility": true,
     "self_build_readiness_binds_version_pin_drift": true,
-    "versioned_skill_blockers_fail_closed_before_preflight": true
+    "versioned_skill_blockers_fail_closed_before_preflight": true,
+    "self_build_readiness_verifier_component_version": "0.30.5",
+    "readiness_verifier_revalidates_versioned_skill_evidence": true,
+    "readiness_versioned_skill_evidence_drift_blocks_handoff": true
   },
   "cognitive_transport": {
     "primary_protocol": "openai_responses",
