@@ -26,7 +26,9 @@
     "update_changelog": "Zoeanimation/updates/CHANGELOG.md",
     "core_isolation_policy": "routine_animation_updates_stay_under_Zoeanimation",
     "preferred_backends": ["ltx2", "wan22", "liveportrait", "comfyui", "cogvideox", "diffusers"],
+    "conditional_backends": ["hunyuanvideo"],
     "legacy_backends": ["ltx_video", "wan21"],
-    "excluded_backends": ["hunyuanvideo", "wav2lip"]
+    "excluded_backends": ["wav2lip"],
+    "territory_confirmation_required_for": ["hunyuanvideo"]
   }
 }
