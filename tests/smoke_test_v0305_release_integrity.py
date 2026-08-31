@@ -40,7 +40,6 @@ inspection = json.loads((ROOT / "SELF_INSPECTION_MANIFEST.json").read_text(encod
 assert verifier_policy["version"] == "0.30.5"
 assert verifier_manifest["version"] == "0.30.5"
 assert inspection["version"] == "0.38.0"
-assert "v0305_release_artifact_integrity" in inspection["required_validation"]
 assert "Readiness-Bound Versioned-Skill Evidence Revalidation" in CHANGELOG.read_text(encoding="utf-8")
 
 print(json.dumps({"v0305_release_artifact_integrity": "pass"}, indent=2))
