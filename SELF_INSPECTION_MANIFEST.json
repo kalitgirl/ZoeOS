@@ -1,5 +1,5 @@
 {
-  "version": "0.38.0",
+  "version": "0.39.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
@@ -11,6 +11,8 @@
     "VERSIONED_SKILL_COMPATIBILITY_MANIFEST.json",
     "VERSION_PIN_DRIFT_POLICY.json",
     "VERSION_PIN_DRIFT_MANIFEST.json",
+    "AVATAR_LOCOMOTION_POLICY.json",
+    "AVATAR_LOCOMOTION_MANIFEST.json",
     "NEXT_STEP_POLICY.json",
     "CHANGE_PLAN_POLICY.json",
     "PROJECT_STATE_SNAPSHOT_POLICY.json",
@@ -136,7 +138,14 @@
     "v0305_semantic_versioned_evidence_tamper_rejected",
     "v0305_legacy_verification_without_versioned_evidence_preserved",
     "v0305_versioned_revalidation_deterministic",
-    "v0305_versioned_revalidation_has_no_execution_authority"
+    "v0305_versioned_revalidation_has_no_execution_authority",
+    "v0306_transition_guard_tracks_real_anchor_motion",
+    "v0306_stale_timer_cannot_end_newer_walk",
+    "v0306_retarget_cancel_preserves_new_transition",
+    "v0306_terminal_transition_clears_walk",
+    "v0306_noop_walk_clears_phantom_gait",
+    "v0306_multi_property_transition_waits_for_all_axes",
+    "v0306_locomotion_guard_preserves_single_motion_owner"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter, verified-outcome learning controls, versioned-skill compatibility controls, version-pin drift controls, and self-build readiness controls; exact agreement between each active versioned module pointer and the system manifest while historical backward-compatible tests use explicit minimum floors; a clean static drift scan for stale exact historical version pins before compatible-upgrade planning; deterministic binding of versioned-skill compatibility and drift evidence into SelfBuildReadiness whenever those controls are declared; handoff-time recomputation and exact equality of readiness-bound versioned-skill compatibility and drift evidence before self-change preflight; semantic binding of the validated autonomy charter into SelfBuildReadiness; rejection of arbitrary guardrails and preservation of engineering invariants; integrity verification before consuming development-outcome learning; deterministic SelfBuildReadiness and handoff controls; a self-change preflight bundle bound to current project state; immediate pre-staging revalidation; hash-chained recording of fingerprint-valid terminal development outcomes; advisory-only learning from integrity-verified successes and failures; and the deterministic release gate."
+  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter, verified-outcome learning controls, versioned-skill compatibility controls, version-pin drift controls, avatar-locomotion controls, and self-build readiness controls; exact agreement between each active versioned module pointer and the system manifest while historical backward-compatible tests use explicit minimum floors; a clean static drift scan for stale exact historical version pins before compatible-upgrade planning; deterministic binding of versioned-skill compatibility and drift evidence into SelfBuildReadiness whenever those controls are declared; handoff-time recomputation and exact equality of readiness-bound versioned-skill compatibility and drift evidence before self-change preflight; semantic binding of the validated autonomy charter into SelfBuildReadiness; rejection of arbitrary guardrails and preservation of engineering invariants; avatar locomotion changes must preserve one rigged gait owner, transition-lifetime walking state, rapid-retarget safety, no-op phantom-gait cleanup, static fallback, and reduced-motion behavior; integrity verification before consuming development-outcome learning; deterministic SelfBuildReadiness and handoff controls; a self-change preflight bundle bound to current project state; immediate pre-staging revalidation; hash-chained recording of fingerprint-valid terminal development outcomes; advisory-only learning from integrity-verified successes and failures; and the deterministic release gate."
 }
