@@ -15,17 +15,20 @@
       "packaged_stable_artifact": false
     }
   ],
-  "implementation_head_sha": "74526146700f76943c793b88d5069273fad54a4a",
+  "implementation_head_sha": "b8d4502a314e5f0fe18ed5a3d0ea5f14ef73e355",
   "improvement": {
     "component": "VerifiedStableBaselineResolver",
     "module": "zoeos_integration/stable_baseline.py",
-    "purpose": "Deterministically resolve the newest checksum-verified ZoeOS stable-step artifact while keeping repository HEAD as separate evidence.",
+    "purpose": "Resolve the newest checksum-verified ZoeOS stable-step artifact and bind that exact evidence into SelfBuildReadiness for handoff-time revalidation.",
     "rules": [
-      "require version-matched zoeos.stable-step.v1 artifact and SHA256SUMS.txt",
+      "require a version-matched zoeos.stable-step.v1 artifact and SHA256SUMS.txt",
       "verify the exact stable artifact SHA-256 before accepting it",
-      "fail closed when a newer stable-shaped candidate is malformed or tampered",
+      "reject stable artifact or checksum symlinks and intermediate-length repository object identities",
+      "fail closed when a newer stable-shaped candidate is malformed, incomplete, version-inconsistent, or tampered",
       "keep repository HEAD separate from packaged stable-release identity",
       "preserve separately verified intervening work instead of silently rolling it back",
+      "bind deterministic stable baseline evidence into SelfBuildReadiness when declared",
+      "recompute and exactly match stable baseline evidence immediately before self-change preflight handoff",
       "inspect files only and execute no project code or repository commands"
     ],
     "authority": "advisory_inspection_only"
@@ -33,16 +36,26 @@
   "self_development": {
     "orchestration_version": "1.8",
     "self_inspection_manifest_version": "0.39.0",
-    "learning_effect": "Future build-loop iterations can resolve their packaged stable provenance first, detect broken newer release candidates, preserve verified post-release fixes, and prepare the next safe step without confusing HEAD with a stable artifact."
+    "learning_effect": "Future build-loop iterations can resolve packaged stable provenance, detect broken newer release candidates, preserve verified post-release fixes, bind that evidence into readiness, and block handoff if stable-release evidence changes."
   },
   "validation": {
     "initial_candidate_run_number": 556,
     "initial_candidate_result": "failure",
     "initial_failure": "historical v0.30.5 release-integrity test pinned the active self-inspection version exactly",
-    "correction": "converted historical current-control assertions to explicit minimum compatibility floors",
+    "initial_correction": "converted historical current-control assertions to explicit minimum compatibility floors",
+    "pre_review_implementation_run_number": 557,
+    "pre_review_implementation_result": "success",
+    "pre_review_packaged_run_number": 559,
+    "pre_review_packaged_result": "success",
+    "review_findings_addressed": [
+      "stable baseline resolver evidence wired into SelfBuildReadiness generation and verifier handoff revalidation",
+      "optional repository object identity restricted to exactly 40 or 64 hexadecimal characters",
+      "dangling or symlinked stable artifact/checksum paths rejected as malformed stable candidates",
+      "historical v0.30.5 current-control pins changed to compatibility floors"
+    ],
     "implementation_workflow": "ZoeOS runtime validation",
-    "implementation_run_number": 557,
-    "implementation_head_sha": "74526146700f76943c793b88d5069273fad54a4a",
+    "implementation_run_number": 569,
+    "implementation_head_sha": "b8d4502a314e5f0fe18ed5a3d0ea5f14ef73e355",
     "implementation_result": "success",
     "release_head_requires_revalidation": true
   },
@@ -58,13 +71,17 @@
   ],
   "release_files": [
     "zoeos_integration/stable_baseline.py",
+    "zoeos_integration/self_build_readiness.py",
+    "zoeos_integration/self_build_readiness_verifier.py",
     "STABLE_BASELINE_POLICY.json",
     "STABLE_BASELINE_MANIFEST.json",
     "STABLE_BASELINE_README.md",
     "STABLE_BASELINE_INTEGRATION.json",
     "SELF_DEVELOPMENT_ORCHESTRATION.md",
     "SELF_INSPECTION_MANIFEST.json",
+    "ZOEOS_SYSTEM_MANIFEST.json",
     "tests/smoke_test_v0307_stable_baseline.py",
+    "tests/smoke_test_v0307_stable_baseline_readiness.py",
     "tests/smoke_test_v0305_release_integrity.py"
   ]
 }

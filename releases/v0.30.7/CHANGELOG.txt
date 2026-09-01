@@ -1,12 +1,15 @@
 ZoeOS v0.30.7 — Verified Stable Baseline Resolver
 
-- Adds a deterministic, file-inspection-only resolver for the newest checksum-verified `zoeos.stable-step.v1` artifact.
+- Adds a deterministic file-inspection-only resolver for the newest checksum-verified `zoeos.stable-step.v1` artifact.
+- Binds the exact stable-baseline resolver evidence into `SelfBuildReadiness` when the control is declared, then recomputes and exact-matches it immediately before self-change preflight handoff.
 - Keeps packaged stable-release identity separate from current repository HEAD so verified post-release fixes are preserved without being mislabeled as a stable artifact.
-- Fails closed when a newer stable-shaped candidate is incomplete, malformed, version-inconsistent, or checksum-invalid instead of silently falling back.
-- Teaches Self-Development Orchestration v1.8 and Self-Inspection v0.39.0 to resolve stable provenance before planning the next self-build step.
-- Records and preserves the verified v0.30.6 walking-animation fix that exists after the v0.30.5 packaged stable artifact.
+- Fails closed when a newer stable-shaped candidate is incomplete, malformed, version-inconsistent, checksum-invalid, symlinked, or otherwise not a regular artifact/checksum pair.
+- Restricts optional repository object evidence to exactly 40- or 64-character hexadecimal identities.
+- Teaches Self-Development Orchestration v1.8 and Self-Inspection v0.39.0 to resolve stable provenance before planning and to block handoff when stable-release evidence drifts.
+- Preserves the verified v0.30.6 walking-animation fix that exists after the v0.30.5 packaged stable artifact.
 - Validation run #556 exposed a stale exact current-control pin inside the historical v0.30.5 release-integrity test; that assertion was corrected to an explicit minimum compatibility floor.
-- Implementation head `74526146700f76943c793b88d5069273fad54a4a` then passed ZoeOS runtime validation #557, including Python compilation, the full regression smoke suite, browser-runtime syntax, truthful-dashboard checks, and local API exercises.
-- The exact packaged head must pass the same repository runtime validation before merge/promotion.
+- Pre-review implementation #557 and package #559 passed. Automated review then identified missing readiness wiring plus object-ID and dangling-path hardening; all were implemented with dedicated regression tests.
+- Final implementation head `b8d4502a314e5f0fe18ed5a3d0ea5f14ef73e355` passed ZoeOS runtime validation #569, including Python compilation, the full regression smoke suite, browser-runtime syntax, truthful-dashboard checks, and local API exercises.
+- The exact final packaged head must pass the same repository runtime validation before merge/promotion.
 
 Preserved: ZoeVoiceGen v1.3 and ChatBox audio handoff; readiness/handoff/preflight and verified-outcome learning controls; versioned-skill compatibility and drift checks; v0.30.6 walking fix; Evolution; ZoeForge; Animation; ImageGen; canonical avatar and UI contracts.
