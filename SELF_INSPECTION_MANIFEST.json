@@ -1,9 +1,11 @@
 {
-  "version": "0.38.0",
+  "version": "0.39.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
     "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "STABLE_BASELINE_POLICY.json",
+    "STABLE_BASELINE_MANIFEST.json",
     "ZOE_AUTONOMY_CHARTER.json",
     "VERIFIED_OUTCOME_LEARNING_POLICY.json",
     "VERIFIED_OUTCOME_LEARNING_MANIFEST.json",
@@ -136,7 +138,15 @@
     "v0305_semantic_versioned_evidence_tamper_rejected",
     "v0305_legacy_verification_without_versioned_evidence_preserved",
     "v0305_versioned_revalidation_deterministic",
-    "v0305_versioned_revalidation_has_no_execution_authority"
+    "v0305_versioned_revalidation_has_no_execution_authority",
+    "v0307_existing_verified_stable_resolves",
+    "v0307_newest_verified_candidate_selected",
+    "v0307_tampered_checksum_rejected",
+    "v0307_newer_malformed_candidate_blocks_fallback",
+    "v0307_artifact_version_mismatch_rejected",
+    "v0307_head_evidence_kept_separate",
+    "v0307_resolver_deterministic",
+    "v0307_resolver_has_no_execution_authority"
   ],
-  "promotion_rule": "A stable build requires current control-plane inspection including the Zoe autonomy charter, verified-outcome learning controls, versioned-skill compatibility controls, version-pin drift controls, and self-build readiness controls; exact agreement between each active versioned module pointer and the system manifest while historical backward-compatible tests use explicit minimum floors; a clean static drift scan for stale exact historical version pins before compatible-upgrade planning; deterministic binding of versioned-skill compatibility and drift evidence into SelfBuildReadiness whenever those controls are declared; handoff-time recomputation and exact equality of readiness-bound versioned-skill compatibility and drift evidence before self-change preflight; semantic binding of the validated autonomy charter into SelfBuildReadiness; rejection of arbitrary guardrails and preservation of engineering invariants; integrity verification before consuming development-outcome learning; deterministic SelfBuildReadiness and handoff controls; a self-change preflight bundle bound to current project state; immediate pre-staging revalidation; hash-chained recording of fingerprint-valid terminal development outcomes; advisory-only learning from integrity-verified successes and failures; and the deterministic release gate."
+  "promotion_rule": "A stable build requires deterministic resolution of the newest checksum-verified stable-step artifact, fail-closed handling of newer malformed stable candidates, and explicit separation of packaged stable identity from current repository HEAD so verified intervening fixes are preserved rather than silently rolled back; current control-plane inspection including the Zoe autonomy charter, verified-outcome learning controls, versioned-skill compatibility controls, version-pin drift controls, and self-build readiness controls; exact agreement between each active versioned module pointer and the system manifest while historical backward-compatible tests use explicit minimum floors; a clean static drift scan for stale exact historical version pins before compatible-upgrade planning; deterministic binding of versioned-skill compatibility and drift evidence into SelfBuildReadiness whenever those controls are declared; handoff-time recomputation and exact equality of readiness-bound versioned-skill compatibility and drift evidence before self-change preflight; semantic binding of the validated autonomy charter into SelfBuildReadiness; rejection of arbitrary guardrails and preservation of engineering invariants; integrity verification before consuming development-outcome learning; deterministic SelfBuildReadiness and handoff controls; a self-change preflight bundle bound to current project state; immediate pre-staging revalidation; hash-chained recording of fingerprint-valid terminal development outcomes; advisory-only learning from integrity-verified successes and failures; and the deterministic release gate."
 }
