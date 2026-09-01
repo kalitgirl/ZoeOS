@@ -1,7 +1,0 @@
-Draft until validation succeeds:
-- add deterministic verified stable-baseline resolver
-- require version-matched stable artifact plus SHA-256 evidence
-- keep current repository HEAD separate from packaged stable identity
-- fail closed on a newer malformed stable candidate
-- preserve separately verified intervening work instead of silently rolling it back
-- integrate stable-baseline inspection into self-development orchestration and self-inspection

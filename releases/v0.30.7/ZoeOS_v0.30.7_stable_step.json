@@ -1,0 +1,70 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.30.7",
+  "name": "Verified Stable Baseline Resolver",
+  "stable_lineage_predecessor": "0.30.5",
+  "stable_lineage_predecessor_artifact": "releases/v0.30.5/ZoeOS_v0.30.5_stable_step.json",
+  "stable_lineage_predecessor_sha256": "0bfb3e88e94bc3a6db52155d914aba38a91fd7833a163a33e5c2f6f89cc5934d",
+  "repository_baseline_commit_sha": "edc7e03c68fbb828ae50d9a7db6213ecd923ef45",
+  "verified_intervening_work": [
+    {
+      "version": "0.30.6",
+      "description": "Walking animation single-motion-owner fix",
+      "merge_commit_sha": "edc7e03c68fbb828ae50d9a7db6213ecd923ef45",
+      "validation_run_number": 555,
+      "packaged_stable_artifact": false
+    }
+  ],
+  "implementation_head_sha": "74526146700f76943c793b88d5069273fad54a4a",
+  "improvement": {
+    "component": "VerifiedStableBaselineResolver",
+    "module": "zoeos_integration/stable_baseline.py",
+    "purpose": "Deterministically resolve the newest checksum-verified ZoeOS stable-step artifact while keeping repository HEAD as separate evidence.",
+    "rules": [
+      "require version-matched zoeos.stable-step.v1 artifact and SHA256SUMS.txt",
+      "verify the exact stable artifact SHA-256 before accepting it",
+      "fail closed when a newer stable-shaped candidate is malformed or tampered",
+      "keep repository HEAD separate from packaged stable-release identity",
+      "preserve separately verified intervening work instead of silently rolling it back",
+      "inspect files only and execute no project code or repository commands"
+    ],
+    "authority": "advisory_inspection_only"
+  },
+  "self_development": {
+    "orchestration_version": "1.8",
+    "self_inspection_manifest_version": "0.39.0",
+    "learning_effect": "Future build-loop iterations can resolve their packaged stable provenance first, detect broken newer release candidates, preserve verified post-release fixes, and prepare the next safe step without confusing HEAD with a stable artifact."
+  },
+  "validation": {
+    "initial_candidate_run_number": 556,
+    "initial_candidate_result": "failure",
+    "initial_failure": "historical v0.30.5 release-integrity test pinned the active self-inspection version exactly",
+    "correction": "converted historical current-control assertions to explicit minimum compatibility floors",
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_number": 557,
+    "implementation_head_sha": "74526146700f76943c793b88d5069273fad54a4a",
+    "implementation_result": "success",
+    "release_head_requires_revalidation": true
+  },
+  "preserved_functionality": [
+    "v0.30.6 walking animation single-motion-owner fix",
+    "v0.30.5 readiness-bound versioned-skill evidence revalidation",
+    "v0.30.4 readiness-bound versioned-skill evidence",
+    "v0.30.3 version-pin drift scanner",
+    "v0.30.2 versioned-skill compatibility gate",
+    "ZoeVoiceGen v1.3 and ChatBox audio handoff",
+    "Cognitive Core verified outcome learning, readiness, handoff and preflight controls",
+    "Evolution, ZoeForge, Animation, ImageGen, canonical avatar and UI contracts"
+  ],
+  "release_files": [
+    "zoeos_integration/stable_baseline.py",
+    "STABLE_BASELINE_POLICY.json",
+    "STABLE_BASELINE_MANIFEST.json",
+    "STABLE_BASELINE_README.md",
+    "STABLE_BASELINE_INTEGRATION.json",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "SELF_INSPECTION_MANIFEST.json",
+    "tests/smoke_test_v0307_stable_baseline.py",
+    "tests/smoke_test_v0305_release_integrity.py"
+  ]
+}
