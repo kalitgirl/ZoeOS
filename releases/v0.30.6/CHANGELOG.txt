@@ -1,0 +1,13 @@
+ZoeOS v0.30.6 — Transition-Aware Avatar Locomotion Retarget Guard
+
+- Keeps Zoe's walking gait tied to the real left/top anchor-transition lifetime.
+- Prevents stale earlier walk timers from ending a newer rapid-retarget movement.
+- Preserves a retargeted walk across transition cancellation/replacement.
+- Waits for all active movement axes before returning locomotion to idle.
+- Clears no-op phantom walking after a short two-paint settle window.
+- Preserves the existing v0.30.6 single-motion-owner correction: the WebGL mesh owns rigged gait deformation while CSS transitions own screen-space travel.
+- Adds AVATAR_LOCOMOTION_POLICY.json, AVATAR_LOCOMOTION_MANIFEST.json, Node-backed behavioral regression coverage, Self-Development Orchestration v1.8, and Self-Inspection Manifest v0.39.0.
+- Records and corrects a historical v0.30.5 release test that incorrectly pinned the mutable current system version exactly; immutable v0.30.5 artifact assertions remain exact while current-system assertions now use a minimum compatible floor.
+- Preserves Cognitive Core, ZoeVoiceGen v1.3, Evolution, ZoeForge, ImageGen, animation truthfulness, canonical avatar identity, persistent presence, static fallback, and reduced-motion behavior.
+
+Implementation validation: ZoeOS runtime validation #572 succeeded before release packaging. The packaged release must pass the same runtime validation again before promotion.
