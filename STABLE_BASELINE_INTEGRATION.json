@@ -1,0 +1,12 @@
+{
+  "schema": "zoeos.stable-baseline-integration.v1",
+  "version": "0.30.7",
+  "stable_predecessor_artifact": "releases/v0.30.5/ZoeOS_v0.30.5_stable_step.json",
+  "stable_predecessor_sha256": "0bfb3e88e94bc3a6db52155d914aba38a91fd7833a163a33e5c2f6f89cc5934d",
+  "verified_intervening_repository_head": "edc7e03c68fbb828ae50d9a7db6213ecd923ef45",
+  "verified_intervening_work": [
+    "v0.30.6 walking animation single-motion-owner fix"
+  ],
+  "rule": "Resolve packaged stable identity from artifact plus checksum, preserve separately verified intervening work, and never silently equate repository HEAD with stable release identity.",
+  "authority": "advisory_inspection_only"
+}
