@@ -75,7 +75,10 @@
     "readiness_versioned_skill_evidence_drift_blocks_handoff": true,
     "stable_baseline_resolver_component_version": "0.30.7",
     "stable_baseline_resolution_required_before_self_build": true,
-    "repository_head_kept_separate_from_stable_release_identity": true
+    "repository_head_kept_separate_from_stable_release_identity": true,
+    "self_build_readiness_binds_stable_baseline_evidence": true,
+    "readiness_verifier_revalidates_stable_baseline_evidence": true,
+    "stable_baseline_evidence_drift_blocks_handoff": true
   },
   "cognitive_transport": {
     "primary_protocol": "openai_responses",
