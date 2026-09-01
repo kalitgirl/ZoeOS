@@ -10,7 +10,7 @@ SCHEMA = "zoeos.stable-baseline-resolution.v1"
 _STABLE_SCHEMA = "zoeos.stable-step.v1"
 _RELEASE_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
-_COMMIT_RE = re.compile(r"^[0-9a-f]{40,64}$")
+_COMMIT_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 
 
 class StableBaselineResolutionError(ValueError):
@@ -61,9 +61,19 @@ def _inspect_stable_candidate(release_dir: Path, version: str, root: Path) -> di
     artifact_path = release_dir / artifact_name
     checksum_path = release_dir / "SHA256SUMS.txt"
 
-    stable_shaped = artifact_path.exists() or checksum_path.exists()
+    # `exists()` follows symlinks and returns False for a dangling link. A
+    # dangling exact stable-artifact path is still a stable-shaped candidate
+    # and must fail closed rather than disappearing from inspection.
+    stable_shaped = (
+        artifact_path.exists()
+        or checksum_path.exists()
+        or artifact_path.is_symlink()
+        or checksum_path.is_symlink()
+    )
     if not stable_shaped:
         return None
+    if artifact_path.is_symlink() or checksum_path.is_symlink():
+        raise StableBaselineResolutionError("stable_artifact_checksum_pair_not_regular_files")
     if not artifact_path.is_file() or not checksum_path.is_file():
         raise StableBaselineResolutionError("stable_artifact_checksum_pair_incomplete")
 
@@ -125,11 +135,16 @@ def resolve_verified_stable_baseline(
     valid: list[dict[str, Any]] = []
     invalid: list[dict[str, str]] = []
 
-    for release_dir in sorted(path for path in release_root.iterdir() if path.is_dir()):
+    for release_dir in sorted(release_root.iterdir()):
         match = _RELEASE_RE.fullmatch(release_dir.name)
         if not match:
             continue
         version = ".".join(match.groups())
+        if release_dir.is_symlink():
+            invalid.append({"version": version, "reason": "stable_release_directory_symlink_rejected"})
+            continue
+        if not release_dir.is_dir():
+            continue
         try:
             candidate = _inspect_stable_candidate(release_dir, version, root)
         except StableBaselineResolutionError as exc:
