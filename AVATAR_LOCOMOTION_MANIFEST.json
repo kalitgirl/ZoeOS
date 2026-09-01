@@ -1,0 +1,29 @@
+{
+  "schema": "zoeos.avatar-locomotion-manifest.v1",
+  "version": "0.30.6",
+  "policy": "AVATAR_LOCOMOTION_POLICY.json",
+  "implementation": {
+    "state_guard": "zoeos_ui/web/rig-status.js",
+    "gait_renderer": "zoeos_ui/web/rig.js",
+    "motion_owner_css": "zoeos_ui/web/rig.css",
+    "anchor_transition_css": "zoeos_ui/web/styles.css",
+    "anchor_router": "zoeos_ui/web/app.js"
+  },
+  "required_validation": [
+    "v0306_transition_guard_tracks_real_anchor_motion",
+    "v0306_stale_timer_cannot_end_newer_walk",
+    "v0306_retarget_cancel_preserves_new_transition",
+    "v0306_terminal_transition_clears_walk",
+    "v0306_noop_walk_clears_phantom_gait",
+    "v0306_multi_property_transition_waits_for_all_axes",
+    "v0306_locomotion_guard_preserves_single_motion_owner"
+  ],
+  "preserve": [
+    "canonical Zoe identity",
+    "persistent presence",
+    "mesh gait deformation",
+    "static fallback",
+    "reduced motion",
+    "drag-to-anchor behavior"
+  ]
+}
