@@ -7,6 +7,10 @@ from pathlib import Path
 
 from .autonomy_policy import validate_autonomy_charter
 from .project_state_snapshot import ProjectStateSnapshot
+from .stable_baseline import (
+    StableBaselineResolutionError,
+    resolve_verified_stable_baseline,
+)
 from .version_pin_drift import scan_version_pin_drift
 from .versioned_skill_compatibility import (
     VersionedSkillCompatibilityError,
@@ -46,6 +50,28 @@ def _current_autonomy_evidence(root: Path):
         "default_posture": charter["default_posture"],
         "charter_fingerprint_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
     }, None
+
+
+def _revalidate_stable_baseline_evidence(root: Path, expected, current_repository_commit_sha: str):
+    """Recompute readiness-bound stable-release evidence without executing project code."""
+    if expected is None:
+        return True, None, []
+    if not isinstance(expected, dict):
+        return False, None, ["stable_baseline_evidence_invalid"]
+    try:
+        current = resolve_verified_stable_baseline(
+            root,
+            current_repository_commit_sha=current_repository_commit_sha,
+        )
+    except StableBaselineResolutionError as exc:
+        return False, None, [f"stable_baseline:{exc}"]
+    except (OSError, UnicodeError) as exc:
+        return False, None, [f"stable_baseline_revalidation_failed:{exc.__class__.__name__}"]
+
+    blockers: list[str] = []
+    if current != expected:
+        blockers.append("stable_baseline_evidence_drift")
+    return not blockers, current, blockers
 
 
 def _revalidate_versioned_skill_evidence(root: Path, expected):
@@ -130,6 +156,15 @@ def verify_self_build_readiness(root, packet: dict, *, expected_baseline_commit_
         except Exception as exc:
             blockers.append(f"control_snapshot_revalidation_failed:{exc.__class__.__name__}")
 
+    stable_baseline_current, current_stable_baseline_evidence, stable_baseline_blockers = (
+        _revalidate_stable_baseline_evidence(
+            root,
+            packet.get("stable_baseline_evidence"),
+            expected_sha,
+        )
+    )
+    blockers.extend(stable_baseline_blockers)
+
     packet_autonomy = packet.get("autonomy_charter_evidence")
     autonomy_current = True
     autonomy_current_evidence = None
@@ -151,6 +186,10 @@ def verify_self_build_readiness(root, packet: dict, *, expected_baseline_commit_
     )
     blockers.extend(versioned_blockers)
 
+    stable_baseline_fingerprint = None
+    if current_stable_baseline_evidence is not None:
+        stable_baseline_fingerprint = current_stable_baseline_evidence.get("fingerprint_sha256")
+
     compatibility_fingerprint = None
     drift_fingerprint = None
     if current_versioned_evidence is not None:
@@ -164,6 +203,8 @@ def verify_self_build_readiness(root, packet: dict, *, expected_baseline_commit_
         "readiness_fingerprint_sha256": claimed_fingerprint,
         "packet_integrity_ok": claimed_fingerprint == actual_fingerprint,
         "control_snapshot_current": bool(drift.get("ok")),
+        "stable_baseline_evidence_current": stable_baseline_current,
+        "current_stable_baseline_fingerprint_sha256": stable_baseline_fingerprint,
         "autonomy_charter_current": autonomy_current,
         "autonomy_charter_evidence": autonomy_current_evidence,
         "versioned_skill_evidence_current": versioned_skill_current,
