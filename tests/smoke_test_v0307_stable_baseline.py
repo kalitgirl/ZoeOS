@@ -90,6 +90,26 @@ head_evidence = resolve_verified_stable_baseline(
 assert head_evidence["latest_stable_version"] == "2.0.0"
 assert head_evidence["current_repository_commit_sha"] == "a" * 40
 assert head_evidence["repository_head_is_separate_from_stable_release_identity"] is True
+assert resolve_verified_stable_baseline(
+    head_fixture,
+    current_repository_commit_sha="b" * 64,
+)["current_repository_commit_sha"] == "b" * 64
+try:
+    resolve_verified_stable_baseline(head_fixture, current_repository_commit_sha="c" * 41)
+    raise AssertionError("intermediate-length object identity must be rejected")
+except StableBaselineResolutionError as exc:
+    assert str(exc) == "current_repository_commit_sha_invalid"
+
+dangling = Path(tempfile.mkdtemp())
+write_stable(dangling, "1.0.0")
+dangling_release = dangling / "releases/v1.1.0"
+dangling_release.mkdir(parents=True)
+(dangling_release / "ZoeOS_v1.1.0_stable_step.json").symlink_to("missing-stable-artifact.json")
+try:
+    resolve_verified_stable_baseline(dangling)
+    raise AssertionError("dangling newer stable artifact path must block fallback")
+except StableBaselineResolutionError as exc:
+    assert str(exc) == "newer_stable_candidate_invalid:1.1.0:stable_artifact_checksum_pair_not_regular_files"
 
 assert actual_a["authority"]["mode"] == "advisory_inspection_only"
 assert actual_a["authority"]["may_execute_commands"] is False
@@ -105,6 +125,8 @@ print(json.dumps({
     "v0307_newer_malformed_candidate_blocks_fallback": "pass",
     "v0307_artifact_version_mismatch_rejected": "pass",
     "v0307_head_evidence_kept_separate": "pass",
+    "v0307_intermediate_commit_hash_rejected": "pass",
+    "v0307_dangling_stable_symlink_rejected": "pass",
     "v0307_resolver_deterministic": "pass",
     "v0307_resolver_has_no_execution_authority": "pass"
 }, indent=2))
