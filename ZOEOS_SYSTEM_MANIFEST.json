@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.30.5",
+  "version": "0.30.6",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -9,6 +9,7 @@
     "visual_shell": "zoeos_ui",
     "avatar_renderer": "canonical_webgl_mesh_runtime",
     "avatar_walks_between_safe_anchors": true,
+    "avatar_locomotion_transition_guard": true,
     "avatar_speech_animation": true,
     "avatar_gesture_runtime": true,
     "avatar_drag_snap_safe_anchors": true,
@@ -261,6 +262,15 @@
     "renderer": "webgl_mesh_deformation",
     "deforms_canonical_texture": true,
     "static_fallback": true,
+    "rigged_walking_single_motion_owner": true,
+    "locomotion_state_guard": "zoeos_ui/web/rig-status.js",
+    "locomotion_watch_properties": [
+      "left",
+      "top"
+    ],
+    "locomotion_retarget_safe": true,
+    "locomotion_phantom_gait_cleanup": true,
+    "locomotion_policy": "AVATAR_LOCOMOTION_POLICY.json",
     "mesh": {
       "columns": 20,
       "rows": 36
