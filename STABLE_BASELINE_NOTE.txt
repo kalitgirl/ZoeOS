@@ -1,0 +1,1 @@
+Candidate prepared for pull-request validation. This file is removed after stable packaging succeeds.
