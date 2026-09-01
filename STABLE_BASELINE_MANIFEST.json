@@ -1,0 +1,32 @@
+{
+  "schema": "zoeos.stable-baseline-manifest.v1",
+  "version": "0.30.7",
+  "component": "VerifiedStableBaselineResolver",
+  "implementation": "zoeos_integration.stable_baseline:resolve_verified_stable_baseline",
+  "policy": "STABLE_BASELINE_POLICY.json",
+  "instructions": "STABLE_BASELINE_README.md",
+  "inputs": [
+    "releases/v*/ZoeOS_v*_stable_step.json",
+    "releases/v*/SHA256SUMS.txt",
+    "optional trusted current repository commit SHA"
+  ],
+  "outputs": [
+    "latest verified stable version",
+    "stable artifact path and SHA-256",
+    "verified candidate evidence",
+    "older invalid candidate evidence",
+    "separate current repository HEAD evidence",
+    "deterministic fingerprint"
+  ],
+  "required_validation": [
+    "v0307_existing_verified_stable_resolves",
+    "v0307_newest_verified_candidate_selected",
+    "v0307_tampered_checksum_rejected",
+    "v0307_newer_malformed_candidate_blocks_fallback",
+    "v0307_artifact_version_mismatch_rejected",
+    "v0307_head_evidence_kept_separate",
+    "v0307_resolver_deterministic",
+    "v0307_resolver_has_no_execution_authority"
+  ],
+  "authority": "advisory_inspection_only"
+}
