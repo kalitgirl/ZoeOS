@@ -1,0 +1,29 @@
+{
+  "schema": "zoeos.avatar-locomotion-policy.v1",
+  "version": "0.30.6",
+  "scope": "zoeos_ui persistent avatar anchor locomotion",
+  "rules": [
+    "The WebGL mesh rig is the sole owner of rigged walking gait deformation.",
+    "The walking class must remain present for the lifetime of an actual left or top anchor transition.",
+    "A stale earlier movement timer must not terminate walking while a newer anchor transition is active.",
+    "Transition cancellation followed by immediate retargeting must preserve the newer movement state.",
+    "Walking without an active anchor transition must be cleared after a short paint-settle window to prevent phantom gait at a no-op destination.",
+    "Reduced-motion behavior and static-fallback behavior must remain available.",
+    "Locomotion inspection may observe runtime state but may not execute repository actions or rewrite animation code automatically."
+  ],
+  "runtime_evidence": {
+    "watch_properties": ["left", "top"],
+    "start_event": "transitionrun",
+    "terminal_events": ["transitionend", "transitioncancel"],
+    "state_attribute": "data-locomotion",
+    "diagnostic_api": "window.ZoeLocomotionState"
+  },
+  "authority": {
+    "mode": "runtime_state_guard_and_advisory_inspection",
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}
