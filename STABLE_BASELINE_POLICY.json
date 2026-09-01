@@ -1,7 +1,7 @@
 {
   "schema": "zoeos.stable-baseline-policy.v1",
   "version": "0.30.7",
-  "purpose": "Resolve the newest integrity-verified ZoeOS stable-step artifact without confusing repository HEAD with packaged stable release identity.",
+  "purpose": "Resolve and bind the newest integrity-verified ZoeOS stable-step artifact without confusing repository HEAD with packaged stable release identity.",
   "rules": {
     "release_directory_pattern": "releases/vMAJOR.MINOR.PATCH",
     "required_artifact_pattern": "ZoeOS_vMAJOR.MINOR.PATCH_stable_step.json",
@@ -9,10 +9,16 @@
     "stable_artifact_schema": "zoeos.stable-step.v1",
     "artifact_version_must_match_release_directory": true,
     "artifact_sha256_must_match_checksum": true,
+    "stable_artifact_and_checksum_must_be_regular_files": true,
+    "stable_artifact_or_checksum_symlink_rejected": true,
     "newer_malformed_stable_candidate_blocks_fallback": true,
     "older_malformed_candidate_may_be_reported_without_displacing_newer_verified_stable": true,
     "repository_head_is_separate_evidence": true,
+    "optional_repository_head_object_id_lengths": [40, 64],
     "verified_intervening_work_must_not_be_silently_rolled_back": true,
+    "bind_evidence_into_self_build_readiness_when_declared": true,
+    "recompute_bound_evidence_at_readiness_handoff": true,
+    "stable_baseline_evidence_drift_blocks_handoff": true,
     "project_code_execution_during_resolution": false
   },
   "authority": {
