@@ -40,8 +40,11 @@
   animation-name: none;
 }
 
+/* Walking already has body bob, opposing arm swing, opposing leg swing and hair
+   follow-through in rig.js. Do not add a second transform animation to the
+   avatar container: that double-bobs Zoe and fights the anchor translation. */
 .avatar.rig-ready.walking {
-  animation: walkRigBob .36s ease-in-out infinite alternate;
+  animation: none;
 }
 
 .avatar.rig-ready.speaking:not(.walking) {
@@ -75,10 +78,6 @@
 .avatar[data-rig="static-fallback"].g-look_around,
 .avatar[data-rig="static-fallback"].g-listen {
   animation: fallbackLook 1.4s ease-in-out;
-}
-
-@keyframes walkRigBob {
-  to { transform: translate(-50%,-100%) translateY(-4px); }
 }
 
 @keyframes talkRigBob {
