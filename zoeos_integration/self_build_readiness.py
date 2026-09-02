@@ -8,6 +8,10 @@ from pathlib import Path
 from .autonomy_policy import validate_autonomy_charter
 from .next_step_planner import NextStepPlanner
 from .project_state_snapshot import ProjectStateSnapshot
+from .stable_baseline import (
+    StableBaselineResolutionError,
+    resolve_verified_stable_baseline,
+)
 from .version_pin_drift import scan_version_pin_drift
 from .versioned_skill_compatibility import (
     VersionedSkillCompatibilityError,
@@ -16,6 +20,7 @@ from .versioned_skill_compatibility import (
 
 SCHEMA = "zoeos.self-build-readiness.v1"
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+_STABLE_BASELINE_CONTROL = "STABLE_BASELINE_MANIFEST.json"
 _VERSIONED_COMPAT_CONTROL = "VERSIONED_SKILL_COMPATIBILITY_MANIFEST.json"
 _VERSION_PIN_DRIFT_CONTROL = "VERSION_PIN_DRIFT_MANIFEST.json"
 
@@ -50,6 +55,22 @@ def _autonomy_evidence(root: Path, required: list[str]):
         "default_posture": charter["default_posture"],
         "charter_fingerprint_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
     }, None
+
+
+def _stable_baseline_evidence(root: Path, required: list[str], current_repository_commit_sha: str):
+    """Bind verified stable-release provenance when the inspection contract requires it."""
+    if _STABLE_BASELINE_CONTROL not in required:
+        return None, []
+    try:
+        evidence = resolve_verified_stable_baseline(
+            root,
+            current_repository_commit_sha=current_repository_commit_sha,
+        )
+    except StableBaselineResolutionError as exc:
+        return None, [f"stable_baseline:{exc}"]
+    except (OSError, UnicodeError) as exc:
+        return None, [f"stable_baseline_resolution_failed:{exc.__class__.__name__}"]
+    return evidence, []
 
 
 def _versioned_skill_evidence(root: Path, required: list[str]):
@@ -112,6 +133,7 @@ def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha
     snapshot = ProjectStateSnapshot(root).capture(required, system_version=system_version)
     planner = NextStepPlanner(root).propose()
     recommended = dict(planner.get("recommended") or {})
+    stable_baseline_evidence, stable_baseline_blockers = _stable_baseline_evidence(root, required, sha)
     autonomy, autonomy_error = _autonomy_evidence(root, required)
     versioned_skill_evidence, versioned_skill_blockers = _versioned_skill_evidence(root, required)
 
@@ -119,6 +141,7 @@ def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha
     if manifest_error:
         blockers.append(manifest_error)
     blockers.extend(f"missing_control_file:{p}" for p in snapshot.get("missing", []))
+    blockers.extend(stable_baseline_blockers)
     if autonomy_error:
         blockers.append(autonomy_error)
     blockers.extend(versioned_skill_blockers)
@@ -130,6 +153,7 @@ def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha
         "system_version": str(system_version),
         "baseline_commit_sha": sha,
         "control_snapshot": snapshot,
+        "stable_baseline_evidence": stable_baseline_evidence,
         "autonomy_charter_evidence": autonomy,
         "versioned_skill_evidence": versioned_skill_evidence,
         "planner_state": planner.get("state") or {},

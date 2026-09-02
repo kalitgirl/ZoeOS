@@ -1,0 +1,45 @@
+{
+  "schema": "zoeos.stable-baseline-manifest.v1",
+  "version": "0.30.7",
+  "component": "VerifiedStableBaselineResolver",
+  "implementation": "zoeos_integration.stable_baseline:resolve_verified_stable_baseline",
+  "readiness_binding": "zoeos_integration.self_build_readiness:build_self_build_readiness",
+  "handoff_revalidation": "zoeos_integration.self_build_readiness_verifier:verify_self_build_readiness",
+  "policy": "STABLE_BASELINE_POLICY.json",
+  "instructions": "STABLE_BASELINE_README.md",
+  "inputs": [
+    "releases/v*/ZoeOS_v*_stable_step.json",
+    "releases/v*/SHA256SUMS.txt",
+    "optional trusted current repository commit SHA"
+  ],
+  "outputs": [
+    "latest verified stable version",
+    "stable artifact path and SHA-256",
+    "verified candidate evidence",
+    "older invalid candidate evidence",
+    "separate current repository HEAD evidence",
+    "deterministic fingerprint",
+    "readiness-bound stable baseline evidence",
+    "handoff-time stable baseline evidence revalidation"
+  ],
+  "required_validation": [
+    "v0307_existing_verified_stable_resolves",
+    "v0307_newest_verified_candidate_selected",
+    "v0307_tampered_checksum_rejected",
+    "v0307_newer_malformed_candidate_blocks_fallback",
+    "v0307_artifact_version_mismatch_rejected",
+    "v0307_head_evidence_kept_separate",
+    "v0307_intermediate_commit_hash_rejected",
+    "v0307_dangling_stable_symlink_rejected",
+    "v0307_resolver_deterministic",
+    "v0307_resolver_has_no_execution_authority",
+    "v0307_readiness_binds_stable_baseline",
+    "v0307_newer_malformed_stable_blocks_readiness",
+    "v0307_verifier_revalidates_stable_baseline",
+    "v0307_post_readiness_release_drift_blocks_handoff",
+    "v0307_legacy_readiness_without_stable_control_preserved",
+    "v0307_stable_baseline_binding_deterministic",
+    "v0307_stable_baseline_binding_has_no_execution_authority"
+  ],
+  "authority": "advisory_inspection_only"
+}
