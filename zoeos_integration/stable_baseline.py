@@ -98,13 +98,93 @@ def _inspect_stable_candidate(release_dir: Path, version: str, root: Path) -> di
     if str(artifact.get("version") or "").strip() != version:
         raise StableBaselineResolutionError("stable_artifact_version_mismatch")
 
+    predecessor_raw = artifact.get("stable_lineage_predecessor")
+    predecessor = None
+    if predecessor_raw not in (None, ""):
+        predecessor = str(predecessor_raw).strip()
+        predecessor_tuple = _version_tuple(predecessor)
+        if predecessor_tuple >= _version_tuple(version):
+            raise StableBaselineResolutionError("stable_lineage_predecessor_must_be_older")
+
     return {
         "version": version,
         "release_dir": release_dir.relative_to(root).as_posix(),
         "artifact": artifact_path.relative_to(root).as_posix(),
         "checksum_file": checksum_path.relative_to(root).as_posix(),
         "artifact_sha256": actual_digest,
+        "stable_lineage_predecessor": predecessor,
     }
+
+
+def _verify_lineage(
+    latest: Mapping[str, Any],
+    valid: list[dict[str, Any]],
+    invalid: list[dict[str, str]],
+) -> dict[str, Any]:
+    """Verify the predecessor chain declared by the newest packaged stable artifact.
+
+    Older malformed releases remain ignorable in general, but they cannot be
+    ignored when the active stable lineage explicitly points at them. A valid
+    stable release may also not skip another verified stable candidate that
+    lies numerically between it and its declared predecessor.
+    """
+    valid_by_version = {item["version"]: item for item in valid}
+    invalid_by_version = {item["version"]: item["reason"] for item in invalid}
+
+    chain: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    current = dict(latest)
+    external_anchor = None
+
+    while True:
+        version = current["version"]
+        if version in seen:
+            raise StableBaselineResolutionError(f"stable_lineage_cycle:{version}")
+        seen.add(version)
+
+        predecessor = current.get("stable_lineage_predecessor")
+        chain.append({
+            "version": version,
+            "artifact_sha256": current["artifact_sha256"],
+            "stable_lineage_predecessor": predecessor,
+        })
+
+        # Historical or fixture artifacts may predate explicit lineage
+        # declarations. Treat the newest such artifact as a valid local root.
+        if predecessor is None:
+            break
+
+        if predecessor in invalid_by_version:
+            raise StableBaselineResolutionError(
+                f"stable_lineage_referenced_invalid_predecessor:{predecessor}:{invalid_by_version[predecessor]}"
+            )
+
+        predecessor_tuple = _version_tuple(predecessor)
+        current_tuple = _version_tuple(version)
+        skipped = sorted(
+            item["version"]
+            for item in valid
+            if predecessor_tuple < _version_tuple(item["version"]) < current_tuple
+        )
+        if skipped:
+            raise StableBaselineResolutionError(
+                f"stable_lineage_skips_verified_candidate:{version}:{predecessor}:{skipped[-1]}"
+            )
+
+        next_candidate = valid_by_version.get(predecessor)
+        if next_candidate is None:
+            external_anchor = predecessor
+            break
+        current = dict(next_candidate)
+
+    evidence: dict[str, Any] = {
+        "continuity_verified": True,
+        "chain": chain,
+        "external_predecessor_anchor": external_anchor,
+        "latest_version": latest["version"],
+    }
+    evidence["fingerprint_sha256"] = _fingerprint(evidence)
+    return evidence
 
 
 def resolve_verified_stable_baseline(
@@ -120,6 +200,10 @@ def resolve_verified_stable_baseline(
     Repository HEAD evidence is deliberately kept separate from stable-release
     identity so verified post-release fixes can be preserved without pretending
     that HEAD itself is a packaged stable artifact.
+
+    When the newest stable artifact declares a lineage predecessor, the resolver
+    also walks that checksum-verified predecessor chain. A referenced malformed
+    predecessor or a skipped verified stable candidate fails closed.
     """
     root = Path(project_root)
     release_root = root / releases_dir
@@ -168,6 +252,7 @@ def resolve_verified_stable_baseline(
             f"newer_stable_candidate_invalid:{item['version']}:{item['reason']}"
         )
 
+    lineage = _verify_lineage(latest, valid, invalid)
     ignored_older_invalid = [item for item in invalid if _version_tuple(item["version"]) < latest_tuple]
     result: dict[str, Any] = {
         "schema": SCHEMA,
@@ -176,6 +261,7 @@ def resolve_verified_stable_baseline(
         "latest_stable_artifact": latest["artifact"],
         "latest_stable_checksum_file": latest["checksum_file"],
         "artifact_sha256": latest["artifact_sha256"],
+        "stable_lineage": lineage,
         "verified_stable_candidates": valid,
         "ignored_older_invalid_candidates": ignored_older_invalid,
         "current_repository_commit_sha": supplied_head,
