@@ -1,5 +1,5 @@
 {
-  "version": "0.40.0",
+  "version": "0.41.0",
   "inspect_before_change": [
     "README.md",
     "RELEASE_PROMOTION_POLICY.json",
@@ -164,7 +164,16 @@
     "v0307_post_readiness_release_drift_blocks_handoff",
     "v0307_legacy_readiness_without_stable_control_preserved",
     "v0307_stable_baseline_binding_deterministic",
-    "v0307_stable_baseline_binding_has_no_execution_authority"
+    "v0307_stable_baseline_binding_has_no_execution_authority",
+    "v0308_current_stable_lineage_continuity_verified",
+    "v0308_declared_predecessor_chain_verified",
+    "v0308_external_predecessor_anchor_preserved",
+    "v0308_referenced_invalid_predecessor_rejected",
+    "v0308_skipped_verified_stable_rejected",
+    "v0308_forward_predecessor_rejected",
+    "v0308_legacy_root_without_lineage_preserved",
+    "v0308_lineage_resolution_deterministic",
+    "v0308_lineage_has_no_execution_authority"
   ],
-  "promotion_rule": "A stable build requires deterministic resolution of the newest checksum-verified stable-step artifact, fail-closed handling of newer malformed stable candidates, explicit separation of packaged stable identity from repository HEAD, preservation of verified intervening work, readiness binding and handoff-time revalidation of stable-baseline evidence; current autonomy, verified-outcome, versioned-skill compatibility, version-pin drift, avatar-locomotion, and self-build readiness controls; exact active versioned-module pointer validation while historical compatibility tests use explicit minimum floors; clean static drift inspection; deterministic readiness and handoff controls; one rigged gait owner with transition-lifetime walking state, rapid-retarget safety, no-op phantom-gait cleanup, static fallback and reduced-motion preservation; integrity-verified advisory learning from successes and failures; regression, checksum and archive-integrity validation; and the deterministic release gate."
+  "promotion_rule": "A stable build requires deterministic resolution of the newest checksum-verified stable-step artifact, checksum-backed verification of every predecessor referenced by the active stable lineage, rejection of forward/self lineage links and skipped intervening verified stable candidates, fail-closed handling of newer malformed stable candidates, explicit separation of packaged stable identity from repository HEAD, preservation of verified intervening work, readiness binding and handoff-time revalidation of stable-baseline plus lineage evidence; current autonomy, verified-outcome, versioned-skill compatibility, version-pin drift, avatar-locomotion, and self-build readiness controls; exact active versioned-module pointer validation while historical compatibility tests use explicit minimum floors; clean static drift inspection; deterministic readiness and handoff controls; one rigged gait owner with transition-lifetime walking state, rapid-retarget safety, no-op phantom-gait cleanup, static fallback and reduced-motion preservation; integrity-verified advisory learning from successes and failures; regression, checksum and archive-integrity validation; and the deterministic release gate."
 }
