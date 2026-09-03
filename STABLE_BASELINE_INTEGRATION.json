@@ -1,13 +1,16 @@
 {
   "schema": "zoeos.stable-baseline-integration.v1",
-  "version": "0.30.7",
-  "stable_predecessor_artifact": "releases/v0.30.6/ZoeOS_v0.30.6_stable_step.json",
-  "stable_predecessor_sha256": "f8142d2c9b6cdda20b8e282113dbb37211c283d4b05cb67f316f3114056e4657",
-  "verified_repository_head_at_start": "83b46cb11d16eae2568eb760e8d5baad7354d171",
+  "version": "0.30.8",
+  "stable_predecessor_artifact": "releases/v0.30.7/ZoeOS_v0.30.7_stable_step.json",
+  "stable_predecessor_sha256": "ce39b687d754f74fbd5e250192595ea31b3e790a98f3ef293337a7980131f3e3",
+  "verified_repository_head_at_start": "cc6b999c03a1828a463dd19215b30d692f227538",
   "verified_intervening_work": [
+    "v0.30.7 checksum-backed stable baseline resolver",
+    "v0.30.7 readiness binding and handoff-time stable-baseline revalidation",
     "v0.30.6 transition-aware avatar locomotion retarget guard",
     "v0.30.6 rigged walking single-motion-owner correction"
   ],
-  "rule": "Resolve packaged stable identity from artifact plus checksum, preserve verified mainline work, and never silently equate repository HEAD with stable release identity.",
+  "lineage_rule": "When the newest packaged stable artifact declares a predecessor, every referenced locally packaged predecessor must remain checksum-valid and the chain may not skip another verified stable candidate.",
+  "rule": "Resolve packaged stable identity from artifact plus checksum, verify declared stable lineage continuity, preserve verified mainline work, and never silently equate repository HEAD with stable release identity.",
   "authority": "advisory_inspection_only"
 }
