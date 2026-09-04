@@ -225,12 +225,12 @@ class NextStepPlanner:
             StepProposal(
                 "add_project_state_snapshot","Add canonical project-state snapshot",
                 "A compact machine-readable snapshot lets ZoeOS compare expected and actual project state before proposing edits.",
-                "low","Snapshot generation is deterministic and detects a changed/missing control file.",[],[],80,False,"static_legacy",
+                "low","Snapshot generation is deterministic and detects a changed/missing control file.",[],[],80,False,"static",
             ),
             StepProposal(
                 "add_dry_run_change_plan","Add dry-run change-plan validator",
                 "Before editing, ZoeOS should validate scope, touched files and required tests.",
-                "low","Unsafe or unrelated target files are rejected in a deterministic test.",[],[],75,False,"static_legacy",
+                "low","Unsafe or unrelated target files are rejected in a deterministic test.",[],[],75,False,"static",
             ),
         ]
 
