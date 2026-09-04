@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from .autonomy_policy import validate_autonomy_charter
-from .next_step_planner import NextStepPlanner
+from .next_step_planner import NextStepPlanner, build_planner_evidence
 from .project_state_snapshot import ProjectStateSnapshot
 from .stable_baseline import (
     StableBaselineResolutionError,
@@ -132,7 +132,9 @@ def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha
 
     snapshot = ProjectStateSnapshot(root).capture(required, system_version=system_version)
     planner = NextStepPlanner(root).propose()
+    planner_evidence = build_planner_evidence(planner)
     recommended = dict(planner.get("recommended") or {})
+    planner_state = dict(planner.get("state") or {})
     stable_baseline_evidence, stable_baseline_blockers = _stable_baseline_evidence(root, required, sha)
     autonomy, autonomy_error = _autonomy_evidence(root, required)
     versioned_skill_evidence, versioned_skill_blockers = _versioned_skill_evidence(root, required)
@@ -145,6 +147,8 @@ def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha
     if autonomy_error:
         blockers.append(autonomy_error)
     blockers.extend(versioned_skill_blockers)
+    if planner_state.get("next_step_backlog_status") == "invalid":
+        blockers.append(f"next_step_capability_backlog:{planner_state.get('next_step_backlog_error') or 'invalid'}")
     if recommended.get("executable") is not False:
         blockers.append("planner_proposal_not_explicitly_non_executable")
 
@@ -156,7 +160,8 @@ def build_self_build_readiness(root, *, system_version: str, baseline_commit_sha
         "stable_baseline_evidence": stable_baseline_evidence,
         "autonomy_charter_evidence": autonomy,
         "versioned_skill_evidence": versioned_skill_evidence,
-        "planner_state": planner.get("state") or {},
+        "next_step_planner_evidence": planner_evidence,
+        "planner_state": planner_state,
         "recommended_next_step": recommended,
         "alternatives": list(planner.get("alternatives") or []),
         "ready_for_self_change_preflight": not blockers,
