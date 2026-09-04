@@ -1,0 +1,86 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.30.9",
+  "name": "Capability-Aware Next-Step Planning",
+  "stable_lineage_predecessor": "0.30.8",
+  "repository_baseline_commit_sha": "0061fdee365e4e2adc27cf2b0390fc6f07d94b96",
+  "implementation_head_sha": "3233bdabc7e74baeb0b9a941e779ad3abc193cdf",
+  "improvement": {
+    "component": "NextStepPlanner",
+    "implementations": [
+      "zoeos_integration/next_step_capabilities.py",
+      "zoeos_integration/next_step_planner.py",
+      "zoeos_integration/self_build_readiness.py",
+      "zoeos_integration/self_build_readiness_verifier.py"
+    ],
+    "purpose": "Prevent ZoeOS from repeatedly proposing self-development capabilities that are already present, while binding the exact advisory planning evidence into readiness and revalidating it before handoff.",
+    "behavior": [
+      "validates a policy-required machine-readable next-step capability backlog before ranking static self-development work",
+      "classifies a candidate as complete only when all safe project-relative completion markers exist",
+      "suppresses completed backlog candidates while leaving incomplete candidates eligible for advisory ranking",
+      "fails closed on a required missing or malformed backlog, duplicate or non-canonical proposal ids, executable entries, invalid fields, or unsafe completion-marker paths",
+      "preserves the historical static proposal fallback for legacy workspaces whose policy does not require the backlog",
+      "combines incomplete backlog candidates with integrity-verified release, execution, and preflight learning signals",
+      "binds deterministic backlog state, learned-evidence summary, and selected non-executable proposal into SelfBuildReadiness",
+      "recomputes planner evidence immediately before handoff and blocks stale recommendation drift",
+      "keeps completion-marker evidence distinct from successful validation or stable release status"
+    ],
+    "authority": "advisory_only"
+  },
+  "self_development": {
+    "next_step_policy_version": "0.7.0",
+    "orchestration_version": "1.11",
+    "learning_effect": "Future ZoeOS build-loop runs can distinguish completed declared capabilities from genuinely pending work, rank remaining work with integrity-verified learning signals, and refuse a stale advisory recommendation if the planning evidence changes before preflight.",
+    "historical_validation_correction": "Implementation validation run 595 exposed a regression in the legacy planner source label: optional-backlog fixtures expected source=static but the candidate initially returned source=static_legacy. The legacy source contract was restored and the exact corrected implementation head passed run 596."
+  },
+  "validation": {
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_number": 596,
+    "implementation_head_sha": "3233bdabc7e74baeb0b9a941e779ad3abc193cdf",
+    "implementation_result": "success",
+    "covered": [
+      "Python compilation",
+      "full ZoeOS regression smoke suite",
+      "completed capability suppression in the current repository",
+      "pending backlog candidate ranking",
+      "duplicate proposal id rejection",
+      "unsafe completion marker rejection",
+      "legacy optional-backlog fallback",
+      "deterministic capability-aware planning",
+      "SelfBuildReadiness planner-evidence binding",
+      "handoff-time planner-evidence drift rejection",
+      "advisory-only planner authority",
+      "browser runtime syntax",
+      "truthful dashboard markup",
+      "local ZoeOS API exercise without external backends"
+    ],
+    "release_head_requires_revalidation": true
+  },
+  "preserved_functionality": [
+    "v0.30.8 checksum-backed stable release lineage continuity",
+    "v0.30.7 verified stable baseline resolution and readiness binding",
+    "v0.30.6 transition-aware avatar locomotion and single gait owner",
+    "ZoeVoiceGen v1.3 active versioned module",
+    "v0.30.1 ChatBox audio handoff",
+    "v0.30.2 versioned skill compatibility gate",
+    "v0.30.3 version-pin drift inspection",
+    "v0.30.4 readiness-bound versioned-skill evidence",
+    "v0.30.5 handoff-time versioned-skill evidence revalidation",
+    "Cognitive Core verified outcome, execution, and preflight learning",
+    "Evolution, ZoeForge, ImageGen, animation truthfulness, canonical avatar identity and persistent UI presence",
+    "static avatar fallback and reduced-motion behavior"
+  ],
+  "release_files": [
+    "NEXT_STEP_POLICY.json",
+    "NEXT_STEP_CAPABILITY_BACKLOG.json",
+    "zoeos_integration/next_step_capabilities.py",
+    "zoeos_integration/next_step_planner.py",
+    "zoeos_integration/self_build_readiness.py",
+    "zoeos_integration/self_build_readiness_verifier.py",
+    "zoeos_integration/change_plan.py",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "ZOEOS_SYSTEM_MANIFEST.json",
+    "tests/smoke_test_v0309_next_step_capability_awareness.py",
+    "tests/smoke_test_v0309_release_integrity.py"
+  ]
+}

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from .autonomy_policy import validate_autonomy_charter
+from .next_step_planner import NextStepPlanner, build_planner_evidence
 from .project_state_snapshot import ProjectStateSnapshot
 from .stable_baseline import (
     StableBaselineResolutionError,
@@ -104,6 +105,27 @@ def _revalidate_versioned_skill_evidence(root: Path, expected):
     return not blockers, current, blockers
 
 
+def _revalidate_next_step_planner_evidence(root: Path, expected):
+    """Recompute advisory planner evidence so stale plans cannot cross the handoff boundary."""
+    if expected is None:
+        return True, None, []
+    if not isinstance(expected, dict):
+        return False, None, ["next_step_planner_evidence_invalid"]
+    try:
+        proposal = NextStepPlanner(root).propose()
+        current = build_planner_evidence(proposal)
+    except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as exc:
+        return False, None, [f"next_step_planner_revalidation_failed:{exc.__class__.__name__}"]
+
+    blockers: list[str] = []
+    state = dict(proposal.get("state") or {})
+    if state.get("next_step_backlog_status") == "invalid":
+        blockers.append(f"next_step_capability_backlog:{state.get('next_step_backlog_error') or 'invalid'}")
+    if current != expected:
+        blockers.append("next_step_planner_evidence_drift")
+    return not blockers, current, blockers
+
+
 def verify_self_build_readiness(root, packet: dict, *, expected_baseline_commit_sha: str) -> dict:
     """Revalidate readiness evidence immediately before self-change preflight handoff."""
     root = Path(root).resolve()
@@ -186,6 +208,12 @@ def verify_self_build_readiness(root, packet: dict, *, expected_baseline_commit_
     )
     blockers.extend(versioned_blockers)
 
+    planner_current, current_planner_evidence, planner_blockers = _revalidate_next_step_planner_evidence(
+        root,
+        packet.get("next_step_planner_evidence"),
+    )
+    blockers.extend(planner_blockers)
+
     stable_baseline_fingerprint = None
     if current_stable_baseline_evidence is not None:
         stable_baseline_fingerprint = current_stable_baseline_evidence.get("fingerprint_sha256")
@@ -195,6 +223,10 @@ def verify_self_build_readiness(root, packet: dict, *, expected_baseline_commit_
     if current_versioned_evidence is not None:
         compatibility_fingerprint = current_versioned_evidence["compatibility"].get("fingerprint_sha256")
         drift_fingerprint = current_versioned_evidence["version_pin_drift"].get("fingerprint_sha256")
+
+    planner_fingerprint = None
+    if current_planner_evidence is not None:
+        planner_fingerprint = current_planner_evidence.get("fingerprint_sha256")
 
     result = {
         "schema": SCHEMA,
@@ -210,6 +242,8 @@ def verify_self_build_readiness(root, packet: dict, *, expected_baseline_commit_
         "versioned_skill_evidence_current": versioned_skill_current,
         "current_versioned_skill_compatibility_fingerprint_sha256": compatibility_fingerprint,
         "current_version_pin_drift_fingerprint_sha256": drift_fingerprint,
+        "next_step_planner_evidence_current": planner_current,
+        "current_next_step_planner_fingerprint_sha256": planner_fingerprint,
         "drift": {
             "changed": list(drift.get("changed") or []),
             "missing": list(drift.get("missing") or []),

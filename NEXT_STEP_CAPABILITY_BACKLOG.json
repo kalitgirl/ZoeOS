@@ -1,0 +1,65 @@
+{
+  "schema": "zoeos.next-step-capability-backlog.v1",
+  "version": "1.0.0",
+  "mode": "advisory_only",
+  "candidates": [
+    {
+      "proposal_id": "add_project_state_snapshot",
+      "title": "Add canonical project-state snapshot",
+      "reason": "A compact machine-readable snapshot lets ZoeOS compare expected and actual project state before proposing edits.",
+      "risk": "low",
+      "success_condition": "Snapshot generation is deterministic and detects a changed or missing control file.",
+      "required_inputs": [],
+      "completion_markers": [
+        "PROJECT_STATE_SNAPSHOT_POLICY.json",
+        "zoeos_integration/project_state_snapshot.py"
+      ],
+      "score": 80,
+      "executable": false
+    },
+    {
+      "proposal_id": "add_dry_run_change_plan",
+      "title": "Add dry-run change-plan validator",
+      "reason": "Before editing, ZoeOS should validate scope, touched files and required tests.",
+      "risk": "low",
+      "success_condition": "Unsafe or unrelated target files are rejected in a deterministic test.",
+      "required_inputs": [],
+      "completion_markers": [
+        "CHANGE_PLAN_POLICY.json",
+        "zoeos_integration/change_plan.py"
+      ],
+      "score": 75,
+      "executable": false
+    },
+    {
+      "proposal_id": "add_capability_aware_next_step_planner",
+      "title": "Make next-step planning capability-aware",
+      "reason": "ZoeOS should not keep recommending self-development capabilities that are already present in the verified project state.",
+      "risk": "low",
+      "success_condition": "Completed backlog candidates are deterministically suppressed while incomplete candidates remain eligible for advisory ranking.",
+      "required_inputs": [],
+      "completion_markers": [
+        "NEXT_STEP_CAPABILITY_BACKLOG.json",
+        "tests/smoke_test_v0309_next_step_capability_awareness.py"
+      ],
+      "score": 82,
+      "executable": false
+    },
+    {
+      "proposal_id": "bind_release_validation_receipt",
+      "title": "Bind a deterministic release-validation receipt",
+      "reason": "A future build-loop step should carry exact successful validation evidence into packaging instead of relying only on prose release notes.",
+      "risk": "low",
+      "success_condition": "A machine-readable validation receipt is checksum-bound to the candidate head and is revalidated before stable packaging.",
+      "required_inputs": [
+        "verified implementation validation result"
+      ],
+      "completion_markers": [
+        "RELEASE_VALIDATION_RECEIPT_POLICY.json",
+        "RELEASE_VALIDATION_RECEIPT_MANIFEST.json"
+      ],
+      "score": 72,
+      "executable": false
+    }
+  ]
+}
