@@ -75,10 +75,11 @@ assert corrupt["recommended"]["source"] == "static"
 
 manifest = json.loads((root / "ZOEOS_SYSTEM_MANIFEST.json").read_text())
 version = tuple(int(part) for part in manifest["version"].split(".")[:3])
+planner_version = tuple(int(part) for part in manifest["cognitive_core"]["next_step_planner_component_version"].split(".")[:3])
 assert version >= (0, 12, 0)
 assert manifest["cognitive_core"]["model_backed_chat_transport"] is True
 assert manifest["cognitive_core"]["fake_skill_success_forbidden"] is True
-assert manifest["cognitive_core"]["next_step_planner_component_version"] == "0.13.0"
+assert planner_version >= (0, 13, 0)
 assert manifest["cognitive_core"]["learning_planner_mode"] == "advisory_ranking_only"
 assert manifest["cognitive_core"]["corrupt_learning_data_can_influence_planning"] is False
 assert manifest["zoeforge"]["chat_execution_connected"] is True
@@ -92,7 +93,7 @@ print(json.dumps({
     "runtime_failure_signal":"pass",
     "corrupt_learning_ignored":"pass",
     "v012_or_later_model_backed_contract_preserved":"pass",
-    "planner_component_v013_preserved":"pass",
+    "planner_component_v013_or_later_preserved":"pass",
     "zoeforge_chat_binding_preserved":"pass",
     "webgl_avatar_contract_preserved":"pass"
 }, indent=2))
