@@ -3,11 +3,17 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, asdict
 from pathlib import Path
+from typing import Any, Mapping
+import hashlib
 import json
 import re
 
 from .execution_learning import ExecutionLearningLedger, ExecutionLedgerIntegrityError
+from .next_step_capabilities import inspect_capability_backlog
 from .preflight_learning import PreflightLearningLedger, PreflightLedgerIntegrityError
+
+PLANNER_EVIDENCE_SCHEMA = "zoeos.next-step-planner-evidence.v1"
+
 
 @dataclass
 class StepProposal:
@@ -25,8 +31,46 @@ class StepProposal:
     def to_dict(self):
         return asdict(self)
 
+
+def _fingerprint(payload: Mapping[str, Any]) -> str:
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def build_planner_evidence(proposal_result: Mapping[str, Any]) -> dict[str, Any]:
+    """Bind deterministic advisory planner inputs and the selected proposal."""
+    state = dict(proposal_result.get("state") or {})
+    recommended = dict(proposal_result.get("recommended") or {})
+    result: dict[str, Any] = {
+        "schema": PLANNER_EVIDENCE_SCHEMA,
+        "backlog_status": state.get("next_step_backlog_status"),
+        "backlog_fingerprint_sha256": state.get("next_step_backlog_fingerprint_sha256"),
+        "completed_backlog_proposals": list(state.get("completed_backlog_proposals") or []),
+        "pending_backlog_proposals": list(state.get("pending_backlog_proposals") or []),
+        "recommended_proposal_id": recommended.get("proposal_id"),
+        "recommended_source": recommended.get("source"),
+        "recommended_executable": recommended.get("executable"),
+        "prior_outcome_count": int(state.get("prior_outcome_count") or 0),
+        "failure_counts": dict(state.get("failure_counts") or {}),
+        "execution_learning_status": state.get("execution_learning_status"),
+        "execution_learning_record_count": int(state.get("execution_learning_record_count") or 0),
+        "preflight_learning_status": state.get("preflight_learning_status"),
+        "preflight_learning_record_count": int(state.get("preflight_learning_record_count") or 0),
+        "authority": {
+            "mode": "advisory_only",
+            "may_execute_commands": False,
+            "may_edit_files": False,
+            "may_stage_or_push": False,
+            "may_merge": False,
+            "may_promote": False,
+        },
+    }
+    result["fingerprint_sha256"] = _fingerprint(result)
+    return result
+
+
 class NextStepPlanner:
-    """Advisory planner with verified execution and preflight learning inputs."""
+    """Advisory planner with verified execution, preflight and capability-state inputs."""
 
     def __init__(
         self,
@@ -107,6 +151,7 @@ class NextStepPlanner:
 
         execution = self._execution_learning()
         preflight = self._preflight_learning()
+        backlog = inspect_capability_backlog(self.root)
         return {
             "control_files_ok": not missing,
             "missing_control_files": missing,
@@ -121,6 +166,12 @@ class NextStepPlanner:
             "preflight_learning_record_count": preflight["record_count"],
             "preflight_learning_signals": preflight["signals"],
             "preflight_learning_error": preflight["error"],
+            "next_step_backlog_status": backlog["status"],
+            "next_step_backlog_fingerprint_sha256": backlog["fingerprint_sha256"],
+            "next_step_backlog_error": backlog["error"],
+            "completed_backlog_proposals": [item["proposal_id"] for item in backlog["completed"]],
+            "pending_backlog_proposals": [item["proposal_id"] for item in backlog["pending"]],
+            "next_step_backlog_candidates": backlog["pending"],
         }
 
     def _execution_proposals(self, state):
@@ -168,6 +219,52 @@ class NextStepPlanner:
             ))
         return proposals
 
+    @staticmethod
+    def _legacy_static_proposals():
+        return [
+            StepProposal(
+                "add_project_state_snapshot","Add canonical project-state snapshot",
+                "A compact machine-readable snapshot lets ZoeOS compare expected and actual project state before proposing edits.",
+                "low","Snapshot generation is deterministic and detects a changed/missing control file.",[],[],80,False,"static_legacy",
+            ),
+            StepProposal(
+                "add_dry_run_change_plan","Add dry-run change-plan validator",
+                "Before editing, ZoeOS should validate scope, touched files and required tests.",
+                "low","Unsafe or unrelated target files are rejected in a deterministic test.",[],[],75,False,"static_legacy",
+            ),
+        ]
+
+    def _capability_proposals(self, state):
+        status = state.get("next_step_backlog_status")
+        if status == "invalid":
+            reason = str(state.get("next_step_backlog_error") or "unknown")
+            return [StepProposal(
+                "repair_next_step_capability_backlog",
+                "Repair next-step capability backlog",
+                f"Capability-aware planning is blocked because the backlog is invalid: {reason}.",
+                "low",
+                "The backlog validates deterministically with unique advisory candidates and safe completion markers.",
+                ["NEXT_STEP_CAPABILITY_BACKLOG.json"], [reason], 99, False, "control_plane",
+            )]
+        if status == "absent":
+            return self._legacy_static_proposals()
+
+        proposals = [StepProposal(
+            item["proposal_id"], item["title"], item["reason"], item["risk"],
+            item["success_condition"], list(item.get("required_inputs") or []), [],
+            int(item["score"]), False, "capability_backlog",
+        ) for item in state.get("next_step_backlog_candidates") or []]
+        if not proposals:
+            proposals.append(StepProposal(
+                "inspect_next_uncovered_validation_gap",
+                "Inspect the next uncovered validation gap",
+                "All declared capability-backlog candidates are complete, so ZoeOS should inspect verified outcomes and validation coverage instead of inventing duplicate work.",
+                "low",
+                "A bounded unimplemented capability or recurring verified failure is identified with an explicit deterministic success condition.",
+                [], [], 60, False, "capability_backlog_exhausted",
+            ))
+        return proposals
+
     def propose(self):
         state = self.inspect_state()
         if not state["control_files_ok"]:
@@ -198,17 +295,6 @@ class NextStepPlanner:
 
         proposals.extend(self._execution_proposals(state))
         proposals.extend(self._preflight_proposals(state))
-        proposals.extend([
-            StepProposal(
-                "add_project_state_snapshot","Add canonical project-state snapshot",
-                "A compact machine-readable snapshot lets ZoeOS compare expected and actual project state before proposing edits.",
-                "low","Snapshot generation is deterministic and detects a changed/missing control file.",[],[],80,False,"static",
-            ),
-            StepProposal(
-                "add_dry_run_change_plan","Add dry-run change-plan validator",
-                "Before editing, ZoeOS should validate scope, touched files and required tests.",
-                "low","Unsafe or unrelated target files are rejected in a deterministic test.",[],[],75,False,"static",
-            ),
-        ])
+        proposals.extend(self._capability_proposals(state))
         proposals.sort(key=lambda p:(-p.score,p.proposal_id))
         return {"state":state,"recommended":proposals[0].to_dict(),"alternatives":[p.to_dict() for p in proposals[1:]]}
