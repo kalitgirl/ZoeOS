@@ -40,7 +40,10 @@ assert artifact["improvement"]["authority"] == "advisory_only"
 
 system = json.loads((ROOT / "ZOEOS_SYSTEM_MANIFEST.json").read_text(encoding="utf-8"))
 assert version_tuple(system["version"]) >= (0, 30, 9)
-assert version_tuple(system["cognitive_core"]["next_step_planner_component_version"]) >= (0, 30, 9)
+assert system["cognitive_core"]["next_step_planner_component_version"] == "0.13.0"
+assert version_tuple(system["cognitive_core"]["next_step_capability_awareness_extension_version"]) >= (0, 30, 9)
+assert version_tuple(system["cognitive_core"]["self_build_readiness_planner_evidence_extension_version"]) >= (0, 30, 9)
+assert version_tuple(system["cognitive_core"]["self_build_readiness_verifier_planner_evidence_extension_version"]) >= (0, 30, 9)
 assert system["cognitive_core"]["next_step_completed_capabilities_suppressed"] is True
 assert system["cognitive_core"]["next_step_planner_evidence_bound_to_readiness"] is True
 assert system["cognitive_core"]["readiness_verifier_revalidates_next_step_planner_evidence"] is True
