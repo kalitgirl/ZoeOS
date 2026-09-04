@@ -1,0 +1,9 @@
+ZoeOS v0.30.9 — Capability-Aware Next-Step Planning
+
+- Adds a policy-required advisory capability backlog with deterministic, project-relative completion markers.
+- Stops the NextStepPlanner from repeatedly proposing capabilities whose declared implementation markers already exist, while preserving legacy static planning where no backlog is required.
+- Rejects malformed, duplicate, executable, or path-escaping backlog candidates before they can influence ranking.
+- Binds deterministic planner/backlog/learning evidence into SelfBuildReadiness and revalidates it before handoff so stale recommendations fail closed.
+- Keeps completion-marker evidence distinct from successful validation or stable-release status.
+- Implementation validation run 595 exposed a legacy compatibility regression (`source=static_legacy`); the original `source=static` contract was restored and corrected implementation head 3233bdabc7e74baeb0b9a941e779ad3abc193cdf passed runtime validation run 596.
+- Preserves v0.30.8 stable-lineage validation, v0.30.7 stable-baseline resolution, v0.30.6 locomotion fixes, ZoeVoiceGen v1.3, Cognitive Core learning, avatar/UI, Evolution, ZoeForge, ImageGen, and existing truthfulness contracts.
