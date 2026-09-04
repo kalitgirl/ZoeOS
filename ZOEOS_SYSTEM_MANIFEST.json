@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.30.8",
+  "version": "0.30.9",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -48,7 +48,13 @@
     "learning_signals_are_advisory_only": true,
     "fake_skill_success_forbidden": true,
     "provider_secrets_server_side_only": true,
-    "next_step_planner_component_version": "0.13.0",
+    "next_step_planner_component_version": "0.30.9",
+    "next_step_capability_backlog": "NEXT_STEP_CAPABILITY_BACKLOG.json",
+    "next_step_capability_completion_markers": true,
+    "next_step_completed_capabilities_suppressed": true,
+    "next_step_planner_evidence_bound_to_readiness": true,
+    "readiness_verifier_revalidates_next_step_planner_evidence": true,
+    "next_step_planner_evidence_drift_blocks_handoff": true,
     "execution_learning_guides_next_step_planner": true,
     "learning_planner_mode": "advisory_ranking_only",
     "corrupt_learning_data_can_influence_planning": false,
@@ -67,11 +73,11 @@
     "preflight_learning_guides_next_step_planner": true,
     "corrupt_preflight_learning_can_influence_planning": false,
     "self_change_preflight_learning_hook_is_advisory": true,
-    "self_build_readiness_component_version": "0.30.4",
+    "self_build_readiness_component_version": "0.30.9",
     "self_build_readiness_binds_versioned_skill_compatibility": true,
     "self_build_readiness_binds_version_pin_drift": true,
     "versioned_skill_blockers_fail_closed_before_preflight": true,
-    "self_build_readiness_verifier_component_version": "0.30.5",
+    "self_build_readiness_verifier_component_version": "0.30.9",
     "readiness_verifier_revalidates_versioned_skill_evidence": true,
     "readiness_versioned_skill_evidence_drift_blocks_handoff": true,
     "stable_baseline_resolver_component_version": "0.30.8",
@@ -221,7 +227,7 @@
     "active_release_pointer": "modules/ZoeVoiceGen/CURRENT.json"
   },
   "core_orchestration": {
-    "component_version": "0.29.0",
+    "component_version": "0.30.9",
     "persistent_runtime_state": true,
     "atomic_state_writes": true,
     "task_graph_skill_chaining": true,
@@ -232,6 +238,9 @@
     "artifact_sha256_provenance": true,
     "reusable_workflow_templates": true,
     "capability_policy": true,
+    "capability_aware_next_step_planning": true,
+    "completed_self_development_capabilities_not_reproposed": true,
+    "planner_evidence_revalidation": true,
     "secret_material_in_skill_metadata_forbidden": true,
     "manifest_or_shell_command_execution": false,
     "project_state_snapshot": true,
@@ -263,7 +272,8 @@
     "ready_to_stage_does_not_mean_executed_or_promoted": true,
     "learned_preflight_signal_does_not_mean_executable": true,
     "readiness_evidence_does_not_mean_executed_or_promoted": true,
-    "repository_head_does_not_mean_packaged_stable_release": true
+    "repository_head_does_not_mean_packaged_stable_release": true,
+    "completion_marker_does_not_mean_validation_passed": true
   },
   "character": {
     "canonical_manifest": "character/ZoeOS_Character_Manifest_v1.0.json",
