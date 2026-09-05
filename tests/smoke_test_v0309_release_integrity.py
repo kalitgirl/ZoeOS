@@ -71,23 +71,32 @@ for completed_id in (
     "add_project_state_snapshot",
     "add_dry_run_change_plan",
     "add_capability_aware_next_step_planner",
+    "bind_release_validation_receipt",
 ):
     assert completed_id in state["completed_backlog_proposals"]
-assert "bind_release_validation_receipt" in state["pending_backlog_proposals"]
 all_ranked = [planned["recommended"]["proposal_id"]] + [item["proposal_id"] for item in planned["alternatives"]]
-assert "add_project_state_snapshot" not in all_ranked
-assert "add_dry_run_change_plan" not in all_ranked
-assert "add_capability_aware_next_step_planner" not in all_ranked
+for completed_id in (
+    "add_project_state_snapshot",
+    "add_dry_run_change_plan",
+    "add_capability_aware_next_step_planner",
+    "bind_release_validation_receipt",
+):
+    assert completed_id not in all_ranked
 assert planned["recommended"]["executable"] is False
 
+# The immutable v0.30.9 release must remain checksum-valid and present in the
+# stable lineage even after newer stable releases are packaged.
 resolved = resolve_verified_stable_baseline(ROOT, current_repository_commit_sha=BASELINE_HEAD)
-assert resolved["latest_stable_version"] == "0.30.9"
-assert resolved["artifact_sha256"] == EXPECTED_SHA256
+assert version_tuple(resolved["latest_stable_version"]) >= (0, 30, 9)
 assert resolved["stable_lineage"]["continuity_verified"] is True
-chain = resolved["stable_lineage"]["chain"]
-assert chain[0]["version"] == "0.30.9"
-assert chain[0]["stable_lineage_predecessor"] == "0.30.8"
-assert chain[1]["version"] == "0.30.8"
+v0309_candidates = [
+    item for item in resolved["verified_stable_candidates"] if item["version"] == "0.30.9"
+]
+assert len(v0309_candidates) == 1
+assert v0309_candidates[0]["artifact_sha256"] == EXPECTED_SHA256
+chain_by_version = {item["version"]: item for item in resolved["stable_lineage"]["chain"]}
+assert chain_by_version["0.30.9"]["stable_lineage_predecessor"] == "0.30.8"
+assert chain_by_version["0.30.8"]["version"] == "0.30.8"
 assert resolved["authority"]["may_execute_commands"] is False
 assert resolved["authority"]["may_edit_files"] is False
 assert resolved["authority"]["may_stage_or_push"] is False

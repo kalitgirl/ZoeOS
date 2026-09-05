@@ -1,0 +1,27 @@
+{
+  "schema": "zoeos.release-validation-receipt-policy.v1",
+  "version": "1.0.0",
+  "mode": "advisory_evidence_only",
+  "allowed_workflows": [
+    "ZoeOS runtime validation"
+  ],
+  "required_status": "completed",
+  "required_conclusion": "success",
+  "require_exact_head_binding": true,
+  "require_positive_run_identity": true,
+  "rules": [
+    "Build receipts only from a trusted workflow result that has actually completed successfully.",
+    "Bind the receipt fingerprint to the exact candidate repository and commit SHA that was validated.",
+    "Reject a receipt when its fingerprint, workflow identity, run identity, success state, repository, or candidate head is inconsistent.",
+    "Verify the implementation receipt immediately before stable packaging.",
+    "A successful implementation receipt is evidence for packaging readiness only; the final packaged head still requires its own repository validation before promotion.",
+    "Receipt validation is inspection-only and cannot execute commands, edit files, stage, push, merge, or promote."
+  ],
+  "authority": {
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}

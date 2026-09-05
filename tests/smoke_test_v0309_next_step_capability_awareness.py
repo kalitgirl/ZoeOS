@@ -65,10 +65,11 @@ for completed_id in (
     "add_project_state_snapshot",
     "add_dry_run_change_plan",
     "add_capability_aware_next_step_planner",
+    "bind_release_validation_receipt",
 ):
     assert completed_id in current["state"]["completed_backlog_proposals"]
     assert completed_id not in current_ids
-assert "bind_release_validation_receipt" in current["state"]["pending_backlog_proposals"]
+assert "bind_release_validation_receipt" not in current["state"]["pending_backlog_proposals"]
 
 # A completed candidate is suppressed and the pending candidate remains eligible.
 fixture = make_fixture()
