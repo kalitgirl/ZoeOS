@@ -1,0 +1,41 @@
+{
+  "schema": "zoeos.release-validation-receipt-manifest.v1",
+  "version": "0.30.10",
+  "component": "ReleaseValidationReceipt",
+  "implementation": "zoeos_integration/release_validation_receipt.py",
+  "policy": "RELEASE_VALIDATION_RECEIPT_POLICY.json",
+  "instructions": "RELEASE_VALIDATION_RECEIPT_ORCHESTRATION.md",
+  "purpose": "Carry exact successful trusted implementation-validation evidence into stable packaging and revalidate the candidate binding before packaging.",
+  "inputs": [
+    "trusted repository identity",
+    "trusted workflow name",
+    "trusted workflow run id",
+    "trusted workflow run number",
+    "validated candidate commit SHA",
+    "workflow status",
+    "workflow conclusion"
+  ],
+  "required_checks": [
+    "receipt is deterministic for identical trusted inputs",
+    "receipt fingerprint covers the exact candidate head",
+    "status is completed and conclusion is success",
+    "workflow identity is policy-allowed",
+    "run id and run number are positive",
+    "tampering changes the fingerprint and is rejected",
+    "candidate-head drift is rejected",
+    "authority remains evidence-only",
+    "final packaged head is revalidated separately before promotion"
+  ],
+  "tests": [
+    "tests/smoke_test_v03010_release_validation_receipt.py"
+  ],
+  "authority": {
+    "mode": "advisory_evidence_only",
+    "may_query_ci": false,
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}
