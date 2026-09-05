@@ -84,14 +84,19 @@ for completed_id in (
     assert completed_id not in all_ranked
 assert planned["recommended"]["executable"] is False
 
+# The immutable v0.30.9 release must remain checksum-valid and present in the
+# stable lineage even after newer stable releases are packaged.
 resolved = resolve_verified_stable_baseline(ROOT, current_repository_commit_sha=BASELINE_HEAD)
-assert resolved["latest_stable_version"] == "0.30.9"
-assert resolved["artifact_sha256"] == EXPECTED_SHA256
+assert version_tuple(resolved["latest_stable_version"]) >= (0, 30, 9)
 assert resolved["stable_lineage"]["continuity_verified"] is True
-chain = resolved["stable_lineage"]["chain"]
-assert chain[0]["version"] == "0.30.9"
-assert chain[0]["stable_lineage_predecessor"] == "0.30.8"
-assert chain[1]["version"] == "0.30.8"
+v0309_candidates = [
+    item for item in resolved["verified_stable_candidates"] if item["version"] == "0.30.9"
+]
+assert len(v0309_candidates) == 1
+assert v0309_candidates[0]["artifact_sha256"] == EXPECTED_SHA256
+chain_by_version = {item["version"]: item for item in resolved["stable_lineage"]["chain"]}
+assert chain_by_version["0.30.9"]["stable_lineage_predecessor"] == "0.30.8"
+assert chain_by_version["0.30.8"]["version"] == "0.30.8"
 assert resolved["authority"]["may_execute_commands"] is False
 assert resolved["authority"]["may_edit_files"] is False
 assert resolved["authority"]["may_stage_or_push"] is False
