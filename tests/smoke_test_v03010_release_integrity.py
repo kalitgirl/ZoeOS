@@ -13,11 +13,13 @@ CHECKSUM = RELEASE / "SHA256SUMS.txt"
 CHANGELOG = RELEASE / "CHANGELOG.txt"
 RECEIPT = RELEASE / "IMPLEMENTATION_VALIDATION_RECEIPT.json"
 VERIFICATION = RELEASE / "IMPLEMENTATION_VALIDATION_RECEIPT_VERIFICATION.json"
-EXPECTED_SHA256 = "08c1833c6bde9f968d5af176fcaf59a08a3f8c0e296e62ee648dc433b897859b"
+EXPECTED_SHA256 = "214fc6e5f73483ce01477b11c710252b6e6eee95a401cae2bc398c65ce92b025"
 BASELINE_HEAD = "c24d66ec000a1e68fe964c5149aab99486aabd75"
 IMPLEMENTATION_HEAD = "7523e19a0ce07397db0b12b0355e61e24a64d9c4"
 RECEIPT_FINGERPRINT = "fcffbe0d089467a4d26caafbf5780ad451223bed555d7888b71f0a6ee40fe342"
 VERIFICATION_FINGERPRINT = "b523db95f2c4eaeb2fda51fd79b7c8338961b3faf58d052df58fa748544d0db6"
+PACKAGING_FAILURE_RUN = 613
+PACKAGING_CORRECTION_COMMIT = "c3a0b3032d148bcb6c63e3cc3dbe449534cae7ca"
 
 
 for path in (ARTIFACT, CHECKSUM, CHANGELOG, RECEIPT, VERIFICATION):
@@ -40,6 +42,10 @@ assert artifact["validation"]["implementation_result"] == "success"
 assert artifact["validation"]["implementation_receipt_fingerprint_sha256"] == RECEIPT_FINGERPRINT
 assert artifact["validation"]["receipt_verification_fingerprint_sha256"] == VERIFICATION_FINGERPRINT
 assert artifact["validation"]["receipt_valid_for_stable_packaging"] is True
+assert artifact["validation"]["packaging_validation_failure_run_number"] == PACKAGING_FAILURE_RUN
+assert artifact["validation"]["packaging_validation_correction_commit_sha"] == PACKAGING_CORRECTION_COMMIT
+assert "latest_stable_version == 0.30.9" in artifact["validation"]["packaging_validation_failure_reason"]
+assert "Packaged-head validation run 613" in artifact["self_development"]["packaging_validation_correction"]
 assert artifact["validation"]["release_head_requires_revalidation"] is True
 assert artifact["improvement"]["authority"] == "advisory_evidence_only"
 
@@ -101,6 +107,7 @@ print(json.dumps({
     "v03010_receipt_bound_to_successful_implementation_run": "pass",
     "v03010_receipt_reverified_before_packaging": "pass",
     "v03010_receipt_and_verification_fingerprints_match_release": "pass",
+    "v03010_packaging_failure_correction_recorded": "pass",
     "v03010_receipt_capability_completed_not_reproposed": "pass",
     "v03010_stable_lineage_extends_v0309": "pass",
     "v03010_final_packaged_head_still_requires_repository_validation": "pass",
