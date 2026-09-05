@@ -71,13 +71,17 @@ for completed_id in (
     "add_project_state_snapshot",
     "add_dry_run_change_plan",
     "add_capability_aware_next_step_planner",
+    "bind_release_validation_receipt",
 ):
     assert completed_id in state["completed_backlog_proposals"]
-assert "bind_release_validation_receipt" in state["pending_backlog_proposals"]
 all_ranked = [planned["recommended"]["proposal_id"]] + [item["proposal_id"] for item in planned["alternatives"]]
-assert "add_project_state_snapshot" not in all_ranked
-assert "add_dry_run_change_plan" not in all_ranked
-assert "add_capability_aware_next_step_planner" not in all_ranked
+for completed_id in (
+    "add_project_state_snapshot",
+    "add_dry_run_change_plan",
+    "add_capability_aware_next_step_planner",
+    "bind_release_validation_receipt",
+):
+    assert completed_id not in all_ranked
 assert planned["recommended"]["executable"] is False
 
 resolved = resolve_verified_stable_baseline(ROOT, current_repository_commit_sha=BASELINE_HEAD)
