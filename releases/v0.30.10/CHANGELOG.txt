@@ -5,5 +5,6 @@ ZoeOS v0.30.10 — Bound Release Validation Receipt
 - Revalidates the receipt immediately before stable packaging and rejects tampering, stale candidate reuse, workflow/repository mismatch, policy mismatch or authority escalation.
 - Keeps implementation-validation evidence distinct from final packaged-head validation; a second repository validation remains mandatory before promotion.
 - Adds reusable policy, manifest, orchestration instructions and smoke tests, and marks the declared `bind_release_validation_receipt` backlog capability complete.
-- Compatibility-updates only the mutable v0.30.9 planner expectations that described this capability as pending; the immutable v0.30.9 stable artifact and checksum remain unchanged.
+- Compatibility-updates only mutable historical planner expectations affected by this capability becoming complete; immutable historical stable artifacts and checksums remain unchanged.
+- Packaged-head validation run #613 exposed a stale v0.30.9 test assumption that v0.30.9 must remain the newest stable release. That test now verifies the immutable v0.30.9 candidate, checksum and predecessor lineage while allowing newer checksum-verified stable descendants.
 - Preserves capability-aware next-step planning, stable lineage, stable-baseline resolution, walking/locomotion fixes, ZoeVoiceGen v1.3, project-state/change-plan guards, Cognitive Core learning, avatar/UI, Evolution, ZoeForge and ImageGen behavior.
