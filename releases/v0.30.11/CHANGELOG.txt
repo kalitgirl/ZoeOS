@@ -1,0 +1,9 @@
+ZoeOS v0.30.11 — Change-Impact Required-Test Coverage
+
+- Adds deterministic advisory change-impact evidence that maps proposed touched files to required regression tests.
+- Adds project-aware `ChangePlanValidator.from_project(...)`; live ZoeOS self-development can no longer satisfy a protected component change by naming an unrelated test.
+- Requires project-aware declared tests to be existing Python files under `tests/` and fails closed on unsafe paths, malformed policy, duplicate rules, missing impact coverage, or authority escalation.
+- Preserves the legacy policy-agnostic `ChangePlanValidator()` constructor for historical fixtures and workspaces that have not opted into the project policy.
+- Adds reusable policy, manifest and orchestration instructions plus regression tests, and marks the capability complete in the advisory next-step backlog.
+- Implementation candidate `55c795ffa70c5c678dbf523181516a9665e9f8a6` passed ZoeOS runtime validation run #619 before packaging; the exact packaged head still requires its own validation before promotion.
+- Preserves v0.30.10 release-validation receipts, stable baseline/lineage controls, capability-aware planning, avatar locomotion fixes, ZoeVoiceGen v1.3, Cognitive Core learning/preflight, Evolution, ZoeForge, ImageGen and UI/avatar behavior.
