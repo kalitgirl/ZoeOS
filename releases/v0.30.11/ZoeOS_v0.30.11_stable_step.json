@@ -35,7 +35,8 @@
   "self_development": {
     "change_impact_policy_version": "1.0.0",
     "orchestration_instructions_version": "1.0",
-    "learning_effect": "Future ZoeOS build-loop planning can select tests from the components actually touched, reject arbitrary unrelated test declarations before handoff, and retain failed coverage decisions as bounded planning feedback without weakening release validation."
+    "learning_effect": "Future ZoeOS build-loop planning can select tests from the components actually touched, reject arbitrary unrelated test declarations before handoff, and retain failed coverage decisions as bounded planning feedback without weakening release validation.",
+    "packaging_validation_correction": "Packaged-head validation run 625 exposed a stale historical v0.30.10 integrity assertion that required v0.30.10 to remain the newest stable release. The historical test now keeps the immutable v0.30.10 artifact/checksum exact while accepting newer checksum-verified stable descendants."
   },
   "validation": {
     "implementation_workflow": "ZoeOS runtime validation",
@@ -64,7 +65,10 @@
       "local ZoeOS API exercise without external backends",
       "v0.30.11 stable artifact checksum and predecessor integrity"
     ],
-    "release_head_requires_revalidation": true
+    "release_head_requires_revalidation": true,
+    "packaging_validation_failure_run_number": 625,
+    "packaging_validation_failure_reason": "historical v0.30.10 release-integrity test required latest_stable_version == 0.30.10 after v0.30.11 was packaged",
+    "packaging_validation_correction_commit_sha": "468b2a60a6555608bf5d0430ef93560b10e69a9a"
   },
   "preserved_functionality": [
     "v0.30.10 bound release-validation receipts and separate packaged-head validation",
@@ -89,6 +93,7 @@
     "tests/smoke_test_v03011_change_impact.py",
     "releases/v0.30.11/IMPLEMENTATION_VALIDATION_RECEIPT.json",
     "releases/v0.30.11/IMPLEMENTATION_VALIDATION_RECEIPT_VERIFICATION.json",
-    "tests/smoke_test_v03011_release_integrity.py"
+    "tests/smoke_test_v03011_release_integrity.py",
+    "tests/smoke_test_v03010_release_integrity.py"
   ]
 }
