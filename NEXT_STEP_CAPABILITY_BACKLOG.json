@@ -60,6 +60,22 @@
       ],
       "score": 72,
       "executable": false
+    },
+    {
+      "proposal_id": "bind_change_impact_required_tests",
+      "title": "Bind relevant regression tests to proposed changes",
+      "reason": "A self-change plan should not pass merely because it names any test; it should carry deterministic evidence that the declared tests are relevant to the files being changed.",
+      "risk": "low",
+      "success_condition": "Project-aware ChangePlan validation rejects a protected change when its impact-required regression test is missing and accepts the same change when complete relevant coverage is declared.",
+      "required_inputs": [],
+      "completion_markers": [
+        "CHANGE_IMPACT_POLICY.json",
+        "CHANGE_IMPACT_MANIFEST.json",
+        "zoeos_integration/change_impact.py",
+        "tests/smoke_test_v03011_change_impact.py"
+      ],
+      "score": 74,
+      "executable": false
     }
   ]
 }
