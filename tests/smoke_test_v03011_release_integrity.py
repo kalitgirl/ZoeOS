@@ -6,8 +6,9 @@ ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "releases/v0.30.11"
 ARTIFACT = RELEASE / "ZoeOS_v0.30.11_stable_step.json"
 SUMS = RELEASE / "SHA256SUMS.txt"
-EXPECTED_SHA256 = "4e3bf3ef65513c17faff436e58f31fbb5501ded2d7f4bc5d6d390f5e6cb640ac"
+EXPECTED_SHA256 = "b0ad4ea2e4105f8a095efbd8c227601edf3ebea844f5c829d404285273486716"
 PREDECESSOR_SHA256 = "214fc6e5f73483ce01477b11c710252b6e6eee95a401cae2bc398c65ce92b025"
+CORRECTION_COMMIT = "468b2a60a6555608bf5d0430ef93560b10e69a9a"
 
 artifact_bytes = ARTIFACT.read_bytes()
 actual_sha256 = hashlib.sha256(artifact_bytes).hexdigest()
@@ -26,6 +27,10 @@ assert artifact["implementation_head_sha"] == "55c795ffa70c5c678dbf523181516a966
 assert artifact["validation"]["implementation_run_number"] == 619
 assert artifact["validation"]["implementation_result"] == "success"
 assert artifact["validation"]["receipt_valid_for_stable_packaging"] is True
+assert artifact["validation"]["packaging_validation_failure_run_number"] == 625
+assert "latest_stable_version == 0.30.10" in artifact["validation"]["packaging_validation_failure_reason"]
+assert artifact["validation"]["packaging_validation_correction_commit_sha"] == CORRECTION_COMMIT
+assert "run 625" in artifact["self_development"]["packaging_validation_correction"]
 assert artifact["validation"]["release_head_requires_revalidation"] is True
 
 predecessor = ROOT / artifact["stable_baseline"]["artifact"]
@@ -59,6 +64,7 @@ print(json.dumps({
     "v03011_stable_predecessor_checksum_exact": "pass",
     "v03011_implementation_receipt_bound": "pass",
     "v03011_receipt_verification_bound": "pass",
+    "v03011_packaging_validation_failure_learned": "pass",
     "v03011_release_head_requires_revalidation": "pass",
     "v03011_release_evidence_has_no_execution_authority": "pass"
 }, indent=2))
