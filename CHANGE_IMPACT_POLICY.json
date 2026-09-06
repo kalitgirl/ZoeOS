@@ -1,0 +1,53 @@
+{
+  "schema": "zoeos.change-impact-policy.v1",
+  "version": "1.0.0",
+  "mode": "advisory_validation_only",
+  "coverage_required_globs": [
+    "zoeos_integration/*.py"
+  ],
+  "rules": [
+    {
+      "rule_id": "integration_regression_guard",
+      "path_globs": [
+        "zoeos_integration/*.py"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v03011_change_impact.py"
+      ]
+    },
+    {
+      "rule_id": "change_plan_coverage_contract",
+      "path_globs": [
+        "zoeos_integration/change_plan.py",
+        "zoeos_integration/change_impact.py",
+        "CHANGE_IMPACT_POLICY.json",
+        "CHANGE_IMPACT_MANIFEST.json",
+        "SELF_DEVELOPMENT_ORCHESTRATION.md",
+        "SELF_INSPECTION_MANIFEST.json",
+        "NEXT_STEP_CAPABILITY_BACKLOG.json"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v03011_change_impact.py"
+      ]
+    },
+    {
+      "rule_id": "release_validation_receipt_contract",
+      "path_globs": [
+        "zoeos_integration/release_validation_receipt.py",
+        "RELEASE_VALIDATION_RECEIPT_POLICY.json",
+        "RELEASE_VALIDATION_RECEIPT_MANIFEST.json",
+        "RELEASE_VALIDATION_RECEIPT_ORCHESTRATION.md"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v03010_release_validation_receipt.py"
+      ]
+    }
+  ],
+  "authority": {
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}
