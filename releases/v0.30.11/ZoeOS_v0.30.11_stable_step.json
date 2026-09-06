@@ -1,0 +1,99 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.30.11",
+  "name": "Change-Impact Required-Test Coverage",
+  "stable_lineage_predecessor": "0.30.10",
+  "repository_baseline_commit_sha": "9c004feb448d3d53c6c7a6f354729bebf91b3a55",
+  "stable_baseline": {
+    "version": "0.30.10",
+    "artifact": "releases/v0.30.10/ZoeOS_v0.30.10_stable_step.json",
+    "artifact_sha256": "214fc6e5f73483ce01477b11c710252b6e6eee95a401cae2bc398c65ce92b025"
+  },
+  "implementation_head_sha": "55c795ffa70c5c678dbf523181516a9665e9f8a6",
+  "improvement": {
+    "component": "ChangeImpactRequiredTestCoverage",
+    "implementations": [
+      "zoeos_integration/change_impact.py",
+      "zoeos_integration/change_plan.py",
+      "CHANGE_IMPACT_POLICY.json",
+      "CHANGE_IMPACT_MANIFEST.json",
+      "CHANGE_IMPACT_ORCHESTRATION.md"
+    ],
+    "purpose": "Prevent a ZoeOS self-change plan from satisfying its test requirement with an unrelated test by deterministically binding touched files to required regression tests before trusted preflight.",
+    "behavior": [
+      "loads a local declarative change-impact policy without executing project commands",
+      "normalizes policy globs and required-test paths and fails closed on traversal, malformed rules, duplicates, or authority escalation",
+      "produces deterministic fingerprinted evidence mapping touched files to all matching required regression tests",
+      "adds ChangePlanValidator.from_project(project_root) for live ZoeOS self-development while preserving the historical policy-agnostic constructor",
+      "requires project-aware declared tests to be existing Python files under tests/",
+      "rejects a project-aware ChangePlan when an impact-required test is missing",
+      "keeps accepted impact evidence advisory; actual test execution and promotion proof remain separate",
+      "marks the bind_change_impact_required_tests backlog capability complete through repository completion markers"
+    ],
+    "authority": "advisory_validation_only"
+  },
+  "self_development": {
+    "change_impact_policy_version": "1.0.0",
+    "orchestration_instructions_version": "1.0",
+    "learning_effect": "Future ZoeOS build-loop planning can select tests from the components actually touched, reject arbitrary unrelated test declarations before handoff, and retain failed coverage decisions as bounded planning feedback without weakening release validation.",
+    "packaging_validation_correction": "Packaged-head validation run 625 exposed a stale historical v0.30.10 integrity assertion that required v0.30.10 to remain the newest stable release. The historical test now keeps the immutable v0.30.10 artifact/checksum exact while accepting newer checksum-verified stable descendants."
+  },
+  "validation": {
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_id": 34023308228,
+    "implementation_run_number": 619,
+    "implementation_head_sha": "55c795ffa70c5c678dbf523181516a9665e9f8a6",
+    "implementation_result": "success",
+    "implementation_receipt": "releases/v0.30.11/IMPLEMENTATION_VALIDATION_RECEIPT.json",
+    "implementation_receipt_fingerprint_sha256": "f194d72188e4c317073e1e8ceecc476ad75088cd7bcf7e8fcdff61ed7c7c1efc",
+    "receipt_verification": "releases/v0.30.11/IMPLEMENTATION_VALIDATION_RECEIPT_VERIFICATION.json",
+    "receipt_verification_fingerprint_sha256": "e68fb6ff51ae2dc886682a86335a6a71fd40ad434367a69e55906cedcfe63586",
+    "receipt_valid_for_stable_packaging": true,
+    "covered": [
+      "Python compilation",
+      "full ZoeOS regression smoke suite",
+      "deterministic change-impact policy parsing",
+      "unrelated-test rejection for component changes",
+      "complete relevant-test acceptance",
+      "project-aware ChangePlan integration",
+      "legacy ChangePlan constructor compatibility",
+      "duplicate impact-rule rejection",
+      "unsafe required-test path rejection",
+      "zero execution/repository-mutation authority",
+      "browser runtime syntax",
+      "truthful dashboard markup",
+      "local ZoeOS API exercise without external backends",
+      "v0.30.11 stable artifact checksum and predecessor integrity"
+    ],
+    "release_head_requires_revalidation": true,
+    "packaging_validation_failure_run_number": 625,
+    "packaging_validation_failure_reason": "historical v0.30.10 release-integrity test required latest_stable_version == 0.30.10 after v0.30.11 was packaged",
+    "packaging_validation_correction_commit_sha": "468b2a60a6555608bf5d0430ef93560b10e69a9a"
+  },
+  "preserved_functionality": [
+    "v0.30.10 bound release-validation receipts and separate packaged-head validation",
+    "v0.30.9 capability-aware next-step planning and readiness-bound planner evidence",
+    "v0.30.8 checksum-backed stable release lineage continuity",
+    "v0.30.7 verified stable baseline resolution and readiness binding",
+    "v0.30.6 transition-aware avatar locomotion and single gait owner",
+    "ZoeVoiceGen v1.3 active versioned module",
+    "Cognitive Core verified outcome, execution and preflight learning",
+    "project-state snapshot and snapshot-bound change guard",
+    "dry-run ChangePlan validation and self-change preflight",
+    "Evolution, ZoeForge, ImageGen, animation truthfulness, canonical avatar identity and persistent UI presence",
+    "static avatar fallback and reduced-motion behavior"
+  ],
+  "release_files": [
+    "CHANGE_IMPACT_POLICY.json",
+    "CHANGE_IMPACT_MANIFEST.json",
+    "CHANGE_IMPACT_ORCHESTRATION.md",
+    "zoeos_integration/change_impact.py",
+    "zoeos_integration/change_plan.py",
+    "NEXT_STEP_CAPABILITY_BACKLOG.json",
+    "tests/smoke_test_v03011_change_impact.py",
+    "releases/v0.30.11/IMPLEMENTATION_VALIDATION_RECEIPT.json",
+    "releases/v0.30.11/IMPLEMENTATION_VALIDATION_RECEIPT_VERIFICATION.json",
+    "tests/smoke_test_v03011_release_integrity.py",
+    "tests/smoke_test_v03010_release_integrity.py"
+  ]
+}

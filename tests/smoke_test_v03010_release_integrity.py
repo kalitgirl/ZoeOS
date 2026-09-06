@@ -22,6 +22,11 @@ PACKAGING_FAILURE_RUN = 613
 PACKAGING_CORRECTION_COMMIT = "c3a0b3032d148bcb6c63e3cc3dbe449534cae7ca"
 
 
+def version_tuple(value: str, width: int = 3) -> tuple[int, ...]:
+    parts = tuple(int(part) for part in value.split("."))
+    return parts + (0,) * max(0, width - len(parts))
+
+
 for path in (ARTIFACT, CHECKSUM, CHANGELOG, RECEIPT, VERIFICATION):
     assert path.is_file(), path
 assert hashlib.sha256(ARTIFACT.read_bytes()).hexdigest() == EXPECTED_SHA256
@@ -92,14 +97,19 @@ all_ranked = [planned["recommended"]["proposal_id"]] + [item["proposal_id"] for 
 assert "bind_release_validation_receipt" not in all_ranked
 assert planned["recommended"]["executable"] is False
 
+# The immutable v0.30.10 release must remain checksum-valid and present in the
+# lineage after later checksum-verified stable descendants are packaged.
 resolved = resolve_verified_stable_baseline(ROOT, current_repository_commit_sha=BASELINE_HEAD)
-assert resolved["latest_stable_version"] == "0.30.10"
-assert resolved["artifact_sha256"] == EXPECTED_SHA256
+assert version_tuple(resolved["latest_stable_version"]) >= (0, 30, 10)
 assert resolved["stable_lineage"]["continuity_verified"] is True
-chain = resolved["stable_lineage"]["chain"]
-assert chain[0]["version"] == "0.30.10"
-assert chain[0]["stable_lineage_predecessor"] == "0.30.9"
-assert chain[1]["version"] == "0.30.9"
+v03010_candidates = [
+    item for item in resolved["verified_stable_candidates"] if item["version"] == "0.30.10"
+]
+assert len(v03010_candidates) == 1
+assert v03010_candidates[0]["artifact_sha256"] == EXPECTED_SHA256
+chain_by_version = {item["version"]: item for item in resolved["stable_lineage"]["chain"]}
+assert chain_by_version["0.30.10"]["stable_lineage_predecessor"] == "0.30.9"
+assert chain_by_version["0.30.9"]["version"] == "0.30.9"
 assert resolved["authority"]["may_promote"] is False
 
 print(json.dumps({
