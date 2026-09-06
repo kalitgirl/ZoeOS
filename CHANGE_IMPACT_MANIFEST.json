@@ -4,6 +4,7 @@
   "component": "ChangeImpactRequiredTestCoverage",
   "implementation": "zoeos_integration/change_impact.py",
   "policy": "CHANGE_IMPACT_POLICY.json",
+  "instructions": "CHANGE_IMPACT_ORCHESTRATION.md",
   "integration": "zoeos_integration/change_plan.py",
   "purpose": "Require a dry-run self-change plan to name regression tests relevant to the files it proposes to touch, instead of accepting any unrelated test as sufficient evidence.",
   "required_checks": [
