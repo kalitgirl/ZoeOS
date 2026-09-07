@@ -1,0 +1,95 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.30.12",
+  "name": "Change-Impact Evidence Seal",
+  "stable_lineage_predecessor": "0.30.11",
+  "repository_baseline_commit_sha": "31f22aff792b90983bb748bb4d95d000e99c11cc",
+  "stable_baseline": {
+    "version": "0.30.11",
+    "artifact": "releases/v0.30.11/ZoeOS_v0.30.11_stable_step.json",
+    "artifact_sha256": "b0ad4ea2e4105f8a095efbd8c227601edf3ebea844f5c829d404285273486716"
+  },
+  "implementation_head_sha": "1cd5ee7d098a93fe91e50ade83b9ae70052fd872",
+  "improvement": {
+    "component": "ChangeImpactEvidenceSeal",
+    "implementations": [
+      "zoeos_integration/change_impact_seal.py",
+      "CHANGE_IMPACT_SEAL_POLICY.json",
+      "CHANGE_IMPACT_SEAL_MANIFEST.json",
+      "CHANGE_IMPACT_SEAL_ORCHESTRATION.md",
+      "CHANGE_IMPACT_POLICY.json"
+    ],
+    "purpose": "Carry the exact project-aware change-impact coverage decision to the trusted-build boundary and fail closed if the policy, touched files, declared tests, current coverage, or sealed evidence changes after plan validation.",
+    "behavior": [
+      "builds a deterministic fingerprinted seal only from currently valid change-impact evidence",
+      "binds the normalized touched files, declared tests, change-impact policy version and policy fingerprint, and exact deterministic impact evidence",
+      "recomputes the current local change-impact policy and coverage evidence immediately before trusted-build handoff",
+      "blocks handoff on seal tamper, policy drift, touched-file drift, declared-test drift, invalid current coverage, evidence drift, or authority escalation",
+      "keeps change-impact sealing separate from actual test execution, repository mutation, CI validation, and release promotion",
+      "updates the change-impact policy to 1.1.0 so seal implementation changes require both the existing impact regression and the new seal regression",
+      "keeps the historical v0.30.11 change-impact test compatible with policy revisions at or above its original 1.0.0 floor"
+    ],
+    "authority": "advisory_validation_only"
+  },
+  "self_development": {
+    "change_impact_policy_version": "1.1.0",
+    "change_impact_seal_policy_version": "1.0.0",
+    "orchestration_instructions_version": "1.0",
+    "learning_effect": "Future ZoeOS build-loop handoffs can preserve the exact test-coverage decision that justified an accepted dry-run change plan, reject stale or tampered coverage evidence at the trusted-build boundary, and use a failed verification as bounded feedback to rebuild the plan from current policy instead of weakening coverage requirements."
+  },
+  "validation": {
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_id": 34100893782,
+    "implementation_run_number": 631,
+    "implementation_head_sha": "1cd5ee7d098a93fe91e50ade83b9ae70052fd872",
+    "implementation_result": "success",
+    "implementation_receipt": "releases/v0.30.12/IMPLEMENTATION_VALIDATION_RECEIPT.json",
+    "implementation_receipt_fingerprint_sha256": "84a552856150b68c368b61d6bfcffe2e10b11cd5a9d0ba00f441c12d04886f94",
+    "receipt_verification": "releases/v0.30.12/IMPLEMENTATION_VALIDATION_RECEIPT_VERIFICATION.json",
+    "receipt_verification_fingerprint_sha256": "839a8910b7a1137b2e7f43f7e7bec7b623e2746c667ace1d628954fc360abecd",
+    "receipt_valid_for_stable_packaging": true,
+    "covered": [
+      "Python compilation",
+      "full ZoeOS regression smoke suite",
+      "deterministic change-impact seal construction",
+      "exact seal handoff acceptance",
+      "touched-file drift rejection",
+      "declared-test drift rejection",
+      "invalid current coverage rejection",
+      "change-impact policy drift rejection",
+      "tampered seal rejection",
+      "authority-escalation rejection",
+      "zero execution/repository-mutation authority",
+      "browser runtime syntax",
+      "truthful dashboard markup",
+      "local ZoeOS API exercise without external backends"
+    ],
+    "release_head_requires_revalidation": true
+  },
+  "preserved_functionality": [
+    "v0.30.11 project-aware change-impact required-test coverage",
+    "v0.30.10 bound release-validation receipts and separate packaged-head validation",
+    "v0.30.9 capability-aware next-step planning and readiness-bound planner evidence",
+    "v0.30.8 checksum-backed stable release lineage continuity",
+    "v0.30.7 verified stable baseline resolution and readiness binding",
+    "v0.30.6 transition-aware avatar locomotion and single gait owner",
+    "ZoeVoiceGen v1.3 active versioned module",
+    "Cognitive Core verified outcome, execution and preflight learning",
+    "project-state snapshot and snapshot-bound change guard",
+    "dry-run ChangePlan validation and self-change preflight",
+    "Evolution, ZoeForge, ImageGen, animation truthfulness, canonical avatar identity and persistent UI presence",
+    "static avatar fallback and reduced-motion behavior"
+  ],
+  "release_files": [
+    "zoeos_integration/change_impact_seal.py",
+    "CHANGE_IMPACT_SEAL_POLICY.json",
+    "CHANGE_IMPACT_SEAL_MANIFEST.json",
+    "CHANGE_IMPACT_SEAL_ORCHESTRATION.md",
+    "CHANGE_IMPACT_POLICY.json",
+    "tests/smoke_test_v03012_change_impact_seal.py",
+    "tests/smoke_test_v03011_change_impact.py",
+    "releases/v0.30.12/IMPLEMENTATION_VALIDATION_RECEIPT.json",
+    "releases/v0.30.12/IMPLEMENTATION_VALIDATION_RECEIPT_VERIFICATION.json",
+    "tests/smoke_test_v03012_release_integrity.py"
+  ]
+}
