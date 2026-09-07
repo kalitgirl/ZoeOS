@@ -1,0 +1,18 @@
+{
+  "schema": "zoeos.change-impact-seal-manifest.v1",
+  "version": "0.30.12",
+  "component": "ChangeImpactEvidenceSeal",
+  "implementation": "zoeos_integration/change_impact_seal.py",
+  "policy": "CHANGE_IMPACT_SEAL_POLICY.json",
+  "instructions": "CHANGE_IMPACT_SEAL_ORCHESTRATION.md",
+  "tests": ["tests/smoke_test_v03012_change_impact_seal.py"],
+  "purpose": "Carry the exact project-aware change-impact coverage decision to the trusted-build boundary and fail closed if its policy, files, tests, or evidence drift.",
+  "authority": {
+    "mode": "advisory_validation_only",
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}
