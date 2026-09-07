@@ -16,7 +16,7 @@ POLICY_PATH = ROOT / "CHANGE_IMPACT_POLICY.json"
 policy_a = load_change_impact_policy(POLICY_PATH)
 policy_b = load_change_impact_policy(POLICY_PATH)
 assert policy_a == policy_b
-assert policy_a["version"] == "1.0.0"
+assert tuple(int(part) for part in policy_a["version"].split(".")) >= (1, 0, 0)
 
 insufficient = evaluate_change_impact(
     policy_a,

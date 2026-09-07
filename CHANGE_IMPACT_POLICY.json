@@ -1,6 +1,6 @@
 {
   "schema": "zoeos.change-impact-policy.v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "mode": "advisory_validation_only",
   "coverage_required_globs": [
     "zoeos_integration/*.py"
@@ -28,6 +28,18 @@
       ],
       "required_tests": [
         "tests/smoke_test_v03011_change_impact.py"
+      ]
+    },
+    {
+      "rule_id": "change_impact_seal_contract",
+      "path_globs": [
+        "zoeos_integration/change_impact_seal.py",
+        "CHANGE_IMPACT_SEAL_POLICY.json",
+        "CHANGE_IMPACT_SEAL_MANIFEST.json",
+        "CHANGE_IMPACT_SEAL_ORCHESTRATION.md"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v03012_change_impact_seal.py"
       ]
     },
     {
