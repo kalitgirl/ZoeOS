@@ -1,7 +1,0 @@
-v0.30.12 candidate: Change-Impact Evidence Seal
-
-- Seal the exact normalized touched-file/test decision produced by project-aware change-impact coverage.
-- Recompute the local policy and impact evidence at trusted-build handoff.
-- Fail closed on seal tamper, policy drift, touched-file drift, declared-test drift, invalid current coverage, or evidence drift.
-- Preserve advisory-only authority; no command execution, file edits, stage/push, merge, or promotion authority is granted.
-- Keep the v0.30.11 change-impact regression contract forward-compatible with policy revisions at or above its original 1.0.0 floor.
