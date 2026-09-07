@@ -1,0 +1,19 @@
+{
+  "schema": "zoeos.change-impact-seal-policy.v1",
+  "version": "1.0.0",
+  "mode": "advisory_validation_only",
+  "requirements": [
+    "seal only change-impact evidence whose current policy evaluation is valid",
+    "bind the normalized touched files and declared tests used by the decision",
+    "bind the normalized policy fingerprint and exact change-impact evidence",
+    "recompute policy and impact evidence immediately before trusted build handoff",
+    "block handoff on seal tamper, policy drift, touched-file drift, declared-test drift, invalid current coverage, or evidence drift"
+  ],
+  "authority": {
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}
