@@ -1,6 +1,6 @@
 {
   "schema": "zoeos.next-step-capability-backlog.v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "mode": "advisory_only",
   "candidates": [
     {
@@ -13,6 +13,19 @@
       "completion_markers": [
         "PROJECT_STATE_SNAPSHOT_POLICY.json",
         "zoeos_integration/project_state_snapshot.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "nonempty",
+          "path": "PROJECT_STATE_SNAPSHOT_POLICY.json"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/project_state_snapshot.py",
+          "symbols": [
+            "ProjectStateSnapshot"
+          ]
+        }
       ],
       "score": 80,
       "executable": false
@@ -28,6 +41,20 @@
         "CHANGE_PLAN_POLICY.json",
         "zoeos_integration/change_plan.py"
       ],
+      "completion_checks": [
+        {
+          "kind": "nonempty",
+          "path": "CHANGE_PLAN_POLICY.json"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/change_plan.py",
+          "symbols": [
+            "ChangePlan",
+            "ChangePlanValidator"
+          ]
+        }
+      ],
       "score": 75,
       "executable": false
     },
@@ -41,6 +68,18 @@
       "completion_markers": [
         "NEXT_STEP_CAPABILITY_BACKLOG.json",
         "tests/smoke_test_v0309_next_step_capability_awareness.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "json_version_at_least",
+          "path": "NEXT_STEP_CAPABILITY_BACKLOG.json",
+          "field": "version",
+          "minimum": "1.0.0"
+        },
+        {
+          "kind": "nonempty",
+          "path": "tests/smoke_test_v0309_next_step_capability_awareness.py"
+        }
       ],
       "score": 82,
       "executable": false
@@ -58,6 +97,18 @@
         "RELEASE_VALIDATION_RECEIPT_POLICY.json",
         "RELEASE_VALIDATION_RECEIPT_MANIFEST.json"
       ],
+      "completion_checks": [
+        {
+          "kind": "json_field_equals",
+          "path": "RELEASE_VALIDATION_RECEIPT_POLICY.json",
+          "field": "schema",
+          "equals": "zoeos.release-validation-receipt-policy.v1"
+        },
+        {
+          "kind": "nonempty",
+          "path": "RELEASE_VALIDATION_RECEIPT_MANIFEST.json"
+        }
+      ],
       "score": 72,
       "executable": false
     },
@@ -74,7 +125,89 @@
         "zoeos_integration/change_impact.py",
         "tests/smoke_test_v03011_change_impact.py"
       ],
+      "completion_checks": [
+        {
+          "kind": "json_version_at_least",
+          "path": "CHANGE_IMPACT_POLICY.json",
+          "field": "version",
+          "minimum": "1.0.0"
+        },
+        {
+          "kind": "json_field_equals",
+          "path": "CHANGE_IMPACT_MANIFEST.json",
+          "field": "schema",
+          "equals": "zoeos.change-impact-manifest.v1"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/change_impact.py",
+          "symbols": [
+            "evaluate_change_impact"
+          ]
+        },
+        {
+          "kind": "nonempty",
+          "path": "tests/smoke_test_v03011_change_impact.py"
+        }
+      ],
       "score": 74,
+      "executable": false
+    },
+    {
+      "proposal_id": "verify_capability_completion_evidence",
+      "title": "Verify capability completion semantically",
+      "reason": "File existence alone can falsely mark a capability complete when a marker is empty, stale, malformed, or only a placeholder.",
+      "risk": "low",
+      "success_condition": "The planner keeps a capability pending until declared JSON, version, non-empty, or Python-symbol checks pass without importing or executing project code.",
+      "required_inputs": [],
+      "completion_markers": [
+        "NEXT_STEP_COMPLETION_EVIDENCE_POLICY.json",
+        "NEXT_STEP_COMPLETION_EVIDENCE_MANIFEST.json",
+        "zoeos_integration/next_step_capabilities.py",
+        "tests/smoke_test_v03013_capability_completion_evidence.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "json_field_equals",
+          "path": "NEXT_STEP_COMPLETION_EVIDENCE_POLICY.json",
+          "field": "schema",
+          "equals": "zoeos.next-step-completion-evidence-policy.v1"
+        },
+        {
+          "kind": "json_field_equals",
+          "path": "NEXT_STEP_COMPLETION_EVIDENCE_MANIFEST.json",
+          "field": "component",
+          "equals": "CapabilityCompletionEvidence"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/next_step_capabilities.py",
+          "symbols": [
+            "evaluate_completion_evidence",
+            "inspect_capability_backlog"
+          ]
+        },
+        {
+          "kind": "nonempty",
+          "path": "tests/smoke_test_v03013_capability_completion_evidence.py"
+        }
+      ],
+      "score": 78,
+      "executable": false
+    },
+    {
+      "proposal_id": "materialize_fresh_next_step_proposal",
+      "title": "Materialize a freshness-bound next-step proposal",
+      "reason": "The checked-in NEXT_STEP_PROPOSAL.json can become stale even when the live planner correctly suppresses capabilities that are already complete.",
+      "risk": "low",
+      "success_condition": "A deterministic proposal artifact is generated from current verified planner evidence and refuses reuse when its source fingerprint has drifted.",
+      "required_inputs": [],
+      "completion_markers": [
+        "NEXT_STEP_PROPOSAL_POLICY.json",
+        "zoeos_integration/next_step_proposal.py",
+        "tests/smoke_test_v03014_next_step_proposal.py"
+      ],
+      "score": 76,
       "executable": false
     }
   ]
