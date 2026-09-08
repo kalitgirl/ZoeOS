@@ -1,0 +1,22 @@
+{
+  "schema": "zoeos.next-step-completion-evidence-manifest.v1",
+  "version": "0.30.13",
+  "component": "CapabilityCompletionEvidence",
+  "implementation": "zoeos_integration/next_step_capabilities.py",
+  "policy": "NEXT_STEP_COMPLETION_EVIDENCE_POLICY.json",
+  "backlog": "NEXT_STEP_CAPABILITY_BACKLOG.json",
+  "instructions": "NEXT_STEP_COMPLETION_EVIDENCE_ORCHESTRATION.md",
+  "tests": [
+    "tests/smoke_test_v0309_next_step_capability_awareness.py",
+    "tests/smoke_test_v03013_capability_completion_evidence.py"
+  ],
+  "purpose": "Prevent stale, empty, malformed, or placeholder completion markers from falsely suppressing unfinished self-development capabilities.",
+  "authority": {
+    "mode": "advisory_inspection_only",
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}

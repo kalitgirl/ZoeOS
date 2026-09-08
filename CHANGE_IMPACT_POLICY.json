@@ -1,6 +1,6 @@
 {
   "schema": "zoeos.change-impact-policy.v1",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "mode": "advisory_validation_only",
   "coverage_required_globs": [
     "zoeos_integration/*.py"
@@ -52,6 +52,20 @@
       ],
       "required_tests": [
         "tests/smoke_test_v03010_release_validation_receipt.py"
+      ]
+    },
+    {
+      "rule_id": "next_step_completion_evidence_contract",
+      "path_globs": [
+        "zoeos_integration/next_step_capabilities.py",
+        "NEXT_STEP_COMPLETION_EVIDENCE_POLICY.json",
+        "NEXT_STEP_COMPLETION_EVIDENCE_MANIFEST.json",
+        "NEXT_STEP_COMPLETION_EVIDENCE_ORCHESTRATION.md",
+        "NEXT_STEP_CAPABILITY_BACKLOG.json"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v0309_next_step_capability_awareness.py",
+        "tests/smoke_test_v03013_capability_completion_evidence.py"
       ]
     }
   ],

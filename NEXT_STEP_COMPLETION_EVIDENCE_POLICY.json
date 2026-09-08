@@ -1,0 +1,28 @@
+{
+  "schema": "zoeos.next-step-completion-evidence-policy.v1",
+  "version": "1.0.0",
+  "mode": "advisory_inspection_only",
+  "allowed_check_kinds": [
+    "nonempty",
+    "json_field_equals",
+    "json_version_at_least",
+    "python_defines"
+  ],
+  "max_checks_per_candidate": 12,
+  "rules": [
+    "Completion checks may only inspect paths already declared as completion markers.",
+    "Semantic checks parse JSON or Python syntax without importing or executing project code.",
+    "Malformed completion-check specifications fail the backlog closed.",
+    "A present marker with stale, malformed, or semantically incomplete content remains pending.",
+    "Marker paths must remain inside the project root after symlink resolution.",
+    "Legacy candidates without completion checks retain marker-presence behavior."
+  ],
+  "authority": {
+    "mode": "advisory_inspection_only",
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}
