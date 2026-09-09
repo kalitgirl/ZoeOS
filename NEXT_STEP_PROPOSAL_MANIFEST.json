@@ -1,0 +1,18 @@
+{
+  "schema": "zoeos.next-step-proposal-manifest.v1",
+  "version": "0.30.14",
+  "component": "FreshNextStepProposal",
+  "policy": "NEXT_STEP_PROPOSAL_POLICY.json",
+  "module": "zoeos_integration/next_step_proposal.py",
+  "output": "NEXT_STEP_PROPOSAL.json",
+  "regression_test": "tests/smoke_test_v03014_next_step_proposal.py",
+  "source_evidence": "zoeos.next-step-planner-evidence.v1",
+  "freshness_rule": "recompute_and_compare_before_reuse",
+  "authority": {
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}
