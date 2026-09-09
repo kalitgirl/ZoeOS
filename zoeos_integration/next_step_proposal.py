@@ -84,13 +84,8 @@ def _load_policy(root: Path) -> tuple[dict[str, Any], str]:
     return policy, _fingerprint(policy)
 
 
-def _normalise_state(state: Mapping[str, Any]) -> dict[str, Any]:
-    """Keep the materialized state deterministic while preserving planner evidence."""
-    return json.loads(json.dumps(dict(state), sort_keys=True, ensure_ascii=False))
-
-
 def build_next_step_proposal(project_root: str | Path = ".") -> dict[str, Any]:
-    """Build a deterministic advisory proposal from current verified planner inputs."""
+    """Build a compact deterministic advisory proposal from current planner evidence."""
     root = Path(project_root)
     policy, policy_fingerprint = _load_policy(root)
     planner_result = NextStepPlanner(root).propose()
@@ -108,7 +103,6 @@ def build_next_step_proposal(project_root: str | Path = ".") -> dict[str, Any]:
             "proposal_policy_fingerprint_sha256": policy_fingerprint,
         },
         "planner_evidence": planner_evidence,
-        "state": _normalise_state(planner_result.get("state") or {}),
         "recommended": json.loads(json.dumps(planner_result.get("recommended") or {}, sort_keys=True)),
         "alternatives": json.loads(json.dumps(planner_result.get("alternatives") or [], sort_keys=True)),
         "authority": dict(_AUTHORITY),
