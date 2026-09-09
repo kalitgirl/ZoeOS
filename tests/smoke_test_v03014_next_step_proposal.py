@@ -26,6 +26,11 @@ assert first["planner_evidence"]["authority"]["may_stage_or_push"] is False
 assert first["planner_evidence"]["authority"]["may_merge"] is False
 assert first["planner_evidence"]["authority"]["may_promote"] is False
 
+checked_in = verify_next_step_proposal(ROOT)
+assert checked_in["ok"] is True
+assert checked_in["fingerprint_sha256"] == first["fingerprint_sha256"]
+assert checked_in["recommended_proposal_id"] == first["recommended"]["proposal_id"]
+
 proposal_before = PROPOSAL.read_bytes() if PROPOSAL.exists() else None
 backlog_before = BACKLOG.read_bytes()
 policy_before = POLICY.read_bytes()
@@ -71,6 +76,7 @@ finally:
 print("V03014_GENERATED_PROPOSAL=" + json.dumps(first, sort_keys=True, separators=(",", ":")))
 print(json.dumps({
     "v03014_proposal_generation_deterministic": "pass",
+    "v03014_checked_in_proposal_is_fresh": "pass",
     "v03014_materialized_proposal_revalidates": "pass",
     "v03014_planner_evidence_drift_rejected": "pass",
     "v03014_output_path_escape_rejected": "pass",
