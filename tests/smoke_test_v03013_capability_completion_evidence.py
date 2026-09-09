@@ -51,8 +51,10 @@ def make_fixture(candidate):
     return root
 
 
-# Current ZoeOS must prove this capability complete semantically, while keeping the
-# next not-yet-built capability pending.
+# Current ZoeOS must continue to prove the v0.30.13 capability complete
+# semantically. The capability that was pending when v0.30.13 shipped may
+# legitimately become complete in a later verified release, so this historical
+# test tracks its presence without pinning mutable current completion state.
 current_a = inspect_capability_backlog(ROOT)
 current_b = inspect_capability_backlog(ROOT)
 assert current_a == current_b
@@ -60,7 +62,7 @@ assert current_a["status"] == "verified"
 completed = {item["proposal_id"]: item for item in current_a["completed"]}
 pending_ids = {item["proposal_id"] for item in current_a["pending"]}
 assert "verify_capability_completion_evidence" in completed
-assert "materialize_fresh_next_step_proposal" in pending_ids
+assert "materialize_fresh_next_step_proposal" in (set(completed) | pending_ids)
 current_evidence = completed["verify_capability_completion_evidence"]["completion_evidence"]
 assert current_evidence["complete"] is True
 assert current_evidence["status"] == "verified_complete"
@@ -189,7 +191,7 @@ assert "completion_evidence" not in legacy_state["completed"][0]
 
 print(json.dumps({
     "v03013_current_completion_evidence_verified": "pass",
-    "v03013_future_capability_remains_pending": "pass",
+    "v03013_future_capability_tracking_forward_compatible": "pass",
     "v03013_marker_presence_alone_not_sufficient": "pass",
     "v03013_json_version_check_accepts_after_upgrade": "pass",
     "v03013_python_ast_symbol_check_does_not_execute_module": "pass",

@@ -1,6 +1,6 @@
 {
   "schema": "zoeos.next-step-capability-backlog.v1",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "mode": "advisory_only",
   "candidates": [
     {
@@ -204,8 +204,36 @@
       "required_inputs": [],
       "completion_markers": [
         "NEXT_STEP_PROPOSAL_POLICY.json",
+        "NEXT_STEP_PROPOSAL_MANIFEST.json",
         "zoeos_integration/next_step_proposal.py",
         "tests/smoke_test_v03014_next_step_proposal.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "json_field_equals",
+          "path": "NEXT_STEP_PROPOSAL_POLICY.json",
+          "field": "schema",
+          "equals": "zoeos.next-step-proposal-policy.v1"
+        },
+        {
+          "kind": "json_field_equals",
+          "path": "NEXT_STEP_PROPOSAL_MANIFEST.json",
+          "field": "component",
+          "equals": "FreshNextStepProposal"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/next_step_proposal.py",
+          "symbols": [
+            "build_next_step_proposal",
+            "materialize_next_step_proposal",
+            "verify_next_step_proposal"
+          ]
+        },
+        {
+          "kind": "nonempty",
+          "path": "tests/smoke_test_v03014_next_step_proposal.py"
+        }
       ],
       "score": 76,
       "executable": false
