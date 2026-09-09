@@ -1,0 +1,102 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.30.14",
+  "name": "Freshness-Bound Next-Step Proposal Materialization",
+  "status": "stable_candidate_validated",
+  "stable_lineage_predecessor": "0.30.13",
+  "repository": "kalitgirl/ZoeOS",
+  "repository_baseline_commit_sha": "01e626d7dbeb1f8e21ed6c87a8732ea0ee1d72db",
+  "stable_baseline": {
+    "version": "0.30.13",
+    "artifact": "releases/v0.30.13/ZoeOS_v0.30.13_stable_step.json",
+    "artifact_sha256": "ede0e4a23040e151f744c1c39e96c3afad072fe34399538f6ac0ca6bca49ea37"
+  },
+  "implementation_head_sha": "3391f665e3d7b1d7fcd3804fb00e185ec32b4ae2",
+  "improvement": {
+    "component": "FreshNextStepProposal",
+    "summary": "ZoeOS can now materialize the live advisory NextStepPlanner result into a deterministic proposal artifact that is fingerprint-bound to current planner and policy evidence, then recompute that evidence before reuse.",
+    "authority": "advisory_materialization_only",
+    "behavior": [
+      "generates NEXT_STEP_PROPOSAL.json from the current NextStepPlanner result instead of preserving stale checked-in recommendations",
+      "binds deterministic planner-evidence and proposal-policy SHA-256 fingerprints into the proposal",
+      "recomputes the current proposal before reuse and fails closed when planner state, capability completion state, learning evidence, recommendation, policy evidence, or proposal contents drift",
+      "atomically replaces only the policy-declared root-local NEXT_STEP_PROPOSAL.json artifact",
+      "rejects path-escaping or nested proposal output targets",
+      "keeps generated proposals non-executable and requires normal ChangePlan, change-impact, readiness, and preflight gates before trusted execution"
+    ],
+    "files": [
+      "zoeos_integration/next_step_proposal.py",
+      "NEXT_STEP_PROPOSAL_POLICY.json",
+      "NEXT_STEP_PROPOSAL_MANIFEST.json",
+      "NEXT_STEP_PROPOSAL_ORCHESTRATION.md",
+      "NEXT_STEP_PROPOSAL.json",
+      "NEXT_STEP_CAPABILITY_BACKLOG.json",
+      "CHANGE_IMPACT_POLICY.json",
+      "tests/smoke_test_v03014_next_step_proposal.py",
+      "tests/smoke_test_v03013_capability_completion_evidence.py"
+    ]
+  },
+  "self_development": {
+    "capability_backlog_version": "1.2.0",
+    "proposal_policy_version": "1.0.0",
+    "proposal_manifest_version": "0.30.14",
+    "change_impact_policy_version": "1.3.0",
+    "completed_capability": "materialize_fresh_next_step_proposal",
+    "materialized_proposal_fingerprint_sha256": "90534a08637003200bb21bd111538ccc195de99cbab0c05a1fcb21ce837187f7",
+    "planner_evidence_fingerprint_sha256": "928c484d3ad388a50d75c5cc7c9036b1f9e96981a2c5303dc016a82734460a9e",
+    "next_advisory_proposal": "inspect_next_uncovered_validation_gap",
+    "learning_hook": "A stale materialized proposal fails revalidation when verified planner evidence changes, so successful and failed execution/preflight learning, capability completion state, or policy drift must be incorporated through the existing verified planner paths before a proposal can be reused.",
+    "execution_authority_added": false
+  },
+  "validation": {
+    "workflow": "ZoeOS runtime validation",
+    "implementation_run_id": 34332485972,
+    "implementation_run_number": 648,
+    "implementation_result": "success",
+    "implementation_head_sha": "3391f665e3d7b1d7fcd3804fb00e185ec32b4ae2",
+    "checks": [
+      "Python compilation",
+      "full ZoeOS regression smoke suite",
+      "v0.30.14 fresh proposal materialization regression",
+      "checked-in proposal freshness verification",
+      "planner-evidence drift rejection",
+      "proposal output path confinement",
+      "browser runtime syntax",
+      "truthful dashboard markup",
+      "local ZoeOS API exercise with external backends disabled"
+    ],
+    "release_head_requires_revalidation": true
+  },
+  "validation_learning": {
+    "failed_run_number": 644,
+    "failure": "The historical v0.30.13 completion-evidence regression pinned materialize_fresh_next_step_proposal to remain pending forever.",
+    "correction": "The historical test now preserves the v0.30.13 semantic-completion contract while allowing the future capability to move from pending to completed in a later verified release.",
+    "subsequent_validation": "The corrected implementation passed run #645; later compact-proposal and checked-in-freshness refinements also passed, with final implementation validation #648 succeeding."
+  },
+  "preserved_functionality": [
+    "v0.30.13 semantic capability-completion evidence",
+    "v0.30.12 change-impact evidence seal",
+    "v0.30.11 change-impact required-test coverage",
+    "v0.30.10 release-validation receipts",
+    "v0.30.9 capability-aware next-step planning and readiness evidence binding",
+    "v0.30.8 stable release lineage continuity",
+    "v0.30.7 verified stable baseline resolver",
+    "v0.30.6 transition-aware avatar locomotion and single walking gait owner",
+    "ZoeVoiceGen v1.3 runtime integration and browser fallback truthfulness",
+    "Cognitive Core execution learning, preflight, readiness and versioned-skill safeguards",
+    "Evolution, ZoeForge and ImageGen integrations",
+    "canonical avatar identity, persistent UI presence, static fallback and reduced-motion behavior"
+  ],
+  "release_files": [
+    "releases/v0.30.14/ZoeOS_v0.30.14_stable_step.json",
+    "releases/v0.30.14/SHA256SUMS.txt",
+    "releases/v0.30.14/CHANGELOG.txt",
+    "tests/smoke_test_v03014_release_integrity.py"
+  ],
+  "notes": [
+    "The exact implementation candidate passed the trusted validation workflow before packaging.",
+    "The first implementation validation attempt exposed a historical future-state pin; the correction is recorded instead of hidden.",
+    "The final packaged head must independently pass the repository validation workflow before merge/promotion.",
+    "No untrusted project commands were executed by the proposal materialization component."
+  ]
+}
