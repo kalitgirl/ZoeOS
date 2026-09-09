@@ -1,0 +1,42 @@
+{
+  "schema": "zoeos.safe-step-manifest.v1",
+  "version": "0.31.0",
+  "component": "SafeStepOrchestrator",
+  "implementation": "zoeos_integration/safe_step_orchestrator.py",
+  "entrypoints": [
+    "prepare_safe_step",
+    "verify_safe_step_package"
+  ],
+  "policy": "SAFE_STEP_ORCHESTRATOR_POLICY.json",
+  "tests": [
+    "tests/smoke_test_v0310_safe_step_orchestrator.py"
+  ],
+  "composition": [
+    "fresh_next_step_proposal",
+    "stable_baseline_readiness",
+    "independent_readiness_verification",
+    "handoff_seal",
+    "handoff_freshness",
+    "project_aware_change_plan",
+    "change_impact_seal",
+    "snapshot_bound_self_change_preflight"
+  ],
+  "scope_source": "explicit_trusted_workflow_input",
+  "test_selection": "current_change_impact_policy",
+  "package_kind": "dry_run_only",
+  "tests_executed_by_component": false,
+  "trust_requirements": [
+    "caller supplies actual repository commit",
+    "caller retains independent approved package fingerprint",
+    "workspace must not be concurrently modified",
+    "checksum agreement is not a signature or proof of successful tests"
+  ],
+  "authority": {
+    "mode": "advisory_only",
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}

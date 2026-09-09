@@ -1,0 +1,105 @@
+{
+  "compatibility_correction": "The historical v0.30.14 release test retains exact immutable artifact fingerprints while allowing the freshly verified current proposal to select a newly pending capability. No historical artifact or checksum changed.",
+  "implementation_file_sha256": {
+    "CHANGE_IMPACT_POLICY.json": "8a678bee9aebd8184553be52208439686ecbde49bc784dad81b5fdfa9be86bba",
+    "NEXT_STEP_CAPABILITY_BACKLOG.json": "a8bcaace1fead856510fb583144c74e1725e825a46e14dc22818c1ee6b29bdd5",
+    "NEXT_STEP_PROPOSAL.json": "7fd43d4bf95d083a294b035965b81b6ac809e9045bd3a9c17cbcf105edce4aef",
+    "ROAD_TO_0_50.json": "9f5a363f79085b5969c86633f1c5bc255abfe113dda15817e26d1781b7cb605f",
+    "SAFE_STEP_ORCHESTRATOR_MANIFEST.json": "3182f9477143c275136aa679041789113b797551c1c768e28cb3165c8e016774",
+    "SAFE_STEP_ORCHESTRATOR_POLICY.json": "2d17f2d24f42f8e5dbeeb293194f4282afbe6375dd16df5619e4e8ddd0410629",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md": "a3d23f4b593e31f2a0aea311e26f21d8eb443b5184d8452cc903d3e669960dff",
+    "SELF_INSPECTION_MANIFEST.json": "d5486aeb5edbfdbff377eaab8439b547bd7d00e137b7df6a2f98c7f37f520fdf",
+    "ZOEOS_SYSTEM_MANIFEST.json": "88c07a5ef7365b6d45b3866029404038c7352ecc32fa148f98555ae1ca81c610",
+    "docs/SAFE_STEP_ORCHESTRATOR.md": "456413b605ebc739f4739f6b4c8d8eccb4888623db60d99b8bff7868686f09ed",
+    "tests/smoke_test_v03014_release_integrity.py": "1b586f1fa3c7755ad72a51c1ed37b23efddcb954a2d7d931049dc166ad03093f",
+    "tests/smoke_test_v0310_safe_step_orchestrator.py": "18b543c1112088212c1e6eb306385654ea629ead58940b14c30234f4208430f1",
+    "zoeos_integration/safe_step_orchestrator.py": "d4dc142a5c8e1fa95867323edf970b5d18d34be895660e9a6c34250ba36b8e60"
+  },
+  "implementation_head_sha": "0fd03621e77eb5330a0ec18794360f62b3dff095",
+  "implementation_tree_sha": "f8aafecd327eaecb3bc3da0d4f08c463f764b863",
+  "improvement": {
+    "authority": "dry_run_only_no_source_write_or_execution",
+    "checks": [
+      "independent approved fingerprint",
+      "exact repository-commit binding",
+      "source and test-byte snapshots",
+      "fresh proposal and planner evidence",
+      "existing readiness/seal/freshness controls",
+      "project-aware scope and actual relevant test paths",
+      "snapshot-bound preflight and immediate revalidation",
+      "corrupt learning refusal",
+      "symlink and path confinement"
+    ],
+    "component": "SafeStepOrchestrator",
+    "functions": [
+      "prepare_safe_step",
+      "verify_safe_step_package"
+    ],
+    "module": "zoeos_integration/safe_step_orchestrator.py",
+    "summary": "Compose the live proposal, baseline/readiness chain, impact-selected tests, project-aware ChangePlan, impact seal and snapshot preflight into one deterministic dry-run package."
+  },
+  "limitations": [
+    "Scope is explicit trusted-workflow input, not inferred safely from model prose.",
+    "A package is not an executed change or test receipt.",
+    "Retain the approved fingerprint independently and prevent concurrent workspace writes.",
+    "Hash integrity is not cryptographic authentication.",
+    "No actual local language model or production voice checkpoint has been validated by this release.",
+    "The v0.50 target remains unfinished."
+  ],
+  "name": "Integrated Safe-Step Orchestrator",
+  "preserved_functionality": [
+    "all existing Cognitive Core interfaces and stable artifacts",
+    "avatar identity, locomotion, static fallback and reduced motion",
+    "existing voice, image, animation and ZoeForge source",
+    "single-app primary ChatBox and persistent presence"
+  ],
+  "release_files": [
+    "releases/v0.31.0/ZoeOS_v0.31.0_stable_step.json",
+    "releases/v0.31.0/IMPLEMENTATION_VALIDATION_RECEIPT.json",
+    "releases/v0.31.0/IMPLEMENTATION_VALIDATION_VERIFICATION.json",
+    "releases/v0.31.0/SHA256SUMS.txt",
+    "releases/v0.31.0/CHANGELOG.txt",
+    "tests/smoke_test_v0310_release_integrity.py"
+  ],
+  "repository": "kalitgirl/ZoeOS",
+  "repository_baseline_commit_sha": "0bca21c5feab8e1beaf505f7dd7919468d82dddc",
+  "schema": "zoeos.stable-step.v1",
+  "self_development": {
+    "backlog_version": "1.3.0",
+    "change_impact_policy_version": "1.4.0",
+    "next_pending_capability": "persist_verified_development_sessions",
+    "orchestration_version": "1.12",
+    "programme": "ROAD_TO_0_50.json",
+    "self_inspection_version": "0.42.0",
+    "target": "0.50.0",
+    "target_complete": false
+  },
+  "stable_baseline": {
+    "artifact": "releases/v0.30.14/ZoeOS_v0.30.14_stable_step.json",
+    "artifact_sha256": "098ccc4887b7cafe11edcb3e0305a067725281d7035e07ee39caeef3f5641fa1",
+    "version": "0.30.14"
+  },
+  "stable_lineage_predecessor": "0.30.14",
+  "status": "implementation_validated_release_candidate",
+  "validation": {
+    "ci_checks": [
+      "Python compilation",
+      "existing smoke_test_v*.py suite including new orchestrator behavioral tests",
+      "browser JS syntax",
+      "truthful dashboard markup",
+      "local API exercise without external backends"
+    ],
+    "implementation_head_sha": "0fd03621e77eb5330a0ec18794360f62b3dff095",
+    "implementation_result": "success",
+    "implementation_run_id": 34361466931,
+    "implementation_run_number": 654,
+    "local_behavioral_cases": 21,
+    "local_ci_smoke_failures": 0,
+    "local_existing_ci_smoke_scripts": 127,
+    "receipt": "releases/v0.31.0/IMPLEMENTATION_VALIDATION_RECEIPT.json",
+    "receipt_fingerprint_sha256": "36c14fe3854598d248dfe54dd03b2683f2e6209df7988885707f6544e2993a40",
+    "release_head_requires_revalidation": true,
+    "workflow": "ZoeOS runtime validation"
+  },
+  "version": "0.31.0"
+}
