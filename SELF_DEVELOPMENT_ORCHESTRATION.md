@@ -1,4 +1,4 @@
-# ZoeOS Self-Development Orchestration v1.11
+# ZoeOS Self-Development Orchestration v1.12
 
 1. Inspect required control files, including `STABLE_BASELINE_POLICY.json`, `STABLE_BASELINE_MANIFEST.json`, `ZOE_AUTONOMY_CHARTER.json`, verified-outcome learning controls, versioned-skill compatibility controls, version-pin drift controls, self-build readiness controls, `NEXT_STEP_POLICY.json`, and, whenever avatar movement is in scope, `AVATAR_LOCOMOTION_POLICY.json` plus `AVATAR_LOCOMOTION_MANIFEST.json`.
 2. Resolve the newest packaged ZoeOS stable baseline from a version-matched stable-step artifact plus its SHA-256 evidence before labeling any baseline as stable. Keep optional trusted repository-HEAD evidence separate from packaged stable-release identity.
@@ -50,3 +50,11 @@
 48. Promote only when every required release check passes.
 
 The verified stable-baseline resolver, its stable-lineage continuity evidence and readiness-bound handoff revalidation, capability-aware next-step backlog/planner evidence, avatar locomotion policy/manifest, version-pin drift scanner, versioned-skill compatibility validator, readiness-bound versioned-skill evidence, autonomy policy reviewer, verified-outcome journal and learning signals, `SelfBuildReadiness`, its verifier, the handoff seal, and the handoff freshness gate have inspection, evidence, runtime-state-guard, and advisory authority only as declared. They cannot execute repository commands, edit project files, stage or push changes, merge branches, or promote releases. Learning can influence planning. It cannot override stable-baseline integrity failures, stable-lineage continuity failures, stable-baseline evidence drift, preservation of verified intervening work, the autonomy charter's engineering invariants, locomotion motion ownership, capability-backlog validation, planner-evidence freshness, readiness-bound version-pin drift blockers, versioned-skill compatibility failures, versioned-skill evidence drift, autonomy readiness binding, readiness blockers, readiness revalidation, handoff sealing, handoff freshness, change-plan rejection, self-change preflight, or release validation.
+
+## v0.31 callable preparation and the v0.50 programme
+
+Use `prepare_safe_step` from `zoeos_integration.safe_step_orchestrator` to compose the existing gates into one dry-run package. Supply the actual repository commit and an explicit reviewed file scope. The orchestrator derives impact-required test paths, keeps the original smoke/compile requirements, snapshots source and tests, and prepares no commands. Unknown or rejected scope stays blocked.
+
+Retain the package fingerprint independently. Immediately before consuming it, call `verify_safe_step_package` with the current repository commit and that retained fingerprint. Revalidation recomputes the full package; a hash copied from an untrusted package is not an approval anchor. Keep the workspace exclusive during preparation/revalidation.
+
+`prepared_for_trusted_review` means only prepared: no source changes, tests, review approval, merge or promotion have happened. Read `ROAD_TO_0_50.json` for pending acceptance milestones; do not manufacture completed releases or claim that model/media adapters prove their backends are available.

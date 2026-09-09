@@ -55,9 +55,11 @@ assert policy["output_file"] == "NEXT_STEP_PROPOSAL.json"
 
 proposal_verification = verify_next_step_proposal(ROOT)
 assert proposal_verification["ok"] is True
-assert proposal_verification["fingerprint_sha256"] == artifact["self_development"]["materialized_proposal_fingerprint_sha256"]
-assert proposal_verification["planner_evidence_fingerprint_sha256"] == artifact["self_development"]["planner_evidence_fingerprint_sha256"]
-assert proposal_verification["recommended_proposal_id"] == "inspect_next_uncovered_validation_gap"
+# Historical evidence stays immutable; a later release may change the live backlog.
+assert artifact["self_development"]["materialized_proposal_fingerprint_sha256"] == "90534a08637003200bb21bd111538ccc195de99cbab0c05a1fcb21ce837187f7"
+assert artifact["self_development"]["planner_evidence_fingerprint_sha256"] == "928c484d3ad388a50d75c5cc7c9036b1f9e96981a2c5303dc016a82734460a9e"
+assert artifact["self_development"]["next_advisory_proposal"] == "inspect_next_uncovered_validation_gap"
+# verify_next_step_proposal above still recomputes and verifies the CURRENT plan.
 
 backlog = json.loads((ROOT / "NEXT_STEP_CAPABILITY_BACKLOG.json").read_text(encoding="utf-8"))
 assert tuple(int(part) for part in backlog["version"].split(".")) >= (1, 2, 0)
