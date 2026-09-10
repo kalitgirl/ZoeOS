@@ -1,0 +1,29 @@
+{
+  "schema": "zoeos.development-session-policy.v1",
+  "version": "1.0.0",
+  "state_path": ".zoeos_state/development_session.json",
+  "allowed_phases": [
+    "preflight",
+    "implementation",
+    "validation",
+    "review",
+    "promotion",
+    "complete"
+  ],
+  "phase_advance": "exactly_one_forward",
+  "promotion_requires_explicit_review_approval": true,
+  "resume_requires_exact_base_revision": true,
+  "resume_requires_exact_baseline_fingerprint": true,
+  "integrity_failure": "fail_closed",
+  "provenance_drift": "fail_closed",
+  "max_attempt_history": 64,
+  "failed_attempts_are_retained": true,
+  "failed_attempts_are_not_success_evidence": true,
+  "authority": {
+    "may_execute_commands": false,
+    "may_edit_project_source": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}
