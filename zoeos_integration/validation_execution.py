@@ -76,7 +76,7 @@ def _load_policy(root: Path) -> tuple[dict[str, Any], str]:
     authority = policy.get("authority")
     required = {
         "may_execute_declared_tests": True,
-        "max_execute_arbitrary_commands": False,
+        "may_execute_arbitrary_commands": False,
         "may_use_shell": False,
         "may_edit_source": False,
         "may_stage_or_push": False,
@@ -288,44 +288,76 @@ def verify_validation_receipt(
             blockers.append("current_test_unavailable:" + str(item.get("test_path")))
             continue
         if item.get("test_sha256") != current_sha or item.get("test_sha256_after") != current_sha:
-            blocker\Ë˜\[™
-\ÝÜÛÝ\˜ÙWÙšYˆˆ
-È][VÈ\ÝÜ]—JBˆYˆ][K™Ù]
-™š[WÝ[˜Ú[™ÙYÙ\š[™×Ù^XÝ][ÛˆŠH\È›ÝYN‚ˆ›ØÚÙ\œË˜\[™
-\ÝØÚ[™ÙYÙ\š[™×Ù^XÝ][ÛŽˆˆ
-È][VÈ\ÝÜ]—JBˆYˆ][K™Ù]
-[YYÛÝ]ŠH\È›Ý˜[ÙHÜˆ][K™Ù]
-™^]ØÛÙHŠHOHÜˆ][K™Ù]
-œ\ÜÙYŠH\È›ÝYN‚ˆ›ØÚÙ\œË˜\[™
-\ÝÙYÛ›ÝÜ\ÜÎˆˆ
-È][VÈ\ÝÜ]—JBˆYˆÝ\YY™Ù]
-˜[Ü\ÜÙYŠH\È›ÝYN‚ˆ›ØÚÙ\œË˜\[™
-œ™XÙZ\Û›ÝØ[Ü\ÜÙYŠBˆ™]\›ˆÂˆ›ÚÈŽˆ›Ý›ØÚÙ\œËˆ˜›ØÚÙ\œÈŽˆÛÜY
-Ù]
-›ØÚÙ\œÊJKˆœ™XÙZ\Ùš[™Ù\œš[ÜÚLMˆŽˆÛZ[YYˆœÛÝ\˜ÙWÜ™]š\Ú[ÛˆŽˆ^XÝYÜ™]š\Ú[Û‹ˆœXÚØYÙWÙš[™Ù\œš[ÜÚLMˆŽˆ^XÝYÜXÚØYÙKˆ˜Ø[™Y]WØ\Y˜XÝÜÚLMˆŽˆ^XÝYØ\Y˜XÝˆ\ÝÜ]ÈŽˆ\ÝËˆ\Ý×Ù^XÝ]YŽˆ›ÛÛ
-][\ÊKˆ˜]]Üš]HŽˆXÝ
-ÛXÞVÈ˜]]Üš]H—JKˆB‚‚™Yˆ^XÝ]WÜØY™WÜÝ\Ý˜[Y][ÛŠˆ›Ú™XÝÜ›ÛÝˆÝˆ]ˆXÚØYÙNˆX\[™ÖÜÝ‹[žWKˆ
-‹ˆÝ\œ™[Ü™\ÜÚ]ÜžWØÛÛ[Z]ÜÚNˆÝ‹ˆ^XÝYÜXÚØYÙWÙš[™Ù\œš[ÜÚLMŽˆÝ‹ˆØ[™Y]WØ\Y˜XÝÜÚLMŽˆÝ‹ŠHOˆXÝÜÝ‹[žWN‚ˆˆˆ”™]˜[Y]HHØY™KTÝ\XÚØYÙK[ˆ^XÝ]H^XÝH]ÈXÛ\™Y\Ý]Ëˆˆˆ‚ˆXÚØYÙWÝ™\šYšXØ][ÛˆH™\šYžWÜØY™WÜÝ\ÜXÚØYÙJˆ›Ú™XÝÜ›ÛÝˆXÚØYÙKˆÝ\œ™[Ü™\ÜÚ]ÜžWØÛÛ[Z]ÜÚOXÝ\œ™[Ü™\ÜÚ]ÜžWØÛÛ[Z]ÜÚKˆ^XÝYÙš[™Ù\œš[ÜÚLMY^XÝYÜXÚØYÙWÙš[™Ù\œš[ÜÚLM‹ˆ
-BˆYˆXÚØYÙWÝ™\šYšXØ][Û‹™Ù]
-›ÚÈŠH\È›ÝYN‚ˆ˜Z\ÙH˜[Y][Û‘^XÝ][Û‘\œ›ÜŠœØY™WÜÝ\ÜXÚØYÙWÜ™]˜[Y][Û—Ù˜Z[YŠBˆ˜[Y][Û—Ü[ˆHXÚØYÙK™Ù]
-˜[Y][Û—Ü[ˆŠBˆYˆ›Ý\Ú[œÝ[˜ÙJ˜[Y][Û—Ü[‹X\[™ÊN‚ˆ˜Z\ÙH˜[Y][Û‘^XÝ][Û‘\œ›ÜŠœØY™WÜÝ\Ý˜[Y][Û—Ü[—ÛZ\ÜÚ[™ÈŠBˆ\ÝÈH˜[Y][Û—Ü[‹™Ù]
-\ÝÜ]ÈŠBˆYˆ›Ý\Ú[œÝ[˜ÙJ\ÝË\Ý
-HÜˆ›Ý\ÝÎ‚ˆ˜Z\ÙH˜[Y][Û‘^XÝ][Û‘\œ›ÜŠœØY™WÜÝ\ÙXÛ\™YÝ\Ý×ÛZ\ÜÚ[™ÈŠBˆÛ˜\ÚÝÙš[\ÈH
+            blockers.append("test_source_drift:" + item["test_path"])
+        if item.get("file_unchanged_during_execution") is not True:
+            blockers.append("test_changed_during_execution:" + item["test_path"])
+        if item.get("timed_out") is not False or item.get("exit_code") != 0 or item.get("passed") is not True:
+            blockers.append("test_did_not_pass:" + item["test_path"])
+    if supplied.get("all_passed") is not True:
+        blockers.append("receipt_not_all_passed")
+    return {
+        "ok": not blockers,
+        "blockers": sorted(set(blockers)),
+        "receipt_fingerprint_sha256": claimed,
+        "source_revision": expected_revision,
+        "package_fingerprint_sha256": expected_package,
+        "candidate_artifact_sha256": expected_artifact,
+        "test_paths": tests,
+        "tests_executed": bool(items),
+        "authority": dict(policy["authority"]),
+    }
 
 
-XÚØYÙK™Ù]
-™]šY[˜ÙHŠHÜˆßJK™Ù]
-œÛÝ\˜ÙWÜÛ˜\ÚÝŠHÜˆßJK™Ù]
-™š[\ÈŠHÜˆßJBˆYˆ›Ý\Ú[œÝ[˜ÙJÛ˜\ÚÝÙš[\ËX\[™ÊN‚ˆ˜Z\ÙH˜[Y][Û‘^XÝ][Û‘\œ›ÜŠœØY™WÜÝ\ÜÛÝ\˜ÙWÜÛ˜\ÚÝÛZ\ÜÚ[™ÈŠBˆÛXÞKÈHÛØYÜÛXÞJ]
-›Ú™XÝÜ›ÛÝ
-Kœ™\ÛÛ™JÝšXÝUYJJBˆ›Üˆ˜[YH[ˆ\ÝÎ‚ˆ]HÜ™\ÛÛ™WÝ\Ý
-]
-›Ú™XÝÜ›ÛÝ
-Kœ™\ÛÛ™JÝšXÝUYJKÛXÞK˜[YJBˆ[žHHÛ˜\ÚÝÙš[\Ë™Ù]
-˜[YJBˆYˆ›Ý\Ú[œÝ[˜ÙJ[žKX\[™ÊHÜˆ[žK™Ù]
-œÚLMˆŠHOHÜÚLM—Øž]\Ê]œ™XYØž]\Ê
-JN‚ˆ˜Z\ÙH˜[Y][Û‘^XÝ][Û‘\œ›ÜŠ™XÛ\™YÝ\ÝÛ›ÝØ›Ý[™Ý×ÜØY™WÜÝ\ÜÛ˜\ÚÝˆˆ
-ÈÝŠ˜[YJJBˆ™XÙZ\H^XÝ]WÙXÛ\™YÝ\ÝÊˆ›Ú™XÝÜ›ÛÝˆÛÝ\˜ÙWÜ™]š\Ú[ÛXÝ\œ™[Ü™\ÜÚ]ÜžWØÛÛ[Z]ÜÚKˆXÚØYÙWÙš[™Ù\œš[ÜÚLMY^XÝYÜXÚØYÙWÙš[™Ù\œš[ÜÚLM‹ˆØ[™Y]WØ\Y˜XÝÜÚLMXØ[™Y]WØ\Y˜XÝÜÚLM‹ˆ\ÝÜ]Ï]\ÝËˆ
-Bˆ™\šYšXØ][ÛˆH™\šYžWÝ˜[Y][Û—Ü™XÙZ\
-ˆ›Ú™XÝÜ›ÛÝˆ™XÙZ\ˆ^XÝYÜÛÝ\˜ÙWÜ™]š\Ú[ÛXÝ\œ™[Ü™\ÜÚ]ÜžWØÛÛ[Z]ÜÚKˆ^XÝYÜXÚØYÙWÙš[™Ù\œš[ÜÚLMY^XÝYÜXÚØYÙWÙš[™Ù\œš[ÜÚLM‹ˆ^XÝYØØ[™Y]WØ\Y˜XÝÜÚLMXØ[™Y]WØ\Y˜XÝÜÚLM‹ˆ^XÝYÝ\ÝÜ]Ï]\ÝËˆ
-Bˆ™]\›ˆÂˆœXÚØYÙWÝ™\šYšXØ][ÛˆŽˆXÚØYÙWÝ™\šYšXØ][Û‹ˆœ™XÙZ\Žˆ™XÙZ\ˆœ™XÙZ\Ý™\šYšXØ][ÛˆŽˆ™\šYšXØ][Û‹ˆ›ÚÈŽˆ™XÙZ\È˜[Ü\ÜÙY—H\ÈYH[™™\šYšXØ][Û–È›ÚÈ—H\ÈYKˆB
+def execute_safe_step_validation(
+    project_root: str | Path,
+    package: Mapping[str, Any],
+    *,
+    current_repository_commit_sha: str,
+    expected_package_fingerprint_sha256: str,
+    candidate_artifact_sha256: str,
+) -> dict[str, Any]:
+    """Revalidate a Safe-Step package, then execute exactly its declared test paths."""
+    package_verification = verify_safe_step_package(
+        project_root,
+        package,
+        current_repository_commit_sha=current_repository_commit_sha,
+        expected_fingerprint_sha256=expected_package_fingerprint_sha256,
+    )
+    if package_verification.get("ok") is not True:
+        raise ValidationExecutionError("safe_step_package_revalidation_failed")
+    validation_plan = package.get("validation_plan")
+    if not isinstance(validation_plan, Mapping):
+        raise ValidationExecutionError("safe_step_validation_plan_missing")
+    tests = validation_plan.get("test_paths")
+    if not isinstance(tests, list) or not tests:
+        raise ValidationExecutionError("safe_step_declared_tests_missing")
+    snapshot_files = (((package.get("evidence") or {}).get("source_snapshot") or {}).get("files") or {})
+    if not isinstance(snapshot_files, Mapping):
+        raise ValidationExecutionError("safe_step_source_snapshot_missing")
+    policy, _ = _load_policy(Path(project_root).resolve(strict=True))
+    for name in tests:
+        path = _resolve_test(Path(project_root).resolve(strict=True), policy, name)
+        entry = snapshot_files.get(name)
+        if not isinstance(entry, Mapping) or entry.get("sha256") != _sha256_bytes(path.read_bytes()):
+            raise ValidationExecutionError("declared_test_not_bound_to_safe_step_snapshot:" + str(name))
+    receipt = execute_declared_tests(
+        project_root,
+        source_revision=current_repository_commit_sha,
+        package_fingerprint_sha256=expected_package_fingerprint_sha256,
+        candidate_artifact_sha256=candidate_artifact_sha256,
+        test_paths=tests,
+    )
+    verification = verify_validation_receipt(
+        project_root,
+        receipt,
+        expected_source_revision=current_repository_commit_sha,
+        expected_package_fingerprint_sha256=expected_package_fingerprint_sha256,
+        expected_candidate_artifact_sha256=candidate_artifact_sha256,
+        expected_test_paths=tests,
+    )
+    return {
+        "package_verification": package_verification,
+        "receipt": receipt,
+        "receipt_verification": verification,
+        "ok": receipt["all_passed"] is True and verification["ok"] is True,
+    }
