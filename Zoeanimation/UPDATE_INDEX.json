@@ -11,8 +11,9 @@
   "upstream_registry": "Zoeanimation/config/upstreams.json",
   "changelog": "Zoeanimation/updates/CHANGELOG.md",
   "adapter_root": "Zoeanimation/adapters",
-  "conditional_backends": ["hunyuanvideo"],
+  "conditional_backends": [],
+  "excluded_backends": ["hunyuanvideo", "wav2lip"],
   "update_policy": "Prefer changes under Zoeanimation for routine animation updates. Change the ZoeOS bridge only when the stable Zoe Animation sub-skill interface contract changes.",
   "third_party_policy": "Use official upstream code and weights externally; do not vendor by default.",
-  "territory_policy": "A territory-gated backend may be routed only after explicit runtime confirmation that use is occurring within that upstream licence's permitted territory. A ZoeOS override does not alter third-party licence terms."
+  "territory_policy": "HunyuanVideo remains excluded while Tencent's current licence excludes the United Kingdom. A ZoeOS routing override must not be used to bypass an upstream territorial restriction. Reassess the official licence if its Territory changes."
 }

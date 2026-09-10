@@ -1,0 +1,5 @@
+# Local voice recordings, model outputs, profiles, and runtime state stay private.
+.zoeos_runtime/
+__pycache__/
+*.py[cod]
+.pytest_cache/

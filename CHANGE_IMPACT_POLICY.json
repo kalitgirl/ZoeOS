@@ -1,6 +1,6 @@
 {
   "schema": "zoeos.change-impact-policy.v1",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "mode": "advisory_validation_only",
   "coverage_required_globs": [
     "zoeos_integration/*.py"
@@ -81,6 +81,18 @@
       "required_tests": [
         "tests/smoke_test_v03011_change_impact.py",
         "tests/smoke_test_v03014_next_step_proposal.py"
+      ]
+    },
+    {
+      "rule_id": "safe_step_orchestrator_contract",
+      "path_globs": [
+        "zoeos_integration/safe_step_orchestrator.py",
+        "SAFE_STEP_ORCHESTRATOR_POLICY.json",
+        "SAFE_STEP_ORCHESTRATOR_MANIFEST.json",
+        "docs/SAFE_STEP_ORCHESTRATOR.md"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v0310_safe_step_orchestrator.py"
       ]
     }
   ],

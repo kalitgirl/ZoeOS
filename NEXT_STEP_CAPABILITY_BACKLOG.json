@@ -1,6 +1,6 @@
 {
   "schema": "zoeos.next-step-capability-backlog.v1",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "mode": "advisory_only",
   "candidates": [
     {
@@ -236,6 +236,61 @@
         }
       ],
       "score": 76,
+      "executable": false
+    },
+    {
+      "proposal_id": "compose_safe_step_development_package",
+      "title": "Compose a safe-step development package",
+      "reason": "Existing independent checks need one deterministic, callable dry-run handoff.",
+      "risk": "low",
+      "success_condition": "A package composes proposal, readiness, change-impact and preflight evidence and rejects drift without executing commands.",
+      "required_inputs": [],
+      "completion_markers": [
+        "SAFE_STEP_ORCHESTRATOR_MANIFEST.json",
+        "zoeos_integration/safe_step_orchestrator.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "nonempty",
+          "path": "SAFE_STEP_ORCHESTRATOR_MANIFEST.json"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/safe_step_orchestrator.py",
+          "symbols": [
+            "prepare_safe_step",
+            "verify_safe_step_package"
+          ]
+        }
+      ],
+      "score": 85,
+      "executable": false
+    },
+    {
+      "proposal_id": "persist_verified_development_sessions",
+      "title": "Persist and resume verified development sessions",
+      "reason": "A prepared package should survive a restart without losing its independently retained fingerprint or becoming executable.",
+      "risk": "low",
+      "success_condition": "A local session can be resumed with exact package binding; stale workspace state, corrupted records and duplicate terminal outcomes cannot be silently accepted.",
+      "required_inputs": [],
+      "completion_markers": [
+        "DEVELOPMENT_SESSION_MANIFEST.json",
+        "zoeos_integration/development_sessions.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "nonempty",
+          "path": "DEVELOPMENT_SESSION_MANIFEST.json"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/development_sessions.py",
+          "symbols": [
+            "DevelopmentSessionStore"
+          ]
+        }
+      ],
+      "score": 84,
       "executable": false
     }
   ]

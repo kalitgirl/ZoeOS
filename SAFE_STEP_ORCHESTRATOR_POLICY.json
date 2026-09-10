@@ -1,0 +1,16 @@
+{
+  "schema": "zoeos.safe-step-policy.v1",
+  "version": "1.0.0",
+  "mode": "dry_run_only",
+  "max_touched_files": 12,
+  "derive_impact_tests": true,
+  "revalidate_before_use": true,
+  "authority": {
+    "mode": "advisory_only",
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}

@@ -17,3 +17,12 @@ This directory is the canonical in-repository home for ZoeVoiceGen releases used
 5. Roll back by pointing `CURRENT.json` back to the prior version.
 
 Do not copy ZoeVoiceGen implementation files into `zoeos_ui/`, `zoeos_integration/`, or `skills/voicegen/`. Those areas should contain only ZoeOS integration/bridge code.
+
+## Voice Studio M1
+
+`studio/` contains the profile, dataset, local training, validation, portable
+voice-package, and Studio UI implementation. Its small ZoeOS adapter is
+`skills/voicegen/studio.py`; the existing command bridge is
+`skills/voicegen/module_runner.py`. Open **Voice Studio** in the existing ZoeOS
+shell. See `studio/README.md` for usage, verification, and engineering-quality
+limits. The engine stays at v1.3 and no newer ZoeOS core version is replaced.

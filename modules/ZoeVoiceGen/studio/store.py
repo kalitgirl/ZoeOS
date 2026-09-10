@@ -98,7 +98,9 @@ class Store:
         atomic_json(self.profile_dir(profile["id"]) / "profile.json", profile)
 
     def create(self, name: str, authorised: bool) -> dict:
-        name = str(name).strip()
+        if not isinstance(name, str):
+            raise ValueError("profile_name_must_be_text")
+        name = name.strip()
         if not name or len(name) > 80 or any(ord(c) < 32 for c in name):
             raise ValueError("profile_name_must_be_1_to_80_characters")
         if authorised is not True:
@@ -256,10 +258,10 @@ class Store:
                 raise ValueError("unsafe_profile_package")
             raw = archive.read("profile.json")
             sums = json.loads(archive.read("SHA256SUMS.json"))
-            if sums.get("profile.json") != hashlib.sha256(raw).hexdigest():
+            if not isinstance(sums, dict) or sums.get("profile.json") != hashlib.sha256(raw).hexdigest():
                 raise ValueError("profile_checksum_mismatch")
             data = json.loads(raw)
-            if data.get("format") != "zoevoicegen.studio.profile.v1":
+            if not isinstance(data, dict) or data.get("format") != "zoevoicegen.studio.profile.v1":
                 raise ValueError("unsupported_profile_format")
         profile = self.create(data.get("name", ""), True)
         profile["imported_metadata"] = {"source_sha256": digest(source), "contains_model_weights": False}

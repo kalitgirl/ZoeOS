@@ -41,12 +41,16 @@ def inspect(source: Path) -> tuple[dict, dict, bytes]:
             raise ValueError("voice_package_metadata_limit")
         files = {i.filename: archive.read(i) for i in infos}
     sums = json.loads(files.pop("SHA256SUMS.json"))
-    if set(sums) != set(files) or any(sums[k] != hashlib.sha256(v).hexdigest() for k, v in files.items()):
+    if not isinstance(sums, dict) or set(sums) != set(files) or any(sums[k] != hashlib.sha256(v).hexdigest() for k, v in files.items()):
         raise ValueError("voice_package_checksum_mismatch")
     profile, checkpoint = json.loads(files["profile.json"]), json.loads(files["checkpoint.json"])
+    if not isinstance(profile, dict) or not isinstance(checkpoint, dict):
+        raise ValueError("voice_package_metadata_must_be_objects")
     if profile.get("format") != FORMAT:
         raise ValueError("voice_package_format_not_supported")
     cfg = checkpoint.get("config", {})
+    if not isinstance(cfg, dict):
+        raise ValueError("voice_package_config_must_be_object")
     if cfg.get("content_dim") != 40 or cfg.get("n_mels") != 128 or cfg.get("n_speakers") != 1:
         raise ValueError("voice_package_architecture_not_supported")
     if cfg.get("sample_rate") != 44100 or cfg.get("hop_length") != 512 or cfg.get("mel_compression") != "log_magnitude":

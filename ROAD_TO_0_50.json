@@ -1,0 +1,170 @@
+{
+  "schema": "zoeos.development-programme.v1",
+  "target_display": "0.50.00",
+  "target_version": "0.50.0",
+  "baseline_release": "0.30.14",
+  "baseline_commit": "0bca21c5feab8e1beaf505f7dd7919468d82dddc",
+  "target_complete": false,
+  "version_numbers_are_not_completion_evidence": true,
+  "milestones": [
+    {
+      "version": "0.31.0",
+      "id": "safe_step_package",
+      "goal": "Compose existing checks into one dry-run development package",
+      "acceptance": [
+        "21 behavioral integration tests pass",
+        "independent fingerprint revalidation rejects stale source, tests, planner, policy and repository commit"
+      ],
+      "status": "implemented_pending_release_validation"
+    },
+    {
+      "version": "0.32.0",
+      "id": "development_sessions",
+      "goal": "Persist and resume local development sessions",
+      "acceptance": [
+        "restart preserves exact package and retained fingerprint",
+        "stale or corrupt sessions are refused",
+        "terminal outcomes are idempotent"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.33.0",
+      "id": "validation_execution_receipts",
+      "goal": "Connect declared tests to actual trusted test execution",
+      "acceptance": [
+        "receipts identify exact source and named tests with exit codes",
+        "failed or unexecuted tests cannot count as pass",
+        "bounded timeout and no manifest-supplied shell commands"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.34.0",
+      "id": "development_workbench",
+      "goal": "Expose preparation and verified results in the primary app",
+      "acceptance": [
+        "phone-readable status and blockers",
+        "no false execution or promotion labels",
+        "one reversible end-to-end development cycle"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.35.0",
+      "id": "persistent_cognitive_memory",
+      "goal": "Persistent explicit memory with provenance and user control",
+      "acceptance": [
+        "write/read/restart/delete tests",
+        "no secret material in routine logs",
+        "memory context does not become action authority"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.37.0",
+      "id": "resumable_skill_chains",
+      "goal": "Resumable project workflows and skill chaining",
+      "acceptance": [
+        "interrupt/restart restores graph",
+        "failure does not rerun completed side effects",
+        "rollback and user cancellation preserve state"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.39.0",
+      "id": "local_external_routing",
+      "goal": "Clear local versus external capability routing",
+      "acceptance": [
+        "no paid fallback without explicit configuration",
+        "per-operation health is truthful",
+        "offline routing is exercised"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.40.0",
+      "id": "continuous_locomotion",
+      "goal": "Natural movement starts, stops and retargeting",
+      "acceptance": [
+        "distance-linked gait and no double-bob",
+        "both axes and interruptions tested in a browser",
+        "persistent visibility and reduced motion preserved"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.42.0",
+      "id": "expression_blending",
+      "goal": "Blend gestures, idle activity and emotions",
+      "acceptance": [
+        "bounded smooth transitions rather than instant pose changes",
+        "speech lifecycle and interrupt tests",
+        "canonical identity unchanged and actual animation review"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.44.0",
+      "id": "speech_body_sync",
+      "goal": "Synchronize actual playback with body and mouth motion",
+      "acceptance": [
+        "playback start/end/error drives visible states",
+        "no fake audio or speech readiness",
+        "fallback and mobile playback verified"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.45.0",
+      "id": "local_model_provider",
+      "goal": "Local-first model transport without mandatory API keys",
+      "acceptance": [
+        "actual local model load and inference evidence",
+        "offline operation and provider failure tested",
+        "license, hardware and model provenance recorded"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.47.0",
+      "id": "vibe_code_proposals",
+      "goal": "Local code-generation and review workflow",
+      "acceptance": [
+        "prompt produces a reviewable bounded patch",
+        "actual generated patch passes a task-specific test",
+        "generation never silently executes or promotes code"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.49.0",
+      "id": "integrated_local_skills",
+      "goal": "Local skill discovery and voice integration",
+      "acceptance": [
+        "real configured voice isolation/TTS/VC tests where supported",
+        "missing checkpoints remain visible blockers",
+        "all skills use the one primary ZoeOS interface"
+      ],
+      "status": "pending"
+    },
+    {
+      "version": "0.50.0",
+      "id": "integration_release",
+      "goal": "Integrated stabilization milestone",
+      "acceptance": [
+        "all earlier acceptance evidence verified on compatible code",
+        "full regression, browser and local-model tests",
+        "artifact, checksum, rollback and exact release CI evidence"
+      ],
+      "status": "pending"
+    }
+  ],
+  "unverified_dependencies": [
+    "Actual local model/checkpoint and model-quality evaluation",
+    "Configured production ZoeVoiceGen engines/checkpoints",
+    "Target-device visual and audio acceptance"
+  ],
+  "promotion_rule": "Do not label 0.50 complete until acceptance evidence exists. Adapters, mocked tests and marker files alone do not prove production model or media readiness."
+}

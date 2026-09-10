@@ -19,3 +19,16 @@ Use this skill for ZoeOS voice isolation, target-speaker/singer extraction, voic
 - The primary ChatBox may stage up to two conversation-scoped audio attachments: source first, optional target/reference voice second. Chunk staging must stay local, hash the completed file, and delete the temporary staged input after the ZoeVoiceGen job finishes or fails.
 
 The machine-readable runtime contract, permissions, entrypoint, and deterministic tests are in `manifest.json`.
+
+## Voice Studio
+
+- Keep profile, dataset, training and Studio UI implementation under
+  `modules/ZoeVoiceGen/studio/`, with `skills/voicegen/studio.py` as the thin adapter.
+- Training requires authorised recordings, explicit local-compute approval and
+  confirmation that the recordings contain one isolated voice.
+- The Studio M1 trainer and imported checkpoints are engineering quality and
+  unreviewed. Do not call them production VC, trained native TTS, or a validated
+  likeness merely because tests or training completed.
+- Do not commit recordings, runtime profiles, checkpoints, or generated audio.
+- Fast verification: `python -m unittest discover -s tests -p 'test_zoevoicegen_studio*.py'`.
+- Optional numerical verification: `python tests/smoke_test_zoevoicegen_studio_engineering.py`.
