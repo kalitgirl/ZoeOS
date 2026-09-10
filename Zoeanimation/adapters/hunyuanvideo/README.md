@@ -1,19 +1,19 @@
 # HunyuanVideo 1.5 adapter policy
 
-HunyuanVideo 1.5 is a conditional backend of the Zoe Animation Studio sub-skill.
+HunyuanVideo 1.5 is tracked by the Zoe Animation Studio sub-skill for future compatibility review, but it is currently an excluded backend.
 
 ## Upstream
 
 - Official repository: `https://github.com/Tencent-Hunyuan/HunyuanVideo-1.5.git`
 - Official model family: `HunyuanVideo-1.5`
-- Supported Zoe tasks: text-to-video and image-to-video.
-- Minimum hardware hint: 14 GB GPU memory when model offloading is enabled, matching the official upstream system requirements.
-- ZoeOS does not vendor Tencent code or model weights; use the official upstream repository/downloads externally.
+- Upstream capabilities include text-to-video and image-to-video.
+- Official minimum hardware hint: 14 GB GPU memory when model offloading is enabled.
+- ZoeOS does not vendor Tencent code or model weights.
 
-## Territory gate
+## UK licence gate
 
-Tencent's current HunyuanVideo 1.5 licence defines its Territory as worldwide excluding the European Union, United Kingdom and South Korea. ZoeOS therefore requires explicit `territory_override_confirmed=True` for any Hunyuan route.
+Tencent's current HunyuanVideo 1.5 licence expressly states that the agreement does not apply in the European Union, United Kingdom or South Korea and defines its Territory as worldwide excluding those places. It grants rights for the Territory only and describes use outside the Territory as unlicensed and unauthorized.
 
-That flag is only a ZoeOS routing acknowledgement. It does not modify Tencent's licence, prove geographic location, or make use permitted in an excluded territory. Do not use a VPN or apparent IP location as the confirmation basis.
+For Zoe Animation Studio's intended private local UK use, HunyuanVideo therefore remains excluded. Zoe must not route to it through `territory_override_confirmed` or another local override while that licence wording remains in force.
 
-Hunyuan should normally be chosen explicitly by the user rather than silently replacing another generator.
+This is a ZoeOS compatibility policy, not a modification of Tencent's licence. Reassess the official upstream licence if Tencent changes the Territory or otherwise grants terms that cover the intended UK use.
