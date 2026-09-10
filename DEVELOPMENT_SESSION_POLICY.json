@@ -32,6 +32,7 @@
   "validation_requires_all_manifest_checks": true,
   "new_outcome_invalidates_approval": true,
   "duplicate_outcome": "reject_without_write",
+  "failure_deduplication_scope": "since_latest_success",
   "review_rejection": "append_failed_review_attempt",
   "raw_state_save": "internal_only",
   "history_overflow": "persist_first_overflow_event_and_hold_before_raising",

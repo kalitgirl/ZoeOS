@@ -131,6 +131,62 @@ class DevelopmentSessionTests(unittest.TestCase):
         with self.assertRaisesRegex(DevelopmentSessionError, "session_history_exhausted"):
             restarted.advance_phase("complete")
 
+    def assert_recurring_failure_holds(self, *, at_capacity, approve, reject):
+        self.fill_approved_review(MAX_HISTORY - 2 if at_capacity else 1)
+        reason = "regression still present"
+        self.store.reject_review(reason)
+        self.store.record_outcome(outcome="success", step="review", checks=["repair verified"])
+        if approve:
+            self.store.approve_review()
+        prior_history = self.store.load()["attempt_history"]
+        restarted = DevelopmentSessionStore(self.root)
+        action = (lambda: restarted.reject_review(reason)) if reject else (
+            lambda: restarted.record_outcome(outcome="failure", step="review", reason=reason))
+        if at_capacity:
+            with self.assertRaisesRegex(DevelopmentSessionError, "attempt_history_limit_reached"):
+                action()
+        else:
+            action()
+        restarted = DevelopmentSessionStore(self.root)
+        state = restarted.load()
+        self.assertEqual(state["review_status"], "rejected" if reject else "pending")
+        self.assertIsNone(state["approved_sequence"])
+        self.assertEqual(state["last_outcome"], "failure")
+        self.assertEqual(state["failure_reason"], reason)
+        self.assertEqual(restarted.learning_summary()["failed_attempts"], 2)
+        if at_capacity:
+            self.assertEqual(state["attempt_history"], prior_history)
+            self.assertEqual(state["history_overflow"]["reason"], reason)
+        else:
+            self.assertEqual(state["attempt_history"][:-1], prior_history)
+            self.assertEqual(state["attempt_history"][-1]["reason"], reason)
+            self.assertIsNone(state["history_overflow"])
+        before = restarted.path.read_bytes()
+        for blocked, error in ((action, "session_history_exhausted" if at_capacity else "duplicate_outcome"),
+                               (restarted.approve_review, "session_history_exhausted" if at_capacity else "latest_outcome_must_be_success"),
+                               (lambda: restarted.advance_phase("promotion"), "session_history_exhausted" if at_capacity else "review_approval_required")):
+            with self.assertRaisesRegex(DevelopmentSessionError, error):
+                blocked()
+            self.assertEqual(restarted.path.read_bytes(), before)
+
+    def test_same_rejection_after_reapproval_invalidates_approval(self):
+        self.assert_recurring_failure_holds(at_capacity=False, approve=True, reject=True)
+
+    def test_same_rejection_after_reapproval_at_capacity_persists_hold(self):
+        self.assert_recurring_failure_holds(at_capacity=True, approve=True, reject=True)
+
+    def test_same_recorded_failure_after_reapproval_invalidates_approval(self):
+        self.assert_recurring_failure_holds(at_capacity=False, approve=True, reject=False)
+
+    def test_same_recorded_failure_after_reapproval_at_capacity_persists_hold(self):
+        self.assert_recurring_failure_holds(at_capacity=True, approve=True, reject=False)
+
+    def test_same_rejection_after_success_before_reapproval_blocks_approval(self):
+        self.assert_recurring_failure_holds(at_capacity=False, approve=False, reject=True)
+
+    def test_same_rejection_after_success_before_reapproval_at_capacity_holds(self):
+        self.assert_recurring_failure_holds(at_capacity=True, approve=False, reject=True)
+
     def test_completed_checks_tampering_is_not_normalized_before_digest(self):
         empty = self.store.load()
         self.store.record_outcome(outcome="success", step="preflight", checks=["a", "b"])

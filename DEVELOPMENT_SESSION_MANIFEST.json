@@ -29,6 +29,7 @@
     "validation_phase_order_enforced": true,
     "required_validation_checks_enforced": true,
     "duplicate_outcomes_rejected": true,
+    "recurring_failure_after_success_invalidates_approval": true,
     "raw_persistence_internal": true,
     "review_rejections_recorded_as_failures": true,
     "integrity_checked_before_normalization": true,

@@ -30,3 +30,5 @@ Follow-up review boundary fixes
 - Block further approval, outcome writes, and phase advancement after overflow, including across restarts; include the overflow event in learning counts.
 - Verify the unmodified state payload digest before validating fields; require canonical completed_checks without repair.
 - Add eight focused regression tests for history boundaries, replay behavior, overflow during promotion, and checksum/canonical-list validation (28 session tests total).
+- Scope failure replay detection to attempts since the latest success so a recurring rejection or failure invalidates a newly approved snapshot, including at capacity.
+- Add six regressions for the same rejection/failure after successful recovery, before and after reapproval, with ordinary and full histories (34 session tests total).

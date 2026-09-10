@@ -387,8 +387,17 @@ class DevelopmentSessionStore:
             "reason": reason,
         }
         identity = {key: value for key, value in attempt.items() if key != "sequence"}
+        replay_history = state["attempt_history"]
+        if outcome == "failure":
+            # A failure recurring after successful evidence is a new safety
+            # event, including after reapproval. Only failures since the most
+            # recent success can be replays of the current failed state.
+            for index in range(len(replay_history) - 1, -1, -1):
+                if replay_history[index]["outcome"] == "success":
+                    replay_history = replay_history[index + 1:]
+                    break
         if any({key: value for key, value in prior.items() if key != "sequence"} == identity
-               for prior in state["attempt_history"]):
+               for prior in replay_history):
             raise DevelopmentSessionError("duplicate_outcome")
         # Any new evidence invalidates approval of the previous snapshot.
         state["review_status"] = "pending"
