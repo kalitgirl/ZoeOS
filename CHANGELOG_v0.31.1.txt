@@ -1,0 +1,18 @@
+ZoeOS stable-step v0.31.1 - Provenance-bound development sessions
+
+Base stable system: ZoeOS 0.31.0
+Base repository revision at build start: 4efcac6c086bbb93c7100661a329d267465867b0
+Backlog candidate: persist-development-sessions
+
+Added
+- DEVELOPMENT_SESSION_MANIFEST.json, DEVELOPMENT_SESSION_POLICY.json, and reusable DEVELOPMENT_SESSION_INSTRUCTIONS.md.
+- zoeos_integration/development_sessions.py with atomic persisted checkpoints.
+- Exact baseline revision + fingerprint binding before a saved session may resume.
+- Embedded SHA-256 state integrity verification so edited/corrupt state fails closed.
+- Explicit successful-validation evidence gate plus review hold before promotion.
+- Bounded success/failure attempt history and a reusable next-safe-action learning summary.
+- Offline smoke tests covering persistence, provenance drift, integrity tampering, review hold, failure learning, and path/symlink guards.
+
+Preserved
+- No command execution, source editing, staging, pushing, merging, or promotion authority is granted by the new component.
+- Existing stable-baseline resolution, readiness verification, safe-step orchestration, promotion gates, and execution-learning authority are unchanged.
