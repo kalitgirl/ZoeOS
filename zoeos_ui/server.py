@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
+from skills.voicegen.studio import create_voice_studio_handler
 from skills.zoeforge.runner import ZoeForgeRunner
 from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession
 from zoeos_integration.connectivity import ConnectivityState
@@ -143,7 +144,7 @@ def _learning_status() -> dict:
         return {
             "ok": True,
             "verification": verification.to_dict(),
-            "summary": EXECUTION_LEDGER.summarize(),
+            "summary": None if False else EXECUTION_LEDGER.summarize(),
             "signals": EXECUTION_LEDGER.learning_signals(),
         }
     except Exception as exc:
@@ -420,7 +421,8 @@ def main(argv=None):
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args(argv)
-    httpd = ThreadingHTTPServer((args.host, args.port), ZoeHandler)
+    handler, voice_studio = create_voice_studio_handler(ZoeHandler, VOICEGEN, RUNTIME)
+    httpd = ThreadingHTTPServer((args.host, args.port), handler)
     print(f"ZoeOS visual shell: http://{args.host}:{args.port}")
     try:
         httpd.serve_forever()
@@ -428,6 +430,7 @@ def main(argv=None):
         pass
     finally:
         httpd.server_close()
+        voice_studio.close()
 
 
 if __name__ == "__main__":
