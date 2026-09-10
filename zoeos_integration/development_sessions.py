@@ -275,6 +275,8 @@ class DevelopmentSessionStore:
         if outcome not in OUTCOMES:
             raise DevelopmentSessionError("invalid_outcome")
         state = self.load()
+        if state["phase"] == "complete":
+            raise DevelopmentSessionError("session_terminal")
         if len(state["attempt_history"]) >= MAX_HISTORY:
             raise DevelopmentSessionError("attempt_history_limit_reached")
         step = _require_text("attempt_step", step, max_len=160)
