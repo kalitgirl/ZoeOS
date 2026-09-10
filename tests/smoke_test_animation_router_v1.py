@@ -30,51 +30,34 @@ chain = router.fallback_chain(GenerationRequest(task="image_to_video"), hardware
 assert chain[0] in {"ltx2", "wan22"}
 assert "hunyuanvideo" not in chain
 assert "wav2lip" not in chain
-assert set(EXCLUDED_ADAPTERS) == {"wav2lip"}
+assert set(EXCLUDED_ADAPTERS) == {"hunyuanvideo", "wav2lip"}
 
-# HunyuanVideo is registered but remains unroutable until the user explicitly confirms
-# that the generation is occurring within Tencent's permitted Territory.
+# Tencent's current HunyuanVideo licence excludes the UK, so the backend remains
+# unavailable even if a legacy caller supplies the old territory acknowledgement.
 hunyuan = UPSTREAMS["hunyuanvideo"]
 assert hunyuan.repo_url == "https://github.com/Tencent-Hunyuan/HunyuanVideo-1.5.git"
 assert hunyuan.recommended_model_family == "HunyuanVideo-1.5"
+assert hunyuan.local_personal_enabled is False
 assert hunyuan.uk_personal_use_compatible is False
-assert hunyuan.requires_territory_confirmation is True
+assert hunyuan.requires_territory_confirmation is False
 assert "United Kingdom" in hunyuan.territory_summary
+assert EXCLUDED_ADAPTERS["hunyuanvideo"] == "uk_territory_excluded_by_current_license"
 
-hunyuan_only = installed_profile(["hunyuanvideo"], backend="cuda", vram_gb=14)
-try:
-    router.select(GenerationRequest(task="text_to_video", preferred_adapter="hunyuanvideo"), hunyuan_only)
-except RuntimeError:
-    pass
-else:
-    raise AssertionError("Hunyuan routed without territory confirmation")
-
-confirmed_hunyuan = GenerationRequest(
-    task="text_to_video",
-    preferred_adapter="hunyuanvideo",
-    territory_override_confirmed=True,
-)
-selected_hunyuan = router.select(confirmed_hunyuan, hunyuan_only)
-assert selected_hunyuan.adapter_id == "hunyuanvideo"
-assert "territory_confirmed" in selected_hunyuan.reasons
-
-hunyuan_i2v = router.select(
+hunyuan_only = installed_profile(["hunyuanvideo"], backend="cuda", vram_gb=24)
+for request in (
+    GenerationRequest(task="text_to_video", preferred_adapter="hunyuanvideo"),
     GenerationRequest(
-        task="image_to_video",
+        task="text_to_video",
         preferred_adapter="hunyuanvideo",
         territory_override_confirmed=True,
     ),
-    hunyuan_only,
-)
-assert hunyuan_i2v.adapter_id == "hunyuanvideo"
-
-hunyuan_low_vram = installed_profile(["hunyuanvideo"], backend="cuda", vram_gb=13)
-try:
-    router.select(confirmed_hunyuan, hunyuan_low_vram)
-except RuntimeError:
-    pass
-else:
-    raise AssertionError("Hunyuan routed below its official 14 GB offloaded minimum")
+):
+    try:
+        router.select(request, hunyuan_only)
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("UK-excluded Hunyuan backend unexpectedly remained routable")
 
 # A known-empty install inventory must not silently behave as "unknown".
 known_empty = installed_profile([], backend="cuda", vram_gb=24)
@@ -102,13 +85,14 @@ except RuntimeError:
 else:
     raise AssertionError("VRAM-incompatible adapters unexpectedly remained routable")
 
-# Routine compatibility updates now live under the isolated Zoeanimation module boundary.
+# Routine compatibility updates live under the isolated Zoeanimation module boundary.
 assert UPSTREAM_CONFIG_PATH == ROOT / "Zoeanimation" / "config" / "upstreams.json"
 assert UPSTREAM_CONFIG_PATH.is_file()
 registry = json.loads(UPSTREAM_CONFIG_PATH.read_text(encoding="utf-8"))
 assert registry["schema_version"] == 2
 assert registry["upstreams"]["ltx2"]["recommended_model_family"] == "LTX-2.5"
-assert registry["upstreams"]["hunyuanvideo"]["requires_territory_confirmation"] is True
+assert registry["upstreams"]["hunyuanvideo"]["local_personal_enabled"] is False
+assert registry["excluded_adapters"]["hunyuanvideo"] == "uk_territory_excluded_by_current_license"
 
 # Current upstream compatibility policy. Third-party code and weights stay external to ZoeOS.
 ltx2 = UPSTREAMS["ltx2"]
@@ -125,6 +109,14 @@ comfyui = UPSTREAMS["comfyui"]
 assert comfyui.repo_url == "https://github.com/Comfy-Org/ComfyUI.git"
 assert comfyui.recommended_version == "0.33.1"
 assert "torch>=2.7" in comfyui.dependency_constraints
+assert "v0.35.0" in comfyui.notes
+
+# Track canonical upstream repository moves without changing adapter IDs.
+cogvideox = UPSTREAMS["cogvideox"]
+assert cogvideox.repo_url == "https://github.com/zai-org/CogVideo.git"
+liveportrait = UPSTREAMS["liveportrait"]
+assert liveportrait.repo_url == "https://github.com/KlingAIResearch/LivePortrait.git"
+assert "InsightFace" in liveportrait.notes
 
 diffusers = UPSTREAMS["diffusers"]
 assert diffusers.repo_url == "https://github.com/huggingface/diffusers.git"
@@ -136,12 +128,12 @@ print(json.dumps({
     "animation_router_v1": "pass",
     "zoeanimation_module_boundary": "pass",
     "isolated_upstream_registry": "pass",
-    "hunyuan_registered": "pass",
-    "hunyuan_territory_gate": "pass",
-    "hunyuan_14gb_minimum": "pass",
+    "hunyuan_uk_exclusion": "pass",
+    "legacy_hunyuan_override_blocked": "pass",
     "ltx2_external_upstream_contract": "pass",
     "ltx2_130_policy": "pass",
-    "comfyui_0331_policy": "pass",
+    "comfyui_0331_hold_with_0350_review": "pass",
+    "canonical_upstream_urls": "pass",
     "diffusers_0400_policy": "pass",
     "hardware_aware_selection": "pass",
     "known_empty_inventory": "pass",
