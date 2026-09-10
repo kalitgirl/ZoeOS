@@ -1,0 +1,39 @@
+{
+  "schema": "zoeos.validation-execution-policy.v1",
+  "version": "1.0.0",
+  "mode": "bounded_test_execution_only",
+  "allowed_test_prefix": "tests/",
+  "allowed_test_name_pattern": "smoke_test_v*.py",
+  "max_tests_per_run": 32,
+  "per_test_timeout_seconds": 120,
+  "require_regular_files": true,
+  "reject_symlinks": true,
+  "runner": "current_python_interpreter",
+  "shell": false,
+  "environment": {
+    "inherit": false,
+    "allow": ["PATH", "PYTHONPATH", "HOME", "TMPDIR", "TEMP", "TMP"],
+    "force": {
+      "OPENAI_API_KEY": "",
+      "ZOEVOICEGEN_URL": "",
+      "ZOEVOICEGEN_COMMAND": ""
+    }
+  },
+  "receipt": {
+    "bind_source_revision": true,
+    "bind_test_file_sha256": true,
+    "record_exit_code": true,
+    "record_timeout": true,
+    "record_stdout_sha256": true,
+    "record_stderr_sha256": true
+  },
+  "authority": {
+    "may_execute_declared_tests": true,
+    "may_execute_arbitrary_commands": false,
+    "may_use_shell": false,
+    "may_edit_source": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}
