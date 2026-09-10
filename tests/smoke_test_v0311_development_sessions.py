@@ -26,7 +26,7 @@ class DevelopmentSessionTests(unittest.TestCase):
             base_version="0.31.0",
             base_revision=BASE_REV,
             baseline_fingerprint=BASE_FINGERPRINT,
-            candidate_id="persist-development-sessions",
+            candidate_id="persist_verified_development_sessions",
         )
 
     def tearDown(self):
@@ -51,7 +51,7 @@ class DevelopmentSessionTests(unittest.TestCase):
             expected_base_revision=BASE_REV,
             expected_baseline_fingerprint=BASE_FINGERPRINT,
         )
-        self.assertEqual(resumed["candidate_id"], "persist-development-sessions")
+        self.assertEqual(resumed["candidate_id"], "persist_verified_development_sessions")
         with self.assertRaises(DevelopmentSessionStale):
             self.store.resume(
                 expected_base_revision="1" * 40,
@@ -97,6 +97,8 @@ class DevelopmentSessionTests(unittest.TestCase):
         self.store.approve_review()
         self.assertEqual(self.store.advance_phase("promotion")["phase"], "promotion")
         self.assertEqual(self.store.advance_phase("complete")["phase"], "complete")
+        with self.assertRaisesRegex(DevelopmentSessionError, "session_terminal"):
+            self.store.record_outcome(outcome="success", step="validation", checks=["duplicate"], artifact_sha256=ARTIFACT_SHA)
 
     def test_failed_attempt_is_retained_as_learning_signal(self):
         state = self.store.record_outcome(
