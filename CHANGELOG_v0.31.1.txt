@@ -7,13 +7,20 @@ Backlog candidate: persist_verified_development_sessions
 Added
 - DEVELOPMENT_SESSION_MANIFEST.json, DEVELOPMENT_SESSION_POLICY.json, and reusable DEVELOPMENT_SESSION_INSTRUCTIONS.md.
 - zoeos_integration/development_sessions.py with atomic persisted checkpoints.
-- Exact baseline revision + fingerprint binding before a saved session may resume.
+- Exact baseline revision, baseline fingerprint, and independently retained safe-step package fingerprint binding before resume.
 - Embedded SHA-256 state integrity verification so edited/corrupt state fails closed.
 - Explicit successful-validation evidence gate plus review hold before promotion.
-- Terminal completed sessions reject further outcome writes, preventing duplicate terminal outcomes.
+- Duplicate success/failure outcomes are rejected without writes; completed sessions reject further outcome writes.
 - Bounded success/failure attempt history and a reusable next-safe-action learning summary.
 - Offline smoke tests covering persistence, provenance drift, integrity tampering, review hold, failure learning, and path/symlink guards.
 
 Preserved
 - No command execution, source editing, staging, pushing, merging, or promotion authority is granted by the new component.
 - Existing stable-baseline resolution, readiness verification, safe-step orchestration, promotion gates, and execution-learning authority are unchanged.
+
+PR review corrections
+- Made review approval mandatory and bound it to the current attempt sequence; subsequent outcomes invalidate it.
+- Required validation-phase evidence with every manifest-declared check and a single tested artifact digest.
+- Made raw persistence internal, rejected empty/dot state paths, and retained review rejections as failed attempts atomically.
+- Added focused regressions for all review findings, including the previously corrected canonical backlog ID and fresh materialized proposal.
+- Updated the session API to require package fingerprints on create/resume; incomplete older PR checkpoints fail closed.

@@ -20,6 +20,11 @@ PHASES = ("preflight", "implementation", "validation", "review", "promotion", "c
 OUTCOMES = {"success", "failure"}
 REVIEW_STATUSES = {"pending", "approved", "rejected"}
 MAX_HISTORY = 64
+REQUIRED_CHECKS = frozenset({
+    "test_development_sessions",
+    "test_development_session_provenance",
+    "test_development_session_review_hold",
+})
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
@@ -84,9 +89,10 @@ def _validate_state(state: Mapping[str, Any]) -> dict[str, Any]:
     _require_commit(data.get("base_revision"))
     _require_sha256("baseline_fingerprint", data.get("baseline_fingerprint"))
     _require_text("candidate_id", data.get("candidate_id"), max_len=160)
+    _require_sha256("package_fingerprint", data.get("package_fingerprint"))
     if data.get("phase") not in PHASES:
         raise DevelopmentSessionError("invalid_phase")
-    if not isinstance(data.get("review_required"), bool):
+    if data.get("review_required") is not True:
         raise DevelopmentSessionError("invalid_review_required")
     if data.get("review_status") not in REVIEW_STATUSES:
         raise DevelopmentSessionError("invalid_review_status")
@@ -100,6 +106,10 @@ def _validate_state(state: Mapping[str, Any]) -> dict[str, Any]:
         if item.get("outcome") not in OUTCOMES:
             raise DevelopmentSessionError("invalid_attempt_outcome")
         _require_text("attempt_step", item.get("step"), max_len=160)
+        if item.get("phase") not in PHASES[:-1]:
+            raise DevelopmentSessionError("invalid_attempt_phase")
+        if item["step"] == "validation" and item["phase"] != "validation":
+            raise DevelopmentSessionError("validation_only_in_validation_phase")
         item_checks = _normalise_checks(item.get("checks", []))
         if item.get("checks") != item_checks:
             raise DevelopmentSessionError("noncanonical_attempt_checks")
@@ -120,11 +130,33 @@ def _validate_state(state: Mapping[str, Any]) -> dict[str, Any]:
     failure_reason = data.get("failure_reason")
     if failure_reason is not None:
         _require_text("failure_reason", failure_reason, max_len=1000)
+    if data["review_status"] == "approved":
+        if (data["phase"] not in {"review", "promotion", "complete"}
+                or not history or data.get("approved_sequence") != len(history)
+                or data["last_outcome"] != "success"):
+            raise DevelopmentSessionError("approval_evidence_mismatch")
+    elif data.get("approved_sequence") is not None:
+        raise DevelopmentSessionError("approval_evidence_mismatch")
+    if data["phase"] in {"review", "promotion", "complete"} and not _validation_succeeded(data):
+        raise DevelopmentSessionError("successful_validation_evidence_required")
+    if data["phase"] == "complete" and data["review_status"] != "approved":
+        raise DevelopmentSessionReviewHold("review_approval_required")
     expected_digest = data.get("state_sha256")
     _require_sha256("state_sha256", expected_digest)
     if _digest_payload(data) != expected_digest:
         raise DevelopmentSessionError("state_integrity_mismatch")
     return data
+
+
+def _validation_succeeded(state: Mapping[str, Any]) -> bool:
+    # Only the latest evidence recorded during validation can open review.
+    attempts = [item for item in state["attempt_history"] if item["phase"] == "validation"]
+    if not attempts:
+        return False
+    latest = attempts[-1]
+    return (latest["step"] == "validation" and latest["outcome"] == "success"
+            and latest["artifact_sha256"] is not None
+            and REQUIRED_CHECKS.issubset(latest["checks"]))
 
 
 class DevelopmentSessionStore:
@@ -133,7 +165,7 @@ class DevelopmentSessionStore:
     def __init__(self, root: str | Path, state_path: str | Path = DEFAULT_STATE_PATH):
         self.root = Path(root).resolve()
         raw = Path(state_path)
-        if raw.is_absolute() or ".." in raw.parts:
+        if not raw.parts or raw.is_absolute() or ".." in raw.parts:
             raise DevelopmentSessionError("unsafe_state_path")
         self.path = self.root.joinpath(raw)
         try:
@@ -159,8 +191,11 @@ class DevelopmentSessionStore:
         base_revision: str,
         baseline_fingerprint: str,
         candidate_id: str,
+        package_fingerprint: str,
         review_required: bool = True,
     ) -> dict[str, Any]:
+        if review_required is not True:
+            raise DevelopmentSessionReviewHold("review_is_mandatory")
         if self.path.exists():
             raise DevelopmentSessionError("session_already_exists")
         state: dict[str, Any] = {
@@ -170,16 +205,18 @@ class DevelopmentSessionStore:
             "base_revision": _require_commit(base_revision),
             "baseline_fingerprint": _require_sha256("baseline_fingerprint", baseline_fingerprint),
             "candidate_id": _require_text("candidate_id", candidate_id, max_len=160),
+            "package_fingerprint": _require_sha256("package_fingerprint", package_fingerprint),
             "phase": "preflight",
             "completed_checks": [],
-            "review_required": bool(review_required),
+            "review_required": True,
             "review_status": "pending",
+            "approved_sequence": None,
             "last_verified_step": None,
             "last_outcome": None,
             "failure_reason": None,
             "attempt_history": [],
         }
-        return self.save(state)
+        return self._save(state)
 
     def load(self) -> dict[str, Any]:
         self._assert_no_symlink_escape()
@@ -192,7 +229,8 @@ class DevelopmentSessionStore:
             raise DevelopmentSessionError("session_unreadable") from exc
         return _validate_state(state)
 
-    def save(self, state: Mapping[str, Any]) -> dict[str, Any]:
+    def _save(self, state: Mapping[str, Any]) -> dict[str, Any]:
+        """Internal persistence; callers must use the checked transition methods."""
         self._assert_no_symlink_escape()
         material = deepcopy(dict(state))
         material["state_sha256"] = _digest_payload(material)
@@ -212,7 +250,9 @@ class DevelopmentSessionStore:
                 tmp.unlink()
         return deepcopy(material)
 
-    def resume(self, *, expected_base_revision: str, expected_baseline_fingerprint: str) -> dict[str, Any]:
+    def resume(self, *, expected_base_revision: str, expected_baseline_fingerprint: str,
+               expected_package_fingerprint: str) -> dict[str, Any]:
+        expected_package = _require_sha256("package_fingerprint", expected_package_fingerprint)
         expected_revision = _require_commit(expected_base_revision)
         expected_fingerprint = _require_sha256("baseline_fingerprint", expected_baseline_fingerprint)
         state = self.load()
@@ -221,6 +261,8 @@ class DevelopmentSessionStore:
             drift.append("base_revision")
         if state["baseline_fingerprint"] != expected_fingerprint:
             drift.append("baseline_fingerprint")
+        if state["package_fingerprint"] != expected_package:
+            drift.append("package_fingerprint")
         if drift:
             raise DevelopmentSessionStale("stale_session:" + ",".join(drift))
         return state
@@ -233,35 +275,35 @@ class DevelopmentSessionStore:
         target_index = PHASES.index(target_phase)
         if target_index != current_index + 1:
             raise DevelopmentSessionError("phase_must_advance_one_step")
-        validation_succeeded = any(
-            item["outcome"] == "success" and item["step"] == "validation"
-            for item in state["attempt_history"]
-        )
+        validation_succeeded = _validation_succeeded(state)
         if target_phase == "review" and not validation_succeeded:
             raise DevelopmentSessionError("successful_validation_evidence_required")
-        if target_phase in {"promotion", "complete"} and state["review_required"] and state["review_status"] != "approved":
+        if target_phase in {"promotion", "complete"} and state["review_status"] != "approved":
             raise DevelopmentSessionReviewHold("review_approval_required")
         if target_phase in {"promotion", "complete"} and not validation_succeeded:
             raise DevelopmentSessionError("successful_validation_evidence_required")
         if target_phase == "complete" and state["last_outcome"] != "success":
             raise DevelopmentSessionError("latest_outcome_must_be_success")
         state["phase"] = target_phase
-        return self.save(state)
+        return self._save(state)
 
     def approve_review(self) -> dict[str, Any]:
         state = self.load()
         if state["phase"] != "review":
             raise DevelopmentSessionError("review_approval_only_in_review_phase")
+        if state["last_outcome"] != "success":
+            raise DevelopmentSessionError("latest_outcome_must_be_success")
         state["review_status"] = "approved"
-        return self.save(state)
+        state["approved_sequence"] = len(state["attempt_history"])
+        return self._save(state)
 
     def reject_review(self, reason: str) -> dict[str, Any]:
         state = self.load()
         if state["phase"] != "review":
             raise DevelopmentSessionError("review_rejection_only_in_review_phase")
+        self._append_outcome(state, outcome="failure", step="review", reason=reason)
         state["review_status"] = "rejected"
-        state["failure_reason"] = _require_text("failure_reason", reason, max_len=1000)
-        return self.save(state)
+        return self._save(state)
 
     def record_outcome(
         self,
@@ -277,35 +319,59 @@ class DevelopmentSessionStore:
         state = self.load()
         if state["phase"] == "complete":
             raise DevelopmentSessionError("session_terminal")
+        self._append_outcome(state, outcome=outcome, step=step, checks=checks,
+                             artifact_sha256=artifact_sha256, reason=reason)
+        return self._save(state)
+
+    @staticmethod
+    def _append_outcome(state: dict[str, Any], *, outcome: str, step: str,
+                        checks: Iterable[str] = (), artifact_sha256: str | None = None,
+                        reason: str | None = None) -> None:
         if len(state["attempt_history"]) >= MAX_HISTORY:
             raise DevelopmentSessionError("attempt_history_limit_reached")
         step = _require_text("attempt_step", step, max_len=160)
+        if step == "validation" and state["phase"] != "validation":
+            raise DevelopmentSessionError("validation_only_in_validation_phase")
         checks_list = _normalise_checks(checks)
         if outcome == "success" and not checks_list:
             raise DevelopmentSessionError("success_requires_checks")
         if outcome == "success" and step == "validation" and artifact_sha256 is None:
             raise DevelopmentSessionError("validation_success_requires_artifact_sha256")
+        if outcome == "success" and step == "validation" and not REQUIRED_CHECKS.issubset(checks_list):
+            raise DevelopmentSessionError("required_validation_checks_missing")
         if outcome == "failure" and not reason:
             raise DevelopmentSessionError("failure_reason_required")
         if artifact_sha256 is not None:
             artifact_sha256 = _require_sha256("artifact_sha256", artifact_sha256)
+            if state["phase"] in {"review", "promotion"}:
+                validated = [item for item in state["attempt_history"]
+                             if item["phase"] == "validation"][-1]
+                if artifact_sha256 != validated["artifact_sha256"]:
+                    raise DevelopmentSessionError("validated_artifact_mismatch")
         if reason is not None:
             reason = _require_text("failure_reason", reason, max_len=1000)
         attempt = {
             "sequence": len(state["attempt_history"]) + 1,
+            "phase": state["phase"],
             "outcome": outcome,
             "step": step,
             "checks": checks_list,
             "artifact_sha256": artifact_sha256,
             "reason": reason,
         }
+        identity = {key: value for key, value in attempt.items() if key != "sequence"}
+        if any({key: value for key, value in prior.items() if key != "sequence"} == identity
+               for prior in state["attempt_history"]):
+            raise DevelopmentSessionError("duplicate_outcome")
+        # Any new evidence invalidates approval of the previous snapshot.
+        state["review_status"] = "pending"
+        state["approved_sequence"] = None
         state["attempt_history"].append(attempt)
         state["last_outcome"] = outcome
         state["last_verified_step"] = step if outcome == "success" else state.get("last_verified_step")
         state["failure_reason"] = reason if outcome == "failure" else None
         if outcome == "success":
             state["completed_checks"] = sorted(set(state["completed_checks"]) | set(checks_list))
-        return self.save(state)
 
     def learning_summary(self) -> dict[str, Any]:
         state = self.load()

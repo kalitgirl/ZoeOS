@@ -5,7 +5,7 @@
   "candidate_id": "persist_verified_development_sessions",
   "implementation": "zoeos_integration/development_sessions.py",
   "default_state_path": ".zoeos_state/development_session.json",
-  "purpose": "Persist bounded self-development progress across process restarts without trusting work from a different verified baseline.",
+  "purpose": "Persist bounded self-development progress across restarts with exact verified baseline and prepared-package binding.",
   "properties": {
     "atomic_state_writes": true,
     "state_integrity": "sha256_canonical_json",
@@ -22,7 +22,15 @@
     "promotes": false,
     "successful_validation_required_before_review": true,
     "validation_artifact_sha256_required": true,
-    "terminal_state_immutable": true
+    "terminal_state_immutable": true,
+    "package_fingerprint_bound": true,
+    "review_approval_mandatory": true,
+    "approval_bound_to_attempt_sequence": true,
+    "validation_phase_order_enforced": true,
+    "required_validation_checks_enforced": true,
+    "duplicate_outcomes_rejected": true,
+    "raw_persistence_internal": true,
+    "review_rejections_recorded_as_failures": true
   },
   "required_checks": [
     "test_development_sessions",
