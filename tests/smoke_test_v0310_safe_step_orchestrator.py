@@ -221,9 +221,23 @@ class SafeStepTests(unittest.TestCase):
     def test_missing_proposal_input_blocks(self):
         name = "NEXT_STEP_CAPABILITY_BACKLOG.json"
         backlog = json.loads((self.root / name).read_text())
-        backlog["candidates"][-1]["required_inputs"] = ["docs/missing_input.json"]
+        # Use a deliberately pending fixture, independent of which real
+        # backlog capabilities have been completed by later releases.
+        backlog["candidates"].append({
+            "proposal_id": "test_missing_proposal_input",
+            "title": "Exercise missing proposal input",
+            "reason": "Verify that required inputs block preparation.",
+            "risk": "low",
+            "success_condition": "Preparation reports the missing input.",
+            "required_inputs": ["docs/missing_input.json"],
+            "completion_markers": ["docs/test_missing_input_completion.json"],
+            "completion_checks": [{"kind": "nonempty", "path": "docs/test_missing_input_completion.json"}],
+            "score": 100,
+            "executable": False,
+        })
         with self.altered(name, json.dumps(backlog)):
             package = self.prepare()
+            self.assertEqual(package["proposal_id"], "test_missing_proposal_input")
             self.assertFalse(package["prepared_for_trusted_review"])
             self.assertIn("missing_proposal_input:docs/missing_input.json", package["blockers"])
 
