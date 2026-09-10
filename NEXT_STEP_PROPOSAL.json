@@ -9,7 +9,7 @@
     "mode": "advisory_only"
   },
   "component_version": "0.30.14",
-  "fingerprint_sha256": "59c23dec67ee8d4cc16833782a9c79d130e6f234e236356eb6a97c561a10e209",
+  "fingerprint_sha256": "d8d7490c29eedf90f13f5ccc5a440c4f14f9a2c6ecb48471e1791e67641493b0",
   "mode": "advisory_only",
   "planner_evidence": {
     "authority": {
@@ -30,38 +30,37 @@
       "bind_release_validation_receipt",
       "compose_safe_step_development_package",
       "materialize_fresh_next_step_proposal",
+      "persist_verified_development_sessions",
       "verify_capability_completion_evidence"
     ],
     "execution_learning_record_count": 0,
     "execution_learning_status": "absent",
     "failure_counts": {},
-    "fingerprint_sha256": "b67fae2bc9ec149e83f3379ff63cbb8b6625158c7f27c1a82f4a5b60761a8e91",
-    "pending_backlog_proposals": [
-      "persist_verified_development_sessions"
-    ],
+    "fingerprint_sha256": "f21cf64a3382609bccce5bc805a4d7e8aff7c69d9e869aa5681fe272fb96ff49",
+    "pending_backlog_proposals": [],
     "preflight_learning_record_count": 0,
     "preflight_learning_status": "absent",
     "prior_outcome_count": 0,
     "recommended_executable": false,
-    "recommended_proposal_id": "persist_verified_development_sessions",
-    "recommended_source": "capability_backlog",
+    "recommended_proposal_id": "inspect_next_uncovered_validation_gap",
+    "recommended_source": "capability_backlog_exhausted",
     "schema": "zoeos.next-step-planner-evidence.v1"
   },
   "recommended": {
     "blocked_by": [],
     "executable": false,
-    "proposal_id": "persist_verified_development_sessions",
-    "reason": "A prepared package should survive a restart without losing its independently retained fingerprint or becoming executable.",
+    "proposal_id": "inspect_next_uncovered_validation_gap",
+    "reason": "All declared capability-backlog candidates are complete, so ZoeOS should inspect verified outcomes and validation coverage instead of inventing duplicate work.",
     "required_inputs": [],
     "risk": "low",
-    "score": 84,
-    "source": "capability_backlog",
-    "success_condition": "A local session can be resumed with exact package binding; stale workspace state, corrupted records and duplicate terminal outcomes cannot be silently accepted.",
-    "title": "Persist and resume verified development sessions"
+    "score": 60,
+    "source": "capability_backlog_exhausted",
+    "success_condition": "A bounded unimplemented capability or recurring verified failure is identified with an explicit deterministic success condition.",
+    "title": "Inspect the next uncovered validation gap"
   },
   "schema": "zoeos.next-step-proposal.v1",
   "source": {
-    "planner_evidence_fingerprint_sha256": "b67fae2bc9ec149e83f3379ff63cbb8b6625158c7f27c1a82f4a5b60761a8e91",
+    "planner_evidence_fingerprint_sha256": "f21cf64a3382609bccce5bc805a4d7e8aff7c69d9e869aa5681fe272fb96ff49",
     "planner_evidence_schema": "zoeos.next-step-planner-evidence.v1",
     "proposal_policy_fingerprint_sha256": "ef01c4e26dd86c37512d8fd20ac3faec6aa6246dffc0baf93a69aaf59dff2f6c",
     "proposal_policy_version": "1.0.0"
