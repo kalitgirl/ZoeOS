@@ -2,7 +2,7 @@
   "schema": "zoeos.development-session-manifest.v1",
   "version": "0.31.1",
   "component": "DevelopmentSessionStore",
-  "candidate_id": "persist-development-sessions",
+  "candidate_id": "persist_verified_development_sessions",
   "implementation": "zoeos_integration/development_sessions.py",
   "default_state_path": ".zoeos_state/development_session.json",
   "purpose": "Persist bounded self-development progress across process restarts without trusting work from a different verified baseline.",
@@ -21,7 +21,8 @@
     "merges": false,
     "promotes": false,
     "successful_validation_required_before_review": true,
-    "validation_artifact_sha256_required": true
+    "validation_artifact_sha256_required": true,
+    "terminal_state_immutable": true
   },
   "required_checks": [
     "test_development_sessions",
