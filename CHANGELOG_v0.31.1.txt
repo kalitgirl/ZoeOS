@@ -24,3 +24,9 @@ PR review corrections
 - Made raw persistence internal, rejected empty/dot state paths, and retained review rejections as failed attempts atomically.
 - Added focused regressions for all review findings, including the previously corrected canonical backlog ID and fresh materialized proposal.
 - Updated the session API to require package fingerprints on create/resume; incomplete older PR checkpoints fail closed.
+
+Follow-up review boundary fixes
+- Persist one bounded overflow hold before reporting history exhaustion, preserving the original 64 attempts and the first refused outcome while invalidating approval.
+- Block further approval, outcome writes, and phase advancement after overflow, including across restarts; include the overflow event in learning counts.
+- Verify the unmodified state payload digest before validating fields; require canonical completed_checks without repair.
+- Add eight focused regression tests for history boundaries, replay behavior, overflow during promotion, and checksum/canonical-list validation (28 session tests total).

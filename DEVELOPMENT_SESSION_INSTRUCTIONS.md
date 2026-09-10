@@ -10,7 +10,7 @@ Use `DevelopmentSessionStore` only as a persistence and decision-support layer a
 4. Advance phases one step at a time: `preflight -> implementation -> validation -> review -> promotion -> complete`.
 5. Run validation outside this component, after implementation and while the session is in `validation`. Record `step="validation"` success only with every check in the manifest's `required_checks` and the tested artifact SHA-256 in one outcome. Only the latest validation-phase attempt may open review; a later failure supersedes earlier success. Record failures with the concrete reason. Failed attempts remain available to `learning_summary()` but never count as success evidence.
 6. At `review`, inspect the code, tests, manifest, changelog, artifact hash, and prior failures. Promotion always remains blocked until `approve_review()` is explicitly called; `review_required=False` is rejected. Approval binds the current attempt sequence and requires the latest outcome to be successful. Any subsequent outcome invalidates that approval, even a success. In review, record successful re-review and explicitly approve the new state before advancing. `reject_review(reason)` atomically persists a failed review attempt and the rejection.
-7. Use `learning_summary()["next_safe_action"]` as an advisory handoff hint. It can say `continue_current_session`, `repair_failed_step`, `hold_for_review`, or `prepare_next_candidate`. It is not authorization to run commands or merge code.
+7. Use `learning_summary()["next_safe_action"]` as an advisory handoff hint. It can say `continue_current_session`, `repair_failed_step`, `hold_for_review`, `prepare_next_candidate`, or `start_new_session`. It is not authorization to run commands or merge code.
 
 ## Restart rule
 
@@ -27,3 +27,11 @@ Use only `create`, `resume`, `advance_phase`, `record_outcome`, `approve_review`
 A repeated outcome with identical phase, step, outcome, normalized checks, artifact hash, and reason raises `duplicate_outcome` without changing history, counts, approval, or disk contents. Completed sessions reject all further outcome writes. Earlier PR snapshots missing package binding or attempt-phase evidence fail closed; start a fresh session rather than guessing missing provenance.
 
 Review or promotion evidence naming a different artifact is rejected. Source changes requiring a new artifact after validation require a new session. Phases advance only forward; if new evidence is recorded after entering promotion, its approval is invalidated and a new session is required. A phase named `promotion` is bookkeeping, not authority to promote a build.
+
+## Capacity and integrity failures
+
+The ordinary attempt history is capped at 64 entries. A new, valid, nonduplicate outcome beyond that limit is persisted in one separate `history_overflow` slot together with cleared approval, its outcome and reason, and the rejected status for an explicit review rejection. Only then does the API raise `attempt_history_limit_reached:session_held`. The 64 original attempts are preserved. This capacity error therefore means a hold was persisted; it does not mean the old approval is still valid.
+
+An overflowed session remains readable for inspection, but all subsequent outcome writes, approvals, and phase advances fail with `session_history_exhausted`, including after restart. `learning_summary()` includes the first overflow outcome in its counts, sets `history_exhausted` to true, and recommends `start_new_session`. Preserve the held session and use a new state path/session for recovery. Replaying an already recorded identical outcome raises `duplicate_outcome` without consuming the overflow slot.
+
+Loading verifies the checksum against the unmodified parsed payload before checking any state fields. `completed_checks` must already be a present, sorted, unique list; missing or noncanonical values are never silently repaired, even when accompanied by a recomputed digest.

@@ -82,6 +82,12 @@ def _validate_state(state: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(state, Mapping):
         raise DevelopmentSessionError("state_not_object")
     data = deepcopy(dict(state))
+    # Verify the exact parsed payload before defaults or normalization can
+    # conceal changes to the persisted fields.
+    expected_digest = data.get("state_sha256")
+    _require_sha256("state_sha256", expected_digest)
+    if _digest_payload(data) != expected_digest:
+        raise DevelopmentSessionError("state_integrity_mismatch")
     if data.get("schema") != SCHEMA:
         raise DevelopmentSessionError("unsupported_schema")
     _require_text("session_id", data.get("session_id"), max_len=128)
@@ -96,11 +102,21 @@ def _validate_state(state: Mapping[str, Any]) -> dict[str, Any]:
         raise DevelopmentSessionError("invalid_review_required")
     if data.get("review_status") not in REVIEW_STATUSES:
         raise DevelopmentSessionError("invalid_review_status")
-    data["completed_checks"] = _normalise_checks(data.get("completed_checks", []))
+    completed_checks = data.get("completed_checks")
+    if not isinstance(completed_checks, list) or completed_checks != _normalise_checks(completed_checks):
+        raise DevelopmentSessionError("noncanonical_completed_checks")
     history = data.get("attempt_history")
     if not isinstance(history, list) or len(history) > MAX_HISTORY:
         raise DevelopmentSessionError("invalid_attempt_history")
-    for index, item in enumerate(history, start=1):
+    overflow = data.get("history_overflow")
+    if overflow is not None:
+        if (not isinstance(overflow, Mapping) or len(history) != MAX_HISTORY
+                or data["phase"] == "complete" or overflow.get("phase") != data["phase"]
+                or data["review_status"] == "approved" or data.get("approved_sequence") is not None
+                or data.get("last_outcome") != overflow.get("outcome")
+                or data.get("failure_reason") != (overflow.get("reason") if overflow.get("outcome") == "failure" else None)):
+            raise DevelopmentSessionError("invalid_history_overflow")
+    for index, item in enumerate(history + ([overflow] if overflow is not None else []), start=1):
         if not isinstance(item, Mapping) or item.get("sequence") != index:
             raise DevelopmentSessionError("invalid_attempt_sequence")
         if item.get("outcome") not in OUTCOMES:
@@ -141,10 +157,6 @@ def _validate_state(state: Mapping[str, Any]) -> dict[str, Any]:
         raise DevelopmentSessionError("successful_validation_evidence_required")
     if data["phase"] == "complete" and data["review_status"] != "approved":
         raise DevelopmentSessionReviewHold("review_approval_required")
-    expected_digest = data.get("state_sha256")
-    _require_sha256("state_sha256", expected_digest)
-    if _digest_payload(data) != expected_digest:
-        raise DevelopmentSessionError("state_integrity_mismatch")
     return data
 
 
@@ -215,6 +227,7 @@ class DevelopmentSessionStore:
             "last_outcome": None,
             "failure_reason": None,
             "attempt_history": [],
+            "history_overflow": None,
         }
         return self._save(state)
 
@@ -250,6 +263,19 @@ class DevelopmentSessionStore:
                 tmp.unlink()
         return deepcopy(material)
 
+    def _save_outcome(self, state: Mapping[str, Any]) -> dict[str, Any]:
+        saved = self._save(state)
+        if saved.get("history_overflow") is not None:
+            # Approval and the first overflow event are durably held before
+            # reporting the capacity error. The original history stays intact.
+            raise DevelopmentSessionError("attempt_history_limit_reached:session_held")
+        return saved
+
+    @staticmethod
+    def _require_active(state: Mapping[str, Any]) -> None:
+        if state.get("history_overflow") is not None:
+            raise DevelopmentSessionError("session_history_exhausted")
+
     def resume(self, *, expected_base_revision: str, expected_baseline_fingerprint: str,
                expected_package_fingerprint: str) -> dict[str, Any]:
         expected_package = _require_sha256("package_fingerprint", expected_package_fingerprint)
@@ -271,6 +297,7 @@ class DevelopmentSessionStore:
         if target_phase not in PHASES:
             raise DevelopmentSessionError("invalid_phase")
         state = self.load()
+        self._require_active(state)
         current_index = PHASES.index(state["phase"])
         target_index = PHASES.index(target_phase)
         if target_index != current_index + 1:
@@ -289,6 +316,7 @@ class DevelopmentSessionStore:
 
     def approve_review(self) -> dict[str, Any]:
         state = self.load()
+        self._require_active(state)
         if state["phase"] != "review":
             raise DevelopmentSessionError("review_approval_only_in_review_phase")
         if state["last_outcome"] != "success":
@@ -303,7 +331,7 @@ class DevelopmentSessionStore:
             raise DevelopmentSessionError("review_rejection_only_in_review_phase")
         self._append_outcome(state, outcome="failure", step="review", reason=reason)
         state["review_status"] = "rejected"
-        return self._save(state)
+        return self._save_outcome(state)
 
     def record_outcome(
         self,
@@ -321,14 +349,13 @@ class DevelopmentSessionStore:
             raise DevelopmentSessionError("session_terminal")
         self._append_outcome(state, outcome=outcome, step=step, checks=checks,
                              artifact_sha256=artifact_sha256, reason=reason)
-        return self._save(state)
+        return self._save_outcome(state)
 
     @staticmethod
     def _append_outcome(state: dict[str, Any], *, outcome: str, step: str,
                         checks: Iterable[str] = (), artifact_sha256: str | None = None,
                         reason: str | None = None) -> None:
-        if len(state["attempt_history"]) >= MAX_HISTORY:
-            raise DevelopmentSessionError("attempt_history_limit_reached")
+        DevelopmentSessionStore._require_active(state)
         step = _require_text("attempt_step", step, max_len=160)
         if step == "validation" and state["phase"] != "validation":
             raise DevelopmentSessionError("validation_only_in_validation_phase")
@@ -366,7 +393,12 @@ class DevelopmentSessionStore:
         # Any new evidence invalidates approval of the previous snapshot.
         state["review_status"] = "pending"
         state["approved_sequence"] = None
-        state["attempt_history"].append(attempt)
+        if len(state["attempt_history"]) == MAX_HISTORY:
+            # One bounded terminal slot preserves the first refused event.
+            # Further operations cannot overwrite it or revive the session.
+            state["history_overflow"] = attempt
+        else:
+            state["attempt_history"].append(attempt)
         state["last_outcome"] = outcome
         state["last_verified_step"] = step if outcome == "success" else state.get("last_verified_step")
         state["failure_reason"] = reason if outcome == "failure" else None
@@ -375,9 +407,13 @@ class DevelopmentSessionStore:
 
     def learning_summary(self) -> dict[str, Any]:
         state = self.load()
-        successes = sum(item["outcome"] == "success" for item in state["attempt_history"])
-        failures = len(state["attempt_history"]) - successes
-        if state["review_required"] and state["phase"] == "review" and state["review_status"] != "approved":
+        overflow = state.get("history_overflow")
+        attempts = state["attempt_history"] + ([overflow] if overflow is not None else [])
+        successes = sum(item["outcome"] == "success" for item in attempts)
+        failures = len(attempts) - successes
+        if overflow is not None:
+            next_safe_action = "start_new_session"
+        elif state["review_required"] and state["phase"] == "review" and state["review_status"] != "approved":
             next_safe_action = "hold_for_review"
         elif state["last_outcome"] == "failure":
             next_safe_action = "repair_failed_step"
@@ -394,5 +430,6 @@ class DevelopmentSessionStore:
             "completed_checks": list(state["completed_checks"]),
             "last_verified_step": state["last_verified_step"],
             "failure_reason": state["failure_reason"],
+            "history_exhausted": overflow is not None,
             "next_safe_action": next_safe_action,
         }

@@ -33,5 +33,9 @@
   "new_outcome_invalidates_approval": true,
   "duplicate_outcome": "reject_without_write",
   "review_rejection": "append_failed_review_attempt",
-  "raw_state_save": "internal_only"
+  "raw_state_save": "internal_only",
+  "history_overflow": "persist_first_overflow_event_and_hold_before_raising",
+  "max_overflow_evidence": 1,
+  "exhausted_session": "block_mutations_and_start_new_session",
+  "integrity_check_order": "verify_unmodified_payload_then_validate_canonical_fields"
 }

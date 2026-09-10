@@ -1,4 +1,5 @@
 """Offline smoke/integrity tests for provenance-bound development sessions."""
+import hashlib
 import json
 import tempfile
 import unittest
@@ -9,6 +10,7 @@ from zoeos_integration.development_sessions import (
     DevelopmentSessionReviewHold,
     DevelopmentSessionStale,
     DevelopmentSessionStore,
+    MAX_HISTORY,
     REQUIRED_CHECKS,
 )
 
@@ -44,6 +46,126 @@ class DevelopmentSessionTests(unittest.TestCase):
         self.store.record_outcome(outcome="success", step="validation",
                                   checks=REQUIRED_CHECKS, artifact_sha256=ARTIFACT_SHA)
         self.store.advance_phase("review")
+
+    def fill_approved_review(self, count=MAX_HISTORY):
+        for index in range(count - 1):
+            self.store.record_outcome(outcome="success", step="preflight",
+                                      checks=[f"check_{index}"])
+        self.enter_review()
+        self.store.approve_review()
+
+    def assert_exhausted_review(self, prior_history, expected_status, reason):
+        restarted = DevelopmentSessionStore(self.root)
+        state = restarted.load()
+        self.assertEqual(state["attempt_history"], prior_history)
+        self.assertEqual(len(state["attempt_history"]), MAX_HISTORY)
+        self.assertEqual(state["review_status"], expected_status)
+        self.assertIsNone(state["approved_sequence"])
+        self.assertEqual(state["last_outcome"], "failure")
+        self.assertEqual(state["failure_reason"], reason)
+        self.assertEqual(state["history_overflow"]["reason"], reason)
+        self.assertEqual(state["history_overflow"]["sequence"], MAX_HISTORY + 1)
+        self.assertEqual(restarted.learning_summary()["failed_attempts"], 1)
+        self.assertEqual(restarted.learning_summary()["next_safe_action"], "start_new_session")
+        before = restarted.path.read_bytes()
+        for action in (lambda: restarted.advance_phase("promotion"),
+                       restarted.approve_review,
+                       lambda: restarted.record_outcome(outcome="success", step="review", checks=["retry"]),
+                       lambda: restarted.reject_review("another rejection")):
+            with self.assertRaisesRegex(DevelopmentSessionError, "session_history_exhausted"):
+                action()
+            self.assertEqual(restarted.path.read_bytes(), before)
+
+    def test_full_history_failure_persists_hold_before_raising(self):
+        self.fill_approved_review()
+        history = self.store.load()["attempt_history"]
+        with self.assertRaisesRegex(DevelopmentSessionError, "attempt_history_limit_reached"):
+            self.store.record_outcome(outcome="failure", step="review", reason="late regression")
+        self.assert_exhausted_review(history, "pending", "late regression")
+
+    def test_full_history_rejection_persists_hold_before_raising(self):
+        self.fill_approved_review()
+        history = self.store.load()["attempt_history"]
+        with self.assertRaisesRegex(DevelopmentSessionError, "attempt_history_limit_reached"):
+            self.store.reject_review("review rejected")
+        self.assert_exhausted_review(history, "rejected", "review rejected")
+
+    def test_last_available_slot_records_failure_normally(self):
+        self.fill_approved_review(MAX_HISTORY - 1)
+        state = self.store.reject_review("last-slot rejection")
+        self.assertEqual(len(state["attempt_history"]), MAX_HISTORY)
+        self.assertIsNone(state.get("history_overflow"))
+        self.assertEqual(state["attempt_history"][-1]["reason"], "last-slot rejection")
+        self.assertEqual(state["review_status"], "rejected")
+        with self.assertRaises(DevelopmentSessionReviewHold):
+            DevelopmentSessionStore(self.root).advance_phase("promotion")
+
+    def test_new_success_at_capacity_also_persists_hold(self):
+        self.fill_approved_review()
+        with self.assertRaisesRegex(DevelopmentSessionError, "attempt_history_limit_reached"):
+            self.store.record_outcome(outcome="success", step="review", checks=["new review evidence"])
+        restarted = DevelopmentSessionStore(self.root)
+        self.assertIsNone(restarted.load()["approved_sequence"])
+        self.assertEqual(restarted.learning_summary()["next_safe_action"], "start_new_session")
+        with self.assertRaisesRegex(DevelopmentSessionError, "session_history_exhausted"):
+            restarted.advance_phase("promotion")
+
+    def test_duplicate_at_capacity_preserves_approved_snapshot(self):
+        self.fill_approved_review(MAX_HISTORY - 1)
+        args = dict(outcome="success", step="review", checks=["review checked"])
+        self.store.record_outcome(**args)
+        self.store.approve_review()
+        before = self.store.path.read_bytes()
+        with self.assertRaisesRegex(DevelopmentSessionError, "duplicate_outcome"):
+            self.store.record_outcome(**args)
+        self.assertEqual(self.store.path.read_bytes(), before)
+        self.assertEqual(self.store.advance_phase("promotion")["phase"], "promotion")
+
+    def test_overflow_in_promotion_blocks_completion_after_restart(self):
+        self.fill_approved_review()
+        self.store.advance_phase("promotion")
+        with self.assertRaisesRegex(DevelopmentSessionError, "attempt_history_limit_reached"):
+            self.store.record_outcome(outcome="failure", step="promotion", reason="promotion failed")
+        restarted = DevelopmentSessionStore(self.root)
+        self.assertEqual(restarted.load()["failure_reason"], "promotion failed")
+        with self.assertRaisesRegex(DevelopmentSessionError, "session_history_exhausted"):
+            restarted.advance_phase("complete")
+
+    def test_completed_checks_tampering_is_not_normalized_before_digest(self):
+        empty = self.store.load()
+        self.store.record_outcome(outcome="success", step="preflight", checks=["a", "b"])
+        populated = self.store.load()
+        cases = [("missing_empty", empty, None), ("missing_populated", populated, None),
+                 ("duplicate", populated, ["a", "b", "a"]),
+                 ("reordered", populated, ["b", "a"]), ("string", populated, "ab")]
+        for name, original, checks in cases:
+            with self.subTest(name=name):
+                altered = dict(original)
+                if checks is None:
+                    del altered["completed_checks"]
+                else:
+                    altered["completed_checks"] = checks
+                self.store.path.write_text(json.dumps(altered))
+                before = self.store.path.read_bytes()
+                with self.assertRaisesRegex(DevelopmentSessionError, "state_integrity_mismatch"):
+                    DevelopmentSessionStore(self.root).load()
+                self.assertEqual(self.store.path.read_bytes(), before)
+
+    def test_resealed_noncanonical_completed_checks_are_rejected(self):
+        original = self.store.load()
+        for checks in (None, ["b", "a"], ["a", "a"], "a", {}):
+            with self.subTest(checks=checks):
+                altered = dict(original)
+                altered.pop("state_sha256")
+                if checks is None:
+                    del altered["completed_checks"]
+                else:
+                    altered["completed_checks"] = checks
+                material = json.dumps(altered, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+                altered["state_sha256"] = hashlib.sha256(material.encode()).hexdigest()
+                self.store.path.write_text(json.dumps(altered))
+                with self.assertRaisesRegex(DevelopmentSessionError, "noncanonical_completed_checks"):
+                    self.store.load()
 
     def test_same_baseline_different_package_is_stale_after_restart(self):
         restarted = DevelopmentSessionStore(self.root)

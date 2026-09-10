@@ -30,7 +30,10 @@
     "required_validation_checks_enforced": true,
     "duplicate_outcomes_rejected": true,
     "raw_persistence_internal": true,
-    "review_rejections_recorded_as_failures": true
+    "review_rejections_recorded_as_failures": true,
+    "integrity_checked_before_normalization": true,
+    "history_overflow_invalidates_approval": true,
+    "bounded_overflow_evidence": 1
   },
   "required_checks": [
     "test_development_sessions",
