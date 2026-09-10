@@ -31,6 +31,11 @@ jobs:
       - name: Compile Python
         run: python -m compileall -q zoeos_integration zoeos_ui skills run_zoeos.py
 
+      - name: Validate separate skill packages
+        run: |
+          python tests/smoke_test_skill_package_layout.py
+          python -m unittest discover -s tests -p 'test_skill_package_layout.py' -v
+
       - name: Run ZoeOS regression smoke tests
         shell: bash
         run: |
