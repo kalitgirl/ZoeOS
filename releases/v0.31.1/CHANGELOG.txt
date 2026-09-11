@@ -1,0 +1,12 @@
+ZoeOS v0.31.1 - Provenance-Bound Development Sessions
+
+- Adds restart-safe, checksum-protected development-session persistence bound to the exact verified baseline and safe-step package fingerprint.
+- Requires complete validation evidence plus explicit review approval before promotion bookkeeping.
+- Retains bounded success/failure history and exposes a deterministic next-safe-action learning hint for future build-loop orchestration.
+- Rejects stale provenance, edited/noncanonical state, duplicate outcomes, terminal-state mutation, and history-overflow reuse.
+- Adds no command execution, source-editing, staging, push, merge, or promotion authority.
+
+Validated implementation head: 659971c7a23239cecfc2f0ac1914e2065b005a4e
+Focused smoke: 34/34 pass
+GitHub Actions: runtime validation and source snapshot pass
+Stable predecessor: v0.31.0
