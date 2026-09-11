@@ -5,6 +5,7 @@ import re
 from typing import Callable
 
 from .cognitive_transport import CognitiveTransport, default_transport
+from .identity import creator_reply, identity_instructions
 
 
 @dataclass(frozen=True)
@@ -69,13 +70,13 @@ class ZoeCognitiveSession:
     }
 
     AVATAR_COMMANDS = {
-        "wave": (r"^(please\s+)?wave\b", r"\bwave (at|to) me\b", r"\bzoe[, ]+wave\b"),
-        "nod": (r"^(please\s+)?nod\b",),
-        "point": (r"^(please\s+)?point\b",),
-        "laugh": (r"^(please\s+)?laugh\b",),
-        "stretch": (r"^(please\s+)?stretch\b",),
-        "thinking": (r"^(please\s+)?think\b",),
-        "celebrate": (r"^(please\s+)?celebrate\b",),
+        "wave": (r"wave(?: (?:at|to) me)?",),
+        "nod": (r"nod",),
+        "point": (r"point",),
+        "laugh": (r"laugh",),
+        "stretch": (r"stretch",),
+        "thinking": (r"think",),
+        "celebrate": (r"celebrate",),
     }
 
     def __init__(self, registry, orchestrator, *, transport: CognitiveTransport | None = None,
@@ -139,8 +140,9 @@ class ZoeCognitiveSession:
 
     def instructions(self) -> str:
         return (
-            "You are Zoe, the persistent adult assistant inside ZoeOS. You are speaking directly to Kali. "
-            "Be warm, natural, concise by default, and maintain continuity with the supplied conversation. "
+            identity_instructions()
+            + "\n\n"
+            + "Be warm, natural, concise by default, and maintain continuity with the supplied conversation. "
             "The host runtime executes tools and skills before you are called. Never claim you searched, generated, "
             "saved, converted, uploaded, rendered, sent, or otherwise executed an action unless the host has supplied "
             "a successful execution result. If an action is not connected, say it is not connected rather than inventing success. "
@@ -169,8 +171,10 @@ class ZoeCognitiveSession:
     @classmethod
     def _avatar_event(cls, text: str) -> str | None:
         low = text.lower().strip()
+        low = re.sub(r"^(?:(?:hey|hi|hello)\s+)?zoe[,! ]+", "", low)
+        low = re.sub(r"^(?:please\s+)?(?:(?:can|could|would|will) you\s+)?(?:please\s+)?", "", low)
         for event, patterns in cls.AVATAR_COMMANDS.items():
-            if any(re.search(pattern, low, re.I) for pattern in patterns):
+            if any(re.fullmatch(rf"(?:{pattern})(?:,? please)?[.!?]*", low) for pattern in patterns):
                 return event
         return None
 
@@ -266,6 +270,10 @@ class ZoeCognitiveSession:
         if not clean:
             return CognitiveTurn(False, "", provider_error="empty_message")
 
+        identity_reply = creator_reply(clean)
+        if identity_reply is not None:
+            return CognitiveTurn(True, identity_reply, provider="local_identity")
+
         skill_id = self._detect_skill(clean)
         if skill_id:
             return self._execute_skill(skill_id, clean)
@@ -274,7 +282,12 @@ class ZoeCognitiveSession:
         if avatar_event:
             return CognitiveTurn(True, "Of course. 💜", avatar_event, "playful", provider="local_avatar_command")
 
-        context = list(history or [])[-23:]
+        # Conversation history is dialogue, never a second instruction channel.
+        context = [
+            {"role": item["role"], "content": str(item.get("content", ""))}
+            for item in (history or [])
+            if item.get("role") in {"user", "assistant", "zoe"}
+        ][-23:]
         if not context or context[-1].get("role") != "user" or context[-1].get("content") != clean:
             context.append({"role": "user", "content": clean})
         reply = self.transport.generate(context, instructions=self.instructions())

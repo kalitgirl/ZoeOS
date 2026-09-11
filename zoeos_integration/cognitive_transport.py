@@ -74,7 +74,8 @@ class OpenAIResponsesTransport(CognitiveTransport):
             role = str(item.get("role", "user"))
             if role == "zoe":
                 role = "assistant"
-            if role not in {"user", "assistant", "developer", "system"}:
+            # Trusted host instructions have their own top-level field.
+            if role not in {"user", "assistant"}:
                 continue
             content = str(item.get("content", "")).strip()
             if not content:
