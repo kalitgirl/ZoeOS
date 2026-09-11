@@ -433,6 +433,9 @@ def execute_safe_step_validation(
     if not isinstance(snapshot_files, Mapping):
         raise ValidationExecutionError("safe_step_source_snapshot_missing")
     policy, _ = _load_policy(Path(project_root).resolve(strict=True))
+    policy_entry = snapshot_files.get(POLICY_FILE)
+    if not isinstance(policy_entry, Mapping) or policy_entry.get("sha256") != _sha256_bytes((Path(project_root) / POLICY_FILE).read_bytes()):
+        raise ValidationExecutionError("execution_policy_not_bound_to_safe_step_snapshot")
     for name in tests:
         path = _resolve_test(Path(project_root).resolve(strict=True), policy, name)
         entry = snapshot_files.get(name)

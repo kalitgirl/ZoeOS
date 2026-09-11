@@ -304,6 +304,19 @@ class ValidationExecutionTests(unittest.TestCase):
             self.assertFalse(result["post_execution_package_verification"]["ok"])
             self.assertFalse(result["source_snapshot_unchanged"])
 
+    def test_execution_policy_drift_after_preparation_prevents_launch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project";shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns("__pycache__", ".git"))
+            package = prepare_safe_step(root, repository_commit_sha=SOURCE_REVISION, touched_files=[FIXTURE], additional_tests=[FIXTURE])
+            self.assertTrue(package["prepared_for_trusted_review"], package["blockers"])
+            policy = json.loads((root / "VALIDATION_EXECUTION_POLICY.json").read_text())
+            policy["per_test_timeout_seconds"] += 1
+            (root / "VALIDATION_EXECUTION_POLICY.json").write_text(json.dumps(policy))
+            with mock.patch("zoeos_integration.validation_execution.subprocess.Popen") as spawn:
+                with self.assertRaisesRegex(ValidationExecutionError, "safe_step_package_revalidation_failed"):
+                    execute_safe_step_validation(root, package, current_repository_commit_sha=SOURCE_REVISION, expected_package_fingerprint_sha256=package["fingerprint_sha256"], candidate_artifact_sha256="2" * 64)
+                spawn.assert_not_called()
+
     def test_missing_test_after_execution_is_failed_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             name = "tests/smoke_test_vdelete.py"
