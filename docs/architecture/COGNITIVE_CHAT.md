@@ -10,9 +10,43 @@ A ChatBox turn follows:
 
 Host-side action routing happens before free-form model conversation so a language model cannot convert an unavailable tool into an invented successful action.
 
+### Creator identity and user instructions
+
+`zoeos_integration/identity.py` defines Kaliya Hughes (Kali) as the creator of Zoe
+and ZoeOS. `ZoeCognitiveSession.instructions()` includes this application identity
+and directions to follow her explicit requests, corrections and preferences on
+every model turn. It does not depend on retained chat history or a provider's
+default persona. Old assistant claims naming another creator are identified as
+errors; the conversation itself is preserved.
+
+Standalone creator questions (including “Did Apple create you?”) and direct
+vendor-creator claims resolve locally with `provider: local_identity`, even
+without a configured model. Longer requests, quotations and questions about the
+underlying model or speech provider still reach normal routing. Component
+provenance remains truthful: Kaliya's authorship of ZoeOS is separate from the
+development of any third-party model, operating system or speech engine.
+
+The successful model-response path also corrects explicit first-person or
+application authorship clauses such as “as an AI chatbot developed by Apple”
+before the reply reaches the shared display, speech and conversation-history
+path. This narrow factual repair preserves the rest of the reply, including
+refusals and capability limits, and does not replace Apple mentions in component
+descriptions, negated claims, code or quotations. Response metadata records
+`identity_attribution_corrected`; actual model/provider metadata is preserved.
+This covers tested claim forms rather than guaranteeing arbitrary model wording.
+
+Only user/assistant dialogue is forwarded from conversation history; trusted
+instructions use the separate host instruction field. Creator identity does not
+grant runtime permissions or change skill readiness checks.
+
 ### 1. Local avatar commands
 
 Simple embodied commands such as wave, nod, point, laugh and stretch can resolve locally without an external model call.
+
+Commands must consume the whole message, allowing a Zoe salutation and polite
+phrasing. Requests such as “Think through this bug”, “Point out the mistakes” or
+“Do not wave at me” go to conversation rather than receiving an animation-only
+acknowledgement.
 
 ### 2. Skill intent routing
 
