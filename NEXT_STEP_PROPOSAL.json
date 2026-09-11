@@ -9,7 +9,7 @@
     "mode": "advisory_only"
   },
   "component_version": "0.30.14",
-  "fingerprint_sha256": "d8d7490c29eedf90f13f5ccc5a440c4f14f9a2c6ecb48471e1791e67641493b0",
+  "fingerprint_sha256": "5091b15d0b60907733494db3804e1e25aa2167f570a613d7dcfc64794b7e29e5",
   "mode": "advisory_only",
   "planner_evidence": {
     "authority": {
@@ -20,7 +20,7 @@
       "may_stage_or_push": false,
       "mode": "advisory_only"
     },
-    "backlog_fingerprint_sha256": "23cce90a68733f46f8a38eee40f554b2348cc6645facf86f158e63712c790b08",
+    "backlog_fingerprint_sha256": "3eeaa180d2c5257d5ccdc6c4ee64abeee9e877fc09e42809ac677a5cea164a7a",
     "backlog_status": "verified",
     "completed_backlog_proposals": [
       "add_capability_aware_next_step_planner",
@@ -29,6 +29,7 @@
       "bind_change_impact_required_tests",
       "bind_release_validation_receipt",
       "compose_safe_step_development_package",
+      "execute_declared_validation_tests",
       "materialize_fresh_next_step_proposal",
       "persist_verified_development_sessions",
       "verify_capability_completion_evidence"
@@ -36,31 +37,33 @@
     "execution_learning_record_count": 0,
     "execution_learning_status": "absent",
     "failure_counts": {},
-    "fingerprint_sha256": "f21cf64a3382609bccce5bc805a4d7e8aff7c69d9e869aa5681fe272fb96ff49",
-    "pending_backlog_proposals": [],
+    "fingerprint_sha256": "a8f9cff565d40ea764dc5f1b51da17d84090607fbb7fdead0e03c976da083597",
+    "pending_backlog_proposals": [
+      "expose_development_workbench"
+    ],
     "preflight_learning_record_count": 0,
     "preflight_learning_status": "absent",
     "prior_outcome_count": 0,
     "recommended_executable": false,
-    "recommended_proposal_id": "inspect_next_uncovered_validation_gap",
-    "recommended_source": "capability_backlog_exhausted",
+    "recommended_proposal_id": "expose_development_workbench",
+    "recommended_source": "capability_backlog",
     "schema": "zoeos.next-step-planner-evidence.v1"
   },
   "recommended": {
     "blocked_by": [],
     "executable": false,
-    "proposal_id": "inspect_next_uncovered_validation_gap",
-    "reason": "All declared capability-backlog candidates are complete, so ZoeOS should inspect verified outcomes and validation coverage instead of inventing duplicate work.",
+    "proposal_id": "expose_development_workbench",
+    "reason": "Preparation, blockers and validation receipts should be visible in the one primary ZoeOS interface without implying unverified execution or promotion.",
     "required_inputs": [],
-    "risk": "low",
-    "score": 60,
-    "source": "capability_backlog_exhausted",
-    "success_condition": "A bounded unimplemented capability or recurring verified failure is identified with an explicit deterministic success condition.",
-    "title": "Inspect the next uncovered validation gap"
+    "risk": "medium",
+    "score": 83,
+    "source": "capability_backlog",
+    "success_condition": "A phone-readable workbench shows current session phase, blockers and validation receipt state, with truthful labels and one reversible end-to-end development cycle.",
+    "title": "Expose verified development work in the primary ZoeOS app"
   },
   "schema": "zoeos.next-step-proposal.v1",
   "source": {
-    "planner_evidence_fingerprint_sha256": "f21cf64a3382609bccce5bc805a4d7e8aff7c69d9e869aa5681fe272fb96ff49",
+    "planner_evidence_fingerprint_sha256": "a8f9cff565d40ea764dc5f1b51da17d84090607fbb7fdead0e03c976da083597",
     "planner_evidence_schema": "zoeos.next-step-planner-evidence.v1",
     "proposal_policy_fingerprint_sha256": "ef01c4e26dd86c37512d8fd20ac3faec6aa6246dffc0baf93a69aaf59dff2f6c",
     "proposal_policy_version": "1.0.0"

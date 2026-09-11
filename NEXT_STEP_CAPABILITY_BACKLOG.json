@@ -1,6 +1,6 @@
 {
   "schema": "zoeos.next-step-capability-backlog.v1",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "mode": "advisory_only",
   "candidates": [
     {
@@ -291,6 +291,73 @@
         }
       ],
       "score": 84,
+      "executable": false
+    },
+    {
+      "proposal_id": "execute_declared_validation_tests",
+      "title": "Execute declared validation tests with bound receipts",
+      "reason": "A Safe-Step package naming tests is not evidence that those exact tests ran on the intended source.",
+      "risk": "medium",
+      "success_condition": "Only policy-allowed declared tests execute without a shell, and a tamper-evident receipt binds source revision, test digests, exit codes, timeouts and candidate artifact digest.",
+      "required_inputs": [],
+      "completion_markers": [
+        "VALIDATION_EXECUTION_POLICY.json",
+        "VALIDATION_EXECUTION_MANIFEST.json",
+        "zoeos_integration/validation_execution.py",
+        "tests/smoke_test_v0320_validation_execution.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "json_field_equals",
+          "path": "VALIDATION_EXECUTION_POLICY.json",
+          "field": "schema",
+          "equals": "zoeos.validation-execution-policy.v1"
+        },
+        {
+          "kind": "json_field_equals",
+          "path": "VALIDATION_EXECUTION_MANIFEST.json",
+          "field": "component",
+          "equals": "ValidationExecutionReceipt"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/validation_execution.py",
+          "symbols": [
+            "execute_declared_tests",
+            "execute_safe_step_validation",
+            "verify_validation_receipt"
+          ]
+        },
+        {
+          "kind": "nonempty",
+          "path": "tests/smoke_test_v0320_validation_execution.py"
+        }
+      ],
+      "score": 88,
+      "executable": false
+    },
+    {
+      "proposal_id": "expose_development_workbench",
+      "title": "Expose verified development work in the primary ZoeOS app",
+      "reason": "Preparation, blockers and validation receipts should be visible in the one primary ZoeOS interface without implying unverified execution or promotion.",
+      "risk": "medium",
+      "success_condition": "A phone-readable workbench shows current session phase, blockers and validation receipt state, with truthful labels and one reversible end-to-end development cycle.",
+      "required_inputs": [],
+      "completion_markers": [
+        "DEVELOPMENT_WORKBENCH_MANIFEST.json",
+        "zoeos_ui/web/development-workbench.js"
+      ],
+      "completion_checks": [
+        {
+          "kind": "nonempty",
+          "path": "DEVELOPMENT_WORKBENCH_MANIFEST.json"
+        },
+        {
+          "kind": "nonempty",
+          "path": "zoeos_ui/web/development-workbench.js"
+        }
+      ],
+      "score": 83,
       "executable": false
     }
   ]
