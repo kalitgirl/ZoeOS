@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "policy_version": "1.0.0",
+  "component_version": "0.60.0",
+  "mode": "preview_only",
+  "purpose": "Bound local ZoeCode generation to read-only context collection and host-generated diff previews.",
+  "capabilities": {
+    "active_file_writes": false,
+    "shell_execution": false,
+    "project_command_execution": false,
+    "test_execution": false,
+    "file_delete": false,
+    "file_rename": false,
+    "symlink_reads": false,
+    "binary_reads": false,
+    "secret_reads": false,
+    "external_network_access": false,
+    "loopback_model_transport_used": true,
+    "api_keys": false,
+    "secret_scan_best_effort": true,
+    "patch_application": false,
+    "execution_authority": false
+  },
+  "receipt_scope": {
+    "project_commands": "ZoeCode does not run repository, build, or test commands.",
+    "supervisor_diagnostics": "Outside this receipt, the local-model supervisor may run a fixed OS health diagnostic such as /usr/sbin/lsof on macOS."
+  },
+  "limits": {
+    "max_prompt_chars": 16000,
+    "max_declared_paths": 20,
+    "max_files": 12,
+    "max_path_chars": 240,
+    "max_path_component_chars": 128,
+    "max_file_bytes": 256000,
+    "max_total_context_bytes": 1000000,
+    "max_generated_file_bytes": 512000,
+    "max_total_generated_bytes": 2000000,
+    "max_diff_chars": 2000000,
+    "max_tests": 12,
+    "max_acceptance_criteria": 12,
+    "max_constraints": 12
+  },
+  "path_policy": {
+    "allowed_text_extensions": [
+      ".c", ".cc", ".cfg", ".cpp", ".cs", ".css", ".csv", ".go", ".gradle",
+      ".h", ".hpp", ".html", ".ini", ".java", ".js", ".json", ".jsx", ".kt",
+      ".kts", ".md", ".mjs", ".mm", ".php", ".plist", ".properties", ".py",
+      ".rb", ".rs", ".sh", ".sql", ".swift", ".toml", ".ts", ".tsx", ".txt",
+      ".xml", ".yaml", ".yml"
+    ],
+    "allowed_special_filenames": [
+      ".dockerignore", ".editorconfig", ".gitignore", ".npmignore", "Dockerfile",
+      "Gemfile", "LICENSE", "Makefile", "Procfile", "README"
+    ],
+    "blocked_directory_names": [
+      ".git", ".hg", ".svn", ".venv", ".zoeos_runtime", "__pycache__", "build", "dist",
+      "node_modules", "vendor", "venv"
+    ]
+  },
+  "rules": [
+    "The configured repository root is host-owned and cannot be supplied by model output.",
+    "Only bounded regular UTF-8 text files may enter model context.",
+    "Sensitive paths and secret-like contents are rejected by a best-effort scan before model context is built.",
+    "The structured local-model transport is loopback-only and does not use external network access.",
+    "The model may propose only create or update operations as complete file contents bound to base SHA-256 values.",
+    "All unified diffs and safety receipts are authored by the host runtime.",
+    "A preview is not approval, project-command execution, application, testing or promotion.",
+    "Fixed supervisor health diagnostics are outside the ZoeCode project-command receipt."
+  ]
+}
