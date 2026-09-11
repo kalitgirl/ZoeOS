@@ -1,0 +1,8 @@
+# Zoe ImageGen local runtime dependencies
+# Model weights are intentionally not downloaded by this file.
+torch>=2.3
+diffusers>=0.35
+transformers>=4.48
+accelerate>=1.2
+safetensors>=0.4
+Pillow>=10.0

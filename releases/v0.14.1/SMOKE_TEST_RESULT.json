@@ -1,0 +1,29 @@
+{
+  "version": "0.14.1",
+  "overall": "pass",
+  "baseline": {
+    "system_version": "0.14.0",
+    "commit_sha": "6889359087146090cde4c948c5f921b64f387ca2",
+    "verification_run_id": 31340646733
+  },
+  "github_validation": {
+    "pull_request": 265,
+    "validated_head_before_evidence_commit": "a2f7d4cc1c919f44b43c9ce3600667d7879430fc",
+    "workflow_run_id": 32707376599,
+    "workflow_run_number": 473,
+    "workflow_name": "ZoeOS runtime validation",
+    "workflow_conclusion": "success"
+  },
+  "tests": {
+    "python_compile": "pass",
+    "all_regression_smoke_tests": "pass",
+    "v0141_self_build_readiness": "pass",
+    "browser_runtime_syntax": "pass",
+    "truthful_dashboard_markup": "pass",
+    "local_zoeos_api_exercise": "pass"
+  },
+  "artifact": {
+    "path": "releases/v0.14.1/SELF_BUILD_READINESS_ARTIFACT.json",
+    "sha256": "0a3055613d035eaa48d5f655f9580df68a6772fd8105308595fe1a9ea815e75d"
+  }
+}

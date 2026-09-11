@@ -1,0 +1,22 @@
+{
+  "schema": "zoeos.verified-outcome-learning-policy.v1",
+  "version": "0.14.7",
+  "purpose": "Allow future ZoeOS planning to learn from successful and failed development attempts only when each outcome carries deterministic integrity evidence and the journal hash chain verifies.",
+  "requirements": [
+    "Every outcome evidence object must have a deterministic SHA-256 fingerprint.",
+    "Successful outcomes require successful validation and an autonomy-policy allow decision.",
+    "Failed outcomes require at least one explicit failure reason.",
+    "Journal records must be append-only, sequential, and hash-chained from GENESIS.",
+    "Tampered evidence or a corrupt journal must fail closed and must not influence learning.",
+    "Learning signals are advisory only and cannot override autonomy, readiness, preflight, change-plan, validation, or promotion controls."
+  ],
+  "privacy_minimisation": "Journal records retain bounded identifiers, result classes, fingerprints, commit SHAs and failure reasons; they do not require raw prompts, source-file contents, credentials, or private payloads.",
+  "authority": {
+    "mode": "advisory_learning_only",
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}

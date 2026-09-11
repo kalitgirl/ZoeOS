@@ -1,42 +1,69 @@
 {
-  "state": {
-    "control_files_ok": true,
-    "missing_control_files": [],
-    "prior_outcome_count": 0,
+  "alternatives": [],
+  "authority": {
+    "may_edit_files": false,
+    "may_execute_commands": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_stage_or_push": false,
+    "mode": "advisory_only"
+  },
+  "component_version": "0.30.14",
+  "fingerprint_sha256": "d8d7490c29eedf90f13f5ccc5a440c4f14f9a2c6ecb48471e1791e67641493b0",
+  "mode": "advisory_only",
+  "planner_evidence": {
+    "authority": {
+      "may_edit_files": false,
+      "may_execute_commands": false,
+      "may_merge": false,
+      "may_promote": false,
+      "may_stage_or_push": false,
+      "mode": "advisory_only"
+    },
+    "backlog_fingerprint_sha256": "23cce90a68733f46f8a38eee40f554b2348cc6645facf86f158e63712c790b08",
+    "backlog_status": "verified",
+    "completed_backlog_proposals": [
+      "add_capability_aware_next_step_planner",
+      "add_dry_run_change_plan",
+      "add_project_state_snapshot",
+      "bind_change_impact_required_tests",
+      "bind_release_validation_receipt",
+      "compose_safe_step_development_package",
+      "materialize_fresh_next_step_proposal",
+      "persist_verified_development_sessions",
+      "verify_capability_completion_evidence"
+    ],
+    "execution_learning_record_count": 0,
+    "execution_learning_status": "absent",
     "failure_counts": {},
-    "required_validation": [
-      "v04_release_gate_regression",
-      "v05_state_snapshot",
-      "v05_learning_influences_ranking",
-      "v06_safe_change_plan_accepts",
-      "v06_path_escape_rejected",
-      "v06_secret_path_rejected",
-      "v06_command_execution_rejected",
-      "v06_excessive_scope_rejected"
-    ]
+    "fingerprint_sha256": "f21cf64a3382609bccce5bc805a4d7e8aff7c69d9e869aa5681fe272fb96ff49",
+    "pending_backlog_proposals": [],
+    "preflight_learning_record_count": 0,
+    "preflight_learning_status": "absent",
+    "prior_outcome_count": 0,
+    "recommended_executable": false,
+    "recommended_proposal_id": "inspect_next_uncovered_validation_gap",
+    "recommended_source": "capability_backlog_exhausted",
+    "schema": "zoeos.next-step-planner-evidence.v1"
   },
   "recommended": {
-    "proposal_id": "add_project_state_snapshot",
-    "title": "Add canonical project-state snapshot",
-    "reason": "A compact machine-readable snapshot will let ZoeOS compare expected and actual project state before proposing edits.",
-    "risk": "low",
-    "success_condition": "Snapshot generation is deterministic and detects a changed/missing control file.",
-    "required_inputs": [],
     "blocked_by": [],
-    "score": 80,
-    "executable": false
+    "executable": false,
+    "proposal_id": "inspect_next_uncovered_validation_gap",
+    "reason": "All declared capability-backlog candidates are complete, so ZoeOS should inspect verified outcomes and validation coverage instead of inventing duplicate work.",
+    "required_inputs": [],
+    "risk": "low",
+    "score": 60,
+    "source": "capability_backlog_exhausted",
+    "success_condition": "A bounded unimplemented capability or recurring verified failure is identified with an explicit deterministic success condition.",
+    "title": "Inspect the next uncovered validation gap"
   },
-  "alternatives": [
-    {
-      "proposal_id": "add_dry_run_change_plan",
-      "title": "Add dry-run change-plan validator",
-      "reason": "Before editing, ZoeOS should validate scope, touched files and required tests.",
-      "risk": "low",
-      "success_condition": "Unsafe or unrelated target files are rejected in a deterministic test.",
-      "required_inputs": [],
-      "blocked_by": [],
-      "score": 75,
-      "executable": false
-    }
-  ]
+  "schema": "zoeos.next-step-proposal.v1",
+  "source": {
+    "planner_evidence_fingerprint_sha256": "f21cf64a3382609bccce5bc805a4d7e8aff7c69d9e869aa5681fe272fb96ff49",
+    "planner_evidence_schema": "zoeos.next-step-planner-evidence.v1",
+    "proposal_policy_fingerprint_sha256": "ef01c4e26dd86c37512d8fd20ac3faec6aa6246dffc0baf93a69aaf59dff2f6c",
+    "proposal_policy_version": "1.0.0"
+  },
+  "version": "1.0.0"
 }

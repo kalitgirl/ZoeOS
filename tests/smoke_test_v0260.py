@@ -52,7 +52,8 @@ core=json.loads((root/"CORE_ORCHESTRATION_MANIFEST.json").read_text())
 assert tuple(int(x) for x in system["version"].split(".")) >= (0,26,0)
 assert system["core_orchestration"]["project_state_snapshot"] is True
 assert core["project_state_snapshot"] is True
-assert system["zoevoicegen"]["project_version"]=="1.2"
+# Historical snapshot coverage owns the v1.2+ VoiceGen capability floor, not the current release selection.
+assert tuple(int(x) for x in system["zoevoicegen"]["project_version"].split(".")) >= (1,2)
 assert system["zoeforge"]["engine"]=="ZoeForge v1.1 / Hunyuan3D-2mv"
 assert system["truthfulness"]["unfinished_media_engines_are_not_marked_complete"] is True
 

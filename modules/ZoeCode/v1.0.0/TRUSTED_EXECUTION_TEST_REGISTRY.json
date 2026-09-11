@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "component_version": "0.61.0",
+  "mode": "explicit_approval_only",
+  "execution_enabled": true,
+  "tests": {
+    "python_compile": {
+      "description": "Compile Python sources in the disposable staging copy without executing project modules.",
+      "argv": ["python", "-m", "compileall", "-q", "."],
+      "timeout_seconds": 120,
+      "working_directory": "."
+    }
+  }
+}

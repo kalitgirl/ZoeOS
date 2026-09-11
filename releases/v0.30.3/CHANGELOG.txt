@@ -1,0 +1,9 @@
+ZoeOS v0.30.3
+
+- Adds a deterministic AST-based version-pin drift scanner for historical Python tests.
+- Flags stale exact `project_version == x.y` pins below the active compatible module version before they break an upgrade.
+- Leaves minimum-compatible assertions such as `>=` unflagged and preserves exact active-pointer validation from v0.30.2.
+- Fails closed when scanned Python cannot be parsed instead of silently skipping incomplete evidence.
+- Integrates the drift scan into self-development orchestration v1.5 and self-inspection v0.36.0.
+- Scanner is advisory-only: no command execution, file edits, pushes, merges, or release promotion authority.
+- Preserves ZoeVoiceGen v1.3, ChatBox audio handoff, Cognitive Core/learning, autonomy charter, Evolution, ZoeForge, Animation, ImageGen, avatar, and UI behavior.

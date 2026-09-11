@@ -1,0 +1,38 @@
+name: ZoeOS source snapshot
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact source candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Archive tracked source only (not a validation receipt)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/zoeos-source-snapshot
+          git archive --format=zip --output=/tmp/zoeos-source-snapshot/ZoeOS-source.zip HEAD
+          git rev-parse HEAD > /tmp/zoeos-source-snapshot/SOURCE_COMMIT.txt
+          git rev-parse HEAD^{tree} > /tmp/zoeos-source-snapshot/SOURCE_TREE.txt
+          printf '%s\n' 'Source transport only. This export is NOT evidence that tests passed.' > /tmp/zoeos-source-snapshot/README.txt
+          cd /tmp/zoeos-source-snapshot
+          sha256sum ZoeOS-source.zip > SHA256SUMS.txt
+      - name: Store private repository source snapshot
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: zoeos-source-snapshot
+          path: /tmp/zoeos-source-snapshot/
+          if-no-files-found: error
+          retention-days: 7

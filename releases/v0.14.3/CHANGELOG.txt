@@ -1,0 +1,24 @@
+ZoeOS v0.14.3 — Verified SelfBuild Handoff Seal
+
+Stable baseline:
+- Started from verified ZoeOS v0.14.2 main commit 0ebb3bc5c76773cbe73dcc6a55c6a65218ffffc6.
+
+Improvement:
+- Added a deterministic SelfBuild handoff seal that binds one integrity-verified SelfBuildReadiness packet to the exact successful readiness verification that approved it.
+- The seal checks both input fingerprints, exact readiness-to-verification linkage, shared baseline commit, blocker-free readiness, expected self-change-preflight handoff, and unchanged advisory-only authority.
+- A mismatched but individually valid readiness/verification pair now fails closed instead of being able to proceed as if the verification covered that packet.
+
+Reusable self-development additions:
+- zoeos_integration/self_build_handoff_seal.py
+- SELF_BUILD_HANDOFF_SEAL_POLICY.json
+- SELF_BUILD_HANDOFF_SEAL_MANIFEST.json
+- SELF_DEVELOPMENT_ORCHESTRATION.md updated to require sealing before self-change preflight.
+- SELF_INSPECTION_MANIFEST.json updated with the new controls and required v0.14.3 validation checks.
+- tests/smoke_test_v0143_handoff_seal.py covers deterministic sealing, exact cross-input binding, failed verification, authority escalation, tampering, malformed baselines, and no-execution authority.
+
+Validation:
+- ZoeOS runtime validation #478 passed on implementation head eeb3cd3614d1d8aaf4ccb0f4500b78a7997e8bf2.
+- Release evidence is revalidated by CI again after these versioned release files are added.
+
+Authority:
+- Advisory/evidence only. No command execution, file editing, staging/pushing, merge, or promotion authority was added.

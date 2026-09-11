@@ -1,0 +1,22 @@
+ZoeCode v1 host integration
+===========================
+
+- Connected the versioned ZoeCode v1 module to the current ZoeOS HTTP host.
+- Added a bounded llama.cpp-compatible structured-generation client restricted
+  to numeric loopback HTTP endpoints, with proxies, redirects, credentials,
+  authorization headers, external networking, and cloud fallback disabled.
+- Added owner-session protected preview, health, and apply endpoints.
+- Added the `/code` visual workflow with escaped diff rendering, explicit owner
+  confirmation, staged validation status, and safe failure reporting.
+- Preserved the module security boundary: the model only proposes complete text
+  files; the trusted host owns hashes, diffs, approvals, allowlisted tests,
+  workspace commits, rollback, and privacy-minimized receipts.
+- Added stdlib smoke coverage for loopback transport and owner-session gates and
+  extended CI syntax/markup/API checks for the integration.
+
+Performance truth boundary
+--------------------------
+
+This integrates the agent workflow; it does not add model weights and makes no
+claim that a configured local model matches Codex or surpasses other models.
+

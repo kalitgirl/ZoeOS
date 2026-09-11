@@ -1,0 +1,26 @@
+{
+  "component": "zoe_cognitive_core_self_build_handoff",
+  "version": "0.92.0",
+  "base_version": "0.91.0",
+  "base_promotion_commit": "528a811a1c0af25aacc6a4ea689e2df44961006f",
+  "artifact": "releases/ZoeOS_Cognitive_Core_v0.92.0.tar.gz",
+  "artifact_sha256": "158980d73258f9dc959a1576d5e78c5694cea7bb04cf01d448accc16bc481b9f",
+  "validation": {
+    "smoke_test_v0920": "passed",
+    "python_compile": "passed"
+  },
+  "authority": {
+    "execution": false,
+    "push": false,
+    "merge": false,
+    "promotion": false
+  },
+  "next_run_contract": {
+    "inspect_current_head": true,
+    "verify_latest_promoted_version": true,
+    "reuse_prior_test_outcomes_only_as_evidence": true,
+    "rerun_changed_component_tests": true,
+    "record_failed_steps_factually": true,
+    "next_step_must_remain_advisory_until_validated": true
+  }
+}

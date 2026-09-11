@@ -1,0 +1,24 @@
+ZoeOS v0.14.4 — SelfBuild Handoff Freshness Gate
+
+Stable lineage:
+- Continues from verified ZoeOS v0.14.3 Cognitive Core behavior while branching from current main commit 39a4fde0b245fe436887eb13142f8997dabbd7e0 so the later Zoe ImageGen v1.0.3 merge is preserved.
+
+Improvement:
+- Added a deterministic freshness verification at the exact point a verified v0.14.3 SelfBuild handoff seal is consumed.
+- The gate verifies seal integrity, optional expected-seal fingerprint binding, current repository commit vs the sealed baseline, expected self-change-preflight target, blocker-free readiness, and unchanged advisory-only authority.
+- A valid but stale handoff seal now fails closed if repository state advanced after the seal was produced, closing the post-seal time-of-check/time-of-use gap.
+
+Reusable self-development additions:
+- zoeos_integration/self_build_handoff_freshness.py
+- SELF_BUILD_HANDOFF_FRESHNESS_POLICY.json
+- SELF_BUILD_HANDOFF_FRESHNESS_MANIFEST.json
+- SELF_DEVELOPMENT_ORCHESTRATION.md updated to require freshness immediately before self-change preflight.
+- SELF_INSPECTION_MANIFEST.json updated with v0.14.4 controls and required validation checks.
+- tests/smoke_test_v0144_handoff_freshness.py covers deterministic verification, commit drift, expected fingerprint binding, tampering, blockers, authority escalation, malformed commits, and no-execution authority.
+
+Validation:
+- Implementation head 58ef8de15282cb8fe5427ce00c029b7372702498 passed ZoeOS runtime validation #482 before release files were added.
+- The release-bearing head must pass the same repository validation workflow again before merge.
+
+Authority:
+- Advisory/evidence only. No command execution, file editing, staging/pushing, merge, or promotion authority was added.

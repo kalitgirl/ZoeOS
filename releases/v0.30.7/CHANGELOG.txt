@@ -1,0 +1,10 @@
+ZoeOS v0.30.7 — Verified Stable Baseline Resolver
+
+- Adds deterministic checksum-backed discovery of the newest ZoeOS stable-step artifact.
+- Keeps packaged stable-release identity separate from current repository HEAD evidence.
+- Fails closed on newer malformed, incomplete, version-inconsistent, checksum-invalid, symlinked, or dangling stable-shaped candidates.
+- Binds stable-baseline provenance into SelfBuildReadiness when declared and recomputes it immediately before handoff.
+- Preserves verified mainline work instead of silently resetting to an older packaged artifact.
+- Combines stable-baseline controls with the v0.30.6 avatar locomotion policy in Self-Development Orchestration v1.9 and Self-Inspection v0.40.0.
+- Preserves ZoeVoiceGen v1.3, ChatBox audio handoff, versioned-skill compatibility/drift controls, verified outcome learning, Evolution, ZoeForge, ImageGen, canonical avatar identity, persistent presence, walking retarget guard, static fallback, and reduced-motion behavior.
+- Implementation validation: ZoeOS runtime validation #577 succeeded before packaging.

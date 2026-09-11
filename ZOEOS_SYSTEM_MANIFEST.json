@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.29.0",
+  "version": "0.31.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -9,6 +9,7 @@
     "visual_shell": "zoeos_ui",
     "avatar_renderer": "canonical_webgl_mesh_runtime",
     "avatar_walks_between_safe_anchors": true,
+    "avatar_locomotion_transition_guard": true,
     "avatar_speech_animation": true,
     "avatar_gesture_runtime": true,
     "avatar_drag_snap_safe_anchors": true,
@@ -48,6 +49,13 @@
     "fake_skill_success_forbidden": true,
     "provider_secrets_server_side_only": true,
     "next_step_planner_component_version": "0.13.0",
+    "next_step_capability_awareness_extension_version": "0.30.9",
+    "next_step_capability_backlog": "NEXT_STEP_CAPABILITY_BACKLOG.json",
+    "next_step_capability_completion_markers": true,
+    "next_step_completed_capabilities_suppressed": true,
+    "next_step_planner_evidence_bound_to_readiness": true,
+    "readiness_verifier_revalidates_next_step_planner_evidence": true,
+    "next_step_planner_evidence_drift_blocks_handoff": true,
     "execution_learning_guides_next_step_planner": true,
     "learning_planner_mode": "advisory_ranking_only",
     "corrupt_learning_data_can_influence_planning": false,
@@ -65,7 +73,29 @@
     "preflight_learning_thread_safe": true,
     "preflight_learning_guides_next_step_planner": true,
     "corrupt_preflight_learning_can_influence_planning": false,
-    "self_change_preflight_learning_hook_is_advisory": true
+    "self_change_preflight_learning_hook_is_advisory": true,
+    "self_build_readiness_component_version": "0.30.4",
+    "self_build_readiness_planner_evidence_extension_version": "0.30.9",
+    "self_build_readiness_binds_versioned_skill_compatibility": true,
+    "self_build_readiness_binds_version_pin_drift": true,
+    "versioned_skill_blockers_fail_closed_before_preflight": true,
+    "self_build_readiness_verifier_component_version": "0.30.5",
+    "self_build_readiness_verifier_planner_evidence_extension_version": "0.30.9",
+    "readiness_verifier_revalidates_versioned_skill_evidence": true,
+    "readiness_versioned_skill_evidence_drift_blocks_handoff": true,
+    "stable_baseline_resolver_component_version": "0.30.8",
+    "stable_baseline_resolution_required_before_self_build": true,
+    "stable_baseline_lineage_continuity_required": true,
+    "stable_baseline_referenced_predecessor_integrity_required": true,
+    "stable_baseline_skipped_verified_candidate_rejected": true,
+    "repository_head_kept_separate_from_stable_release_identity": true,
+    "self_build_readiness_binds_stable_baseline_evidence": true,
+    "readiness_verifier_revalidates_stable_baseline_evidence": true,
+    "stable_baseline_evidence_drift_blocks_handoff": true,
+    "stable_lineage_drift_blocks_handoff": true,
+    "safe_step_orchestrator": true,
+    "safe_step_packages_are_dry_run_only": true,
+    "safe_step_test_selection": "change_impact_policy"
   },
   "cognitive_transport": {
     "primary_protocol": "openai_responses",
@@ -103,7 +133,14 @@
       "code_and_data"
     ],
     "prompt_enrichment": true,
-    "default_persistence": "conversation"
+    "default_persistence": "conversation",
+    "chunked_chat_audio_handoff": true,
+    "chat_audio_chunk_bytes": 393216,
+    "chat_audio_attachment_max_bytes": 67108864,
+    "chat_audio_attachment_slots": [
+      "source",
+      "target_reference"
+    ]
   },
   "extensibility": {
     "mechanism": "auto_discovered_skill_manifests",
@@ -113,7 +150,16 @@
     "invalid_skills_rejected": true,
     "duplicate_skill_ids_rejected": true,
     "runtime_readiness_gate": true,
-    "runtime_execution_receipts": true
+    "runtime_execution_receipts": true,
+    "skill_package_layout": "skills/<name>/{SKILL.md,manifest.json}",
+    "per_skill_instruction_file_required": true,
+    "skill_package_layout_test": "tests/smoke_test_skill_package_layout.py",
+    "versioned_skill_compatibility_gate": true,
+    "historical_skill_version_contracts_use_explicit_minimums": true,
+    "active_versioned_module_pointer_must_match_system_manifest": true,
+    "versioned_skill_compatibility_policy": "VERSIONED_SKILL_COMPATIBILITY_POLICY.json",
+    "version_pin_drift_inspection": true,
+    "version_pin_drift_blocks_readiness_when_declared": true
   },
   "zoeforge": {
     "registered_skill_id": "forge",
@@ -133,11 +179,11 @@
   },
   "zoevoicegen": {
     "registered_skill_id": "voice",
-    "project_version": "1.2",
-    "entrypoint": "skills.voicegen.runner:main",
+    "project_version": "1.3",
+    "entrypoint": "skills.voicegen.module_runner:main",
     "vc_first": true,
     "voice_isolation_is_core_preprocessing": true,
-    "target_speaker_singer_extraction_planned": true,
+    "target_speaker_singer_extraction_planned": false,
     "tts_modes": [
       "native_tts",
       "quick_clone_tts"
@@ -149,6 +195,7 @@
     "provenance_json": true,
     "synthetic_audio_marking_optional": true,
     "runtime_backends": [
+      "bundled_command",
       "private_http",
       "local_command"
     ],
@@ -160,15 +207,34 @@
     "synthetic_marking_environment_variable": "ZOEVOICEGEN_SYNTHETIC_MARKING",
     "health_api": "/api/voice/health",
     "tts_api": "/api/voice/tts",
+    "isolation_api": "/api/voice/isolate",
+    "conversion_api": "/api/voice/convert",
     "audio_api": "/api/voice/audio",
     "provenance_api": "/api/voice/provenance",
     "chat_execution_connected": true,
     "automatic_avatar_speech_connected": true,
     "browser_tts_fallback": true,
-    "fake_audio_success_forbidden": true
+    "fake_audio_success_forbidden": true,
+    "target_speaker_singer_extraction_supported": true,
+    "bundled_backend": "modules/ZoeVoiceGen/CURRENT.json",
+    "operations": [
+      "voice_isolation",
+      "voice_conversion",
+      "native_tts",
+      "quick_clone_tts"
+    ],
+    "runtime_voice_isolation_connected": true,
+    "runtime_voice_conversion_connected": true,
+    "chat_audio_attachment_handoff_connected": true,
+    "chat_audio_attachment_transport": "chunked_local_staging",
+    "chat_audio_attachment_cleanup": "after_voice_job",
+    "next_voice_runtime_step": "voice_profile_picker_and_training_handoff",
+    "versioned_module_root": "modules/ZoeVoiceGen",
+    "active_release_pointer": "modules/ZoeVoiceGen/CURRENT.json"
   },
   "core_orchestration": {
     "component_version": "0.29.0",
+    "capability_aware_next_step_extension_version": "0.30.9",
     "persistent_runtime_state": true,
     "atomic_state_writes": true,
     "task_graph_skill_chaining": true,
@@ -179,6 +245,9 @@
     "artifact_sha256_provenance": true,
     "reusable_workflow_templates": true,
     "capability_policy": true,
+    "capability_aware_next_step_planning": true,
+    "completed_self_development_capabilities_not_reproposed": true,
+    "planner_evidence_revalidation": true,
     "secret_material_in_skill_metadata_forbidden": true,
     "manifest_or_shell_command_execution": false,
     "project_state_snapshot": true,
@@ -194,7 +263,13 @@
     "self_change_preflight_revalidation": true,
     "preflight_outcome_learning": true,
     "preflight_learning_hash_chain": "sha256",
-    "preflight_learning_is_advisory_only": true
+    "preflight_learning_is_advisory_only": true,
+    "stable_baseline_resolver": true,
+    "stable_release_requires_artifact_checksum": true,
+    "stable_release_lineage_continuity": true,
+    "stable_lineage_referenced_predecessor_integrity": true,
+    "current_head_is_distinct_from_stable_release_identity": true,
+    "verified_intervening_work_must_be_preserved": true
   },
   "truthfulness": {
     "unfinished_media_engines_are_not_marked_complete": true,
@@ -202,7 +277,11 @@
     "fake_generation_forbidden": true,
     "accepted_change_plan_does_not_mean_executed": true,
     "ready_to_stage_does_not_mean_executed_or_promoted": true,
-    "learned_preflight_signal_does_not_mean_executable": true
+    "learned_preflight_signal_does_not_mean_executable": true,
+    "readiness_evidence_does_not_mean_executed_or_promoted": true,
+    "repository_head_does_not_mean_packaged_stable_release": true,
+    "completion_marker_does_not_mean_validation_passed": true,
+    "prepared_safe_step_does_not_mean_executed_or_tested": true
   },
   "character": {
     "canonical_manifest": "character/ZoeOS_Character_Manifest_v1.0.json",
@@ -218,6 +297,15 @@
     "renderer": "webgl_mesh_deformation",
     "deforms_canonical_texture": true,
     "static_fallback": true,
+    "rigged_walking_single_motion_owner": true,
+    "locomotion_state_guard": "zoeos_ui/web/rig-status.js",
+    "locomotion_watch_properties": [
+      "left",
+      "top"
+    ],
+    "locomotion_retarget_safe": true,
+    "locomotion_phantom_gait_cleanup": true,
+    "locomotion_policy": "AVATAR_LOCOMOTION_POLICY.json",
     "mesh": {
       "columns": 20,
       "rows": 36
@@ -248,5 +336,11 @@
     "repository_path_environment_variable": "ZOEOS_REPO_PATH",
     "duplicates_cognitive_core": false,
     "xcode_build_verified_in_this_environment": false
+  },
+  "development_target": {
+    "display_version": "0.50.00",
+    "canonical_version": "0.50.0",
+    "roadmap": "ROAD_TO_0_50.json",
+    "target_complete": false
   }
 }

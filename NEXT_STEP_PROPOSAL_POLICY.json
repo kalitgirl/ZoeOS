@@ -1,0 +1,23 @@
+{
+  "schema": "zoeos.next-step-proposal-policy.v1",
+  "version": "1.0.0",
+  "mode": "advisory_materialization_only",
+  "output_file": "NEXT_STEP_PROPOSAL.json",
+  "source_evidence_schema": "zoeos.next-step-planner-evidence.v1",
+  "rules": [
+    "Generate proposal content only from a fresh NextStepPlanner result and deterministic planner evidence.",
+    "Bind the planner-evidence fingerprint and this policy fingerprint into the proposal artifact.",
+    "Refuse reuse when recomputed planner evidence or policy evidence differs from the materialized artifact.",
+    "Write only the declared root-local proposal artifact.",
+    "A materialized proposal remains advisory and must still become a validated ChangePlan before any trusted execution path.",
+    "Proposal materialization must never execute project commands, modify project source files, stage or push changes, merge, or promote a release."
+  ],
+  "authority": {
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_write_declared_proposal_artifact": true,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}

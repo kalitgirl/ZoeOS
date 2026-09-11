@@ -1,0 +1,76 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.30.8",
+  "name": "Stable Release Lineage Continuity",
+  "stable_lineage_predecessor": "0.30.7",
+  "repository_baseline_commit_sha": "cc6b999c03a1828a463dd19215b30d692f227538",
+  "implementation_head_sha": "a56801506cbe3f34c22c51b022e0f9005cd4c0a6",
+  "improvement": {
+    "component": "VerifiedStableBaselineResolver",
+    "implementation": "zoeos_integration/stable_baseline.py",
+    "purpose": "Verify the checksum-backed predecessor lineage of the newest packaged stable release instead of trusting only the tip artifact.",
+    "behavior": [
+      "preserves legacy or fixture stable artifacts that do not declare lineage",
+      "requires every declared stable_lineage_predecessor to be older than the declaring release",
+      "walks checksum-verified predecessor links from the newest stable artifact",
+      "fails closed when the active lineage references an older malformed or checksum-invalid packaged predecessor",
+      "rejects a lineage declaration that skips another verified stable candidate between the current release and its predecessor",
+      "records an external predecessor anchor when the local stable-step packaging scheme begins after an older non-packaged release",
+      "adds deterministic stable_lineage evidence and a lineage fingerprint to the existing stable-baseline resolution result",
+      "lets existing SelfBuildReadiness binding and handoff-time exact revalidation carry the lineage evidence without adding execution authority"
+    ],
+    "authority": "advisory_inspection_only"
+  },
+  "self_development": {
+    "orchestration_version": "1.10",
+    "self_inspection_manifest_version": "0.41.0",
+    "learning_effect": "Future ZoeOS build-loop runs can verify not only the newest stable artifact but also the integrity and continuity of the predecessor chain it claims, so older referenced release corruption or accidental lineage skips block the next self-change handoff.",
+    "historical_contract_correction": "The v0.30.7 release-integrity test now treats mutable current system/orchestration component versions as minimum compatible floors while keeping the immutable v0.30.7 artifact assertions exact."
+  },
+  "validation": {
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_number": 590,
+    "implementation_head_sha": "a56801506cbe3f34c22c51b022e0f9005cd4c0a6",
+    "implementation_result": "success",
+    "covered": [
+      "Python compile",
+      "full ZoeOS regression smoke suite",
+      "current stable lineage continuity",
+      "declared predecessor-chain traversal",
+      "external lineage-anchor preservation",
+      "referenced invalid predecessor rejection",
+      "skipped verified stable rejection",
+      "forward predecessor rejection",
+      "legacy root preservation",
+      "browser runtime syntax",
+      "truthful dashboard markup",
+      "local ZoeOS API exercise without external backends"
+    ],
+    "release_head_requires_revalidation": true
+  },
+  "preserved_functionality": [
+    "v0.30.7 checksum-backed stable baseline resolution and readiness binding",
+    "v0.30.6 transition-aware avatar locomotion and single gait owner",
+    "ZoeVoiceGen v1.3 active versioned module",
+    "v0.30.1 ChatBox audio handoff",
+    "v0.30.2 versioned skill compatibility gate",
+    "v0.30.3 version-pin drift inspection",
+    "v0.30.4 readiness-bound versioned-skill evidence",
+    "v0.30.5 handoff-time versioned-skill evidence revalidation",
+    "Cognitive Core verified outcome learning and self-change controls",
+    "Evolution, ZoeForge, ImageGen, animation truthfulness, canonical avatar identity and persistent UI presence",
+    "static avatar fallback and reduced-motion behavior"
+  ],
+  "release_files": [
+    "zoeos_integration/stable_baseline.py",
+    "STABLE_BASELINE_POLICY.json",
+    "STABLE_BASELINE_MANIFEST.json",
+    "STABLE_BASELINE_README.md",
+    "STABLE_BASELINE_INTEGRATION.json",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "SELF_INSPECTION_MANIFEST.json",
+    "ZOEOS_SYSTEM_MANIFEST.json",
+    "tests/smoke_test_v0308_stable_lineage.py",
+    "tests/smoke_test_v0307_release_integrity.py"
+  ]
+}

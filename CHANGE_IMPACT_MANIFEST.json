@@ -1,0 +1,32 @@
+{
+  "schema": "zoeos.change-impact-manifest.v1",
+  "version": "0.30.11",
+  "component": "ChangeImpactRequiredTestCoverage",
+  "implementation": "zoeos_integration/change_impact.py",
+  "policy": "CHANGE_IMPACT_POLICY.json",
+  "instructions": "CHANGE_IMPACT_ORCHESTRATION.md",
+  "integration": "zoeos_integration/change_plan.py",
+  "purpose": "Require a dry-run self-change plan to name regression tests relevant to the files it proposes to touch, instead of accepting any unrelated test as sufficient evidence.",
+  "required_checks": [
+    "policy parsing is deterministic and fail-closed",
+    "integration-module changes carry the v0.30.11 change-impact regression test",
+    "release-validation receipt changes also carry the receipt-specific v0.30.10 regression test",
+    "unsafe or non-test required-test paths are rejected",
+    "duplicate rule identifiers are rejected",
+    "project-aware ChangePlan validation rejects missing impact-required tests",
+    "project-aware ChangePlan validation accepts complete relevant coverage",
+    "legacy ChangePlanValidator construction remains available without inventing project policy requirements",
+    "change-impact evidence has no execution or repository-mutation authority"
+  ],
+  "tests": [
+    "tests/smoke_test_v03011_change_impact.py"
+  ],
+  "authority": {
+    "mode": "advisory_validation_only",
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}

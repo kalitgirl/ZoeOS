@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -11,76 +13,49 @@ class UpstreamSpec:
     install_mode: str
     redistribution: str
     local_personal_enabled: bool = True
+    recommended_version: str | None = None
+    recommended_model_family: str | None = None
+    dependency_constraints: tuple[str, ...] = ()
+    uk_personal_use_compatible: bool = True
+    requires_territory_confirmation: bool = False
+    territory_summary: str = ""
+    licence_recheck_triggers: tuple[str, ...] = ()
     notes: str = ""
 
 
-UPSTREAMS: dict[str, UpstreamSpec] = {
-    "ltx2": UpstreamSpec(
-        adapter_id="ltx2",
-        name="LTX-2",
-        repo_url="https://github.com/Lightricks/LTX-2.git",
-        install_mode="external_clone_or_upstream_download",
-        redistribution="do_not_bundle_upstream_code_or_weights",
-        notes="Preferred Lightricks backend. Zoe should use the official upstream repository and model downloads in place.",
-    ),
-    "ltx_video": UpstreamSpec(
-        adapter_id="ltx_video",
-        name="LTX-Video legacy",
-        repo_url="https://github.com/Lightricks/LTX-Video.git",
-        install_mode="external_clone_or_upstream_download",
-        redistribution="do_not_bundle_weights",
-        notes="Legacy compatibility path for older LTX-Video checkpoints.",
-    ),
-    "wan22": UpstreamSpec(
-        adapter_id="wan22",
-        name="Wan2.2",
-        repo_url="https://github.com/Wan-Video/Wan2.2.git",
-        install_mode="external_clone_or_upstream_download",
-        redistribution="upstream_managed",
-    ),
-    "wan21": UpstreamSpec(
-        adapter_id="wan21",
-        name="Wan2.1",
-        repo_url="https://github.com/Wan-Video/Wan2.1.git",
-        install_mode="external_clone_or_upstream_download",
-        redistribution="upstream_managed",
-    ),
-    "cogvideox": UpstreamSpec(
-        adapter_id="cogvideox",
-        name="CogVideoX",
-        repo_url="https://github.com/THUDM/CogVideo.git",
-        install_mode="external_clone_or_upstream_download",
-        redistribution="upstream_managed",
-    ),
-    "liveportrait": UpstreamSpec(
-        adapter_id="liveportrait",
-        name="LivePortrait",
-        repo_url="https://github.com/KwaiVGI/LivePortrait.git",
-        install_mode="external_clone_or_upstream_download",
-        redistribution="upstream_managed",
-        notes="Portrait animation backend. Keep its model/dependency terms separate from ZoeOS itself.",
-    ),
-    "comfyui": UpstreamSpec(
-        adapter_id="comfyui",
-        name="ComfyUI",
-        repo_url="https://github.com/comfyanonymous/ComfyUI.git",
-        install_mode="external_clone_or_existing_local_install",
-        redistribution="do_not_vendor_by_default",
-        notes="Use as a local workflow execution backend and keep workflows adapter-neutral where possible.",
-    ),
-    "diffusers": UpstreamSpec(
-        adapter_id="diffusers",
-        name="Hugging Face Diffusers",
-        repo_url="https://github.com/huggingface/diffusers.git",
-        install_mode="python_environment_dependency",
-        redistribution="dependency_only",
-        notes="Compatibility target is the current tested 0.39.x line; pin only after local regression testing.",
-    ),
-}
+ZOEANIMATION_ROOT = Path(__file__).resolve().parents[1] / "Zoeanimation"
+UPSTREAM_CONFIG_PATH = ZOEANIMATION_ROOT / "config" / "upstreams.json"
 
-# Explicit project exclusions. They remain visible here so an adapter cannot be
-# accidentally enabled simply by being installed on the host machine.
-EXCLUDED_ADAPTERS = {
-    "hunyuanvideo": "disabled_for_zoe_project",
-    "wav2lip": "not_integrated_under_current_project_rule",
-}
+
+def _load_policy() -> tuple[tuple[str, ...], dict[str, UpstreamSpec], dict[str, str]]:
+    """Load volatile animation compatibility policy from the isolated module folder."""
+    raw = json.loads(UPSTREAM_CONFIG_PATH.read_text(encoding="utf-8"))
+    if raw.get("schema_version") not in {1, 2}:
+        raise RuntimeError("Unsupported Zoeanimation upstream registry schema")
+
+    triggers = tuple(str(item) for item in raw.get("licence_recheck_triggers", []))
+    upstreams: dict[str, UpstreamSpec] = {}
+
+    for adapter_id, item in raw.get("upstreams", {}).items():
+        upstreams[adapter_id] = UpstreamSpec(
+            adapter_id=adapter_id,
+            name=str(item["name"]),
+            repo_url=str(item["repo_url"]),
+            install_mode=str(item["install_mode"]),
+            redistribution=str(item["redistribution"]),
+            local_personal_enabled=bool(item.get("local_personal_enabled", True)),
+            recommended_version=item.get("recommended_version"),
+            recommended_model_family=item.get("recommended_model_family"),
+            dependency_constraints=tuple(str(value) for value in item.get("dependency_constraints", [])),
+            uk_personal_use_compatible=bool(item.get("uk_personal_use_compatible", True)),
+            requires_territory_confirmation=bool(item.get("requires_territory_confirmation", False)),
+            territory_summary=str(item.get("territory_summary", "")),
+            licence_recheck_triggers=tuple(str(value) for value in item.get("licence_recheck_triggers", [])),
+            notes=str(item.get("notes", "")),
+        )
+
+    excluded = {str(key): str(value) for key, value in raw.get("excluded_adapters", {}).items()}
+    return triggers, upstreams, excluded
+
+
+FUTURE_LICENCE_RECHECK_TRIGGERS, UPSTREAMS, EXCLUDED_ADAPTERS = _load_policy()

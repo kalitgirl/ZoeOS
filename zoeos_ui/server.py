@@ -8,13 +8,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from skills.voicegen.runner import ZoeVoiceGenRunner
+from skills.voicegen.module_runner import ZoeVoiceGenRunner
+from skills.voicegen.studio import create_voice_studio_handler
 from skills.zoeforge.runner import ZoeForgeRunner
 from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession
 from zoeos_integration.connectivity import ConnectivityState
 from zoeos_integration.execution_learning import ExecutionLearningLedger
 from zoeos_integration.orchestrator import ZoeOrchestrator
 from zoeos_integration.skill_registry import SkillRegistry
+from zoeos_integration.zoecode_host import OwnerSessionGate, ZoeCodeHost, ZoeCodeHostError
 from .runtime import ZoeVisualRuntime
 
 ROOT = Path(__file__).resolve().parent
@@ -42,6 +44,8 @@ LEDGER_PATH = Path(os.getenv(
     str(PROJECT_ROOT / ".zoeos_runtime" / "execution_learning.jsonl"),
 ))
 EXECUTION_LEDGER = ExecutionLearningLedger(LEDGER_PATH)
+ZOECODE = ZoeCodeHost(PROJECT_ROOT)
+OWNER_SESSION = OwnerSessionGate()
 
 
 def _forge_preflight(job_id: str = "zoe-nautical-v1") -> dict:
@@ -57,7 +61,11 @@ def _forge_payload(_message: str) -> dict:
 
 
 def _voice_healthy() -> bool:
-    return bool(VOICEGEN.health().get("ok"))
+    report = VOICEGEN.health()
+    if not report.get("ok"):
+        return False
+    operations = report.get("operations") or {}
+    return any(bool((operations.get(op) or {}).get("ready")) for op in ("native_tts", "quick_clone_tts", "voice_isolation", "voice_conversion")) or not operations
 
 
 def _strip_voice_prefix(message: str) -> str:
@@ -109,6 +117,20 @@ def _voice_execute(payload: dict) -> dict:
             mode="quick_clone_tts",
             reference_audio=payload.get("reference_audio"),
         )
+    if operation == "voice_isolation":
+        return VOICEGEN.isolate(
+            payload.get("source_audio"),
+            target_reference=payload.get("target_reference"),
+            mode=payload.get("mode", "auto"),
+        )
+    if operation == "voice_conversion":
+        return VOICEGEN.convert(
+            payload.get("source_audio"),
+            target_reference=payload.get("target_reference"),
+            pitch_shift=payload.get("pitch_shift", 0.0),
+            formant_shift=payload.get("formant_shift", 0.0),
+            retrieval_strength=payload.get("retrieval_strength", 0.0),
+        )
     raise RuntimeError(f"voice_operation_not_connected:{operation}")
 
 
@@ -125,7 +147,7 @@ def _learning_status() -> dict:
         return {
             "ok": True,
             "verification": verification.to_dict(),
-            "summary": EXECUTION_LEDGER.summarize(),
+            "summary": None if False else EXECUTION_LEDGER.summarize(),
             "signals": EXECUTION_LEDGER.learning_signals(),
         }
     except Exception as exc:
@@ -178,9 +200,51 @@ class ZoeHandler(BaseHTTPRequestHandler):
         if args and str(args[1]).startswith(("4", "5")):
             super().log_message(fmt, *args)
 
+    def _coding_authorized(self) -> bool:
+        return OWNER_SESSION.authorize(
+            client_host=str(self.client_address[0]),
+            host_header=str(self.headers.get("Host", "")),
+            server_port=int(self.server.server_port),
+            token=OWNER_SESSION.token_from_headers(self.headers),
+            origin=str(self.headers.get("Origin", "")),
+        )
+
+    def _coding_error(self, exc: Exception):
+        error_name = exc.__class__.__name__
+        safe = isinstance(exc, ZoeCodeHostError) or error_name in {
+            "CodingPreviewError", "CodingRepositoryError", "CodingSchemaError"
+        }
+        if not safe:
+            return _json(self, 500, {"ok": False, "error": "zoecode_internal_error"})
+        message = str(exc) if str(exc) else error_name
+        unavailable = message.startswith("local_model_")
+        return _json(self, 503 if unavailable else 400, {"ok": False, "error": message})
+
     def do_GET(self):
         parsed = urlparse(self.path)
         query = parse_qs(parsed.query)
+        if parsed.path == "/session/" + OWNER_SESSION.token:
+            if (
+                not OWNER_SESSION._is_loopback(str(self.client_address[0]))
+                or not OWNER_SESSION._host_is_loopback(
+                    str(self.headers.get("Host", "")), int(self.server.server_port)
+                )
+            ):
+                return _json(self, 403, {"ok": False, "error": "loopback_owner_session_required"})
+            self.send_response(303)
+            self.send_header("Location", "/")
+            self.send_header(
+                "Set-Cookie",
+                f"{OWNER_SESSION.cookie_name}={OWNER_SESSION.token}; Path=/; HttpOnly; SameSite=Strict",
+            )
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
+        if parsed.path.startswith("/api/coding/") and not self._coding_authorized():
+            return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+        if parsed.path == "/api/coding/health":
+            result = ZOECODE.health(probe_model=True)
+            return _json(self, 200 if result.get("model", {}).get("ok") else 503, result)
         if parsed.path == "/api/state":
             return _json(self, 200, RUNTIME.snapshot())
         if parsed.path == "/api/avatar/capabilities":
@@ -226,12 +290,35 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/coding/") and not self._coding_authorized():
+            return _json(self, 401, {"ok": False, "error": "owner_session_required"})
         try:
-            length = min(int(self.headers.get("Content-Length", "0")), 1_000_000)
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 0 or length > 1_000_000:
+                return _json(self, 413, {"ok": False, "error": "request_body_too_large"})
             body = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(body, dict):
+                raise ValueError("request_body_must_be_object")
         except (ValueError, json.JSONDecodeError):
             return _json(self, 400, {"ok": False, "error": "invalid_json"})
 
+        if parsed.path == "/api/coding/preview":
+            try:
+                prompt = str(body.get("prompt", ""))
+                declared_paths = body.get("declared_paths")
+                if declared_paths is not None and not isinstance(declared_paths, list):
+                    raise ZoeCodeHostError("declared_paths_must_be_array")
+                return _json(self, 200, ZOECODE.preview(prompt, declared_paths=declared_paths))
+            except Exception as exc:
+                return self._coding_error(exc)
+        if parsed.path == "/api/coding/apply":
+            try:
+                result = ZOECODE.apply(
+                    str(body.get("request_id", "")), confirmed=body.get("confirmed") is True
+                )
+                return _json(self, 200 if result.get("ok") else 409, result)
+            except Exception as exc:
+                return self._coding_error(exc)
         if parsed.path == "/api/avatar/event":
             event_type = str(body.pop("event_type", "")).strip()
             if not event_type:
@@ -243,6 +330,44 @@ class ZoeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/chat":
             result = RUNTIME.chat(str(body.get("message", "")))
             return _json(self, 400 if result.get("error") == "empty_message" else 200, result)
+        if parsed.path == "/api/voice/isolate":
+            try:
+                result = VOICEGEN.isolate(
+                    body.get("source_audio"),
+                    target_reference=body.get("target_reference"),
+                    mode=str(body.get("mode", "auto")),
+                    target_backend=body.get("target_backend"),
+                    target_threshold=body.get("target_threshold"),
+                    keep_intermediates=body.get("keep_intermediates"),
+                )
+            except ValueError as exc:
+                return _json(self, 400, {"ok": False, "error": str(exc)})
+            except RuntimeError as exc:
+                return _json(self, 503, {"ok": False, "error": str(exc)})
+            artifact_id = result["artifact_id"]
+            result["audio_url"] = f"/api/voice/audio?artifact_id={artifact_id}"
+            result["provenance_url"] = f"/api/voice/provenance?artifact_id={artifact_id}"
+            return _json(self, 200, result)
+        if parsed.path == "/api/voice/convert":
+            try:
+                result = VOICEGEN.convert(
+                    body.get("source_audio"),
+                    target_reference=body.get("target_reference"),
+                    pitch_shift=body.get("pitch_shift", 0.0),
+                    formant_shift=body.get("formant_shift", 0.0),
+                    retrieval_strength=body.get("retrieval_strength", 0.0),
+                    content_backend=body.get("content_backend"),
+                    pitch_backend=body.get("pitch_backend"),
+                    vocoder_backend=body.get("vocoder_backend"),
+                )
+            except ValueError as exc:
+                return _json(self, 400, {"ok": False, "error": str(exc)})
+            except RuntimeError as exc:
+                return _json(self, 503, {"ok": False, "error": str(exc)})
+            artifact_id = result["artifact_id"]
+            result["audio_url"] = f"/api/voice/audio?artifact_id={artifact_id}"
+            result["provenance_url"] = f"/api/voice/provenance?artifact_id={artifact_id}"
+            return _json(self, 200, result)
         if parsed.path == "/api/voice/tts":
             text = str(body.get("text", ""))
             mode = str(body.get("mode", "native_tts"))
@@ -364,14 +489,17 @@ def main(argv=None):
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args(argv)
-    httpd = ThreadingHTTPServer((args.host, args.port), ZoeHandler)
+    handler, voice_studio = create_voice_studio_handler(ZoeHandler, VOICEGEN, RUNTIME)
+    httpd = ThreadingHTTPServer((args.host, args.port), handler)
     print(f"ZoeOS visual shell: http://{args.host}:{args.port}")
+    print(f"ZoeCode owner session: http://127.0.0.1:{args.port}/session/{OWNER_SESSION.token}")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
         httpd.server_close()
+        voice_studio.close()
 
 
 if __name__ == "__main__":

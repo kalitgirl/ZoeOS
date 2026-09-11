@@ -1,0 +1,90 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.30.10",
+  "name": "Bound Release Validation Receipt",
+  "stable_lineage_predecessor": "0.30.9",
+  "repository_baseline_commit_sha": "c24d66ec000a1e68fe964c5149aab99486aabd75",
+  "implementation_head_sha": "7523e19a0ce07397db0b12b0355e61e24a64d9c4",
+  "improvement": {
+    "component": "ReleaseValidationReceipt",
+    "implementations": [
+      "zoeos_integration/release_validation_receipt.py",
+      "RELEASE_VALIDATION_RECEIPT_POLICY.json",
+      "RELEASE_VALIDATION_RECEIPT_MANIFEST.json",
+      "RELEASE_VALIDATION_RECEIPT_ORCHESTRATION.md"
+    ],
+    "purpose": "Carry exact successful trusted implementation-validation evidence into stable packaging and fail closed if the evidence is tampered, stale, unsuccessful, policy-inconsistent, or bound to another candidate head.",
+    "behavior": [
+      "accepts trusted workflow result fields only after a completed successful validation",
+      "requires a policy-allowed workflow identity and positive run id/run number",
+      "fingerprints repository identity, workflow identity, exact candidate head, event and success state",
+      "revalidates the receipt against the exact implementation candidate immediately before stable packaging",
+      "rejects tampering, stale candidate reuse, workflow mismatch, repository mismatch, policy-version mismatch and authority escalation",
+      "keeps implementation-validation evidence distinct from final packaged-head validation",
+      "marks the declared bind_release_validation_receipt backlog capability complete through its policy and manifest completion markers"
+    ],
+    "authority": "advisory_evidence_only"
+  },
+  "self_development": {
+    "receipt_policy_version": "1.0.0",
+    "orchestration_instructions_version": "1.0",
+    "learning_effect": "Future ZoeOS build-loop runs can carry machine-readable evidence of the exact successful implementation validation into packaging, verify that evidence before writing a stable artifact, and refuse stale or tampered validation claims while still requiring a second validation of the packaged head.",
+    "historical_validation_correction": "The v0.30.9 capability-aware planner smoke tests were updated only where they described the receipt capability as pending; the immutable v0.30.9 artifact and checksum contracts remain exact.",
+    "packaging_validation_correction": "Packaged-head validation run 613 exposed a stale historical test assumption that v0.30.9 must remain the newest stable release. The test now verifies the immutable v0.30.9 candidate and predecessor link while accepting a newer checksum-verified stable descendant."
+  },
+  "validation": {
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_id": 33955445441,
+    "implementation_run_number": 607,
+    "implementation_head_sha": "7523e19a0ce07397db0b12b0355e61e24a64d9c4",
+    "implementation_result": "success",
+    "implementation_receipt": "releases/v0.30.10/IMPLEMENTATION_VALIDATION_RECEIPT.json",
+    "implementation_receipt_fingerprint_sha256": "fcffbe0d089467a4d26caafbf5780ad451223bed555d7888b71f0a6ee40fe342",
+    "receipt_verification": "releases/v0.30.10/IMPLEMENTATION_VALIDATION_RECEIPT_VERIFICATION.json",
+    "receipt_verification_fingerprint_sha256": "b523db95f2c4eaeb2fda51fd79b7c8338961b3faf58d052df58fa748544d0db6",
+    "receipt_valid_for_stable_packaging": true,
+    "packaging_validation_failure_run_number": 613,
+    "packaging_validation_failure_reason": "historical v0.30.9 integrity test required latest_stable_version == 0.30.9 after v0.30.10 was packaged",
+    "packaging_validation_correction_commit_sha": "c3a0b3032d148bcb6c63e3cc3dbe449534cae7ca",
+    "covered": [
+      "Python compilation",
+      "full ZoeOS regression smoke suite",
+      "deterministic receipt construction",
+      "exact candidate-head binding",
+      "tampered receipt rejection",
+      "stale candidate receipt rejection",
+      "incomplete or failed workflow rejection",
+      "untrusted workflow rejection",
+      "receipt authority-escalation rejection",
+      "completed capability suppression",
+      "forward-compatible historical stable-lineage assertion",
+      "browser runtime syntax",
+      "truthful dashboard markup",
+      "local ZoeOS API exercise without external backends"
+    ],
+    "release_head_requires_revalidation": true
+  },
+  "preserved_functionality": [
+    "v0.30.9 capability-aware next-step planning and readiness-bound planner evidence",
+    "v0.30.8 checksum-backed stable release lineage continuity",
+    "v0.30.7 verified stable baseline resolution and readiness binding",
+    "v0.30.6 transition-aware avatar locomotion and single gait owner",
+    "ZoeVoiceGen v1.3 active versioned module",
+    "Cognitive Core verified outcome, execution and preflight learning",
+    "project-state snapshot and snapshot-bound change guard",
+    "dry-run ChangePlan validation and self-change preflight",
+    "Evolution, ZoeForge, ImageGen, animation truthfulness, canonical avatar identity and persistent UI presence",
+    "static avatar fallback and reduced-motion behavior"
+  ],
+  "release_files": [
+    "RELEASE_VALIDATION_RECEIPT_POLICY.json",
+    "RELEASE_VALIDATION_RECEIPT_MANIFEST.json",
+    "RELEASE_VALIDATION_RECEIPT_ORCHESTRATION.md",
+    "zoeos_integration/release_validation_receipt.py",
+    "tests/smoke_test_v03010_release_validation_receipt.py",
+    "tests/smoke_test_v0309_next_step_capability_awareness.py",
+    "tests/smoke_test_v0309_release_integrity.py",
+    "releases/v0.30.10/IMPLEMENTATION_VALIDATION_RECEIPT.json",
+    "releases/v0.30.10/IMPLEMENTATION_VALIDATION_RECEIPT_VERIFICATION.json"
+  ]
+}

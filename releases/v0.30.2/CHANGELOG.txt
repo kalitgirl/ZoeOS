@@ -1,0 +1,9 @@
+ZoeOS v0.30.2 — Versioned Skill Compatibility Gate
+
+- Stabilizes the current v0.30.1 mainline while preserving ZoeVoiceGen v1.3 and ChatBox chunked audio attachment handoff.
+- Replaces stale historical exact VoiceGen 1.2 assertions with an explicit >=1.2 compatibility floor where those tests own a backward-compatible capability contract.
+- Adds a deterministic exact-current validator binding modules/ZoeVoiceGen/CURRENT.json to ZOEOS_SYSTEM_MANIFEST.json, the selected release directory, archive digest, package parts and versioned entrypoint.
+- Updates local API regression expectations to the v1.3 operation-readiness error while preserving truthful browser-TTS fallback behavior.
+- Adds reusable compatibility policy/manifest controls and Self-Development Orchestration v1.4 rules so future versioned sub-skill upgrades distinguish historical compatibility floors from exact active-version selection.
+- Implementation head c0e5a03b9bfdcff8d45c11ce6df9bfe519686239 passed ZoeOS runtime validation #525: Python compile, full regression smoke suite, browser syntax, truthful dashboard markup and local API exercises.
+- Release artifact SHA-256: 4e567b49111b46b31a7ee1d62c1c596acf93435ce3c64f83f024b4c4e11170f9.

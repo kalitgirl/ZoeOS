@@ -1,0 +1,17 @@
+{
+  "schema": "zoeos.release-validation-receipt-verification.v1",
+  "valid_for_stable_packaging": true,
+  "expected_candidate_head_sha": "1cd5ee7d098a93fe91e50ade83b9ae70052fd872",
+  "receipt_candidate_head_sha": "1cd5ee7d098a93fe91e50ade83b9ae70052fd872",
+  "receipt_fingerprint_sha256": "84a552856150b68c368b61d6bfcffe2e10b11cd5a9d0ba00f441c12d04886f94",
+  "blockers": [],
+  "authority": {
+    "mode": "inspection_only",
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  },
+  "fingerprint_sha256": "839a8910b7a1137b2e7f43f7e7bec7b623e2746c667ace1d628954fc360abecd"
+}

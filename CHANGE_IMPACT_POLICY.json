@@ -1,0 +1,106 @@
+{
+  "schema": "zoeos.change-impact-policy.v1",
+  "version": "1.4.0",
+  "mode": "advisory_validation_only",
+  "coverage_required_globs": [
+    "zoeos_integration/*.py"
+  ],
+  "rules": [
+    {
+      "rule_id": "integration_regression_guard",
+      "path_globs": [
+        "zoeos_integration/*.py"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v03011_change_impact.py"
+      ]
+    },
+    {
+      "rule_id": "change_plan_coverage_contract",
+      "path_globs": [
+        "zoeos_integration/change_plan.py",
+        "zoeos_integration/change_impact.py",
+        "CHANGE_IMPACT_POLICY.json",
+        "CHANGE_IMPACT_MANIFEST.json",
+        "SELF_DEVELOPMENT_ORCHESTRATION.md",
+        "SELF_INSPECTION_MANIFEST.json",
+        "NEXT_STEP_CAPABILITY_BACKLOG.json"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v03011_change_impact.py"
+      ]
+    },
+    {
+      "rule_id": "change_impact_seal_contract",
+      "path_globs": [
+        "zoeos_integration/change_impact_seal.py",
+        "CHANGE_IMPACT_SEAL_POLICY.json",
+        "CHANGE_IMPACT_SEAL_MANIFEST.json",
+        "CHANGE_IMPACT_SEAL_ORCHESTRATION.md"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v03012_change_impact_seal.py"
+      ]
+    },
+    {
+      "rule_id": "release_validation_receipt_contract",
+      "path_globs": [
+        "zoeos_integration/release_validation_receipt.py",
+        "RELEASE_VALIDATION_RECEIPT_POLICY.json",
+        "RELEASE_VALIDATION_RECEIPT_MANIFEST.json",
+        "RELEASE_VALIDATION_RECEIPT_ORCHESTRATION.md"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v03010_release_validation_receipt.py"
+      ]
+    },
+    {
+      "rule_id": "next_step_completion_evidence_contract",
+      "path_globs": [
+        "zoeos_integration/next_step_capabilities.py",
+        "NEXT_STEP_COMPLETION_EVIDENCE_POLICY.json",
+        "NEXT_STEP_COMPLETION_EVIDENCE_MANIFEST.json",
+        "NEXT_STEP_COMPLETION_EVIDENCE_ORCHESTRATION.md",
+        "NEXT_STEP_CAPABILITY_BACKLOG.json"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v0309_next_step_capability_awareness.py",
+        "tests/smoke_test_v03013_capability_completion_evidence.py"
+      ]
+    },
+    {
+      "rule_id": "next_step_proposal_materialization_contract",
+      "path_globs": [
+        "zoeos_integration/next_step_proposal.py",
+        "NEXT_STEP_PROPOSAL_POLICY.json",
+        "NEXT_STEP_PROPOSAL_MANIFEST.json",
+        "NEXT_STEP_PROPOSAL_ORCHESTRATION.md",
+        "NEXT_STEP_PROPOSAL.json",
+        "NEXT_STEP_CAPABILITY_BACKLOG.json"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v03011_change_impact.py",
+        "tests/smoke_test_v03014_next_step_proposal.py"
+      ]
+    },
+    {
+      "rule_id": "safe_step_orchestrator_contract",
+      "path_globs": [
+        "zoeos_integration/safe_step_orchestrator.py",
+        "SAFE_STEP_ORCHESTRATOR_POLICY.json",
+        "SAFE_STEP_ORCHESTRATOR_MANIFEST.json",
+        "docs/SAFE_STEP_ORCHESTRATOR.md"
+      ],
+      "required_tests": [
+        "tests/smoke_test_v0310_safe_step_orchestrator.py"
+      ]
+    }
+  ],
+  "authority": {
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}

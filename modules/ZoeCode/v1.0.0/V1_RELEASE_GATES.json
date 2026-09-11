@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "product": "ZoeOS",
+  "version": "1.0.0",
+  "release_channel": "stable",
+  "workflow_gates": {
+    "local_prompt_to_code_preview": true,
+    "repository_context_is_bounded": true,
+    "host_generated_diff": true,
+    "explicit_owner_confirmation": true,
+    "single_use_hash_bound_approval": true,
+    "disposable_staged_validation": true,
+    "allowlisted_argv_tests_only": true,
+    "bounded_create_update_commit": true,
+    "context_drift_rejected": true,
+    "rollback_on_commit_failure": true,
+    "privacy_minimized_hash_chain_receipts": true,
+    "offline_signed_benchmark_runner": true
+  },
+  "authority_boundary": {
+    "model_write_authority": false,
+    "model_process_authority": false,
+    "arbitrary_shell_commands": false,
+    "delete_or_rename_support": false,
+    "automatic_self_rewrite": false,
+    "automatic_training_or_weight_promotion": false,
+    "operating_system_sandbox_claimed": false
+  },
+  "distribution_boundary": {
+    "api_key_required_for_core": false,
+    "model_weights_bundled": false,
+    "llama_cpp_binary_bundled": false
+  },
+  "performance_claims": {
+    "surpasses_other_local_models": "not_established",
+    "matches_codex": "not_established",
+    "positive_claims_require_complete_signed_reproducible_evidence": true
+  }
+}

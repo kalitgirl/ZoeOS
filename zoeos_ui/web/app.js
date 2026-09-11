@@ -162,6 +162,19 @@ function speak(text) {
 async function sendMessage(text) {
   const clean = text.trim();
   if (!clean) return;
+  if (/^\/code(?:\s|$)/i.test(clean)) {
+    input.value = '';
+    const codingPrompt = clean.replace(/^\/code\s*/i, '');
+    if (!codingPrompt) {
+      showBubble('Tell me what to build after /code.');
+      return;
+    }
+    if (window.ZoeCodeUI) {
+      gesture('thinking', 1800);
+      window.ZoeCodeUI.previewPrompt(codingPrompt);
+    }
+    return;
+  }
   input.value = '';
   input.placeholder = 'Zoe is thinking…';
   gesture('thinking', 1100);

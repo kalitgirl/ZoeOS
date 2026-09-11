@@ -1,0 +1,58 @@
+# Zoe Animation Studio Update Log
+
+## 2026-09-11: Read-only dependency preflight
+
+- Added an executable diagnostic API and JSON CLI inside the ZoeOS animation sub-skill, without changing core orchestration or the stable bridge.
+- LTX-2 checks both installed package versions, recorded Torch/Transformers constraints, and torchvision/torchaudio presence. Diffusers checks its installed distribution version. ComfyUI reads a literal source version without importing or executing its checkout and checks the recorded Torch constraint.
+- Kept version targets and exclusions unchanged; probes read the existing registry instead of embedding a second set of version pins.
+- Added explicit missing, incompatible, unvalidated and passed states. Passing recorded dependency checks never claims GPU readiness, matching model/encoder weights, verified provenance or working generation.
+- Added strict malformed-policy handling, bounded file reads, policy digests and offline regression tests. No models, network calls, installers or subprocesses run during inspection.
+- Added a dedicated CI workflow for Python 3.10/3.11 plus the existing animation router smoke test. Packaging is an optional diagnostic dependency of the animation environment, not a new ZoeOS core dependency.
+
+## 2026-09-10 — ComfyUI 0.35 review and licence-policy refresh
+
+- Reviewed the official upstream repositories and release notes for Diffusers, LTX-Video, LTX-2, Wan2.1, Wan2.2, CogVideoX, LivePortrait and ComfyUI.
+- ComfyUI v0.35.0 was released on 2026-09-09 with Zoe-relevant additions including LTXV generated-keyframe and Freeze Latent nodes, LTXV latent-guide support, Gemma4/quantized text-encoder fixes, HEVC video remux fixes, VideoTrim/VideoCrop nodes and WAN3-Prime support.
+- Kept Zoe's tested ComfyUI recommendation at 0.33.1 for now. An upstream issue filed immediately after v0.35.0 reports a built-in video `SamplerCustomAdvanced` regression, and the previous 0.34.x video-regression hold has not yet been superseded by enough local validation. Re-test Zoe's LTX/video workflows before advancing the pin.
+- Diffusers remains at the stable 0.40.0 release. Upstream main contains unreleased LTX-2 DFR/group-offloading work, but there is no newer stable Diffusers release requiring a Zoe adapter change.
+- LTX-2 remains at 1.3.0. The current LTX-2.x licence grants a worldwide licence and expressly permits individual personal research, experimentation, learning, private study, hobby/recreational projects and personal entertainment when unconnected to commercial activity. Continue to use official upstream code and weights externally and reassess before distribution, public release, paid use, SaaS use or ZoeOS distribution.
+- No new official release requiring a Zoe change was found for legacy LTX-Video, Wan2.1/Wan2.2, CogVideoX or LivePortrait.
+- Updated the canonical CogVideoX repository URL from the former THUDM location to `zai-org/CogVideo`. Its code is Apache-2.0; model parameters have separate CogVideoX model terms with a worldwide grant, academic-research permission and separate commercial registration requirements. No UK geographic exclusion was identified.
+- Updated the canonical LivePortrait repository URL from the former KwaiVGI location to `KlingAIResearch/LivePortrait`. LivePortrait code is MIT, while its licence notice states that the default InsightFace detection models are for non-commercial research only. No UK geographic exclusion was identified; keep model terms separate from the code licence.
+- Rechecked HunyuanVideo 1.5. Tencent's current licence still expressly excludes the United Kingdom, so HunyuanVideo is again fully excluded from Zoe Animation Studio for the intended local UK use and must not be enabled through the previous runtime territory override.
+- Rechecked Wav2Lip. Its public repository still states personal/research/non-commercial use only, so it remains excluded under the current Zoe integration policy.
+
+## 2026-08-31 — HunyuanVideo conditional enablement
+
+- Added official Tencent HunyuanVideo-1.5 as a conditional Zoe Animation Studio backend for T2V and I2V.
+- Kept all Hunyuan code and model weights external to ZoeOS; the adapter points to the official Tencent upstream repository.
+- Recorded Tencent's current licence Territory as worldwide excluding the European Union, United Kingdom and South Korea.
+- Added a runtime `territory_override_confirmed` routing gate. Hunyuan remains unavailable unless the user explicitly confirms that the generation is actually occurring inside Tencent's permitted Territory.
+- This gate overrides ZoeOS's previous blanket block only; it does not alter, bypass or supersede Tencent's licence and must not treat VPN/IP location as territorial proof.
+- Recorded the official HunyuanVideo-1.5 minimum of 14 GB GPU memory with offloading.
+- HunyuanVideo is now listed as a conditional backend rather than an excluded backend. Wav2Lip remains excluded under the current project integration rule.
+
+> Superseded by the 2026-09-10 policy refresh above: for Zoe Animation Studio's intended local UK use, HunyuanVideo is now fully excluded again while Tencent's licence continues to exclude the United Kingdom.
+
+## 2026-08-31 — LTX-2 1.3.0 compatibility refresh
+
+- Updated the preferred LTX-2 upstream compatibility target from 1.2.0 to 1.3.0 while keeping LTX-2.5 as the model family.
+- Recorded the LTX-2 1.3.0 breaking adapter changes: video pipelines now return `PipelineOutput`; DFR now uses distilled checkpoint inputs and renamed temporal upscaling flags; removed decoder/DFR APIs must not be called by future Zoe executors.
+- Kept the official-upstream policy: Zoe downloads/uses Lightricks code and weights externally rather than redistributing them inside ZoeOS.
+- LTX-2.x licence remains compatible with private local UK personal use and must be reassessed before distribution, public release, paid use, SaaS use or ZoeOS distribution.
+- Observed official ComfyUI v0.34.0 (2026-08-26), but retained Zoe's tested v0.33.1 recommendation because open upstream reports currently describe v0.34.0 video masking/context regressions.
+- Diffusers remains at 0.40.0. No new official change requiring a Zoe update was found for legacy LTX-Video, Wan2.1/Wan2.2, CogVideoX or LivePortrait.
+- HunyuanVideo was excluded at the time of this check because its current licence excludes the United Kingdom; the later conditional-enable change above replaced that blanket project block temporarily. The 2026-09-10 review restored the full UK exclusion.
+- Wav2Lip remains excluded under the current project integration rule while its public code remains restricted to personal/research/non-commercial use.
+
+## 2026-08-29 — Module boundary introduced
+
+- Added the dedicated `Zoeanimation/` folder as the home for Zoe Animation Studio update metadata and future adapter-specific work.
+- Moved volatile upstream compatibility data into `Zoeanimation/config/upstreams.json`.
+- Kept the stable ZoeOS bridge under `zoe_animation/` so normal animation updates do not require edits to core orchestration.
+- Preserved external-upstream handling for third-party code and model weights.
+- Current compatibility state includes LTX-2 1.2.0 / LTX-2.5, Diffusers 0.40.0, ComfyUI 0.33.1, Wan2.1/Wan2.2, CogVideoX, LivePortrait and legacy LTX-Video.
+- HunyuanVideo was excluded while its licence excludes the UK; later policy history is recorded above.
+- Wav2Lip remains excluded under the current project integration rule.
+
+Future Zoe Animation Studio-specific compatibility, adapter and model changes should be recorded here.

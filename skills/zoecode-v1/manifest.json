@@ -1,0 +1,28 @@
+{
+  "schema_version": 2,
+  "skill_id": "zoecode_v1",
+  "name": "ZoeCode v1.0",
+  "family": "ZoeCode",
+  "description": "Create and safely apply local, repository-aware coding proposals after explicit owner confirmation.",
+  "user_surface": "single_chatbox",
+  "status": "registered",
+  "independent_app": false,
+  "inputs": ["coding_prompt", "declared_paths"],
+  "outputs": ["coding_preview", "approved_execution_receipt"],
+  "requires_internet": false,
+  "permissions": ["files.read", "workspace.write", "process.execute"],
+  "tests": [
+    "modules/ZoeCode/v1.0.0/tests/smoke_test_v0610_approved_execution.py",
+    "modules/ZoeCode/v1.0.0/tests/smoke_test_v1000_coding_receipts.py"
+  ],
+  "entrypoint": "zoeos_integration.coding:CodingPreviewCoordinator",
+  "metadata": {
+    "component_version": "1.0.0",
+    "module_pointer": "modules/ZoeCode/CURRENT.json",
+    "api_keys_required": false,
+    "model_write_authority": false,
+    "model_process_authority": false,
+    "explicit_owner_confirmation": true,
+    "staged_allowlisted_tests": true
+  }
+}

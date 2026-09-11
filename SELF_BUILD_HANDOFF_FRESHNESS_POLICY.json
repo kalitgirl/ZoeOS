@@ -1,0 +1,29 @@
+{
+  "schema": "zoeos.self-build-handoff-freshness-policy.v1",
+  "purpose": "Revalidate a verified SelfBuild handoff seal at the exact point it is consumed by self-change preflight.",
+  "required_checks": [
+    "handoff_seal_integrity",
+    "expected_handoff_fingerprint_binding_when_supplied",
+    "handoff_seal_schema",
+    "current_commit_is_sealed_baseline",
+    "self_change_preflight_target",
+    "seal_ready_and_blocker_free",
+    "advisory_only_authority"
+  ],
+  "fail_closed_on": [
+    "seal_tampering",
+    "project_state_advanced_after_seal",
+    "wrong_handoff_target",
+    "blocked_or_unready_seal",
+    "authority_escalation",
+    "malformed_commit_or_fingerprint"
+  ],
+  "authority": {
+    "mode": "advisory_only",
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}

@@ -1,0 +1,297 @@
+{
+  "schema": "zoeos.next-step-capability-backlog.v1",
+  "version": "1.3.0",
+  "mode": "advisory_only",
+  "candidates": [
+    {
+      "proposal_id": "add_project_state_snapshot",
+      "title": "Add canonical project-state snapshot",
+      "reason": "A compact machine-readable snapshot lets ZoeOS compare expected and actual project state before proposing edits.",
+      "risk": "low",
+      "success_condition": "Snapshot generation is deterministic and detects a changed or missing control file.",
+      "required_inputs": [],
+      "completion_markers": [
+        "PROJECT_STATE_SNAPSHOT_POLICY.json",
+        "zoeos_integration/project_state_snapshot.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "nonempty",
+          "path": "PROJECT_STATE_SNAPSHOT_POLICY.json"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/project_state_snapshot.py",
+          "symbols": [
+            "ProjectStateSnapshot"
+          ]
+        }
+      ],
+      "score": 80,
+      "executable": false
+    },
+    {
+      "proposal_id": "add_dry_run_change_plan",
+      "title": "Add dry-run change-plan validator",
+      "reason": "Before editing, ZoeOS should validate scope, touched files and required tests.",
+      "risk": "low",
+      "success_condition": "Unsafe or unrelated target files are rejected in a deterministic test.",
+      "required_inputs": [],
+      "completion_markers": [
+        "CHANGE_PLAN_POLICY.json",
+        "zoeos_integration/change_plan.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "nonempty",
+          "path": "CHANGE_PLAN_POLICY.json"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/change_plan.py",
+          "symbols": [
+            "ChangePlan",
+            "ChangePlanValidator"
+          ]
+        }
+      ],
+      "score": 75,
+      "executable": false
+    },
+    {
+      "proposal_id": "add_capability_aware_next_step_planner",
+      "title": "Make next-step planning capability-aware",
+      "reason": "ZoeOS should not keep recommending self-development capabilities that are already present in the verified project state.",
+      "risk": "low",
+      "success_condition": "Completed backlog candidates are deterministically suppressed while incomplete candidates remain eligible for advisory ranking.",
+      "required_inputs": [],
+      "completion_markers": [
+        "NEXT_STEP_CAPABILITY_BACKLOG.json",
+        "tests/smoke_test_v0309_next_step_capability_awareness.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "json_version_at_least",
+          "path": "NEXT_STEP_CAPABILITY_BACKLOG.json",
+          "field": "version",
+          "minimum": "1.0.0"
+        },
+        {
+          "kind": "nonempty",
+          "path": "tests/smoke_test_v0309_next_step_capability_awareness.py"
+        }
+      ],
+      "score": 82,
+      "executable": false
+    },
+    {
+      "proposal_id": "bind_release_validation_receipt",
+      "title": "Bind a deterministic release-validation receipt",
+      "reason": "A future build-loop step should carry exact successful validation evidence into packaging instead of relying only on prose release notes.",
+      "risk": "low",
+      "success_condition": "A machine-readable validation receipt is checksum-bound to the candidate head and is revalidated before stable packaging.",
+      "required_inputs": [
+        "verified implementation validation result"
+      ],
+      "completion_markers": [
+        "RELEASE_VALIDATION_RECEIPT_POLICY.json",
+        "RELEASE_VALIDATION_RECEIPT_MANIFEST.json"
+      ],
+      "completion_checks": [
+        {
+          "kind": "json_field_equals",
+          "path": "RELEASE_VALIDATION_RECEIPT_POLICY.json",
+          "field": "schema",
+          "equals": "zoeos.release-validation-receipt-policy.v1"
+        },
+        {
+          "kind": "nonempty",
+          "path": "RELEASE_VALIDATION_RECEIPT_MANIFEST.json"
+        }
+      ],
+      "score": 72,
+      "executable": false
+    },
+    {
+      "proposal_id": "bind_change_impact_required_tests",
+      "title": "Bind relevant regression tests to proposed changes",
+      "reason": "A self-change plan should not pass merely because it names any test; it should carry deterministic evidence that the declared tests are relevant to the files being changed.",
+      "risk": "low",
+      "success_condition": "Project-aware ChangePlan validation rejects a protected change when its impact-required regression test is missing and accepts the same change when complete relevant coverage is declared.",
+      "required_inputs": [],
+      "completion_markers": [
+        "CHANGE_IMPACT_POLICY.json",
+        "CHANGE_IMPACT_MANIFEST.json",
+        "zoeos_integration/change_impact.py",
+        "tests/smoke_test_v03011_change_impact.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "json_version_at_least",
+          "path": "CHANGE_IMPACT_POLICY.json",
+          "field": "version",
+          "minimum": "1.0.0"
+        },
+        {
+          "kind": "json_field_equals",
+          "path": "CHANGE_IMPACT_MANIFEST.json",
+          "field": "schema",
+          "equals": "zoeos.change-impact-manifest.v1"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/change_impact.py",
+          "symbols": [
+            "evaluate_change_impact"
+          ]
+        },
+        {
+          "kind": "nonempty",
+          "path": "tests/smoke_test_v03011_change_impact.py"
+        }
+      ],
+      "score": 74,
+      "executable": false
+    },
+    {
+      "proposal_id": "verify_capability_completion_evidence",
+      "title": "Verify capability completion semantically",
+      "reason": "File existence alone can falsely mark a capability complete when a marker is empty, stale, malformed, or only a placeholder.",
+      "risk": "low",
+      "success_condition": "The planner keeps a capability pending until declared JSON, version, non-empty, or Python-symbol checks pass without importing or executing project code.",
+      "required_inputs": [],
+      "completion_markers": [
+        "NEXT_STEP_COMPLETION_EVIDENCE_POLICY.json",
+        "NEXT_STEP_COMPLETION_EVIDENCE_MANIFEST.json",
+        "zoeos_integration/next_step_capabilities.py",
+        "tests/smoke_test_v03013_capability_completion_evidence.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "json_field_equals",
+          "path": "NEXT_STEP_COMPLETION_EVIDENCE_POLICY.json",
+          "field": "schema",
+          "equals": "zoeos.next-step-completion-evidence-policy.v1"
+        },
+        {
+          "kind": "json_field_equals",
+          "path": "NEXT_STEP_COMPLETION_EVIDENCE_MANIFEST.json",
+          "field": "component",
+          "equals": "CapabilityCompletionEvidence"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/next_step_capabilities.py",
+          "symbols": [
+            "evaluate_completion_evidence",
+            "inspect_capability_backlog"
+          ]
+        },
+        {
+          "kind": "nonempty",
+          "path": "tests/smoke_test_v03013_capability_completion_evidence.py"
+        }
+      ],
+      "score": 78,
+      "executable": false
+    },
+    {
+      "proposal_id": "materialize_fresh_next_step_proposal",
+      "title": "Materialize a freshness-bound next-step proposal",
+      "reason": "The checked-in NEXT_STEP_PROPOSAL.json can become stale even when the live planner correctly suppresses capabilities that are already complete.",
+      "risk": "low",
+      "success_condition": "A deterministic proposal artifact is generated from current verified planner evidence and refuses reuse when its source fingerprint has drifted.",
+      "required_inputs": [],
+      "completion_markers": [
+        "NEXT_STEP_PROPOSAL_POLICY.json",
+        "NEXT_STEP_PROPOSAL_MANIFEST.json",
+        "zoeos_integration/next_step_proposal.py",
+        "tests/smoke_test_v03014_next_step_proposal.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "json_field_equals",
+          "path": "NEXT_STEP_PROPOSAL_POLICY.json",
+          "field": "schema",
+          "equals": "zoeos.next-step-proposal-policy.v1"
+        },
+        {
+          "kind": "json_field_equals",
+          "path": "NEXT_STEP_PROPOSAL_MANIFEST.json",
+          "field": "component",
+          "equals": "FreshNextStepProposal"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/next_step_proposal.py",
+          "symbols": [
+            "build_next_step_proposal",
+            "materialize_next_step_proposal",
+            "verify_next_step_proposal"
+          ]
+        },
+        {
+          "kind": "nonempty",
+          "path": "tests/smoke_test_v03014_next_step_proposal.py"
+        }
+      ],
+      "score": 76,
+      "executable": false
+    },
+    {
+      "proposal_id": "compose_safe_step_development_package",
+      "title": "Compose a safe-step development package",
+      "reason": "Existing independent checks need one deterministic, callable dry-run handoff.",
+      "risk": "low",
+      "success_condition": "A package composes proposal, readiness, change-impact and preflight evidence and rejects drift without executing commands.",
+      "required_inputs": [],
+      "completion_markers": [
+        "SAFE_STEP_ORCHESTRATOR_MANIFEST.json",
+        "zoeos_integration/safe_step_orchestrator.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "nonempty",
+          "path": "SAFE_STEP_ORCHESTRATOR_MANIFEST.json"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/safe_step_orchestrator.py",
+          "symbols": [
+            "prepare_safe_step",
+            "verify_safe_step_package"
+          ]
+        }
+      ],
+      "score": 85,
+      "executable": false
+    },
+    {
+      "proposal_id": "persist_verified_development_sessions",
+      "title": "Persist and resume verified development sessions",
+      "reason": "A prepared package should survive a restart without losing its independently retained fingerprint or becoming executable.",
+      "risk": "low",
+      "success_condition": "A local session can be resumed with exact package binding; stale workspace state, corrupted records and duplicate terminal outcomes cannot be silently accepted.",
+      "required_inputs": [],
+      "completion_markers": [
+        "DEVELOPMENT_SESSION_MANIFEST.json",
+        "zoeos_integration/development_sessions.py"
+      ],
+      "completion_checks": [
+        {
+          "kind": "nonempty",
+          "path": "DEVELOPMENT_SESSION_MANIFEST.json"
+        },
+        {
+          "kind": "python_defines",
+          "path": "zoeos_integration/development_sessions.py",
+          "symbols": [
+            "DevelopmentSessionStore"
+          ]
+        }
+      ],
+      "score": 84,
+      "executable": false
+    }
+  ]
+}

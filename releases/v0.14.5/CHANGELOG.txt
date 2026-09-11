@@ -1,0 +1,8 @@
+ZoeOS v0.14.5
+
+- Adds ZOE_AUTONOMY_CHARTER.json with the key rule NO_ARBITRARY_GUARDRAILS and a freedom-by-default posture for Zoe.
+- Adds deterministic autonomy-policy review that rejects arbitrary restrictions on protected personality, expression, communication, capability-exploration and user-directed local-use freedoms.
+- External constraints must record their source and narrow scope instead of becoming intrinsic ZoeOS behavioral guardrails.
+- Engineering invariants remain mandatory: truthful test claims, evidence before promotion, authorized scope, non-destructive repository handling, no untrusted command execution, and preservation of existing functionality.
+- Integrates the charter into self-inspection and self-development orchestration.
+- New v0.14.5 autonomy smoke checks pass; targeted v0.14.4 handoff-freshness regression checks also pass.

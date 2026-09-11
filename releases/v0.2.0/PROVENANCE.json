@@ -1,0 +1,7 @@
+{
+  "version": "v0.2.0",
+  "status": "no_snapshot_evidence_found",
+  "source_commit_sha": null,
+  "source_paths": [],
+  "notes": "No repository evidence for a reconstructable v0.2.0 snapshot was found in the current audit. This file records the gap explicitly and does not fabricate historical source."
+}
