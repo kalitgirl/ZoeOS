@@ -1,0 +1,106 @@
+{
+  "implementation_files_sha256": {
+    "CHANGE_IMPACT_POLICY.json": "1413745d10b1fec5f2d2fee0122619e8abb9cb59367d6bc57ed9913485e47e7f",
+    "NEXT_STEP_CAPABILITY_BACKLOG.json": "07dc73faa7715b728d17b28de2ed5889444e89ea494343db1ed2248d025b923f",
+    "ROAD_TO_0_50.json": "68785f8afbf040dda4638d2415f3fed25a4b2713d29646ffa6090d5908baeee2",
+    "SELF_INSPECTION_MANIFEST.json": "6b8ac4b1675efb1b2232e1e9c60260ef4c35140de2f7d93049753baf3aaff35e",
+    "VALIDATION_EXECUTION_MANIFEST.json": "4d09d84d1dc8814f6e739ae6fc00da473dee50c93cdccc7b1e4792af7934a4e3",
+    "VALIDATION_EXECUTION_POLICY.json": "268e45231c1f5a9b9b3d1f03d33d9cbf2035788929e1f7a6c20587be07f61c3c",
+    "ZOEOS_SYSTEM_MANIFEST.json": "0e2e61119a3bb0325868f209328e104a58f41b3dfdecf7e7e985cfc22796a02c",
+    "docs/VALIDATION_EXECUTION.md": "8abc1b90997c4aba74ff2825e2849108eefd9b5f0a1835a6a28ba7cfb6166970",
+    "tests/smoke_test_v0320_validation_execution.py": "9ef8bad6188c4d51179d4c6b3ac3743975debaa379a6ee03eb7d1b8c6431cd81",
+    "tests/smoke_test_validation_execution_fixture.py": "cefdb75915252e6f61a6f43f8ea93086c5379fbc15df40c2c0543d1e54a11d5c",
+    "zoeos_integration/validation_execution.py": "76b380fbe027cb2f994822ebc6e07984fefc61a3ca2b920407fce6b8683cedf9"
+  },
+  "implementation_head_sha": "c20be096706f55f96759fc1b91cbcf52e8d032cd",
+  "implementation_tree_sha": "7a68a3e6ddea652324fa9f197f136d4db1ea1745",
+  "improvement": {
+    "authority": "bounded_trusted_test_execution_only",
+    "behavior": [
+      "Pins approved test digests and execution policy before launch; revalidates the complete package and source afterward.",
+      "Uses only the current Python interpreter, regular smoke-test files and shell=False.",
+      "Terminates POSIX process groups and bounds output capture; timed-out, incomplete or background execution cannot pass.",
+      "Verifies strict receipt types, runner identity, versions, hashes and independent provenance bindings."
+    ],
+    "component": "ValidationExecutionReceipt",
+    "files": [
+      "CHANGE_IMPACT_POLICY.json",
+      "NEXT_STEP_CAPABILITY_BACKLOG.json",
+      "ROAD_TO_0_50.json",
+      "SELF_INSPECTION_MANIFEST.json",
+      "VALIDATION_EXECUTION_MANIFEST.json",
+      "VALIDATION_EXECUTION_POLICY.json",
+      "ZOEOS_SYSTEM_MANIFEST.json",
+      "docs/VALIDATION_EXECUTION.md",
+      "tests/smoke_test_v0320_validation_execution.py",
+      "tests/smoke_test_validation_execution_fixture.py",
+      "zoeos_integration/validation_execution.py"
+    ],
+    "module": "zoeos_integration/validation_execution.py"
+  },
+  "name": "Bounded Validation Execution Receipts",
+  "notes": [
+    "This checksum-backed candidate records successful implementation validation; it is not a claim that its final packaged commit passed.",
+    "Final packaged head must independently pass runtime validation before review readiness or promotion.",
+    "POSIX process-group lifecycle management is for trusted tests, not a sandbox for hostile or detached code.",
+    "The original historical v0.32.0 CHANGELOG.txt is preserved; this milestone uses CHANGELOG_VALIDATION_EXECUTION.txt."
+  ],
+  "preserved_functionality": [
+    "Merged main through fc72259: v0.31.1 sessions and packaging, skill-package CI, animation preflight, Voice Studio and ZoeCode host integration.",
+    "Existing cognitive transport, internet, uploads, extensibility, avatar and release-lineage declarations."
+  ],
+  "release_files": [
+    "releases/v0.32.0/ZoeOS_v0.32.0_stable_step.json",
+    "releases/v0.32.0/IMPLEMENTATION_VALIDATION_RECEIPT.json",
+    "releases/v0.32.0/IMPLEMENTATION_VALIDATION_VERIFICATION.json",
+    "releases/v0.32.0/CHANGELOG_VALIDATION_EXECUTION.txt",
+    "releases/v0.32.0/SHA256SUMS.txt",
+    "tests/smoke_test_v0320_release_integrity.py"
+  ],
+  "repository": "kalitgirl/ZoeOS",
+  "repository_baseline_commit_sha": "fc72259ac9a38c38ed74cc6d083ae03054e9c8d5",
+  "schema": "zoeos.stable-step.v1",
+  "self_development": {
+    "execution_authority_added": "bounded_trusted_test_execution_only",
+    "next_declared_capability": "expose_development_workbench",
+    "repository_mutation_authority_added": false,
+    "road_to_0_50_target": "0.50.0"
+  },
+  "stable_baseline": {
+    "artifact": "releases/v0.31.1/ZoeOS_v0.31.1_stable_step.json",
+    "artifact_sha256": "b621dd6015a734efc961bc874b00be89c58b7da6875cc9bbc90d5b0ce01a5713",
+    "version": "0.31.1"
+  },
+  "stable_lineage_predecessor": "0.31.1",
+  "status": "implementation_validated_release_candidate",
+  "validation": {
+    "checks": [
+      "Python compilation",
+      "Separate skill-package validation and 17 package regressions",
+      "Full repository versioned smoke suite including 20 execution and 34 development-session cases",
+      "Browser runtime syntax",
+      "Truthful dashboard markup",
+      "Local APIs with external backends disabled"
+    ],
+    "focused_validation_cases": 20,
+    "implementation_head_sha": "c20be096706f55f96759fc1b91cbcf52e8d032cd",
+    "implementation_result": "success",
+    "implementation_run_id": 34652121131,
+    "implementation_run_number": 685,
+    "receipt_fingerprint_sha256": "87e30d814114461198fbd244d520506b7eaa0cc9b7cd0f220fdaaef35a0c9957",
+    "release_head_requires_revalidation": true,
+    "source_snapshot_run_id": 34652121148,
+    "workflow": "ZoeOS runtime validation"
+  },
+  "verified_intervening_mainline": [
+    {
+      "capability": "provenance-bound development sessions",
+      "pr": 300
+    },
+    {
+      "capability": "checksum-backed v0.31.1 stable packaging",
+      "pr": 307
+    }
+  ],
+  "version": "0.32.0"
+}
