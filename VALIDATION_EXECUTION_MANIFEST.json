@@ -16,6 +16,12 @@
     "symlink_tests_rejected": true,
     "source_editing": false,
     "repository_mutation": false,
-    "release_promotion": false
-  }
+    "release_promotion": false,
+    "process_group_cleanup": true,
+    "output_bytes_bounded": true,
+    "source_snapshot_revalidated_after_execution": true
+  },
+  "supported_execution_hosts": [
+    "POSIX hosts with process groups"
+  ]
 }

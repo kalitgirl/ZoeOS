@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "scope": "recorded_dependency_compatibility_only",
+  "profiles": {
+    "ltx2": {
+      "version_distributions": ["ltx-core", "ltx-pipelines"],
+      "additional_requirements": ["python>=3.10", "torchvision", "torchaudio"],
+      "source_version": null,
+      "source_note": "Official Lightricks/LTX-2 packages/ltx-core and packages/ltx-pipelines pyproject.toml. Version pins and primary constraints are read from upstreams.json."
+    },
+    "diffusers": {
+      "version_distributions": ["diffusers"],
+      "additional_requirements": [],
+      "source_version": null
+    },
+    "comfyui": {
+      "version_distributions": [],
+      "additional_requirements": [],
+      "source_version": {
+        "file": "comfyui_version.py",
+        "symbol": "__version__"
+      },
+      "source_note": "Official Comfy-Org/ComfyUI comfyui_version.py. Read a literal declaration only, without importing the checkout."
+    }
+  }
+}

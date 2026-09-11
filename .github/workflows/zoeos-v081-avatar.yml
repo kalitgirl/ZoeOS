@@ -31,6 +31,11 @@ jobs:
       - name: Compile Python
         run: python -m compileall -q zoeos_integration zoeos_ui skills run_zoeos.py
 
+      - name: Validate separate skill packages
+        run: |
+          python tests/smoke_test_skill_package_layout.py
+          python -m unittest discover -s tests -p 'test_skill_package_layout.py' -v
+
       - name: Run ZoeOS regression smoke tests
         shell: bash
         run: |
@@ -46,6 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check zoeos_ui/web/voice-output.js
+          node --check zoeos_ui/web/zoecode.js
           node --check zoeos_ui/web/app.js
           node --check zoeos_ui/web/rig.js
           node --check zoeos_ui/web/rig-status.js
@@ -59,6 +65,8 @@ jobs:
           grep -q 'id="voiceOutputStatus"' zoeos_ui/web/index.html
           grep -q 'id="skillConnectionList"' zoeos_ui/web/index.html
           grep -q '/web/voice-output.js' zoeos_ui/web/index.html
+          grep -q '/web/zoecode.js' zoeos_ui/web/index.html
+          grep -q 'id="zoecodePanel"' zoeos_ui/web/index.html
           grep -q '/web/cognitive-status.js' zoeos_ui/web/index.html
           if grep -q '<span>CPU</span>' zoeos_ui/web/index.html; then
             echo 'Hard-coded CPU dashboard telemetry must not return'
@@ -119,6 +127,9 @@ jobs:
           health=json.load(open('/tmp/health.json'))
           assert health == {'ok': True, 'service': 'zoeos-ui', 'version': expected}
 
+          coding=get_json('http://127.0.0.1:8765/api/coding/health', 401)
+          assert coding['error'] == 'owner_session_required'
+
           state=get_json('http://127.0.0.1:8765/api/state')
           assert state['avatar']['state'] == 'idle'
           assert state['cognitive']['ok'] is True
@@ -138,7 +149,11 @@ jobs:
           assert cognitive['voice_output']['ok'] is False
 
           voice=get_json('http://127.0.0.1:8765/api/voice/health', 503)
-          assert voice['error'] == 'voicegen_backend_not_configured'
+          assert voice['error'] in {'voicegen_backend_not_configured', 'voicegen_command_health_unavailable'}
+          if voice['backend'] == 'command':
+              assert voice['bundled_backend'], voice
+              assert voice['operations'], voice
+              assert all(op['ready'] is False for op in voice['operations'].values()), voice
           assert voice['browser_tts_fallback_is_external'] is True
 
           waved=post_json('http://127.0.0.1:8765/api/avatar/event', {'event_type':'wave'})

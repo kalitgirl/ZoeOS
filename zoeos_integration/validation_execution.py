@@ -13,6 +13,8 @@ import hashlib
 import json
 import os
 import re
+import selectors
+import signal
 import subprocess
 import sys
 import tempfile
@@ -21,6 +23,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Iterable, Mapping
 
 from .safe_step_orchestrator import verify_safe_step_package
+from .project_state_snapshot import ProjectStateSnapshot
 
 POLICY_FILE = "VALIDATION_EXECUTION_POLICY.json"
 POLICY_SCHEMA = "zoeos.validation-execution-policy.v1"
@@ -71,6 +74,15 @@ def _load_policy(root: Path) -> tuple[dict[str, Any], str]:
         raise ValidationExecutionError("validation_execution_test_limit_invalid")
     if type(timeout) is not int or not 1 <= timeout <= 300:
         raise ValidationExecutionError("validation_execution_timeout_invalid")
+    output_limit = policy.get("max_output_bytes_per_stream")
+    if type(output_limit) is not int or not 1024 <= output_limit <= 16 * 1024 * 1024:
+        raise ValidationExecutionError("validation_execution_output_limit_invalid")
+    if policy.get("process_cleanup") != "posix_process_group":
+        raise ValidationExecutionError("validation_execution_process_cleanup_required")
+    if policy.get("allowed_test_prefix") != "tests/" or policy.get("allowed_test_name_pattern") != "smoke_test_v*.py":
+        raise ValidationExecutionError("validation_execution_test_scope_invalid")
+    if not isinstance(policy.get("version"), str) or not policy["version"]:
+        raise ValidationExecutionError("validation_execution_policy_version_invalid")
     if policy.get("require_regular_files") is not True or policy.get("reject_symlinks") is not True:
         raise ValidationExecutionError("validation_execution_path_guards_required")
     authority = policy.get("authority")
@@ -83,7 +95,7 @@ def _load_policy(root: Path) -> tuple[dict[str, Any], str]:
         "may_merge": False,
         "may_promote": False,
     }
-    if authority != required:
+    if authority != required or any(type(value) is not bool for value in authority.values()):
         raise ValidationExecutionError("validation_execution_authority_invalid")
     receipt = policy.get("receipt")
     if not isinstance(receipt, dict) or not all(receipt.get(key) is True for key in (
@@ -108,10 +120,10 @@ def _normalise_tests(policy: Mapping[str, Any], tests: Iterable[str]) -> list[st
 
 
 def _resolve_test(root: Path, policy: Mapping[str, Any], raw: str) -> Path:
-    if not raw or raw != raw.strip() or "\\" in raw or any(ord(c) < 32 for c in raw):
+    if not isinstance(raw, str) or not raw or raw != raw.strip() or "\\" in raw or any(ord(c) < 32 for c in raw):
         raise ValidationExecutionError("invalid_test_path")
     rel = PurePosixPath(raw)
-    if rel.is_absolute() or any(part in ("", ".", "..") for part in rel.parts):
+    if rel.is_absolute() or any(part in ("", ".", "..") for part in raw.split("/")):
         raise ValidationExecutionError("test_path_escape")
     prefix = str(policy.get("allowed_test_prefix") or "")
     pattern = str(policy.get("allowed_test_name_pattern") or "")
@@ -147,9 +159,92 @@ def _sanitised_env(root: Path, policy: Mapping[str, Any], temporary_home: str) -
     env.update(forced)
     env["HOME"] = temporary_home
     env["TMPDIR"] = temporary_home
-    existing = env.get("PYTHONPATH", "")
-    env["PYTHONPATH"] = str(root) + (os.pathsep + existing if existing else "")
+    env["PYTHONPATH"] = str(root)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     return env
+
+
+def _kill_group(pid: int) -> bool:
+    try:
+        os.killpg(pid, signal.SIGKILL)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+def _run_test(root: Path, path: Path, env: Mapping[str, str], policy: Mapping[str, Any]) -> dict[str, Any]:
+    """Stream bounded output; stop the entire POSIX group on every exit path.
+
+    Trusted tests must not detach from the group. This is lifecycle management,
+    not isolation from hostile code. Unsupported hosts fail before launching.
+    """
+    if os.name != "posix":
+        raise ValidationExecutionError("bounded_process_cleanup_requires_posix")
+    started = time.monotonic()
+    deadline = started + policy["per_test_timeout_seconds"]
+    limit = policy["max_output_bytes_per_stream"]
+    hashes = {name: hashlib.sha256() for name in ("stdout", "stderr")}
+    sizes = {name: 0 for name in hashes}
+    timed_out = exceeded = descendants = False
+    proc = None
+    with selectors.DefaultSelector() as selector:
+        try:
+            proc = subprocess.Popen(
+                [sys.executable, str(path)], cwd=root, env=dict(env), shell=False,
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                start_new_session=True,
+            )
+            for name in hashes:
+                stream = getattr(proc, name)
+                os.set_blocking(stream.fileno(), False)
+                selector.register(stream, selectors.EVENT_READ, name)
+            while selector.get_map() or proc.poll() is None:
+                if time.monotonic() >= deadline:
+                    timed_out = True
+                    break
+                if proc.poll() is not None:
+                    # A successful parent must not leave background work behind.
+                    descendants = _kill_group(proc.pid) or descendants
+                for key, _ in selector.select(min(0.05, max(0, deadline - time.monotonic()))):
+                    chunk = os.read(key.fileobj.fileno(), 65536)
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                        continue
+                    name = key.data
+                    remaining = limit - sizes[name]
+                    hashes[name].update(chunk[:remaining])
+                    sizes[name] += min(len(chunk), remaining)
+                    if len(chunk) > remaining:
+                        exceeded = True
+                        break
+                if exceeded:
+                    break
+                if not selector.get_map() and proc.poll() is None:
+                    # A closed pipe is not evidence that the process exited.
+                    time.sleep(min(0.01, max(0, deadline - time.monotonic())))
+            exit_code = None if timed_out else proc.poll()
+            if exit_code is not None:
+                descendants = _kill_group(proc.pid) or descendants
+        finally:
+            if proc is not None:
+                # Includes timeouts, output overflow, Python exceptions and interrupts.
+                _kill_group(proc.pid)
+                proc.wait(timeout=2)
+                for name in hashes:
+                    stream = getattr(proc, name)
+                    if stream is not None:
+                        stream.close()
+    return {
+        "exit_code": exit_code,
+        "timed_out": timed_out,
+        "elapsed_ms": max(0, int((time.monotonic() - started) * 1000)),
+        "stdout_sha256": hashes["stdout"].hexdigest(),
+        "stderr_sha256": hashes["stderr"].hexdigest(),
+        "stdout_bytes": sizes["stdout"], "stderr_bytes": sizes["stderr"],
+        "output_limit_exceeded": exceeded,
+        "output_complete": not timed_out and not exceeded,
+        "descendants_terminated": descendants,
+    }
 
 
 def execute_declared_tests(
@@ -159,6 +254,7 @@ def execute_declared_tests(
     package_fingerprint_sha256: str,
     candidate_artifact_sha256: str,
     test_paths: Iterable[str],
+    expected_test_sha256: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Execute only policy-allowed trusted Python tests and return a sealed receipt.
 
@@ -172,54 +268,36 @@ def execute_declared_tests(
     artifact_digest = _require_sha("candidate_artifact_sha256", candidate_artifact_sha256, _SHA256)
     policy, policy_fingerprint = _load_policy(root)
     tests = _normalise_tests(policy, test_paths)
-    resolved = [(name, _resolve_test(root, policy, name)) for name in tests]
+    if os.name != "posix":
+        raise ValidationExecutionError("bounded_process_cleanup_requires_posix")
+    pinned = {name: _sha256_bytes(_resolve_test(root, policy, name).read_bytes()) for name in tests}
+    if expected_test_sha256 is not None and dict(expected_test_sha256) != pinned:
+        raise ValidationExecutionError("declared_test_snapshot_drift")
 
     results: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="zoeos-validation-") as temporary_home:
         env = _sanitised_env(root, policy, temporary_home)
-        for name, path in resolved:
-            before = path.read_bytes()
-            before_sha = _sha256_bytes(before)
-            started = time.monotonic()
-            timed_out = False
-            exit_code: int | None
-            stdout = b""
-            stderr = b""
+        for name in tests:
+            # Re-resolve and compare against the initial/approved bytes before EACH
+            # launch, including changes made by an earlier test in the same run.
+            path = _resolve_test(root, policy, name)
+            if _sha256_bytes(path.read_bytes()) != pinned[name]:
+                raise ValidationExecutionError("declared_test_snapshot_drift:" + name)
+            if _load_policy(root)[1] != policy_fingerprint:
+                raise ValidationExecutionError("execution_policy_drift")
+            outcome = _run_test(root, path, env, policy)
             try:
-                completed = subprocess.run(
-                    [sys.executable, str(path)],
-                    cwd=root,
-                    env=env,
-                    shell=False,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    timeout=int(policy["per_test_timeout_seconds"]),
-                    check=False,
-                )
-                exit_code = int(completed.returncode)
-                stdout = completed.stdout or b""
-                stderr = completed.stderr or b""
-            except subprocess.TimeoutExpired as exc:
-                timed_out = True
-                exit_code = None
-                stdout = exc.stdout or b""
-                stderr = exc.stderr or b""
-            elapsed_ms = max(0, int((time.monotonic() - started) * 1000))
-            after_sha = _sha256_bytes(path.read_bytes())
-            file_unchanged = before_sha == after_sha
-            passed = exit_code == 0 and not timed_out and file_unchanged
-            results.append({
-                "test_path": name,
-                "test_sha256": before_sha,
-                "test_sha256_after": after_sha,
-                "file_unchanged_during_execution": file_unchanged,
-                "exit_code": exit_code,
-                "timed_out": timed_out,
-                "elapsed_ms": elapsed_ms,
-                "stdout_sha256": _sha256_bytes(stdout),
-                "stderr_sha256": _sha256_bytes(stderr),
-                "passed": passed,
-            })
+                after_sha = _sha256_bytes(_resolve_test(root, policy, name).read_bytes())
+            except (OSError, ValidationExecutionError):
+                after_sha = None
+            unchanged = pinned[name] == after_sha
+            passed = (outcome["exit_code"] == 0 and not outcome["timed_out"]
+                      and not outcome["output_limit_exceeded"]
+                      and not outcome["descendants_terminated"] and unchanged)
+            results.append({"test_path": name, "test_sha256": pinned[name],
+                            "test_sha256_after": after_sha,
+                            "file_unchanged_during_execution": unchanged,
+                            **outcome, "passed": passed})
 
     material: dict[str, Any] = {
         "schema": RECEIPT_SCHEMA,
@@ -255,7 +333,12 @@ def verify_validation_receipt(
     expected_package = _require_sha("package_fingerprint_sha256", expected_package_fingerprint_sha256, _SHA256)
     expected_artifact = _require_sha("candidate_artifact_sha256", expected_candidate_artifact_sha256, _SHA256)
     tests = _normalise_tests(policy, expected_test_paths)
-    supplied = json.loads(_canonical(receipt))
+    try:
+        supplied = json.loads(_canonical(receipt))
+    except (TypeError, ValueError, OverflowError):
+        supplied = {}
+    if not isinstance(supplied, dict):
+        supplied = {}
     blockers: list[str] = []
     claimed = supplied.pop("fingerprint_sha256", None)
     actual = _fingerprint(supplied)
@@ -263,6 +346,10 @@ def verify_validation_receipt(
         blockers.append("receipt_fingerprint_mismatch")
     if supplied.get("schema") != RECEIPT_SCHEMA or supplied.get("mode") != "bounded_test_execution_only":
         blockers.append("receipt_schema_or_mode_mismatch")
+    if supplied.get("component_version") != COMPONENT_VERSION or supplied.get("policy_version") != policy["version"]:
+        blockers.append("receipt_version_mismatch")
+    if supplied.get("runner") != {"kind": "current_python_interpreter", "shell": False} or (supplied.get("runner") or {}).get("shell") is not False:
+        blockers.append("receipt_runner_mismatch")
     if supplied.get("source_revision") != expected_revision:
         blockers.append("source_revision_mismatch")
     if supplied.get("package_fingerprint_sha256") != expected_package:
@@ -271,16 +358,27 @@ def verify_validation_receipt(
         blockers.append("candidate_artifact_mismatch")
     if supplied.get("policy_fingerprint_sha256") != policy_fingerprint:
         blockers.append("execution_policy_drift")
-    if supplied.get("authority") != policy.get("authority"):
+    if supplied.get("authority") != policy.get("authority") or not isinstance(supplied.get("authority"), dict) or any(type(v) is not bool for v in supplied.get("authority", {}).values()):
         blockers.append("receipt_authority_mismatch")
     items = supplied.get("tests")
-    if not isinstance(items, list) or [item.get("test_path") for item in items if isinstance(item, dict)] != tests:
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items) or [item.get("test_path") for item in items] != tests:
         blockers.append("receipt_test_set_mismatch")
         items = []
     for item in items:
         if not isinstance(item, dict):
             blockers.append("receipt_test_entry_invalid")
             continue
+        name = item["test_path"]
+        if any(not isinstance(item.get(key), str) or not _SHA256.fullmatch(item[key])
+               for key in ("test_sha256", "test_sha256_after", "stdout_sha256", "stderr_sha256")):
+            blockers.append("receipt_test_digest_invalid:" + name)
+        if type(item.get("exit_code")) is not int or type(item.get("elapsed_ms")) is not int or item.get("elapsed_ms", -1) < 0:
+            blockers.append("receipt_test_number_invalid:" + name)
+        if any(type(item.get(key)) is not int or not 0 <= item[key] <= policy["max_output_bytes_per_stream"]
+               for key in ("stdout_bytes", "stderr_bytes")):
+            blockers.append("receipt_output_count_invalid:" + name)
+        if item.get("output_complete") is not True or item.get("output_limit_exceeded") is not False or item.get("descendants_terminated") is not False:
+            blockers.append("receipt_execution_incomplete:" + name)
         try:
             path = _resolve_test(root, policy, item.get("test_path"))
             current_sha = _sha256_bytes(path.read_bytes())
@@ -346,6 +444,7 @@ def execute_safe_step_validation(
         package_fingerprint_sha256=expected_package_fingerprint_sha256,
         candidate_artifact_sha256=candidate_artifact_sha256,
         test_paths=tests,
+        expected_test_sha256={name: snapshot_files[name]["sha256"] for name in tests},
     )
     verification = verify_validation_receipt(
         project_root,
@@ -355,9 +454,22 @@ def execute_safe_step_validation(
         expected_candidate_artifact_sha256=candidate_artifact_sha256,
         expected_test_paths=tests,
     )
+    # A test can mutate source or policy without editing its own file. Preserve
+    # the original package check and independently check the full state afterward.
+    try:
+        post_verification = verify_safe_step_package(
+            project_root, package, current_repository_commit_sha=current_repository_commit_sha,
+            expected_fingerprint_sha256=expected_package_fingerprint_sha256,
+        )
+        snapshot_unchanged = ProjectStateSnapshot(Path(project_root)).compare(package["evidence"]["source_snapshot"]).ok
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+        post_verification = {"ok": False, "blockers": ["post_execution_evidence_unavailable"]}
+        snapshot_unchanged = False
     return {
         "package_verification": package_verification,
+        "post_execution_package_verification": post_verification,
+        "source_snapshot_unchanged": snapshot_unchanged,
         "receipt": receipt,
         "receipt_verification": verification,
-        "ok": receipt["all_passed"] is True and verification["ok"] is True,
+        "ok": receipt["all_passed"] is True and verification["ok"] is True and post_verification["ok"] is True and snapshot_unchanged,
     }

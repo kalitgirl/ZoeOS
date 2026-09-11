@@ -1,8 +1,8 @@
-ZoeOS v0.32.0 — Bounded Validation Execution Receipts
-
-- Added bounded execution for the exact trusted Python tests declared by a revalidated Safe-Step package.
-- Added tamper-evident receipts binding source revision, Safe-Step fingerprint, candidate artifact SHA-256, policy fingerprint, per-test SHA-256, exit code, timeout and output digests.
-- Rejects arbitrary paths, symlinks, shell execution, interpreter overrides, timeout/nonzero results, test-source drift, policy drift and receipt tampering.
-- Preserves v0.31.1 development-session provenance and all prior runtime, voice, locomotion, learning, release-lineage and UI behavior.
-- CI learning: validation #671 caught corrupted synced source at compile time; exact UTF-8 re-sync passed full runtime validation #672.
-- Next roadmap capability remains the truthful development workbench.
+Zoe Cognitive Core v0.32.0 — Sealed Trusted-Staging Request
+=============================================================
+- Converts a passing v0.31 stage-readiness decision plus matching v0.30 evidence into one deterministic SHA-256 sealed handoff record.
+- Requires exact agreement on baseline, snapshot, touched files, evidence fingerprint and required tests.
+- Accepts only registered validation test IDs; test IDs remain data and never become project shell commands.
+- Sanitizes the requested target branch.
+- Explicitly forbids undeclared staging, skipped tests, force-push, unvalidated merge and premature success claims.
+- Grants no execution, push, merge or promotion authority.

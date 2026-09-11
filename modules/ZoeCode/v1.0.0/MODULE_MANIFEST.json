@@ -1,0 +1,23 @@
+{
+  "schema": "zoeos.versioned-module.v1",
+  "module": "ZoeCode",
+  "version": "1.0.0",
+  "release_channel": "stable",
+  "entrypoint": "zoeos_integration.coding:CodingPreviewCoordinator",
+  "approved_executor": "zoeos_integration.coding:ApprovedCodingExecutor",
+  "api_keys_required": false,
+  "external_network_access": false,
+  "model_write_authority": false,
+  "model_process_authority": false,
+  "owner_confirmation_required": true,
+  "staged_validation": true,
+  "privacy_minimized_receipts": true,
+  "tests": [
+    "tests/smoke_test_v0610_approved_execution.py",
+    "tests/smoke_test_v1000_coding_receipts.py"
+  ],
+  "performance_claims": {
+    "matches_codex": false,
+    "surpasses_other_local_models": false
+  }
+}
