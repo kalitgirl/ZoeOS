@@ -80,7 +80,7 @@
         </div>
       </article>
 
-      <article class="quick-tools glass"><h3>Quick prompts</h3><div><button data-fill="Help me create an image">◉<small>Image</small></button><button data-fill="Help me make music">♫<small>Music</small></button><button data-fill="Open my current project context">▣<small>Project</small></button><button data-fill="What do you remember about this project?">♡<small>Memory</small></button><button id="zoeforgeGenerateBtn" class="zoeforge-generate" type="button">◆<small>Generate Zoe 3D</small></button></div><p id="zoeforgeStatus" class="zoeforge-status" role="status">Checking ZoeForge…</p><div id="zoeforgeDownloads" class="zoeforge-downloads" hidden><a id="zoeforgeGlbLink" href="/api/zoeforge/artifact?job_id=zoe-nautical-v1&amp;kind=glb">Download GLB</a><a id="zoeforgeUsdzLink" href="/api/zoeforge/artifact?job_id=zoe-nautical-v1&amp;kind=usdz">Download USDZ</a></div></article>
+      <article class="quick-tools glass"><h3>Quick prompts</h3><div><button data-fill="Help me create an image">◉<small>Image</small></button><button data-fill="Help me make music">♫<small>Music</small></button><button data-fill="Open my current project context">▣<small>Project</small></button><button data-fill="What do you remember about this project?">♡<small>Memory</small></button><button data-fill="/code Add a small, tested improvement to ZoeOS">⌘<small>ZoeCode</small></button><button id="zoeforgeGenerateBtn" class="zoeforge-generate" type="button">◆<small>Generate Zoe 3D</small></button></div><p id="zoeforgeStatus" class="zoeforge-status" role="status">Checking ZoeForge…</p><div id="zoeforgeDownloads" class="zoeforge-downloads" hidden><a id="zoeforgeGlbLink" href="/api/zoeforge/artifact?job_id=zoe-nautical-v1&amp;kind=glb">Download GLB</a><a id="zoeforgeUsdzLink" href="/api/zoeforge/artifact?job_id=zoe-nautical-v1&amp;kind=usdz">Download USDZ</a></div></article>
 
       <article class="activity-card glass">
         <header><h3>Cognitive Activity</h3><small id="activityLiveLabel">● Runtime</small></header>
@@ -91,6 +91,13 @@
 
     <section id="secondaryView" class="secondary-view glass" hidden><p id="secondaryEyebrow" class="eyebrow">Workspace</p><h2 id="secondaryTitle">Projects</h2><p id="secondaryBody"></p><div class="same-shell-note">Zoe and the primary ChatBox stay with you here. This is still the same ZoeOS application.</div></section>
   </main>
+
+  <section id="zoecodePanel" class="zoecode-panel glass" aria-label="ZoeCode proposal review" hidden>
+    <header><div><p class="eyebrow">Local coding workspace</p><h2>ZoeCode</h2></div><button id="zoecodeClose" type="button" aria-label="Close ZoeCode">×</button></header>
+    <p id="zoecodeStatus" class="zoecode-status" role="status">Use /code followed by what you want to build.</p>
+    <div id="zoecodeContent" class="zoecode-content"></div>
+    <footer><span>Preview → owner review → staged tests → apply</span><button id="zoecodeApply" type="button" disabled>Apply reviewed change</button></footer>
+  </section>
 
   <form id="chatForm" class="chatbox glass" autocomplete="off">
     <div id="voiceArtifactTray" class="voice-artifact-tray" hidden></div>
@@ -104,6 +111,7 @@
   </form>
 </div>
 <script src="/web/voice-output.js"></script>
+<script src="/web/zoecode.js"></script>
 <script src="/web/app.js"></script>
 <script src="/web/voice-attachments.js"></script>
 <script src="/web/rig.js"></script>
