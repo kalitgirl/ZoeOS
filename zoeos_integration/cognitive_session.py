@@ -5,7 +5,7 @@ import re
 from typing import Callable
 
 from .cognitive_transport import CognitiveTransport, default_transport
-from .identity import creator_reply, identity_instructions
+from .identity import correct_creator_attribution, creator_reply, identity_instructions
 
 
 @dataclass(frozen=True)
@@ -171,7 +171,7 @@ class ZoeCognitiveSession:
     @classmethod
     def _avatar_event(cls, text: str) -> str | None:
         low = text.lower().strip()
-        low = re.sub(r"^(?:(?:hey|hi|hello)\s+)?zoe[,! ]+", "", low)
+        low = re.sub(r"^(?:(?:hey|hi|hello)[,!\s]+)?zoe[,!\s]+", "", low)
         low = re.sub(r"^(?:please\s+)?(?:(?:can|could|would|will) you\s+)?(?:please\s+)?", "", low)
         for event, patterns in cls.AVATAR_COMMANDS.items():
             if any(re.fullmatch(rf"(?:{pattern})(?:,? please)?[.!?]*", low) for pattern in patterns):
@@ -292,16 +292,18 @@ class ZoeCognitiveSession:
             context.append({"role": "user", "content": clean})
         reply = self.transport.generate(context, instructions=self.instructions())
         if reply.ok:
+            message = correct_creator_attribution(reply.text)
             return CognitiveTurn(
                 True,
-                reply.text,
+                message,
                 "nod",
-                self._emotion_for(clean + " " + reply.text),
+                self._emotion_for(clean + " " + message),
                 provider=reply.provider,
                 model=reply.model,
                 metadata={
                     "response_id": reply.response_id,
                     "usage": reply.usage,
+                    "identity_attribution_corrected": message != reply.text,
                 },
             )
         return CognitiveTurn(

@@ -26,6 +26,15 @@ underlying model or speech provider still reach normal routing. Component
 provenance remains truthful: Kaliya's authorship of ZoeOS is separate from the
 development of any third-party model, operating system or speech engine.
 
+The successful model-response path also corrects explicit first-person or
+application authorship clauses such as “as an AI chatbot developed by Apple”
+before the reply reaches the shared display, speech and conversation-history
+path. This narrow factual repair preserves the rest of the reply, including
+refusals and capability limits, and does not replace Apple mentions in component
+descriptions, negated claims, code or quotations. Response metadata records
+`identity_attribution_corrected`; actual model/provider metadata is preserved.
+This covers tested claim forms rather than guaranteeing arbitrary model wording.
+
 Only user/assistant dialogue is forwarded from conversation history; trusted
 instructions use the separate host instruction field. Creator identity does not
 grant runtime permissions or change skill readiness checks.

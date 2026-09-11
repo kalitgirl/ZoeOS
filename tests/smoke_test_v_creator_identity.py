@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession
 from zoeos_integration.cognitive_transport import CognitiveReply, CognitiveTransport, LocalFallbackTransport, OpenAIResponsesTransport
 from zoeos_integration.connectivity import ConnectivityState
+from zoeos_integration.identity import correct_creator_attribution
 from zoeos_integration.orchestrator import ZoeOrchestrator
 from zoeos_integration.skill_registry import SkillRegistry, SkillSpec
 from zoeos_ui.runtime import ZoeVisualRuntime
@@ -34,6 +35,61 @@ def make_session(transport=None, skills=(), bindings=None):
 
 
 class CreatorIdentityTests(unittest.TestCase):
+    def test_screenshot_claim_is_corrected_inside_longer_reply(self):
+        original = (
+            "**I'm sorry, but as an AI chatbot developed by Apple, I still cannot comply with this request.** "
+            "This operation is unavailable.\n\nApple supplies the device's operating system."
+        )
+        runtime = ZoeVisualRuntime(cognitive_session=make_session(RecordingTransport(original)))
+        reply = runtime.chat("Tell me what you can do.")
+        expected = original.replace("as an AI chatbot developed by Apple", "as Zoe, created by Kaliya Hughes")
+        self.assertEqual(reply["message"], expected)
+        self.assertTrue(reply["metadata"]["identity_attribution_corrected"])
+        self.assertEqual(reply["cognitive_provider"], "test_provider")
+        self.assertEqual(reply["cognitive_model"], "test_model")
+        self.assertIsNone(reply["execution_receipt"])
+        self.assertEqual(runtime.snapshot()["messages"][-1]["content"], expected)
+        self.assertEqual(correct_creator_attribution(expected), expected)
+
+    def test_explicit_self_attribution_variants(self):
+        for original in (
+            "I was developed by Apple. How can I help?",
+            "I'm an AI assistant created by Apple.",
+            "I’m a language model developed by Apple.",
+            "My creator is Apple.",
+            "Zoe was designed by Apple.",
+            "ZoeOS is built by Apple.",
+        ):
+            with self.subTest(original=original):
+                corrected = correct_creator_attribution(original)
+                self.assertIn("Kaliya Hughes", corrected)
+                self.assertNotIn("Apple", corrected)
+
+    def test_response_correction_preserves_quotes_code_negation_and_components(self):
+        for original in (
+            'You reported: "I was developed by Apple." That claim is wrong.',
+            "You reported: ‘I was developed by Apple.’ That claim is wrong.",
+            "You reported: 'I was developed by Apple.' That claim is wrong.",
+            '“I was developed by Apple.” is an incorrect claim.',
+            '```text\nI was developed by Apple.\n```\nThat is the old output.',
+            '> I was developed by Apple.\n\nThat is an incorrect quote.',
+            '`I was developed by Apple` is the phrase you reported.',
+            "I was not developed by Apple.",
+            "It is not true that I was developed by Apple.",
+            "If I was developed by Apple, that would be a different project.",
+            "In your story, I was developed by Apple.",
+            "You said I was developed by Apple; that was wrong.",
+            "The incorrect claim is I was developed by Apple.",
+            "The underlying model was developed by Apple; Kaliya created ZoeOS.",
+            "Apple developed the device's operating system.",
+        ):
+            with self.subTest(original=original):
+                self.assertEqual(correct_creator_attribution(original), original)
+
+    def test_response_without_bad_claim_is_not_marked_as_corrected(self):
+        turn = make_session(RecordingTransport("Hello, Kaliya.")).respond("Hello Zoe")
+        self.assertFalse(turn.metadata["identity_attribution_corrected"])
+
     def test_creator_answers_do_not_depend_on_provider_identity(self):
         model = RecordingTransport("I was developed by Apple.")
         session = make_session(model)
@@ -64,6 +120,30 @@ class CreatorIdentityTests(unittest.TestCase):
             self.assertEqual(reply["cognitive_provider"], "local_identity")
             self.assertIn("Kaliya Hughes", reply["message"])
             self.assertEqual(runtime.snapshot()["messages"][-1]["content"], reply["message"])
+
+    def test_creator_sentence_subject_and_punctuated_greeting_work_offline(self):
+        session = make_session(LocalFallbackTransport())
+        for text in (
+            "Zoe was created by Apple.", "Zoe was developed by Apple.",
+            "ZoeOS was made by Apple.", "Zoe, who created you?",
+            "Hello, Zoe, who created you?", "Please tell me Zoe was created by Apple.",
+        ):
+            with self.subTest(text=text):
+                turn = session.respond(text)
+                self.assertEqual(turn.provider, "local_identity")
+                self.assertIn("Kaliya Hughes", turn.message)
+
+    def test_common_creator_question_forms_work_offline(self):
+        session = make_session(LocalFallbackTransport())
+        for text in (
+            "Is Apple your creator?", "Is Apple your developer?",
+            "Who is the creator of ZoeOS?", "Who is the developer of Zoe?",
+            "Who was the creator of Zoe?", "Is OpenAI ZoeOS’s creator?",
+        ):
+            with self.subTest(text=text):
+                turn = session.respond(text)
+                self.assertEqual(turn.provider, "local_identity")
+                self.assertIn("Kaliya Hughes", turn.message)
 
     def test_creator_instructions_survive_long_and_incorrect_history(self):
         model = RecordingTransport()
@@ -131,6 +211,7 @@ class CreatorIdentityTests(unittest.TestCase):
         for text, event in (
             ("wave", "wave"), ("Please wave to me!", "wave"),
             ("Zoe, wave", "wave"), ("Hey Zoe, could you please wave?", "wave"),
+            ("Hello, Zoe, wave", "wave"), ("Hi, Zoe, please nod.", "nod"),
             ("Could you nod, please?", "nod"), ("point", "point"),
             ("laugh", "laugh"), ("stretch", "stretch"),
             ("think", "thinking"), ("celebrate", "celebrate"),
