@@ -1,0 +1,19 @@
+ZoeCode v1.0.0 — local vibe-coding module
+
+Added
+- Versioned ZoeCode module and active-module pointer.
+- Prompt-to-spec, bounded repository context, structured change planning,
+  complete text proposals, and host-generated unified diffs.
+- Owner-controlled executor with expiring single-use proposal approvals.
+- Disposable staged validation using allowlisted argv tests and shell=False.
+- Repository drift rejection, bounded create/update commits, and rollback.
+- Bounded ephemeral proposal storage and privacy-minimised hash-chain receipts.
+- Independent module smoke tests and browser preview formatter.
+
+Integration boundary
+- Preserves current ZoeOS mainline and its newer orchestration, voice, avatar,
+  and development-session systems.
+- Does not replace the host server. The UI/API bridge must retain current
+  mainline authentication and loopback protections.
+- No model weights or local inference executable are bundled.
+- Codex parity and local-model superiority are not claimed.

@@ -9,7 +9,7 @@ root=Path(__file__).resolve().parents[1]
 r,ids=SkillRegistry.discover(root/'skills')
 required={'animation','voice','forge','web_research','file_understanding'}
 assert required <= set(ids)
-assert set(ids) <= required|{'imagegen','evolution'}
+assert set(ids) <= required|{'imagegen','evolution','zoecode_v1'}
 if 'imagegen' in ids: assert r.get('imagegen').name=='Zoe ImageGen'
 rep=SkillReadinessResolver(r,online=False,granted_permissions={'network.read'}).check('web_research')
 assert not rep.ready and 'internet_unavailable' in rep.blockers
