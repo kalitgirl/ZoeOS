@@ -13,7 +13,8 @@ import threading
 import time
 import uuid
 
-from .store import Store, atomic_json, digest, identifier, resolve_engine
+from .store import Store, atomic_json, digest, identifier, resolve_engine, cleanup_prepared
+from .lifecycle import launch_worker, release_worker, wait_for_worker_release
 
 ACTIVE = {"queued", "preparing", "extracting", "training", "validating"}
 
@@ -31,6 +32,8 @@ class Studio:
         self.closed = False
         # Interrupted jobs never become successful solely because a file exists.
         for job in self.jobs():
+            wait_for_worker_release(self.workdir(job["id"]))
+            cleanup_prepared(self.workdir(job["id"]))
             if job["state"] in ACTIVE:
                 job.update(state="interrupted", error="server_restarted_before_completion")
                 self.save_job(job)
@@ -178,11 +181,10 @@ class Studio:
                 self.save_job(job)
                 engine = resolve_engine(self.module_root, self.store.root)
                 work = self.workdir(job_id)
-                process = subprocess.Popen(
+                process = launch_worker(
                     [sys.executable, "-u", str(Path(__file__).with_name("worker.py")),
                      "--engine", str(engine), "--spec", str(work / "spec.json"), "--work", str(work)],
-                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                    start_new_session=os.name == "posix",
+                    work, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                 )
                 self.processes[job_id] = process
             timer = threading.Timer(6 * 3600, lambda: self._terminate(process))
@@ -237,7 +239,10 @@ class Studio:
                 timer.cancel()
             if process and process.poll() is None:
                 self._terminate(process)
+            if process:
+                release_worker(process)
             with self.store.lock:
+                cleanup_prepared(self.workdir(job_id))
                 self.processes.pop(job_id, None)
 
     def cancel(self, job_id: str) -> dict:
@@ -250,6 +255,8 @@ class Studio:
             process = self.processes.get(job_id)
         if process:
             self._terminate(process)
+        with self.store.lock:
+            cleanup_prepared(self.workdir(job_id))
         return self.job(job_id)
 
     def select_checkpoint(self, profile_id: str, checkpoint_id: str) -> dict:
@@ -292,7 +299,8 @@ class Studio:
                     "project": "ZoeVoiceGen", "project_version": "1.3", "operation": "voice_conversion",
                     "artifact_id": artifact_id, "profile_id": profile_id, "checkpoint_sha256": ck["sha256"],
                     "source_sha256": digest(source), "output_sha256": digest(destination),
-                    "quality_tier": "engineering", "synthetic_marking_applied": False, "audio": audio})
+                    "quality_tier": "engineering", "synthetic_marking_applied": False,
+                    "input_preprocessing": "voice_isolation_pipeline_cleanup_only", "audio": audio})
             except Exception:
                 destination.unlink(missing_ok=True)
                 raise
@@ -331,6 +339,7 @@ class Studio:
         job_id = uuid.uuid4().hex
         work = self.workdir(job_id)
         work.mkdir(parents=True)
+        profile = None
         try:
             proc = subprocess.run([sys.executable, str(Path(__file__).with_name("worker.py")),
                                    "--engine", str(engine), "--work", str(work), "--import-package", str(source)],
@@ -350,7 +359,12 @@ class Studio:
                            "dataset_sha256": None, "quality_tier": "engineering"})
             return {"profile": profile, "notice": "Voice weights imported and architecture checked. Quality remains unreviewed; original recordings and optimiser state are not included."}
         except Exception:
-            shutil.rmtree(work, ignore_errors=True)
+            with self.store.lock:
+                if profile is not None:
+                    if self.store.active_id() == profile["id"]:
+                        atomic_json(self.store.root / "selection.json", {"profile_id": None})
+                    shutil.rmtree(self.store.profile_dir(profile["id"]), ignore_errors=True)
+                shutil.rmtree(work, ignore_errors=True)
             raise
 
     def close(self) -> None:

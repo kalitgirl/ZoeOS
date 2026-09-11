@@ -14,7 +14,7 @@
     <p class="vgs-notice">The current local training preset is <strong>engineering VC</strong>: MFCC + pYIN + Griffin-Lim. Production voice quality and native TTS training are not enabled here.</p>
     <div id="vgsStatus" role="status" aria-live="polite">Reading voice profiles…</div>
     <div class="vgs-grid">
-      <section class="vgs-card"><h3>01 / Voice profile</h3><label for="vgsProfile">Profile</label><select id="vgsProfile"></select><p id="vgsProfileState"></p><button type="button" id="vgsUse">Use in ChatBox conversion</button><button type="button" id="vgsDefault">Use system default instead</button>
+      <section class="vgs-card"><h3>01 / Voice profile</h3><label for="vgsProfile">Profile</label><select id="vgsProfile"></select><p id="vgsProfileState"></p><button type="button" id="vgsUse">Use in ChatBox conversion</button><button type="button" id="vgsDefault">Use system default instead</button><p class="vgs-fine">Selected-profile conversion cleans an already-isolated vocal. Remove music and competing voices with ZoeIsolate first; this engineering path does not download separation models.</p>
         <hr><label for="vgsName">New voice name</label><input id="vgsName" maxlength="80" placeholder="Name your voice">
         <label class="vgs-check"><input type="checkbox" id="vgsAuthorised">This is my voice, or I have the speaker’s permission to create and use this profile.</label>
         <button type="button" id="vgsCreate">Create profile</button>

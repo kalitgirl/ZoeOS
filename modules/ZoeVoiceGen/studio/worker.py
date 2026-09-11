@@ -30,6 +30,8 @@ def fingerprint(path: Path) -> str:
 
 def doctor() -> dict:
     blockers = []
+    if os.name != "posix":
+        blockers.append("training_parent_guard_requires_posix")
     for name in ("torch", "numpy", "librosa", "soundfile", "zoevoicegen.training.vc_trainer"):
         try:
             importlib.import_module(name)
@@ -167,8 +169,16 @@ def convert(spec: dict, work: Path) -> dict:
     checkpoint = Path(spec["checkpoint"])
     if fingerprint(checkpoint) != spec["checkpoint_sha256"]:
         raise ValueError("checkpoint_integrity_failed")
+    from zoevoicegen.isolation import IsolationConfig, VoiceIsolationPipeline
+    clean = work / "source.isolated.wav"
+    # Engineering conversion always cleans the isolated input, without
+    # auto-loading optional separation weights or triggering a network fetch.
+    # Mixed audio must go through the separately configured ZoeIsolate first.
+    isolation = VoiceIsolationPipeline(IsolationConfig(mode="cleanup", cleanup=True,
+                                                      sample_rate=44100, keep_intermediates=False))
+    isolation.isolate(spec["source"], clean)
     output = work / "converted.wav"
-    VCConverter(checkpoint, device="cpu", **spec["backend_config"]).convert(spec["source"], output)
+    VCConverter(checkpoint, device="cpu", **spec["backend_config"]).convert(clean, output)
     audio, rate = load_audio(output, None, True)
     if not len(audio) or not np.isfinite(audio).all() or np.max(np.abs(audio)) < 1e-7:
         raise ValueError("invalid_conversion_audio")

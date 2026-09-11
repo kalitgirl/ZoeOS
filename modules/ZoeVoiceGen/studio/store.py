@@ -46,6 +46,17 @@ def atomic_json(path: Path, value: dict) -> None:
         Path(tmp).unlink(missing_ok=True)
 
 
+def cleanup_prepared(work: Path) -> None:
+    """Prepared audio/features are reproducible, private, and never permanent."""
+    prepared = Path(work) / "prepared"
+    if prepared.is_symlink():
+        prepared.unlink()
+    elif prepared.exists():
+        shutil.rmtree(prepared)
+    for name in ("train.jsonl", "validation.jsonl"):
+        (Path(work) / name).unlink(missing_ok=True)
+
+
 def identifier(value: object) -> str:
     if not isinstance(value, str) or not ID.fullmatch(value):
         raise ValueError("invalid_id")
@@ -229,6 +240,15 @@ class Store:
         with self.lock:
             path = self.sample_path(profile_id, sample_id)
             profile = self.load(profile_id)
+            from .lifecycle import wait_for_worker_release
+            related = []
+            for metadata_path in (self.root / "jobs").glob("*/job.json"):
+                job = json.loads(metadata_path.read_text())
+                if job.get("profile_id") == profile_id:
+                    wait_for_worker_release(metadata_path.parent, timeout=0)
+                    related.append(metadata_path.parent)
+            for work in related:
+                cleanup_prepared(work)
             profile["samples"] = [s for s in profile["samples"] if s["id"] != sample_id]
             self.save(profile)
             path.unlink()

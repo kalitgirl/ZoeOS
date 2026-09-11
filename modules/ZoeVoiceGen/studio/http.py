@@ -6,6 +6,7 @@ import json
 import subprocess
 import zipfile
 import mimetypes
+import os
 from pathlib import Path
 import re
 import secrets
@@ -78,7 +79,28 @@ def make_handler(base, studio, runtime, project_root: Path):
             addition = '<link rel="stylesheet" href="/web/voice-studio.css"><script src="/web/voice-studio.js"></script>'
             self.send_bytes(200, text.replace("</body>", addition + "</body>").encode(), "text/html; charset=utf-8")
 
+        def trusted_host(self):
+            values = self.headers.get_all("Host", [])
+            if len(values) != 1 or any(c in values[0] for c in "/\\@#?") or any(c.isspace() for c in values[0]):
+                return False
+            try:
+                parsed = urlparse("//" + values[0])
+                host = parsed.hostname
+                _ = parsed.port
+            except ValueError:
+                return False
+            if not host:
+                return False
+            allowed = {"localhost", "127.0.0.1", "::1"}
+            bound = str(self.server.server_address[0]).lower()
+            if bound not in {"0.0.0.0", "::", ""}:
+                allowed.add(bound)
+            allowed.update(h.strip().lower() for h in os.getenv("ZOEVOICEGEN_STUDIO_ALLOWED_HOSTS", "").split(",") if h.strip())
+            return host.lower() in allowed
+
         def same_origin(self):
+            if not self.trusted_host():
+                return False
             if self.headers.get("Sec-Fetch-Site") == "cross-site":
                 return False
             origin = self.headers.get("Origin")
@@ -89,12 +111,15 @@ def make_handler(base, studio, runtime, project_root: Path):
             return True
 
         def do_GET(self):
+            if not self.trusted_host():
+                return self.reply(403, {"ok": False, "error": "untrusted_host"})
             parsed = urlparse(self.path)
             if parsed.path in {"/web/voice-studio.js", "/web/voice-studio.css"}:
                 path = assets / parsed.path.rsplit("/", 1)[1]
                 return self.send_bytes(200, path.read_bytes(), "text/javascript" if path.suffix == ".js" else "text/css")
             if parsed.path == "/api/voice/health" and studio.store.active_id():
-                return self.reply(200, studio.voice_health())
+                report = studio.voice_health()
+                return self.reply(200 if report.get("ok") else 503, report)
             if not parsed.path.startswith(PREFIX):
                 return super().do_GET()
             if not self.same_origin():
@@ -151,6 +176,8 @@ def make_handler(base, studio, runtime, project_root: Path):
             return path
 
         def do_POST(self):
+            if not self.trusted_host():
+                return self.reply(403, {"ok": False, "error": "untrusted_host"})
             parsed = urlparse(self.path)
             using_profile = parsed.path == "/api/voice/convert" and studio.store.active_id() is not None
             if not parsed.path.startswith(PREFIX) and not using_profile:
