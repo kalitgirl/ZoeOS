@@ -106,7 +106,19 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
             if completed.returncode != 0:
                 return None
             body = json.loads((completed.stdout or "{}").strip())
-            return body if isinstance(body, dict) else None
+            if not isinstance(body, dict):
+                return None
+            if self.bundled_backend:
+                # The bundled contract supports --health. Missing or malformed
+                # evidence is a failure, not the legacy executable-only check.
+                operations = body.get("operations")
+                if type(body.get("ok")) is not bool or not isinstance(operations, dict):
+                    return None
+                if not all(isinstance(operations.get(op), dict)
+                           and type(operations[op].get("ready")) is bool
+                           for op in SUPPORTED_OPERATIONS):
+                    return None
+            return body
         except Exception:
             return None
 
@@ -136,8 +148,14 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
         elif backend == "command":
             ready = self._command_ready()
             detailed = self._command_health() if ready else None
+            verified = detailed is not None
+            if self.bundled_backend:
+                probe_ok = verified and detailed.get("ok") is True
+            else:
+                # Preserve the explicit legacy CLI contract outside the bundle.
+                probe_ok = not verified or bool(detailed.get("ok", True))
             result = {
-                "ok": bool(ready and (detailed is None or detailed.get("ok", True))),
+                "ok": bool(ready and probe_ok),
                 "backend": "command",
                 "engine": (detailed or {}).get("engine") or "ZoeVoiceGen CLI",
                 "version": (detailed or {}).get("version"),
@@ -148,6 +166,11 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
             }
             if not ready:
                 result["error"] = "voicegen_command_not_executable"
+            elif self.bundled_backend and not verified:
+                result["error"] = "voicegen_command_health_unavailable"
+                result["operations"] = {op: {"ready": False} for op in sorted(SUPPORTED_OPERATIONS)}
+            elif not result["ok"]:
+                result["error"] = "voicegen_command_health_failed"
         else:
             result = {
                 "ok": False,
@@ -176,6 +199,8 @@ class ZoeVoiceGenRunner(LegacyZoeVoiceGenRunner):
         operations = report.get("operations") or {}
         if operation in operations:
             return bool((operations.get(operation) or {}).get("ready"))
+        if self.bundled_backend:
+            return False
         return operation in {"native_tts", "quick_clone_tts"}
 
     def synthesize(self, text: str, *, mode: str | None = None, reference_audio=None,
