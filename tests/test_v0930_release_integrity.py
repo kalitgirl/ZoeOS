@@ -14,7 +14,7 @@ VERIFIER = ROOT / "scripts" / "verify_stable_artifact.py"
 MANIFEST = ROOT / "STABLE_ARTIFACT_SELF_CHECK_MANIFEST.json"
 BASELINE = ROOT / "releases" / "v0.31.1" / "ZoeOS_v0.31.1_stable_step.json"
 BASELINE_SHA = "b621dd6015a734efc961bc874b00be89c58b7da6875cc9bbc90d5b0ce01a5713"
-EXPECTED_RELEASE_SHA = "33afbe3440c2ebc3f8e855766a66fe5745796752cb9870a9a7b82adb0c1999e4"
+EXPECTED_RELEASE_SHA = "c72d343646eb66fe564c4811f248dccdcb1ec38f259ed7c946e14498a909f9f2"
 
 artifact_bytes = ARTIFACT.read_bytes()
 actual_release_sha = hashlib.sha256(artifact_bytes).hexdigest()
@@ -26,6 +26,7 @@ payload = json.loads(artifact_bytes)
 manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
 assert payload["version"] == "0.93.0"
 assert payload["status"] == "validated_stable_step"
+assert payload["stable_lineage_predecessor"] == "0.31.1"
 assert payload["source_base"]["commit_sha"] == "eea5faafd32cf21dfb596aa716eadf6074a31f83"
 assert payload["stable_baseline"]["artifact_sha256"] == BASELINE_SHA
 assert hashlib.sha256(BASELINE.read_bytes()).hexdigest() == BASELINE_SHA
