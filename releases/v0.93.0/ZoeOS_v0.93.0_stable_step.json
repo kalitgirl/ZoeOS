@@ -1,0 +1,87 @@
+{
+  "behavior": [
+    "verifies a chosen local artifact before inspection or use",
+    "requires checksum filename binding to the selected artifact basename",
+    "streams SHA-256 without rewriting either input",
+    "rejects symlink inputs to avoid verification through redirected paths",
+    "returns distinct exit codes for verified, digest mismatch, and invalid input",
+    "can emit deterministic JSON for ZoeOS orchestration"
+  ],
+  "implementation": {
+    "entrypoint": "scripts/verify_stable_artifact.py",
+    "instructions": "STABLE_ARTIFACT_SELF_CHECK.md",
+    "manifest": "STABLE_ARTIFACT_SELF_CHECK_MANIFEST.json",
+    "summary": "A stdlib-only, read-only local CLI that binds a chosen artifact to a strict one-line SHA-256 file and fails closed on missing, malformed, symlinked, filename-mismatched, or digest-mismatched inputs.",
+    "test": "tests/test_stable_artifact_self_check.py"
+  },
+  "name": "Stable Artifact Self-Check CLI",
+  "preserved_functionality": [
+    "no existing project file is modified by the verifier",
+    "no workflow files are changed",
+    "current main source remains the source-base snapshot",
+    "existing v0.31.1 verified artifact remains byte-identical"
+  ],
+  "proposal": {
+    "candidate_id": "artifact-self-check-cli",
+    "candidate_version": "0.93.0",
+    "decision_observed": "implementation_ready",
+    "fingerprint": "e36f29f1f478ea76de345fdc8d6e46ef030e14c3e33c5656a9d25d08f4abd109"
+  },
+  "release_files": [
+    "scripts/verify_stable_artifact.py",
+    "tests/test_stable_artifact_self_check.py",
+    "tests/test_v0930_release_integrity.py",
+    "STABLE_ARTIFACT_SELF_CHECK_MANIFEST.json",
+    "STABLE_ARTIFACT_SELF_CHECK.md",
+    "releases/v0.93.0/ZoeOS_v0.93.0_stable_step.json",
+    "releases/v0.93.0/SHA256SUMS.txt",
+    "releases/v0.93.0/CHANGELOG.txt"
+  ],
+  "release_metadata_observation": {
+    "declared_latest_candidate_version": "0.92.0",
+    "handling": "fail closed; preserve the metadata unchanged and do not pretend the absent archive was verified",
+    "reason_not_used_as_verified_binary_baseline": [
+      "releases/ZoeOS_Cognitive_Core_v0.92.0.sha256 names ZoeOS_Cognitive_Core_v0.92.0.tar.gz but that archive was not present at the observed main commit",
+      "the v0.92.0 checksum file published 158980d73258f9dc959a1576d5e78c5694cea7bb04cf01d448accc16bc481b9f while SELF_BUILD_HANDOFF_MANIFEST_v0.92.0 recorded 9ca8bc8ec0a4d57f2ee6ca7127f1007b007c8eb8ac4a8c92c6cba27c97486804 as latest_stable_sha256"
+    ]
+  },
+  "repository": "kalitgirl/ZoeOS",
+  "schema": "zoeos.stable-step.v1",
+  "self_development": {
+    "deployment_authority_added": false,
+    "execution_authority_added": false,
+    "git_mutation_authority_added": false,
+    "learning_hook": "retain verified digest + artifact basename as provenance on success; retain failure evidence and stop promotion/use on failure",
+    "network_authority_added": false,
+    "next_safe_step_precondition": "ZoeOS should require this self-check to pass before treating any local stable artifact as a build-loop provenance anchor"
+  },
+  "source_base": {
+    "branch": "main",
+    "commit_sha": "eea5faafd32cf21dfb596aa716eadf6074a31f83",
+    "observed_commit_message": "fix: recognise Kaliya Hughes as Zoe's creator (#308)"
+  },
+  "stable_baseline": {
+    "artifact": "releases/v0.31.1/ZoeOS_v0.31.1_stable_step.json",
+    "artifact_sha256": "b621dd6015a734efc961bc874b00be89c58b7da6875cc9bbc90d5b0ce01a5713",
+    "selection_reason": "newest stable-step artifact on main that was directly inspectable and whose published checksum was independently reproduced in this build step",
+    "version": "0.31.1"
+  },
+  "status": "validated_stable_step",
+  "validation": {
+    "baseline_checksum_reproduction": {
+      "artifact": "releases/v0.31.1/ZoeOS_v0.31.1_stable_step.json",
+      "expected_sha256": "b621dd6015a734efc961bc874b00be89c58b7da6875cc9bbc90d5b0ce01a5713",
+      "result": "pass"
+    },
+    "focused_tests": {
+      "cases": 6,
+      "command": "python3 tests/test_stable_artifact_self_check.py",
+      "result": "pass"
+    },
+    "python_compile": {
+      "command": "python3 -m py_compile scripts/verify_stable_artifact.py",
+      "result": "pass"
+    }
+  },
+  "version": "0.93.0"
+}
