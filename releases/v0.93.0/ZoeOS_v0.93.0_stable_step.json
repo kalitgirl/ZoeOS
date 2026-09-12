@@ -66,6 +66,7 @@
     "selection_reason": "newest stable-step artifact on main that was directly inspectable and whose published checksum was independently reproduced in this build step",
     "version": "0.31.1"
   },
+  "stable_lineage_predecessor": "0.31.1",
   "status": "validated_stable_step",
   "validation": {
     "baseline_checksum_reproduction": {
