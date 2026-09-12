@@ -1,0 +1,36 @@
+{
+  "candidate_id": "artifact-self-check-cli",
+  "component": "StableArtifactSelfCheck",
+  "entrypoint": "scripts/verify_stable_artifact.py",
+  "fail_closed_on": [
+    "missing artifact",
+    "missing checksum",
+    "symlink artifact or checksum",
+    "malformed checksum",
+    "checksum filename mismatch",
+    "digest mismatch"
+  ],
+  "properties": {
+    "deployment_authority": false,
+    "executes_project_commands": false,
+    "git_mutation": false,
+    "local_only": true,
+    "network_access": false,
+    "read_only": true,
+    "source_editing_authority": false,
+    "stdlib_only": true
+  },
+  "purpose": "Fail-closed local verification of a chosen stable artifact against its published SHA-256 before inspection or use.",
+  "schema_version": 1,
+  "self_development_hook": {
+    "before_stable_artifact_use": "run this verifier and require exit code 0",
+    "on_failure": "record failure evidence and stop promotion/use; do not repair or replace bytes automatically",
+    "on_success": "retain digest and artifact basename as provenance input for the next bounded build step"
+  },
+  "source_proposal_fingerprint": "e36f29f1f478ea76de345fdc8d6e46ef030e14c3e33c5656a9d25d08f4abd109",
+  "validation": [
+    "python3 tests/test_stable_artifact_self_check.py",
+    "python3 -m py_compile scripts/verify_stable_artifact.py"
+  ],
+  "version": "0.93.0"
+}
