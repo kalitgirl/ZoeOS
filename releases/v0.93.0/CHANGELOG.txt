@@ -9,6 +9,9 @@ Safety and learning
 - Adds deterministic JSON output so ZoeOS can retain verified digest/basename provenance or failure evidence for its next bounded build step.
 - Preserves all existing project functionality.
 
+Stable lineage
+- v0.93.0 declares v0.31.1 as its stable-lineage predecessor so the existing verified chain remains continuous.
+
 Verified baseline
 - releases/v0.31.1/ZoeOS_v0.31.1_stable_step.json
 - SHA-256: b621dd6015a734efc961bc874b00be89c58b7da6875cc9bbc90d5b0ce01a5713
@@ -21,4 +24,4 @@ Validation executed
 - scripts/verify_stable_artifact.py verified this v0.93.0 artifact against SHA256SUMS.txt : PASS
 
 Artifact SHA-256
-- 33afbe3440c2ebc3f8e855766a66fe5745796752cb9870a9a7b82adb0c1999e4
+- c72d343646eb66fe564c4811f248dccdcb1ec38f259ed7c946e14498a909f9f2
