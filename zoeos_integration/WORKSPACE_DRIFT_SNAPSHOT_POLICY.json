@@ -13,5 +13,5 @@
     "workspace_evidence_is_deterministic_and_fingerprinted": true
   },
   "schema": "zoeos.workspace-drift-snapshot-policy.v1",
-  "version": "0.95.0"
+  "version": "0.94.0-p1"
 }

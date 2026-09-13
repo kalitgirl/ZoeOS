@@ -1,0 +1,12 @@
+ZoeOS v0.94.0-p1 - Stable Workspace Drift Snapshot
+
+- Adds a deterministic read-only preflight that compares checksum-bound implementation files from verified stable v0.94.0 with the current workspace.
+- Detects missing and digest-mismatched stable-bound files before a future self-build candidate is prepared.
+- Rejects path traversal, non-canonical paths, symlink chains and non-regular files fail-closed.
+- Adds deterministic success/failure fingerprints and reusable learning rules for future ZoeOS orchestration.
+- Preserves the immutable v0.94.0 artifact and its checksum-bound historical regression test unchanged.
+- Records two failed validation attempts and the derived rule: never rewrite stable-bound historical evidence to make a successor pass.
+- Uses an append-only maintenance package because the current v0.94.0 historical integrity contract pins the numeric stable resolver identity; a dedicated future migration is required before a normal numeric successor can be published safely.
+- Grants no command execution, source-editing, staging, push, merge or promotion authority.
+
+Artifact SHA-256: 4aa28a361e7f3d2d9b592dcc8216c49609434ae9f20a5bf634137504549fba1e

@@ -9,3 +9,5 @@ A clean snapshot returns `next_safe_action=prepare_narrow_candidate`. Missing or
 The deterministic snapshot contains a workspace fingerprint plus bounded success/failure evidence. Future orchestration can retain that evidence so a failed step teaches ZoeOS which stable-bound file changed and why preparation stopped, while a successful step records the exact baseline and workspace fingerprints that were clean.
 
 This component is advisory only. It grants no command execution, source editing, staging, pushing, merging, or release-promotion authority.
+
+Maintenance release: `v0.94.0-p1`. This append-only package intentionally lives outside the numeric stable-line resolver so the immutable v0.94.0 artifact and its checksum-bound regression test remain untouched.
