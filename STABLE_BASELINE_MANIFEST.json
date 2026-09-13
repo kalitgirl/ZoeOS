@@ -1,6 +1,6 @@
 {
   "schema": "zoeos.stable-baseline-manifest.v1",
-  "version": "0.30.8",
+  "version": "0.94.0",
   "component": "VerifiedStableBaselineResolver",
   "implementation": "zoeos_integration.stable_baseline:resolve_verified_stable_baseline",
   "readiness_binding": "zoeos_integration.self_build_readiness:build_self_build_readiness",
@@ -11,12 +11,14 @@
     "releases/v*/ZoeOS_v*_stable_step.json",
     "releases/v*/SHA256SUMS.txt",
     "stable_lineage_predecessor declarations in verified stable-step artifacts",
+    "optional stable_lineage_reconciled_candidates exact version+digest declarations",
     "optional trusted current repository commit SHA"
   ],
   "outputs": [
     "latest verified stable version",
     "stable artifact path and SHA-256",
     "checksum-verified predecessor lineage chain",
+    "checksum-verified reconciled parallel stable candidates",
     "external predecessor anchor when the local packaged chain begins after an older non-packaged release",
     "stable lineage continuity fingerprint",
     "verified candidate evidence",
@@ -52,7 +54,14 @@
     "v0308_forward_predecessor_rejected",
     "v0308_legacy_root_without_lineage_preserved",
     "v0308_lineage_resolution_deterministic",
-    "v0308_lineage_has_no_execution_authority"
+    "v0308_lineage_has_no_execution_authority",
+    "v0940_exact_parallel_candidate_reconciliation",
+    "v0940_default_no_skip_rule_preserved",
+    "v0940_reconciliation_digest_mismatch_rejected",
+    "v0940_non_intervening_reconciliation_rejected",
+    "v0940_malformed_reconciliation_metadata_rejected",
+    "v0940_reconciliation_is_deterministic",
+    "v0940_reconciliation_has_no_execution_authority"
   ],
   "authority": "advisory_inspection_only"
 }
