@@ -31,6 +31,8 @@ def write_stable(
     return digest
 
 
+# Exact digest reconciliation allows a later package to integrate an out-of-order
+# verified stable candidate without rewriting that historical artifact.
 root = Path(tempfile.mkdtemp())
 root_digest = write_stable(root, "1.0.0")
 parallel_digest = write_stable(root, "1.1.0", "1.0.0")
@@ -57,6 +59,7 @@ assert resolved_a["stable_lineage"]["reconciled_parallel_candidates"] == [
 ]
 assert resolved_a["stable_lineage"]["chain"][1]["artifact_sha256"] == root_digest
 
+# Existing fail-closed no-skip behavior is preserved when reconciliation is absent.
 undeclared = Path(tempfile.mkdtemp())
 write_stable(undeclared, "2.0.0")
 write_stable(undeclared, "2.1.0", "2.0.0")
@@ -67,6 +70,7 @@ try:
 except StableBaselineResolutionError as exc:
     assert str(exc) == "stable_lineage_skips_verified_candidate:2.2.0:2.0.0:2.1.0"
 
+# A declared digest must match the independently verified candidate bytes.
 wrong_digest = Path(tempfile.mkdtemp())
 write_stable(wrong_digest, "3.0.0")
 real_parallel = write_stable(wrong_digest, "3.1.0", "3.0.0")
@@ -83,6 +87,7 @@ try:
 except StableBaselineResolutionError as exc:
     assert str(exc) == "stable_lineage_reconciled_candidate_digest_mismatch:3.1.0"
 
+# Reconciliation entries cannot be used as a generic exception list.
 not_intervening = Path(tempfile.mkdtemp())
 old_digest = write_stable(not_intervening, "4.0.0")
 write_stable(not_intervening, "4.1.0", "4.0.0")
@@ -98,6 +103,7 @@ try:
 except StableBaselineResolutionError as exc:
     assert str(exc) == "stable_lineage_reconciled_candidate_not_intervening:4.2.0:4.1.0:4.0.0"
 
+# Malformed reconciliation metadata is rejected before lineage is trusted.
 malformed = Path(tempfile.mkdtemp())
 write_stable(malformed, "5.0.0")
 release = malformed / "releases/v5.1.0"
