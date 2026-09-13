@@ -7,6 +7,7 @@ ZoeOS v0.94.0-p1 - Stable Workspace Drift Snapshot
 - Preserves the immutable v0.94.0 artifact and its checksum-bound historical regression test unchanged.
 - Records two failed validation attempts and the derived rule: never rewrite stable-bound historical evidence to make a successor pass.
 - Uses an append-only maintenance package because the current v0.94.0 historical integrity contract pins the numeric stable resolver identity; a dedicated future migration is required before a normal numeric successor can be published safely.
+- Corrected maintenance candidate passed repository runtime validation #699 and source snapshot #47 before final packaging.
 - Grants no command execution, source-editing, staging, push, merge or promotion authority.
 
-Artifact SHA-256: 4aa28a361e7f3d2d9b592dcc8216c49609434ae9f20a5bf634137504549fba1e
+Artifact SHA-256: ad6553e9ed8d2ad684e055310fa828b1c53e87ddae1cced90a077666b45229fa
