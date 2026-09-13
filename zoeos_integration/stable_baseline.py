@@ -56,14 +56,42 @@ def _checksum_for(checksum_path: Path, artifact_name: str) -> str:
     return digest
 
 
+def _parse_reconciled_candidates(
+    artifact: Mapping[str, Any], current_version: str
+) -> list[dict[str, str]]:
+    raw = artifact.get("stable_lineage_reconciled_candidates", [])
+    if raw in (None, ""):
+        return []
+    if not isinstance(raw, list):
+        raise StableBaselineResolutionError("stable_lineage_reconciled_candidates_must_be_array")
+
+    reconciled: list[dict[str, str]] = []
+    seen: set[str] = set()
+    current_tuple = _version_tuple(current_version)
+    for item in raw:
+        if not isinstance(item, Mapping):
+            raise StableBaselineResolutionError("stable_lineage_reconciled_candidate_must_be_object")
+        version = str(item.get("version") or "").strip()
+        digest = str(item.get("artifact_sha256") or "").strip().lower()
+        version_tuple = _version_tuple(version)
+        if version_tuple >= current_tuple:
+            raise StableBaselineResolutionError("stable_lineage_reconciled_candidate_must_be_older")
+        if not _HEX64_RE.fullmatch(digest):
+            raise StableBaselineResolutionError("stable_lineage_reconciled_candidate_digest_invalid")
+        if version in seen:
+            raise StableBaselineResolutionError("stable_lineage_reconciled_candidate_duplicate")
+        seen.add(version)
+        reconciled.append({"version": version, "artifact_sha256": digest})
+
+    reconciled.sort(key=lambda item: _version_tuple(item["version"]))
+    return reconciled
+
+
 def _inspect_stable_candidate(release_dir: Path, version: str, root: Path) -> dict[str, Any] | None:
     artifact_name = f"ZoeOS_v{version}_stable_step.json"
     artifact_path = release_dir / artifact_name
     checksum_path = release_dir / "SHA256SUMS.txt"
 
-    # `exists()` follows symlinks and returns False for a dangling link. A
-    # dangling exact stable-artifact path is still a stable-shaped candidate
-    # and must fail closed rather than disappearing from inspection.
     stable_shaped = (
         artifact_path.exists()
         or checksum_path.exists()
@@ -106,6 +134,10 @@ def _inspect_stable_candidate(release_dir: Path, version: str, root: Path) -> di
         if predecessor_tuple >= _version_tuple(version):
             raise StableBaselineResolutionError("stable_lineage_predecessor_must_be_older")
 
+    reconciled = _parse_reconciled_candidates(artifact, version)
+    if predecessor is not None and any(item["version"] == predecessor for item in reconciled):
+        raise StableBaselineResolutionError("stable_lineage_predecessor_cannot_be_reconciled_candidate")
+
     return {
         "version": version,
         "release_dir": release_dir.relative_to(root).as_posix(),
@@ -113,6 +145,7 @@ def _inspect_stable_candidate(release_dir: Path, version: str, root: Path) -> di
         "checksum_file": checksum_path.relative_to(root).as_posix(),
         "artifact_sha256": actual_digest,
         "stable_lineage_predecessor": predecessor,
+        "stable_lineage_reconciled_candidates": reconciled,
     }
 
 
@@ -121,17 +154,19 @@ def _verify_lineage(
     valid: list[dict[str, Any]],
     invalid: list[dict[str, str]],
 ) -> dict[str, Any]:
-    """Verify the predecessor chain declared by the newest packaged stable artifact.
+    """Verify the active predecessor chain and any explicit parallel-line reconciliation.
 
-    Older malformed releases remain ignorable in general, but they cannot be
-    ignored when the active stable lineage explicitly points at them. A valid
-    stable release may also not skip another verified stable candidate that
-    lies numerically between it and its declared predecessor.
+    A current release may reconcile verified candidates that are numerically
+    between it and its declared predecessor only by naming each candidate and
+    its exact verified artifact digest. This makes out-of-order stable-line
+    integration explicit without rewriting historical artifacts or weakening
+    the default no-skip rule.
     """
     valid_by_version = {item["version"]: item for item in valid}
     invalid_by_version = {item["version"]: item["reason"] for item in invalid}
 
     chain: list[dict[str, Any]] = []
+    reconciled_evidence: list[dict[str, str]] = []
     seen: set[str] = set()
     current = dict(latest)
     external_anchor = None
@@ -143,15 +178,19 @@ def _verify_lineage(
         seen.add(version)
 
         predecessor = current.get("stable_lineage_predecessor")
+        reconciled = list(current.get("stable_lineage_reconciled_candidates") or [])
         chain.append({
             "version": version,
             "artifact_sha256": current["artifact_sha256"],
             "stable_lineage_predecessor": predecessor,
+            "stable_lineage_reconciled_candidates": reconciled,
         })
 
-        # Historical or fixture artifacts may predate explicit lineage
-        # declarations. Treat the newest such artifact as a valid local root.
         if predecessor is None:
+            if reconciled:
+                raise StableBaselineResolutionError(
+                    f"stable_lineage_reconciliation_requires_predecessor:{version}"
+                )
             break
 
         if predecessor in invalid_by_version:
@@ -161,15 +200,45 @@ def _verify_lineage(
 
         predecessor_tuple = _version_tuple(predecessor)
         current_tuple = _version_tuple(version)
-        skipped = sorted(
-            item["version"]
-            for item in valid
-            if predecessor_tuple < _version_tuple(item["version"]) < current_tuple
+        skipped_candidates = sorted(
+            (
+                item for item in valid
+                if predecessor_tuple < _version_tuple(item["version"]) < current_tuple
+            ),
+            key=lambda item: _version_tuple(item["version"]),
         )
-        if skipped:
+        skipped_by_version = {item["version"]: item for item in skipped_candidates}
+        reconciled_by_version = {item["version"]: item for item in reconciled}
+
+        undeclared = [
+            item["version"] for item in skipped_candidates
+            if item["version"] not in reconciled_by_version
+        ]
+        if undeclared:
             raise StableBaselineResolutionError(
-                f"stable_lineage_skips_verified_candidate:{version}:{predecessor}:{skipped[-1]}"
+                f"stable_lineage_skips_verified_candidate:{version}:{predecessor}:{undeclared[-1]}"
             )
+
+        for declared_version, declaration in reconciled_by_version.items():
+            candidate = skipped_by_version.get(declared_version)
+            if candidate is None:
+                if declared_version in invalid_by_version:
+                    raise StableBaselineResolutionError(
+                        f"stable_lineage_reconciles_invalid_candidate:{declared_version}:{invalid_by_version[declared_version]}"
+                    )
+                raise StableBaselineResolutionError(
+                    f"stable_lineage_reconciled_candidate_not_intervening:{version}:{predecessor}:{declared_version}"
+                )
+            if candidate["artifact_sha256"] != declaration["artifact_sha256"]:
+                raise StableBaselineResolutionError(
+                    f"stable_lineage_reconciled_candidate_digest_mismatch:{declared_version}"
+                )
+            reconciled_evidence.append({
+                "reconciled_by": version,
+                "predecessor": predecessor,
+                "version": declared_version,
+                "artifact_sha256": declaration["artifact_sha256"],
+            })
 
         next_candidate = valid_by_version.get(predecessor)
         if next_candidate is None:
@@ -177,9 +246,13 @@ def _verify_lineage(
             break
         current = dict(next_candidate)
 
+    reconciled_evidence.sort(
+        key=lambda item: (_version_tuple(item["reconciled_by"]), _version_tuple(item["version"]))
+    )
     evidence: dict[str, Any] = {
         "continuity_verified": True,
         "chain": chain,
+        "reconciled_parallel_candidates": reconciled_evidence,
         "external_predecessor_anchor": external_anchor,
         "latest_version": latest["version"],
     }
@@ -203,7 +276,9 @@ def resolve_verified_stable_baseline(
 
     When the newest stable artifact declares a lineage predecessor, the resolver
     also walks that checksum-verified predecessor chain. A referenced malformed
-    predecessor or a skipped verified stable candidate fails closed.
+    predecessor or an undeclared skipped verified candidate fails closed.
+    Explicit reconciliation is allowed only for exact checksum-verified
+    intervening candidates named by version and digest in the current artifact.
     """
     root = Path(project_root)
     release_root = root / releases_dir
