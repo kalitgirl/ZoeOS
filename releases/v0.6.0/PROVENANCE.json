@@ -10,5 +10,6 @@
     "706cbc6eb68b5fa2d2ef6d9972462ec975d92e81 — Record original v0.6 chat release checksum",
     "2d23ef866d186631cae6aa4d22a1800a3f7c43ee — Add preserved v0.6 checksum manifest"
   ],
+  "notes": "Multiple repository commits preserve v0.6 regression, smoke, changelog and checksum evidence. The original complete release bundle is not reconstructed here unless directly evidenced by repository content."
   "notes": "Multiple commits preserve v0.6 evidence, but a complete original release snapshot is not claimed."
 }
