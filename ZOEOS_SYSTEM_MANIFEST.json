@@ -1,6 +1,6 @@
 {
   "name": "ZoeOS",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "product_model": "single_app_single_chatbox",
   "interface": {
     "primary": "chatbox",
@@ -95,7 +95,17 @@
     "stable_lineage_drift_blocks_handoff": true,
     "safe_step_orchestrator": true,
     "safe_step_packages_are_dry_run_only": true,
-    "safe_step_test_selection": "change_impact_policy"
+    "safe_step_test_selection": "change_impact_policy",
+    "bounded_validation_execution_receipts": true,
+    "validation_execution_component_version": "0.32.0",
+    "validation_execution_current_python_only": true,
+    "validation_execution_shell_disabled": true,
+    "validation_execution_binds_safe_step_snapshot": true,
+    "validation_execution_binds_source_revision": true,
+    "validation_execution_binds_test_sha256": true,
+    "validation_binds_candidate_artifact_sha256": true,
+    "validation_execution_bounded_timeouts": true,
+    "validation_execution_trusted_test_paths_only": true
   },
   "cognitive_transport": {
     "primary_protocol": "openai_responses",

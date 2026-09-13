@@ -34,7 +34,10 @@
     "SELF_BUILD_HANDOFF_FRESHNESS_MANIFEST.json",
     "SAFE_STEP_ORCHESTRATOR_POLICY.json",
     "SAFE_STEP_ORCHESTRATOR_MANIFEST.json",
-    "ROAD_TO_0_50.json"
+    "ROAD_TO_0_50.json",
+    "VALIDATION_EXECUTION_POLICY.json",
+    "VALIDATION_EXECUTION_MANIFEST.json",
+    "zoeos_integration/validation_execution.py"
   ],
   "required_validation": [
     "v04_release_gate_regression",

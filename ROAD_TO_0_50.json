@@ -15,10 +15,11 @@
         "21 behavioral integration tests pass",
         "independent fingerprint revalidation rejects stale source, tests, planner, policy and repository commit"
       ],
-      "status": "implemented_pending_release_validation"
+      "status": "implemented_and_packaged",
+      "evidence": "releases/v0.31.0/ZoeOS_v0.31.0_stable_step.json"
     },
     {
-      "version": "0.32.0",
+      "version": "0.31.1",
       "id": "development_sessions",
       "goal": "Persist and resume local development sessions",
       "acceptance": [
@@ -26,10 +27,13 @@
         "stale or corrupt sessions are refused",
         "terminal outcomes are idempotent"
       ],
-      "status": "pending"
+      "status": "implemented_and_packaged",
+      "implementation_pr": 300,
+      "packaging_pr": 307,
+      "evidence": "releases/v0.31.1/ZoeOS_v0.31.1_stable_step.json"
     },
     {
-      "version": "0.33.0",
+      "version": "0.32.0",
       "id": "validation_execution_receipts",
       "goal": "Connect declared tests to actual trusted test execution",
       "acceptance": [
@@ -37,7 +41,8 @@
         "failed or unexecuted tests cannot count as pass",
         "bounded timeout and no manifest-supplied shell commands"
       ],
-      "status": "pending"
+      "status": "implemented_pending_release_validation",
+      "implementation_pr": 302
     },
     {
       "version": "0.34.0",

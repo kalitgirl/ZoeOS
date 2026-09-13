@@ -1,0 +1,22 @@
+{
+  "authority": {
+    "may_edit_files": false,
+    "may_execute_commands": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_stage_or_push": false,
+    "mode": "advisory_evidence_only"
+  },
+  "candidate_head_sha": "c20be096706f55f96759fc1b91cbcf52e8d032cd",
+  "conclusion": "success",
+  "event": "pull_request",
+  "fingerprint_sha256": "87e30d814114461198fbd244d520506b7eaa0cc9b7cd0f220fdaaef35a0c9957",
+  "policy_version": "1.0.0",
+  "repository": "kalitgirl/ZoeOS",
+  "schema": "zoeos.release-validation-receipt.v1",
+  "status": "completed",
+  "validated_successfully": true,
+  "workflow_name": "ZoeOS runtime validation",
+  "workflow_run_id": 34652121131,
+  "workflow_run_number": 685
+}
