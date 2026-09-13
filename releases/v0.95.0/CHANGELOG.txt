@@ -1,0 +1,10 @@
+ZoeOS v0.95.0 - Stable Workspace Drift Snapshot
+
+- Adds a read-only, deterministic preflight that compares checksum-bound files from the newest verified stable artifact with the current workspace.
+- Detects missing or digest-mismatched stable-bound files before ZoeOS prepares another self-build candidate.
+- Rejects traversal, non-canonical paths, symlink chains, and non-regular files fail-closed.
+- Adds reusable success/failure learning evidence: stable/baseline/workspace fingerprints on clean runs and path/status/expected/actual digest data on drift.
+- Adds 7 focused smoke cases plus release-integrity verification; existing v0.94.0 stable-baseline behavior is unchanged.
+- Grants no command execution, source editing, staging, push, merge, network, or release-promotion authority.
+
+Artifact SHA-256: 2294778ef5231ebf338a2c926bf4ccefae4a621f958f1091b68ef5314baf78c8
