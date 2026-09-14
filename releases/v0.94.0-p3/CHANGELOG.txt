@@ -8,6 +8,7 @@ ZoeOS v0.94.0-p3 - Bounded Safe-Step Planner
 - Grants no command execution, source-editing, staging, push, merge, deployment, or promotion authority.
 - Local core smoke: 8 PASS, 1 repository-integration case skipped in partial checkout; Python compile PASS.
 - Repository implementation head 6b1be4d01a89cb5de4da08bc349ea967cc092f4a passed runtime validation #706 and source snapshot #54.
-- Final packaged head must pass both repository workflows before merge.
+- Initial packaged head 09543d362fcadc6233ae37cbc224684504f3d757 passed source snapshot #55 but failed runtime validation #707 because release metadata carried a hash from a local test copy rather than the exact repository test bytes.
+- Corrected packaging now binds the exact repository test SHA-256 and records the reusable rule to derive release hashes from repository candidate bytes. The corrected packaged head must pass both repository workflows before merge.
 
-Artifact SHA-256: f270cd6cdf21cea0303b50275595de7f86fd94514eab54daba044a8e98e0377b
+Artifact SHA-256: 6efc787c22e9c442dd760ceac73a628fadc39260409ca89a105513cfee9f6374
