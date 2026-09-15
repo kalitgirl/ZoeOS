@@ -11,6 +11,12 @@ ZoeOS v0.10 adds preflighted skill execution with readiness checks, execution re
 
 ## Neon Dashboard + Character UI
 
+The canonical avatar image decoding and startup fallback repair is documented in
+[AVATAR_IMAGE_REPAIR.md](AVATAR_IMAGE_REPAIR.md). It also removes duplicate page
+scripts/IDs and corrects hidden-workspace and chat-bar layout. The separate
+painted-room walking candidate is not included; natural locomotion and voice
+likeness must not be inferred from this image repair.
+
 The `feature/neon-dashboard-character-ui` integration brings the approved dark neon purple/pink dashboard direction into the executable local shell. The dashboard now exposes calendar, task, system status, music, notes, mood, wardrobe, chat preview, quick-action and persistent-character surfaces while keeping the canonical Zoe avatar mounted in the main UI.
 
 The runtime remains identity-locked to the canonical Zoe character package under `character/`. Styling, mood and wardrobe UI can change without replacing Zoe's core identity. The approved dashboard concept is recorded in `docs/design/NEON_DASHBOARD_V1.md`.

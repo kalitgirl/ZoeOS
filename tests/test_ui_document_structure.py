@@ -81,6 +81,14 @@ class UIDocumentStructureTests(unittest.TestCase):
         self.assertEqual(len(self.document.avatar_images), 1)
         self.assertEqual(self.document.avatar_images[0].get("src"), "/assets/zoe_body.svg")
 
+    def test_neon_layout_respects_hidden_and_fixed_chat_bounds(self):
+        css = (ROOT / "zoeos_ui/web/neon-dashboard.css").read_text()
+        self.assertIn("[hidden] { display: none !important; }", css)
+        chat = css.split(".neon-chatbox{", 1)[1].split("}", 1)[0]
+        self.assertIn("width:auto", chat)
+        self.assertIn("transform:none", chat)
+        self.assertIn("z-index:60", chat)
+
 
 if __name__ == "__main__":
     unittest.main()

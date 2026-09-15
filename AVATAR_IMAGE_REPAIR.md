@@ -1,5 +1,34 @@
 # Avatar image repair for the supplied ZoeOS v0.32.0 source
 
+## Current integration verification — 2026-09-16
+
+The repair was applied to GitHub main `ceebf79ce7776b3c8f404af9a915140979b65542`
+in an isolated checkout. No backend, provider configuration, runtime data or
+other native project was replaced. Two additional CSS fixes preserve `hidden`
+workspaces and keep the fixed chat bar inside the viewport and above the avatar.
+
+Local verified: 148 `smoke_test_v*.py` scripts, 17 skill-layout unit tests,
+12 avatar-startup Node tests, 2 complete image-decoding tests, 6 document/layout
+tests, 10 canonical/presence checks, JavaScript syntax and Python compilation
+passed. The chat/audio handoff smoke check passed. The repository's macOS Xcode
+scheme built successfully in Debug with signing disabled (arm64 and x86_64).
+This is a compile check, not a signed/device distribution or native runtime test.
+
+The real desktop browser loaded the restored avatar and allowed Dashboard to
+Settings navigation. The unexpected workspace overlay and off-screen chat bar
+were reproduced and corrected. The original peach image background remains;
+this is not new transparent artwork or a natural walking/lip-sync implementation.
+
+The separate `ZoeOS_Painted_Room_v0.4.2_Fluid_Turns_Candidate.zip` was downloaded
+and evaluated but is deliberately excluded from this repair: its 1000x640 room
+projection makes the character too small in the narrow neon dashboard stage.
+Automated movement tests passing did not establish visual suitability. Its
+layout and browser acceptance must be reconciled before a separate integration.
+
+The remaining sections record the source archive's earlier validation, not
+additional tests performed by this integration. GitHub merge status is recorded
+by the associated pull request rather than asserted in this document.
+
 This repair is based on `ZoeOS-main(1).zip`. It preserves the supplied v0.32.0
 backend and repairs the existing neon dashboard. It has not been pushed or
 merged into GitHub, and the remote repository revision was not verified.
