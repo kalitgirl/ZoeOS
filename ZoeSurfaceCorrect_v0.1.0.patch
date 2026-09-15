@@ -1,0 +1,1066 @@
+--- a/.github/workflows/zoeos-v081-avatar.yml
++++ b/.github/workflows/zoeos-v081-avatar.yml
+@@ -45,6 +45,11 @@
+             echo "==> $test"
+             python "$test"
+           done
++
++      - name: Test ZoeSurfaceCorrect image and host integration
++        run: |
++          python -m pip install 'Pillow>=10,<13'
++          python -m unittest discover -s tests -p 'test_surfacecorrect.py' -v
+ 
+       - name: Check browser runtime syntax
+         shell: bash
+--- a/README.md
++++ b/README.md
+@@ -4,6 +4,17 @@
+ ZoeOS is one application with one primary ChatBox and one persistent Zoe avatar. Zoe's Cognitive Core owns conversation, routes requests into ready ZoeOS skills, preserves execution truth through receipts, and keeps the same Zoe visible while the workspace changes.
+ 
+ v0.14 integrates the canonical **ZoeVoiceGen v1.2** runtime on top of the existing **Cognitive Planner component v0.13.0**. Zoe now prefers real ZoeVoiceGen audio for her spoken replies when a configured backend is healthy, while browser TTS remains an explicit fallback rather than being mislabeled as ZoeVoiceGen. The planner's verified-learning ranking remains advisory and non-executable.
++
++## ZoeSurfaceCorrect integration
++
++The main ChatBox now connects to **ZoeSurfaceCorrect 0.1.0**, an experimental
++tattoo verification and correction skill built on ImageGen v1.0.3. Use
++`/skill surfacecorrect help` after opening the owner-session launch link.
++It supports preview plans, saved similarity reports, and locally generated
++corrections with final verification and protected pixels outside target regions.
++See [the request format and runtime requirements](skills/surfacecorrect/README.md).
++Local model weights are required for correction; no real-model quality claim
++is made by this integration.
+ 
+ ## v0.10 Cognitive skill execution
+ 
+--- /dev/null
++++ b/docs/SURFACECORRECT_INTEGRATION.md
+@@ -0,0 +1,60 @@
++# ZoeSurfaceCorrect integration verification
++
++Base: `ZoeOS-main(4).zip`, archive commit
++`ceebf79ce7776b3c8f404af9a915140979b65542`.
++
++The supplied archive already includes ImageGen v1.0.3 tattoo detailing,
++similarity verification and perspective alignment. This change adds the
++ZoeSurfaceCorrect 0.1.0 host integration without replacing that implementation.
++
++## Changes
++
++- Discoverable experimental `surfacecorrect` package and structured request parser.
++- Main ChatBox executor using existing orchestration, permissions and receipts.
++- Local image validation, preview plans, standalone verification, and bounded correction.
++- Forced offline model loading, preserved identity/style references and retry seeds.
++- Exact decoded RGB preservation outside the union of specified target rectangles.
++- Verification of every target on the final composite before publishing an image.
++- JSON-safe results, PNG output, verification report downloads and SHA-256 provenance.
++- Existing owner-session protection for image access and artifact routes.
++- Dismissible result panel within the existing UI, with responsive placement.
++- CI step for image/HTTP integration tests; registration assertions updated for the new skill.
++
++## Checks run
++
++| Check | Result |
++| --- | --- |
++| `python -m unittest discover -s tests -p 'test_surfacecorrect.py' -v` | 14 passed |
++| `python tests/smoke_test_v_surfacecorrect_001.py` | Passed |
++| `python tests/smoke_test_skill_package_layout.py` | Passed |
++| `python -m unittest discover -s tests -p 'test_skill_package_layout.py' -v` | 17 passed |
++| Existing `smoke_test_v080.py`, `v090.py`, `v0100.py`, `v0120.py`, `v101_zoecode_host.py` | 5 scripts passed |
++| Existing ImageGen smoke tests `001`–`013` | 13 scripts passed |
++| Python compile check of integration, UI, skills and launcher | Passed |
++| `node --check zoeos_ui/web/app.js` | Passed |
++| Browser visual check | Not completed: browser blocked the localhost URL |
++
++The image tests run the real Pillow similarity pipeline on synthetic fixtures,
++substituting the inpainting backend. They exercise retries, later-pass damage to
++an earlier target, pixel protection, reference forwarding, failed receipts,
++partial-save cleanup, and actual local HTTP authorization and downloads.
++The full repository regression suite was not run.
++
++## Remaining validation and publication
++
++No real model inference or tattoo-quality acceptance test was performed. Model
++weights are not bundled. Inspect actual corrections on configured local hardware
++before making quality claims. Structural similarity is not proof of an exact
++tattoo match, and full cylindrical unwrapping remains unimplemented.
++
++The result panel's CSS and JavaScript were checked in source, but desktop/mobile
++visual behavior remains to be confirmed because the preview browser could not
++reach the local test server.
++
++The changes are prepared against the supplied archive. No GitHub branch, pull
++request, or merge was created in this session because GitHub actions were not
++available. Apply the accompanying patch on a branch based on the stated commit,
++resolve any newer upstream changes, and run the repository's CI before merging.
++
++See [the usage guide](../skills/surfacecorrect/README.md) for requests and runtime
++configuration.
+--- /dev/null
++++ b/skills/surfacecorrect/README.md
+@@ -0,0 +1,99 @@
++# ZoeSurfaceCorrect 0.1.0
++
++ZoeSurfaceCorrect connects ImageGen v1.0.3's tattoo correction and verification
++pipeline to the main ZoeOS ChatBox. It is an experimental skill within ZoeOS.
++It uses the existing rotation, aspect, shear and keystone alignment, sequential
++reference-conditioned inpainting, and bounded similarity retries.
++
++## Use from ZoeOS
++
++Start ZoeOS normally and open its printed `/session/<token>` owner-session link.
++The existing owner cookie authorizes local image access and result downloads.
++Use local image paths on the machine running ZoeOS; this initial integration
++does not add an image-upload or region-selection control.
++
++Enter `/skill surfacecorrect status` to check configuration, or paste a request
++like this into the main ChatBox after replacing the paths and coordinates:
++
++```text
++/skill surfacecorrect {"action":"plan","source_image":"/absolute/path/portrait.png","tattoo_targets":[{"target_id":"arm","reference_source":"/absolute/path/tattoo-crop.png","bbox":[120,200,240,380],"description":"the supplied arm tattoo"}]}
++```
++
++The default action is `plan`; it validates the inputs without changing an image.
++Use `"action":"verify"` to compare the existing region to its reference and save
++a report. For correction, use `"action":"correct","execute":true` in the same
++request. The ChatBox shows the result and links to its report and accepted PNG.
++An unsuccessful comparison is reported as below threshold, never as a match.
++
++`bbox` is `[left, top, right, bottom]` in decoded image pixels, with right/bottom
++exclusive. Coordinates must be within the source image. Crop the reference
++to the intended tattoo. Files are decoded in their stored orientation; normalize
++phone-photo orientation before choosing coordinates. Inputs are converted to RGB;
++alpha channels and EXIF metadata are not retained in corrected PNGs.
++
++Optional request fields:
++
++| Field | Meaning |
++| --- | --- |
++| `prompt`, `negative_prompt` | Scene context and exclusions for inpainting |
++| `seed` | Base seed; each target and retry uses ImageGen's deterministic offsets |
++| `identity_references`, `style_references` | Up to eight existing ImageGen reference objects each, with local `source` paths |
++| `tattoo_similarity_threshold` | Structural-similarity threshold, 0.50–0.99; default 0.84 |
++| `tattoo_similarity_retries` | Retries after the first attempt per target, 0–6; default 2 |
++
++There may be one to eight targets. Every target needs a distinct `target_id` if
++one is supplied. Images are limited to 32 MiB and 16,777,216 pixels each. Explicit
++ChatBox requests retain spaces inside JSON strings and share the host's 4,000
++character message limit; longer requests can use the Python entrypoint.
++
++## Runtime requirements
++
++Planning and verification need Pillow (`python -m pip install 'Pillow>=10,<13'`).
++Correction additionally needs the dependencies and local model/adapters required
++by `skills/imagegen/v1_editor.py`, notably:
++
++- `ZOEIMAGEGEN_INPAINT_MODEL_PATH`
++- `ZOEIMAGEGEN_INPAINT_STYLE_ADAPTER_PATH`
++- `ZOEIMAGEGEN_INPAINT_IP_ADAPTER_PATH` when using identity references
++
++See the ImageGen package for adapter weight, device and pipeline configuration.
++No model weights are included. This skill forces `local_files_only=True`, including
++when standalone ImageGen's network option is enabled. Configuration checks do not
++prove that a particular model will load or produce acceptable output.
++
++## Results and integration
++
++The skill is discovered from its manifest. The main cognitive session routes
++explicit requests and tattoo correction phrases to its executor, using the
++existing permission checks, execution receipts and learning event hook.
++Natural language without structured inputs returns help and performs no edit.
++
++`SurfaceCorrectRunner.execute(payload)` raises on execution failures so the host
++records a failed receipt. `skills.surfacecorrect.service.main(payload)` is the
++serializable public entrypoint and returns `ok: false` on failure. A verification
++operation may succeed while its `verified` result is false.
++
++Accepted corrections preserve the decoded source RGB pixels outside the union
++of the supplied regions. All targets are verified again on the final composite,
++so a later pass cannot silently invalidate an earlier target. Below-threshold
++corrections are rejected before publication. Saved reports contain input/output
++SHA-256 hashes, similarity decisions, and per-target attempt/seed history.
++
++Artifacts are stored under `.zoeos_runtime/surfacecorrect`. The existing owner
++session protects `/api/surfacecorrect/health` and
++`/api/surfacecorrect/artifact?artifact_id=…&kind=image|report`.
++
++Similarity is a deterministic structural heuristic, not proof of exact tattoo
++identity. There is no mirroring or full cylindrical unwrapping. Real-model image
++quality has not been validated by the integration tests; those use synthetic
++fixtures and a substituted inpainting backend.
++
++## Validation
++
++```sh
++python tests/smoke_test_v_surfacecorrect_001.py
++python -m unittest discover -s tests -p 'test_surfacecorrect.py' -v
++```
++
++Integration base: uploaded `ZoeOS-main(4).zip`, archive commit
++`ceebf79ce7776b3c8f404af9a915140979b65542`.
+--- /dev/null
++++ b/skills/surfacecorrect/SKILL.md
+@@ -0,0 +1,23 @@
++---
++name: surfacecorrect
++description: Plan, verify, and correct explicitly marked tattoo regions using the existing local ImageGen pipeline.
++---
++
++# ZoeSurfaceCorrect
++
++Use this skill for tattoo-reference verification and bounded tattoo correction.
++It runs inside ZoeOS's main ChatBox and reuses `skills/imagegen`; it is not an
++independent application or a replacement image-generation engine.
++
++- Require a real source image, cropped tattoo reference, and explicit pixel
++  bounding box. Never infer, add, relocate, or mirror a tattoo.
++- Plan by default. Correction requires `action: correct` and `execute: true`.
++- Preserve identity/style references, bounded retries, and deterministic seeds.
++- Preserve original pixels outside the explicitly marked regions and verify
++  every target against the final output before publishing a corrected image.
++- Report structural similarity as a heuristic, never proof of exact matching.
++- Fail on missing models, invalid inputs, failed verification, and failed saves.
++- Keep the existing perspective alignment. Full cylindrical surface unwrapping
++  is not implemented and must not be claimed.
++
++See `README.md` for the ChatBox, HTTP, and Python request contracts.
+--- /dev/null
++++ b/skills/surfacecorrect/__init__.py
+@@ -0,0 +1 @@
++"""ZoeSurfaceCorrect: the ZoeOS host integration for ImageGen tattoo repair."""
+--- /dev/null
++++ b/skills/surfacecorrect/manifest.json
+@@ -0,0 +1,35 @@
++{
++  "schema_version": 2,
++  "skill_id": "surfacecorrect",
++  "name": "ZoeSurfaceCorrect",
++  "family": "Zoe ImageGen",
++  "description": "Local tattoo-reference verification and bounded correction integrated into the main ZoeOS ChatBox, with protected image regions and saved verification reports.",
++  "user_surface": "single_chatbox",
++  "status": "experimental",
++  "independent_app": false,
++  "inputs": ["text", "image", "reference_image", "tattoo_targets"],
++  "outputs": ["correction_plan", "verification_report", "image", "provenance"],
++  "requires_internet": false,
++  "permissions": ["files.read", "workspace.write", "models.use"],
++  "entrypoint": "skills.surfacecorrect.service:main",
++  "tests": ["tests/smoke_test_v_surfacecorrect_001.py", "tests/test_surfacecorrect.py"],
++  "metadata": {
++    "project_version": "0.1.0",
++    "pipeline": "skills.imagegen.tattoo_detailing",
++    "implementation_dependency": "skills/imagegen",
++    "pipeline_version": "1.0.3",
++    "actions": ["status", "help", "plan", "verify", "correct"],
++    "local_first": true,
++    "weights_bundled": false,
++    "automatic_model_downloads": false,
++    "default_action": "plan",
++    "correction_requires_execute_true": true,
++    "maximum_targets": 8,
++    "maximum_retries_per_target": 6,
++    "final_output_verification_required": true,
++    "outside_target_pixels_preserved": true,
++    "mirroring": false,
++    "full_cylindrical_unwrap": false,
++    "real_model_quality_validated": false
++  }
++}
+--- /dev/null
++++ b/skills/surfacecorrect/service.py
+@@ -0,0 +1,245 @@
++"""Serializable, local-only ZoeOS integration for the existing tattoo pipeline."""
++from __future__ import annotations
++
++import hashlib
++import json
++import math
++from dataclasses import replace
++from pathlib import Path
++import re
++from threading import RLock
++from typing import Any
++import uuid
++
++from skills.imagegen.tattoo_detailing import (
++    apply_tattoo_detailing, build_tattoo_detail_plan, normalize_tattoo_targets,
++    tattoo_detail_status,
++)
++from skills.imagegen.tattoo_similarity import tattoo_similarity_status, verify_tattoo_targets
++
++
++SCHEMA = "zoeos.surfacecorrect.result.v1"
++PERMISSIONS = frozenset({"files.read", "workspace.write", "models.use"})
++MAX_IMAGE_PIXELS = 16_777_216
++MAX_IMAGE_BYTES = 32 * 1024 * 1024
++
++
++class SurfaceCorrectError(RuntimeError):
++    """A rejected request or unsuccessful correction, safe to show to the owner."""
++
++
++def chat_payload(message: str) -> dict:
++    """Parse explicit JSON without guessing references, geometry, or permission."""
++    raw = str(message or "").strip()
++    raw = re.sub(r"^/skill\s+surfacecorrect\b\s*", "", raw, flags=re.I)
++    raw = re.sub(r"^zoe\s*surface\s*correct\b\s*:?\s*", "", raw, flags=re.I)
++    if raw.lower() in {"", "status", "help"}:
++        return {"action": raw.lower() or "help"}
++    if not raw.startswith("{"):
++        return {"action": "help"}
++    try:
++        value = json.loads(raw)
++    except ValueError:
++        return {"_input_error": "ZoeSurfaceCorrect requires valid JSON after the skill name."}
++    if not isinstance(value, dict):
++        return {"_input_error": "ZoeSurfaceCorrect request must be an object."}
++    return value
++
++
++def _image(source: Any):
++    from PIL import Image
++    if not isinstance(source, str) or not source.strip() or "://" in source:
++        raise SurfaceCorrectError("A local image file is required.")
++    path = Path(source).expanduser().resolve()
++    if not path.is_file() or path.stat().st_size > MAX_IMAGE_BYTES:
++        raise SurfaceCorrectError("Image is missing or exceeds the 32 MiB input limit.")
++    raw = path.read_bytes()
++    from io import BytesIO
++    with Image.open(BytesIO(raw)) as opened:
++        if opened.width * opened.height > MAX_IMAGE_PIXELS:
++            raise SurfaceCorrectError("Image exceeds the 16 megapixel input limit.")
++        image = opened.convert("RGB")
++    return image, hashlib.sha256(raw).hexdigest()
++
++
++def _request(payload: dict) -> tuple[Any, dict, dict]:
++    image, source_hash = _image(payload.get("source_image"))
++    targets = payload.get("tattoo_targets")
++    if not isinstance(targets, list) or not 1 <= len(targets) <= 8 or not all(isinstance(t, dict) for t in targets):
++        raise SurfaceCorrectError("Supply one to eight tattoo targets with reference_source and bbox.")
++    identifiers = set()
++    reference_hashes = []
++    for index, target in enumerate(targets):
++        bbox = target.get("bbox")
++        if not isinstance(bbox, list) or len(bbox) != 4 or any(type(v) is not int for v in bbox):
++            raise SurfaceCorrectError("Tattoo bbox must be four integer pixels: [left, top, right, bottom].")
++        left, top, right, bottom = bbox
++        if not (0 <= left < right <= image.width and 0 <= top < bottom <= image.height):
++            raise SurfaceCorrectError("Tattoo bbox must be entirely within the source image.")
++        identifier = str(target.get("target_id", f"tattoo-{index:03d}"))
++        if not identifier or identifier in identifiers:
++            raise SurfaceCorrectError("Tattoo target IDs must be nonempty and unique.")
++        identifiers.add(identifier)
++        for field in ("feather_radius", "dilate_radius"):
++            radius = float(target.get(field, 4 if field == "feather_radius" else 3))
++            if not math.isfinite(radius) or not 0 <= radius <= 32:
++                raise SurfaceCorrectError(f"{field} must be between 0 and 32 pixels.")
++        _, digest = _image(target.get("reference_source"))
++        reference_hashes.append({"target_id": identifier, "sha256": digest})
++    retries = payload.get("tattoo_similarity_retries", 2)
++    if type(retries) is not int or not 0 <= retries <= 6:
++        raise SurfaceCorrectError("tattoo_similarity_retries must be an integer between 0 and 6.")
++    seed = payload.get("seed")
++    if seed is not None and (type(seed) is not int or not 0 <= seed <= 2**32 - 4000):
++        raise SurfaceCorrectError("seed must be a nonnegative integer below 2**32 - 4000.")
++    for key in ("identity_references", "style_references"):
++        refs = payload.get(key, [])
++        if not isinstance(refs, list) or len(refs) > 8 or not all(isinstance(ref, dict) for ref in refs):
++            raise SurfaceCorrectError(f"{key} must be an array of at most eight reference objects.")
++        for reference in refs:
++            _image(reference.get("source"))
++    plan = build_tattoo_detail_plan(
++        normalize_tattoo_targets(targets), str(payload.get("prompt", "")),
++        similarity_threshold=payload.get("tattoo_similarity_threshold", 0.84),
++        max_similarity_retries=retries,
++    )
++    return image, plan, {"source_sha256": source_hash, "reference_sha256": reference_hashes}
++
++
++def _checked_editor(prompt: str, **kwargs) -> dict:
++    from skills.imagegen.v1_editor import V1EditorConfig, inpaint_with_references
++    # This host skill has no network permission, even if standalone ImageGen does.
++    config = replace(V1EditorConfig.from_env(), local_files_only=True)
++    result = inpaint_with_references(prompt, **(kwargs | {"config": config}))
++    if not isinstance(result, dict) or result.get("ok") is not True:
++        raise SurfaceCorrectError("The tattoo backend did not complete successfully.")
++    return result
++
++
++class SurfaceCorrectRunner:
++    def __init__(self, runtime_root: str | Path | None = None):
++        self.runtime_root = Path(runtime_root or Path(__file__).resolve().parents[2] / ".zoeos_runtime" / "surfacecorrect")
++        self._lock = RLock()
++
++    def health(self) -> dict:
++        verifier = tattoo_similarity_status()
++        correction = tattoo_detail_status()
++        return {
++            "ok": True, "skill_id": "surfacecorrect", "project_version": "0.1.0",
++            "verification": verifier, "correction": correction,
++            "offline_enforced": True,
++            "full_cylindrical_unwrap": False, "mirroring": False,
++            "message": "ZoeSurfaceCorrect is connected. " + (
++                "Local tattoo correction is configured; quality still requires validation with real outputs."
++                if correction.get("ready") else
++                "Tattoo correction needs local ImageGen model weights and adapters. Verification can run separately when Pillow is available."
++            ),
++        }
++
++    def artifact_path(self, artifact_id: str, kind: str = "image") -> Path | None:
++        if not re.fullmatch(r"surface_[0-9a-f]{32}", str(artifact_id)) or kind not in {"image", "report"}:
++            return None
++        path = self.runtime_root / (artifact_id + (".png" if kind == "image" else ".json"))
++        return path if path.is_file() else None
++
++    def _save(self, result: dict, image=None) -> dict:
++        self.runtime_root.mkdir(parents=True, exist_ok=True)
++        artifact_id = "surface_" + uuid.uuid4().hex
++        png = self.runtime_root / (artifact_id + ".png")
++        report = self.runtime_root / (artifact_id + ".json")
++        result = dict(result, artifact_id=artifact_id,
++                      report_url=f"/api/surfacecorrect/artifact?artifact_id={artifact_id}&kind=report")
++        try:
++            if image is not None:
++                image.save(png, format="PNG")
++                result["image_url"] = f"/api/surfacecorrect/artifact?artifact_id={artifact_id}&kind=image"
++                result["output_sha256"] = hashlib.sha256(png.read_bytes()).hexdigest()
++            report.write_text(json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
++        except Exception:
++            png.unlink(missing_ok=True)
++            report.unlink(missing_ok=True)
++            raise
++        return result
++
++    def execute(self, payload: dict | None = None) -> dict:
++        """Raise on failure so the existing execution controller emits a failed receipt."""
++        with self._lock:
++            try:
++                return self._execute(payload or {})
++            except SurfaceCorrectError:
++                raise
++            except Exception as exc:
++                raise SurfaceCorrectError(f"ZoeSurfaceCorrect failed: {exc}") from exc
++
++    def _execute(self, payload: dict) -> dict:
++        if not isinstance(payload, dict):
++            raise SurfaceCorrectError("ZoeSurfaceCorrect request must be an object.")
++        if payload.get("_input_error"):
++            raise SurfaceCorrectError(str(payload["_input_error"]))
++        action = str(payload.get("action", "plan")).lower()
++        if action == "status":
++            return self.health()
++        if action == "help":
++            return {"ok": True, "action": "help", "message": (
++                "ZoeSurfaceCorrect is connected. Supply a source image, a cropped tattoo reference, "
++                "and its [left, top, right, bottom] region. Use /skill surfacecorrect followed by a JSON "
++                "request with action plan, verify, or correct. Correction also requires execute: true."
++            )}
++        if action not in {"plan", "verify", "correct"}:
++            raise SurfaceCorrectError("Supported actions are status, help, plan, verify, and correct.")
++        if action == "correct" and payload.get("execute") is not True:
++            raise SurfaceCorrectError("Correction requires execute: true; use action: plan to preview.")
++        image, plan, provenance = _request(payload)
++        result = {"ok": True, "schema": SCHEMA, "project": "ZoeSurfaceCorrect", "project_version": "0.1.0",
++                  "action": action, "provenance": provenance, "mirroring": False, "full_cylindrical_unwrap": False}
++        if action == "plan":
++            return result | {"plan": plan, "message": "ZoeSurfaceCorrect prepared the tattoo correction plan. No image was changed."}
++        threshold = plan["verification"]["threshold"]
++        if action == "verify":
++            verification = verify_tattoo_targets(image, plan["targets"], threshold=threshold)
++            passed = verification["all_verified"] is True
++            result.update(verification=verification, verified=passed, message=(
++                "Tattoo verification finished: all regions meet the structural-similarity threshold. This is not proof of an exact match."
++                if passed else "Tattoo verification finished: one or more regions are below the similarity threshold. The source image is unchanged."
++            ))
++            return self._save(result)
++        status = tattoo_detail_status()
++        if not status.get("ready"):
++            raise SurfaceCorrectError("Tattoo correction is unavailable: " + "; ".join(status.get("blockers", [])))
++        detailed = apply_tattoo_detailing(
++            image, plan["targets"], original_prompt=str(payload.get("prompt", "")),
++            negative_prompt=payload.get("negative_prompt"), seed=payload.get("seed"),
++            identity_references=payload.get("identity_references", []),
++            style_references=payload.get("style_references", []),
++            editor_fn=_checked_editor,
++            similarity_threshold=threshold, max_similarity_retries=plan["verification"]["max_retries"],
++        )
++        if detailed.get("ok") is not True:
++            raise SurfaceCorrectError("The tattoo backend did not complete successfully.")
++        candidate = detailed.get("image")
++        if candidate is None or candidate.size != image.size:
++            raise SurfaceCorrectError("The tattoo backend returned no image or changed its dimensions.")
++        # Only explicit regions may change, regardless of the model's full-frame output.
++        candidate = candidate.convert("RGB")
++        protected = image.copy()
++        for target in plan["targets"]:
++            box = tuple(target["bbox"])
++            protected.paste(candidate.crop(box), box)
++        verification = verify_tattoo_targets(protected, plan["targets"], threshold=threshold)
++        if verification.get("all_verified") is not True:
++            raise SurfaceCorrectError("Correction did not meet the final tattoo-similarity threshold. No corrected image was published.")
++        result.update(
++            verified=True, verification=verification,
++            tattoo_detail={key: value for key, value in detailed.items() if key != "image"},
++            outside_target_pixels_preserved=True,
++            message="ZoeSurfaceCorrect saved the corrected image and report. All marked regions meet the structural-similarity threshold; exact matching is not guaranteed.",
++        )
++        return self._save(result, protected)
++
++
++def main(payload: dict | None = None) -> dict:
++    """Public skill entrypoint; the host binds execute() to preserve failure receipts."""
++    try:
++        return SurfaceCorrectRunner().execute(payload)
++    except SurfaceCorrectError as exc:
++        return {"ok": False, "schema": SCHEMA, "blocker": str(exc)}
+--- a/tests/smoke_test_v080.py
++++ b/tests/smoke_test_v080.py
+@@ -7,7 +7,7 @@
+ r,ids=SkillRegistry.discover(root/"skills")
+ required={"animation","voice","forge","web_research","file_understanding"}
+ assert required <= set(ids)
+-assert set(ids) <= required|{"imagegen","evolution","zoecode_v1"}
++assert set(ids) <= required|{"imagegen","evolution","zoecode_v1","surfacecorrect"}
+ assert r.get("voice").name=="ZoeVoiceGen"
+ if "imagegen" in ids: assert r.get("imagegen").name=="Zoe ImageGen"
+ if "zoecode_v1" in ids: assert r.get("zoecode_v1").name=="ZoeCode v1.0"
+--- a/tests/smoke_test_v090.py
++++ b/tests/smoke_test_v090.py
+@@ -9,7 +9,7 @@
+ r,ids=SkillRegistry.discover(root/'skills')
+ required={'animation','voice','forge','web_research','file_understanding'}
+ assert required <= set(ids)
+-assert set(ids) <= required|{'imagegen','evolution','zoecode_v1'}
++assert set(ids) <= required|{'imagegen','evolution','zoecode_v1','surfacecorrect'}
+ if 'imagegen' in ids: assert r.get('imagegen').name=='Zoe ImageGen'
+ rep=SkillReadinessResolver(r,online=False,granted_permissions={'network.read'}).check('web_research')
+ assert not rep.ready and 'internet_unavailable' in rep.blockers
+--- /dev/null
++++ b/tests/smoke_test_v_surfacecorrect_001.py
+@@ -0,0 +1,32 @@
++"""Dependency-free registration and real host receipt contract."""
++import json
++from pathlib import Path
++import sys
++
++ROOT = Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(ROOT))
++
++from skills.surfacecorrect.service import PERMISSIONS, SurfaceCorrectRunner, chat_payload
++from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession
++from zoeos_integration.connectivity import ConnectivityState
++from zoeos_integration.orchestrator import ZoeOrchestrator
++from zoeos_integration.skill_registry import SkillRegistry
++
++registry, ids = SkillRegistry.discover(ROOT / "skills")
++assert "surfacecorrect" in ids
++assert registry.get("surfacecorrect").name == "ZoeSurfaceCorrect"
++runner = SurfaceCorrectRunner()
++session = ZoeCognitiveSession(registry, ZoeOrchestrator(registry, ConnectivityState(False)), bindings={
++    "surfacecorrect": SkillBinding(runner.execute, PERMISSIONS, payload_builder=chat_payload),
++})
++help_turn = session.respond("ZoeSurfaceCorrect help")
++assert help_turn.ok and help_turn.execution_receipt["status"] == "succeeded"
++assert help_turn.execution_receipt["result_summary"]["action"] == "help"
++bad_turn = session.respond('/skill surfacecorrect {"action": broken}')
++assert not bad_turn.ok and bad_turn.execution_receipt["status"] == "failed"
++assert "valid JSON" in bad_turn.message
++session.bind("surfacecorrect", SkillBinding(runner.execute, payload_builder=chat_payload))
++blocked = session.respond("/skill surfacecorrect help")
++assert not blocked.ok and blocked.execution_receipt["status"] == "blocked"
++print(json.dumps({"surfacecorrect_registration": "pass", "help_receipt": "pass",
++                  "invalid_request_failure_receipt": "pass", "permission_gate": "pass"}))
+--- /dev/null
++++ b/tests/test_surfacecorrect.py
+@@ -0,0 +1,279 @@
++"""Image fixtures and substituted model calls; no real inference or downloads."""
++from contextlib import ExitStack
++import hashlib
++from http.client import HTTPConnection
++from http.server import ThreadingHTTPServer
++import json
++from pathlib import Path
++import tempfile
++from threading import Thread
++import unittest
++from unittest.mock import patch
++
++from PIL import Image, ImageDraw
++
++from skills.imagegen.v1_editor import V1EditorConfig
++from skills.surfacecorrect.service import PERMISSIONS, SurfaceCorrectError, SurfaceCorrectRunner, chat_payload
++from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession
++from zoeos_integration.connectivity import ConnectivityState
++from zoeos_integration.orchestrator import ZoeOrchestrator
++from zoeos_integration.skill_registry import SkillRegistry
++from zoeos_ui.runtime import ZoeVisualRuntime
++
++ROOT = Path(__file__).resolve().parents[1]
++SERVICE = "skills.surfacecorrect.service"
++EDITOR = "skills.imagegen.v1_editor"
++
++
++class NoModelTransport:
++    def health(self):
++        return {"ok": True, "provider": "test"}
++
++    def generate(self, *args, **kwargs):
++        raise AssertionError("A routed skill must not invoke model conversation")
++
++
++class SurfaceCorrectTests(unittest.TestCase):
++    def setUp(self):
++        self.temp = tempfile.TemporaryDirectory()
++        self.addCleanup(self.temp.cleanup)
++        self.root = Path(self.temp.name)
++        self.reference = Image.new("RGB", (32, 32), "white")
++        draw = ImageDraw.Draw(self.reference)
++        draw.polygon([(4, 3), (26, 8), (18, 26), (8, 21)], fill="black")
++        draw.rectangle((10, 9, 15, 14), fill="white")
++        self.reference_path = self.root / "tattoo  reference.png"
++        self.reference.save(self.reference_path)
++        self.original = Image.new("RGB", (96, 64), (210, 180, 160))
++        self.original.paste(self.reference, (8, 8))
++        self.source = self.root / "source  portrait.png"
++        self.original.save(self.source)
++        self.runner = SurfaceCorrectRunner(self.root / "outputs")
++        self.payload = {
++            "source_image": str(self.source),
++            "tattoo_targets": [{"target_id": "arm", "reference_source": str(self.reference_path), "bbox": [8, 8, 40, 40]}],
++            "seed": 42, "tattoo_similarity_threshold": 0.99,
++        }
++        self.stack = ExitStack()
++        self.addCleanup(self.stack.close)
++        config = V1EditorConfig(str(self.root), style_adapter_path=str(self.root), local_files_only=False)
++        self.stack.enter_context(patch(EDITOR + ".V1EditorConfig.from_env", return_value=config))
++        self.backend = self.stack.enter_context(patch(EDITOR + ".inpaint_with_references"))
++        registry, _ = SkillRegistry.discover(ROOT / "skills")
++        self.session = ZoeCognitiveSession(
++            registry, ZoeOrchestrator(registry, ConnectivityState(False)), transport=NoModelTransport(),
++            bindings={"surfacecorrect": SkillBinding(self.runner.execute, PERMISSIONS, payload_builder=chat_payload)},
++        )
++        self.runtime = ZoeVisualRuntime(cognitive_session=self.session)
++
++    def correct(self, **kwargs):
++        return self.payload | {"action": "correct", "execute": True} | kwargs
++
++    def ready(self):
++        self.stack.enter_context(patch(SERVICE + ".tattoo_detail_status", return_value={"ready": True, "blockers": []}))
++
++    def no_outputs(self):
++        self.assertFalse(self.runner.runtime_root.exists() and list(self.runner.runtime_root.iterdir()))
++
++    def matching_candidate(self, size=(96, 64)):
++        candidate = Image.new("RGB", size, (30, 60, 90))
++        candidate.paste(self.reference, (8, 8))
++        return candidate
++
++    def test_default_plan_does_not_execute_or_write(self):
++        result = self.runner.execute(self.payload)
++        self.assertEqual(result["action"], "plan")
++        self.assertEqual(result["provenance"]["source_sha256"], hashlib.sha256(self.source.read_bytes()).hexdigest())
++        json.dumps(result, allow_nan=False)
++        self.backend.assert_not_called()
++        self.no_outputs()
++
++    def test_rejects_invalid_geometry_references_and_controls(self):
++        target = self.payload["tattoo_targets"][0]
++        variants = [
++            {"tattoo_targets": []},
++            {"tattoo_targets": [target | {"bbox": [-1, 8, 40, 40]}]},
++            {"tattoo_targets": [target | {"bbox": [8, 8, 97, 40]}]},
++            {"tattoo_targets": [target | {"bbox": [8, 8, True, 40]}]},
++            {"tattoo_targets": [target, target]},
++            {"tattoo_targets": [target | {"reference_source": str(self.root / "missing.png")}]},
++            {"tattoo_similarity_retries": 7}, {"tattoo_similarity_retries": True},
++            {"tattoo_similarity_threshold": float("nan")}, {"seed": -1},
++            {"action": "correct", "execute": "true"},
++        ]
++        for variant in variants:
++            with self.subTest(variant=variant), self.assertRaises(SurfaceCorrectError):
++                self.runner.execute(self.payload | variant)
++        self.backend.assert_not_called()
++        self.no_outputs()
++
++    def test_chat_preserves_json_path_spaces_and_records_receipt(self):
++        message = "/skill surfacecorrect " + json.dumps(self.payload)
++        result = self.runtime.chat(message)
++        self.assertTrue(result["ok"], result)
++        receipt = result["execution_receipt"]
++        self.assertEqual(receipt["status"], "succeeded")
++        self.assertEqual(receipt["result_summary"]["plan"]["targets"][0]["reference_source"], str(self.reference_path))
++        json.dumps(result, allow_nan=False)
++
++    def test_real_verification_saves_report_without_image(self):
++        result = self.runner.execute(self.payload | {"action": "verify"})
++        self.assertTrue(result["verified"])
++        path = self.runner.artifact_path(result["artifact_id"], "report")
++        self.assertEqual(json.loads(path.read_text()), result)
++        self.assertIsNone(self.runner.artifact_path(result["artifact_id"], "image"))
++        self.backend.assert_not_called()
++
++    def test_verification_reports_mismatch_as_a_result(self):
++        Image.new("RGB", self.original.size, "white").save(self.source)
++        result = self.runner.execute(self.payload | {"action": "verify"})
++        self.assertTrue(result["ok"])
++        self.assertFalse(result["verified"])
++        self.assertIn("below", result["message"])
++        self.assertNotIn("image_url", result)
++
++    def test_correction_preserves_outside_pixels_references_and_offline_config(self):
++        self.ready()
++        self.backend.return_value = {"ok": True, "images": [self.matching_candidate()]}
++        refs = [{"source": str(self.reference_path), "strength": 0.75}]
++        result = self.runner.execute(self.correct(identity_references=refs, style_references=refs))
++        self.assertTrue(result["verified"])
++        saved_path = self.runner.artifact_path(result["artifact_id"])
++        with Image.open(saved_path) as saved:
++            self.assertEqual(saved.tobytes(), self.original.tobytes())
++        call = self.backend.call_args.kwargs
++        self.assertEqual(call["seed"], 2042)
++        self.assertTrue(call["config"].local_files_only)
++        self.assertEqual(call["identity_references"], refs)
++        self.assertEqual(call["style_references"][0], refs[0])
++        self.assertEqual(call["style_references"][-1]["strength"], 1.0)
++        self.assertEqual(result["output_sha256"], hashlib.sha256(saved_path.read_bytes()).hexdigest())
++        self.assertEqual(json.loads(self.runner.artifact_path(result["artifact_id"], "report").read_text()), result)
++
++    def test_bounded_retries_reject_bad_output_without_publication(self):
++        self.ready()
++        self.backend.return_value = {"ok": True, "images": [Image.new("RGB", self.original.size, "white")]}
++        with self.assertRaisesRegex(SurfaceCorrectError, "final tattoo-similarity"):
++            self.runner.execute(self.correct(tattoo_similarity_retries=2))
++        self.assertEqual([c.kwargs["seed"] for c in self.backend.call_args_list], [2042, 3043, 3044])
++        self.no_outputs()
++
++    def test_final_verification_catches_later_pass_damaging_earlier_target(self):
++        self.ready()
++        first = self.original.copy()
++        second = Image.new("RGB", self.original.size, "white")
++        second.paste(self.reference, (56, 8))
++        self.backend.side_effect = [{"ok": True, "images": [first]}, {"ok": True, "images": [second]}]
++        targets = self.payload["tattoo_targets"] + [{
++            "target_id": "other-arm", "reference_source": str(self.reference_path), "bbox": [56, 8, 88, 40],
++        }]
++        with self.assertRaisesRegex(SurfaceCorrectError, "final tattoo-similarity"):
++            self.runner.execute(self.correct(tattoo_targets=targets, tattoo_similarity_retries=0))
++        self.assertEqual(self.backend.call_count, 2)
++        self.no_outputs()
++
++    def test_backend_failure_cannot_become_success_receipt_even_with_image(self):
++        self.ready()
++        self.backend.return_value = {"ok": False, "images": [self.matching_candidate()]}
++        turn = self.session.respond("/skill surfacecorrect " + json.dumps(self.correct()))
++        self.assertFalse(turn.ok)
++        self.assertEqual(turn.execution_receipt["status"], "failed")
++        self.assertIn("backend did not complete", turn.message)
++        self.backend.assert_called_once()
++        self.no_outputs()
++
++    def test_wrong_dimensions_and_missing_images_fail(self):
++        self.ready()
++        for images in ([], [self.matching_candidate((96, 65))]):
++            with self.subTest(images=len(images)):
++                self.backend.return_value = {"ok": True, "images": images}
++                with self.assertRaises(SurfaceCorrectError):
++                    self.runner.execute(self.correct(tattoo_similarity_retries=0))
++                self.no_outputs()
++
++    def test_missing_models_fail_before_backend_call(self):
++        with patch(SERVICE + ".tattoo_detail_status", return_value={"ready": False, "blockers": ["model_missing"]}):
++            with self.assertRaisesRegex(SurfaceCorrectError, "model_missing"):
++                self.runner.execute(self.correct())
++        self.backend.assert_not_called()
++        self.no_outputs()
++
++    def test_report_write_failure_cleans_up_image(self):
++        self.ready()
++        self.backend.return_value = {"ok": True, "images": [self.matching_candidate()]}
++        with patch.object(Path, "write_text", side_effect=OSError("disk full")):
++            with self.assertRaisesRegex(SurfaceCorrectError, "disk full"):
++                self.runner.execute(self.correct())
++        self.no_outputs()
++
++
++class SurfaceCorrectHTTPTests(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        from zoeos_ui import server
++        cls.module = server
++        cls.temp = tempfile.TemporaryDirectory()
++        cls.runner = SurfaceCorrectRunner(Path(cls.temp.name))
++        cls.stack = ExitStack()
++        cls.stack.enter_context(patch.object(server, "SURFACECORRECT", cls.runner))
++        cls.stack.enter_context(patch.object(server.COGNITIVE, "execution_event_hook", None))
++        cls.stack.enter_context(patch.dict(server.COGNITIVE.bindings, {
++            "surfacecorrect": SkillBinding(cls.runner.execute, PERMISSIONS, payload_builder=chat_payload),
++        }))
++        cls.http = ThreadingHTTPServer(("127.0.0.1", 0), server.ZoeHandler)
++        cls.thread = Thread(target=cls.http.serve_forever, daemon=True)
++        cls.thread.start()
++
++    @classmethod
++    def tearDownClass(cls):
++        cls.http.shutdown()
++        cls.thread.join(timeout=5)
++        cls.http.server_close()
++        cls.stack.close()
++        cls.temp.cleanup()
++
++    def request(self, path, body=None, authorized=False, origin=None):
++        headers = {"Content-Type": "application/json"}
++        if authorized:
++            headers["X-ZoeOS-Owner-Token"] = self.module.OWNER_SESSION.token
++        if origin:
++            headers["Origin"] = origin
++        connection = HTTPConnection("127.0.0.1", self.http.server_port, timeout=5)
++        try:
++            connection.request("POST" if body is not None else "GET", path,
++                               json.dumps(body) if body is not None else None, headers)
++            response = connection.getresponse()
++            return response.status, dict(response.getheaders()), response.read()
++        finally:
++            connection.close()
++
++    def test_owner_gate_covers_chat_health_artifacts_and_origin(self):
++        for message in ("/skill surfacecorrect help", "ZoeSurfaceCorrect help", "verify this tattoo"):
++            self.assertEqual(self.request("/api/chat", {"message": message})[0], 401)
++        self.assertEqual(self.request("/api/surfacecorrect/health")[0], 401)
++        self.assertEqual(self.request("/api/surfacecorrect/artifact?artifact_id=anything")[0], 401)
++        self.assertEqual(self.request("/api/chat", {"message": "/skill surfacecorrect help"},
++                                     authorized=True, origin="https://example.invalid")[0], 401)
++        status, _, raw = self.request("/api/chat", {"message": "/skill surfacecorrect help"}, authorized=True)
++        self.assertEqual(status, 200)
++        result = json.loads(raw)
++        self.assertTrue(result["ok"])
++        self.assertEqual(result["execution_receipt"]["status"], "succeeded")
++        self.assertEqual(self.request("/api/chat", {"message": "wave"})[0], 200)
++
++    def test_artifact_routes_serve_only_known_ids_and_kinds(self):
++        result = self.runner._save({"ok": True, "verified": True}, Image.new("RGB", (2, 2)))
++        status, headers, raw = self.request(result["image_url"], authorized=True)
++        self.assertEqual(status, 200)
++        self.assertEqual(headers["Content-Type"], "image/png")
++        self.assertEqual(headers["Cache-Control"], "no-store")
++        self.assertTrue(raw.startswith(b"\x89PNG"))
++        status, _, raw = self.request(result["report_url"], authorized=True)
++        self.assertEqual(status, 200)
++        self.assertEqual(json.loads(raw), result)
++        for suffix in ("artifact_id=../../README", "artifact_id=" + result["artifact_id"] + "&kind=other"):
++            self.assertEqual(self.request("/api/surfacecorrect/artifact?" + suffix, authorized=True)[0], 404)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- a/zoeos_integration/cognitive_session.py
++++ b/zoeos_integration/cognitive_session.py
+@@ -6,6 +6,14 @@
+ 
+ from .cognitive_transport import CognitiveTransport, default_transport
+ from .identity import correct_creator_attribution, creator_reply, identity_instructions
++
++
++def normalize_chat_text(text: str) -> str:
++    raw = str(text or "").strip()
++    if re.match(r"^(?:/skill\s+surfacecorrect\b|zoe\s*surface\s*correct\b)", raw, re.I):
++        # JSON strings can contain repeated spaces in filenames and prompts.
++        return raw[:4000]
++    return " ".join(raw.split())[:4000]
+ 
+ 
+ @dataclass(frozen=True)
+@@ -49,6 +57,10 @@
+     """
+ 
+     SKILL_PATTERNS = {
++        "surfacecorrect": (
++            r"\bzoe\s*surface\s*correct\b",
++            r"\b(?:verify|check|correct|repair|refine)\b.{0,30}\btattoos?\b",
++        ),
+         "forge": (
+             r"\bzoeforge\b",
+             r"\b(generate|create|make|build|reconstruct)\b.{0,30}\b(3d|glb|usdz|model)\b",
+@@ -266,7 +278,7 @@
+         )
+ 
+     def respond(self, text: str, *, history: list[dict] | None = None) -> CognitiveTurn:
+-        clean = " ".join((text or "").strip().split())[:4000]
++        clean = normalize_chat_text(text)
+         if not clean:
+             return CognitiveTurn(False, "", provider_error="empty_message")
+ 
+--- a/zoeos_ui/runtime.py
++++ b/zoeos_ui/runtime.py
+@@ -6,6 +6,7 @@
+ 
+ from zoeos_integration.avatar_activity import AvatarActivityController
+ from zoeos_integration.chat_attachment_stager import ChatAttachmentStager
++from zoeos_integration.cognitive_session import normalize_chat_text
+ 
+ 
+ @dataclass
+@@ -59,7 +60,7 @@
+             return {"ok": True, "avatar": state.to_dict(), "timestamp": self._now()}
+ 
+     def chat(self, text: str) -> dict:
+-        clean = " ".join((text or "").strip().split())[:4000]
++        clean = normalize_chat_text(text)
+         if not clean:
+             return {"ok": False, "error": "empty_message"}
+ 
+--- a/zoeos_ui/server.py
++++ b/zoeos_ui/server.py
+@@ -11,7 +11,8 @@
+ from skills.voicegen.module_runner import ZoeVoiceGenRunner
+ from skills.voicegen.studio import create_voice_studio_handler
+ from skills.zoeforge.runner import ZoeForgeRunner
+-from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession
++from skills.surfacecorrect.service import SurfaceCorrectRunner, PERMISSIONS as SURFACE_PERMISSIONS, chat_payload as surface_payload
++from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession, normalize_chat_text
+ from zoeos_integration.connectivity import ConnectivityState
+ from zoeos_integration.execution_learning import ExecutionLearningLedger
+ from zoeos_integration.orchestrator import ZoeOrchestrator
+@@ -26,6 +27,7 @@
+ RUNTIME = ZoeVisualRuntime()
+ ZOEFORGE = ZoeForgeRunner()
+ VOICEGEN = ZoeVoiceGenRunner(PROJECT_ROOT / ".zoeos_runtime" / "voicegen")
++SURFACECORRECT = SurfaceCorrectRunner(PROJECT_ROOT / ".zoeos_runtime" / "surfacecorrect")
+ SKILL_REGISTRY, SKILL_IDS = SkillRegistry.discover(PROJECT_ROOT / "skills")
+ 
+ 
+@@ -164,6 +166,11 @@
+     SKILL_REGISTRY,
+     ORCHESTRATOR,
+     bindings={
++        "surfacecorrect": SkillBinding(
++            executor=SURFACECORRECT.execute,
++            permissions=SURFACE_PERMISSIONS,
++            payload_builder=surface_payload,
++        ),
+         "forge": SkillBinding(
+             executor=lambda payload: ZOEFORGE.submit(payload.get("job_id", "zoe-nautical-v1")),
+             permissions=frozenset({"files.read", "workspace.write", "process.execute"}),
+@@ -223,6 +230,25 @@
+     def do_GET(self):
+         parsed = urlparse(self.path)
+         query = parse_qs(parsed.query)
++        if parsed.path.startswith("/api/surfacecorrect/") and not self._coding_authorized():
++            return _json(self, 401, {"ok": False, "error": "owner_session_required"})
++        if parsed.path == "/api/surfacecorrect/health":
++            return _json(self, 200, SURFACECORRECT.health())
++        if parsed.path == "/api/surfacecorrect/artifact":
++            artifact_id = str(query.get("artifact_id", [""])[0])
++            kind = str(query.get("kind", ["image"])[0])
++            path = SURFACECORRECT.artifact_path(artifact_id, kind)
++            if path is None:
++                return _json(self, 404, {"ok": False, "error": "surfacecorrect_artifact_not_found"})
++            raw = path.read_bytes()
++            self.send_response(200)
++            self.send_header("Content-Type", "image/png" if kind == "image" else "application/json")
++            self.send_header("Content-Length", str(len(raw)))
++            self.send_header("Cache-Control", "no-store")
++            self.send_header("X-Content-Type-Options", "nosniff")
++            self.end_headers()
++            self.wfile.write(raw)
++            return
+         if parsed.path == "/session/" + OWNER_SESSION.token:
+             if (
+                 not OWNER_SESSION._is_loopback(str(self.client_address[0]))
+@@ -328,7 +354,10 @@
+             except (TypeError, ValueError) as exc:
+                 return _json(self, 400, {"ok": False, "error": str(exc)})
+         if parsed.path == "/api/chat":
+-            result = RUNTIME.chat(str(body.get("message", "")))
++            message = str(body.get("message", ""))
++            if COGNITIVE._detect_skill(normalize_chat_text(message)) == "surfacecorrect" and not self._coding_authorized():
++                return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to access local images with ZoeSurfaceCorrect."})
++            result = RUNTIME.chat(message)
+             return _json(self, 400 if result.get("error") == "empty_message" else 200, result)
+         if parsed.path == "/api/voice/isolate":
+             try:
+--- a/zoeos_ui/web/app.js
++++ b/zoeos_ui/web/app.js
+@@ -187,6 +187,7 @@
+     });
+     const data = await response.json();
+     const message = data.message || 'I’m here.';
++    if (data.skill_id === 'surfacecorrect') renderSurfaceCorrect(data);
+     if (data.avatar) {
+       setStatus(data.avatar);
+       if (data.avatar.gesture && data.avatar.gesture !== 'idle') {
+@@ -205,6 +206,44 @@
+   } finally {
+     input.placeholder = 'Ask Zoe anything…';
+   }
++}
++
++function renderSurfaceCorrect(data) {
++  const panel = $('#surfaceCorrectResult');
++  if (!panel) return;
++  panel.replaceChildren();
++  const header = document.createElement('header');
++  const heading = document.createElement('h3');
++  heading.textContent = 'ZoeSurfaceCorrect';
++  const close = document.createElement('button');
++  close.type = 'button';
++  close.textContent = '×';
++  close.setAttribute('aria-label', 'Close correction result');
++  close.addEventListener('click', () => { panel.hidden = true; });
++  header.append(heading, close);
++  const message = document.createElement('p');
++  message.textContent = data.message;
++  panel.append(header, message);
++  const result = data.execution_receipt?.result_summary;
++  if (data.ok && /^surface_[0-9a-f]{32}$/.test(result?.artifact_id || '')) {
++    const base = `/api/surfacecorrect/artifact?artifact_id=${result.artifact_id}`;
++    const report = document.createElement('a');
++    report.href = `${base}&kind=report`;
++    report.download = 'ZoeSurfaceCorrect-report.json';
++    report.textContent = 'Download verification report';
++    panel.append(report);
++    if (result.image_url && result.verified === true) {
++      const image = document.createElement('img');
++      image.src = `${base}&kind=image`;
++      image.alt = 'Tattoo correction result';
++      const download = document.createElement('a');
++      download.href = image.src;
++      download.download = 'ZoeSurfaceCorrect.png';
++      download.textContent = 'Download corrected image';
++      panel.append(image, download);
++    }
++  }
++  panel.hidden = false;
+ }
+ 
+ form.addEventListener('submit', (event) => {
+--- a/zoeos_ui/web/index.html
++++ b/zoeos_ui/web/index.html
+@@ -125,6 +125,7 @@
+     </section>
+ 
+     <section id="secondaryView" class="secondary-view glass" hidden><p id="secondaryEyebrow" class="eyebrow">Workspace</p><h2 id="secondaryTitle">Projects</h2><p id="secondaryBody"></p><div class="same-shell-note">Zoe and the primary ChatBox stay with you here. This is still the same ZoeOS application.</div></section>
++    <section id="surfaceCorrectResult" class="surfacecorrect-result glass" aria-live="polite" aria-label="ZoeSurfaceCorrect result" hidden></section>
+   </main>
+ 
+   <form id="chatForm" class="chatbox glass neon-chatbox" autocomplete="off"><button type="button" class="heart-chat" aria-label="Zoe">♡</button><input id="chatInput" maxlength="4000" placeholder="Type a message…" aria-label="Ask Zoe anything"><button type="button" id="micBtn" class="mic" aria-label="Speak to Zoe">◉</button><button class="send" aria-label="Send">↑</button></form>
+--- a/zoeos_ui/web/styles.css
++++ b/zoeos_ui/web/styles.css
+@@ -209,6 +209,18 @@
+ .stats span { text-align: center; font-size: 12px; }
+ .stats small { display: block; color: #9585a6; font-size: 8px; }
+ 
++.surfacecorrect-result { position: fixed; z-index: 59; left: 210px; bottom: 96px; width: min(440px, calc(100vw - 240px)); max-height: calc(100dvh - 180px); overflow: auto; padding: 18px; background: rgba(20, 12, 33, .97); }
++.surfacecorrect-result[hidden] { display: none; }
++.surfacecorrect-result header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
++.surfacecorrect-result h3 { margin: 0; }
++.surfacecorrect-result button { padding: 4px 10px; font-size: 24px; cursor: pointer; }
++.surfacecorrect-result p { line-height: 1.5; }
++.surfacecorrect-result a { display: block; margin-top: 12px; color: #e8b6ff; }
++.surfacecorrect-result img { display: block; max-width: 100%; max-height: 320px; object-fit: contain; margin-top: 12px; }
++@media (max-width: 720px) {
++  .surfacecorrect-result { left: 12px; bottom: 145px; width: calc(100vw - 24px); max-height: calc(100dvh - 210px); }
++}
++
+ .secondary-view { height: calc(100vh - 91px); position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: 60px 44% 60px 60px; }
+ .secondary-view::after { content: ""; position: absolute; right: -4%; top: -5%; width: 48%; height: 110%; background: radial-gradient(circle,#562567 0,transparent 67%); pointer-events: none; }
+ .secondary-view h2 { margin: 7px 0 12px; font-size: 68px; background: linear-gradient(120deg,#f3a1dd,#9e74ff); -webkit-background-clip: text; color: transparent; }
