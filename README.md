@@ -1,9 +1,21 @@
+# ZoeOS v0.10.0
 # ZoeOS v0.14.0
 
 ZoeOS is one application with one primary ChatBox and one persistent Zoe avatar. Zoe's Cognitive Core owns conversation, routes requests into ready ZoeOS skills, preserves execution truth through receipts, and keeps the same Zoe visible while the workspace changes.
 
 v0.14 integrates the canonical **ZoeVoiceGen v1.2** runtime on top of the existing **Cognitive Planner component v0.13.0**. Zoe now prefers real ZoeVoiceGen audio for her spoken replies when a configured backend is healthy, while browser TTS remains an explicit fallback rather than being mislabeled as ZoeVoiceGen. The planner's verified-learning ranking remains advisory and non-executable.
 
+## v0.10 Cognitive skill execution
+
+ZoeOS v0.10 adds preflighted skill execution with readiness checks, execution receipts, avatar-aware lifecycle events, and auditable runtime behavior while retaining the single-app, single-ChatBox architecture.
+
+## Neon Dashboard + Character UI
+
+The `feature/neon-dashboard-character-ui` integration brings the approved dark neon purple/pink dashboard direction into the executable local shell. The dashboard now exposes calendar, task, system status, music, notes, mood, wardrobe, chat preview, quick-action and persistent-character surfaces while keeping the canonical Zoe avatar mounted in the main UI.
+
+The runtime remains identity-locked to the canonical Zoe character package under `character/`. Styling, mood and wardrobe UI can change without replacing Zoe's core identity. The approved dashboard concept is recorded in `docs/design/NEON_DASHBOARD_V1.md`.
+
+## v0.8 Skill Extensibility
 ## Native macOS / Xcode
 
 ZoeOS now includes a native SwiftUI development shell. Open:
@@ -171,6 +183,19 @@ The smartphone/search state remains restricted to genuine ready, started web exe
 
 ZoeForge v1.1 remains connected to the ChatBox through the same readiness/receipt lifecycle. Its canonical `zoe-nautical-v1` job can use Hunyuan3D-2mv when the configured GPU backend is ready. ZoeOS never renames a GLB and calls it a successful USDZ conversion.
 
+### Working runtime principles
+
+- One primary ChatBox across the application.
+- Zoe remains visibly present across ZoeOS workspaces.
+- Canonical Zoe texture preserved through WebGL mesh deformation rather than character regeneration.
+- Safe-anchor relocation with animated walking cadence and drag/snap positioning.
+- Autonomous nonverbal fidgets while Zoe is idle.
+- Browser text-to-speech with visible speaking and mouth-motion hooks.
+- Optional browser speech recognition when available.
+- Real-web-only smartphone state preserved. Fake searching-phone animation remains forbidden.
+- Static avatar fallback when WebGL is unavailable and reduced-motion handling when requested by the OS/browser.
+- Renderer-neutral `ZoeVisualRuntime` and semantic avatar controller remain compatible with a future Live2D, Spine, Rive or 3D renderer.
+- v0.8 automatic skill discovery and manifest validation remain intact.
 ## Current production boundary
 
 v0.14 creates the **runtime connection** for ZoeVoiceGen and makes it the preferred avatar speech path, but it does not pretend the underlying trained Zoe voice model already exists inside this repository. A real `ZOEVOICEGEN_URL` service or `ZOEVOICEGEN_COMMAND` engine must be configured before ZoeVoiceGen audio is reported as ready.
@@ -185,6 +210,9 @@ Still to be connected or deepened:
 - richer phoneme/viseme timing for the avatar
 - a higher-detail artist-authored Live2D/Spine/Rive/3D character rig if authored assets later replace the current canonical mesh texture.
 
+The current rig is a working 2.5D deformation system, not an artist-authored Live2D/Spine skeletal model. It creates independent approximate motion around major body regions, but the single canonical texture limits true hand articulation, independent eye/blink artwork, detailed mouth shapes, occlusion-aware limb layering and physical hair/cloth simulation. Those can be upgraded later without replacing ZoeOS's state, skill, ChatBox or character-identity architecture.
+
+See `ZOEOS_SYSTEM_MANIFEST.json`, `docs/architecture/AVATAR_RUNTIME.md`, `character/ZoeOS_Character_Manifest_v1.0.json`, `tests/smoke_test_v082_mesh_rig.py`, and `releases/v0.10.0/CHANGELOG.txt`.
 None of those remaining engines are presented as already complete.
 
 See `ZOEOS_SYSTEM_MANIFEST.json`, `docs/architecture/COGNITIVE_CHAT.md`, `docs/architecture/VOICE_RUNTIME.md`, `docs/architecture/EXECUTION_LEARNING.md`, `docs/architecture/AVATAR_RUNTIME.md`, `LEARNING_PLANNER_POLICY.json`, and `tests/smoke_test_v0140_voice.py`.

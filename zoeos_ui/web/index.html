@@ -4,6 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080714">
+  <title>ZoeOS v0.10.0</title>
+  <link rel="stylesheet" href="/web/styles.css">
+  <link rel="stylesheet" href="/web/persistence.css">
+  <link rel="stylesheet" href="/web/rig.css">
+  <link rel="stylesheet" href="/web/neon-dashboard.css">
+</head>
+<body>
+<div class="app-shell neon-shell">
+  <aside class="sidebar glass neon-sidebar">
+    <div class="brand">Zoe<span>OS</span><small>v0.10.0</small></div>
+    <p class="sidebar-greeting">Good evening, Kaliya <span>♥</span><small>I've got everything under control.</small></p>
   <title>ZoeOS v0.30.1</title>
   <link rel="stylesheet" href="/web/styles.css">
   <link rel="stylesheet" href="/web/persistence.css">
@@ -17,13 +28,27 @@
   <aside class="sidebar glass">
     <div class="brand">Zoe<span>OS</span><small>v0.30.1</small></div>
     <nav aria-label="ZoeOS">
-      <button class="nav-item active" data-view="home"><span>⌂</span> Home</button>
-      <button class="nav-item" data-view="projects"><span>▣</span> Projects</button>
-      <button class="nav-item" data-view="creations"><span>✦</span> Creations</button>
-      <button class="nav-item" data-view="memory"><span>♡</span> Memory</button>
-      <button class="nav-item" data-view="tools"><span>⌘</span> Tools</button>
+      <button class="nav-item active" data-view="home"><span>▣</span> Dashboard</button>
+      <button class="nav-item" data-view="projects"><span>◌</span> Chat with Zoe</button>
+      <button class="nav-item" data-view="creations"><span>♫</span> Music</button>
+      <button class="nav-item" data-view="memory"><span>▱</span> Files</button>
+      <button class="nav-item" data-view="tools"><span>✓</span> Tasks</button>
       <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
     </nav>
+    <div class="zoe-status"><div class="status-avatar">Z</div><div><b>Zoe</b><small><i></i> Online</small></div></div>
+    <div class="clock-block"><strong id="clock">21:47</strong><span id="date">Monday, 5 August</span></div>
+  </aside>
+
+  <main class="main-area neon-main">
+    <header class="topbar neon-topbar">
+      <div class="dashboard-heading"><h1>Dashboard</h1><p>Here’s what’s happening, beautiful. <span>♥</span></p></div>
+      <div class="top-actions"><button id="heartBtn" title="Send Zoe a heart">♡</button><button id="randomGestureBtn" title="Random Zoe gesture">✦</button><div class="profile">Kali <span>♥</span></div></div>
+    </header>
+
+    <section id="homeView" class="dashboard neon-dashboard">
+      <article class="calendar-card glass neon-card"><header><span>▣</span><h3>Calendar</h3></header><small>Next Event</small><strong>Client Call</strong><p>Today 19:00</p><button data-fill="Show me my calendar">View schedule</button></article>
+      <article class="tasks-card glass neon-card"><header><span>✓</span><h3>Tasks</h3></header><strong class="task-count">7</strong><p>Tasks left</p><div class="progress"><i style="width:60%"></i></div><button data-fill="Show my open tasks">Open tasks</button></article>
+      <article class="status-card glass neon-card"><header><h3>System Status</h3></header><div class="status-ok">✓</div><strong>Everything looks perfect!</strong><button data-fill="Show system status details">Details</button></article>
     <div class="zoe-status"><div class="status-avatar">Z</div><div><b>Zoe</b><small><i></i><span id="cognitiveMode">Checking Cognitive Core…</span></small></div></div>
     <div class="sidebar-quote">“You dream it,<br>we create it.”</div>
     <div class="clock-block"><strong id="clock">--:--</strong><span id="date">Loading date…</span></div>
@@ -49,22 +74,32 @@
 
       <article class="zoe-says glass"><h3>Zoe Says</h3><blockquote id="zoeQuote">“Tell me what you want to create, and let’s explore it together.”</blockquote><span class="heart-mark">♡</span></article>
 
-      <section id="zoeStage" class="stage" aria-label="Zoe avatar stage">
-        <div class="sunset"><div class="sun"></div><div class="water"></div></div>
-        <div id="zoeAvatar" class="avatar" style="--x:50%;--y:100%" role="img" aria-label="Zoe, persistent ZoeOS avatar" tabindex="0">
+      <section id="zoeStage" class="stage neon-stage" aria-label="Zoe avatar stage">
+        <div class="stage-glow"></div>
+        <div id="zoeAvatar" class="avatar" style="--x:64%;--y:100%" role="img" aria-label="Zoe, persistent ZoeOS avatar" tabindex="0">
           <div id="speechBubble" class="speech-bubble glass" hidden>Hi. I’m Zoe.</div>
           <img class="zoe-body" src="/assets/zoe_body.svg" alt="">
           <canvas id="zoeCanvas" class="zoe-canvas" width="375" height="690" aria-hidden="true"></canvas>
-          <div class="mouth" aria-hidden="true"></div>
-          <div class="phone" aria-hidden="true">▯</div>
-          <div class="heart-fx" aria-hidden="true">♥</div>
+          <div class="mouth" aria-hidden="true"></div><div class="phone" aria-hidden="true">▯</div><div class="heart-fx" aria-hidden="true">♥</div>
         </div>
-        <div class="gesture-dock glass" aria-label="Avatar controls">
-          <button data-gesture="wave">Wave</button><button data-gesture="point">Point</button><button data-gesture="nod">Nod</button><button data-gesture="thinking">Think</button><button data-gesture="celebrate">Celebrate</button><button data-gesture="flirty">Playful</button><button data-gesture="laugh">Laugh</button><button data-gesture="listen">Listen</button><button data-gesture="stretch">Stretch</button><button data-anchor="left">←</button><button data-anchor="center">•</button><button data-anchor="right">→</button>
-        </div>
+        <div class="zoe-callout glass"><strong>Hey Kali <span>♥</span></strong><p>You’ve been working hard.<br>Don’t forget to take care of yourself too.</p></div>
+        <div class="gesture-dock glass" aria-label="Avatar controls"><button data-gesture="wave">Wave</button><button data-gesture="point">Point</button><button data-gesture="nod">Nod</button><button data-gesture="thinking">Think</button><button data-gesture="celebrate">Celebrate</button><button data-gesture="flirty">Playful</button><button data-gesture="laugh">Laugh</button><button data-gesture="listen">Listen</button><button data-anchor="left">←</button><button data-anchor="center">•</button><button data-anchor="right">→</button></div>
         <div class="avatar-debug glass"><span>State <b id="avatarState">idle</b></span><span>Anchor <b id="anchorState">center</b></span><span>Rig <b id="rigState">loading</b></span></div>
       </section>
 
+      <article class="music-card glass neon-card"><header><h3>Music</h3><button class="tiny">•••</button></header><div class="music-row"><div class="album-art">✦</div><div><small>Now Playing</small><strong>Midnight Drive</strong><p>Chillwave Mix</p></div></div><div class="wave-line"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="player"><button id="prevTrack">◀</button><button id="musicToggle" class="play">Ⅱ</button><button id="nextTrack">▶</button><button id="musicHeart">♥</button></div></article>
+
+      <article class="notes-card glass neon-card"><header><h3>Zoe’s Notes</h3><button class="tiny">•••</button></header><button class="note-item">💧 Don’t forget water</button><button class="note-item">✅ Follow up with studio</button><button class="note-item">♫ New song idea</button><button class="note-item">♥ Call Robyn</button></article>
+
+      <article class="chat-preview glass neon-card"><header><h3><i></i> Chat with Zoe</h3><span>− &nbsp; ×</span></header><div class="chat-thread"><p class="zoe-msg">How are you feeling right now?</p><p class="user-msg">A bit stressed tbh 😟</p><p class="zoe-msg">I get it… rough day?</p><p class="user-msg">Yeah, so much to do</p><p class="zoe-msg">You’ll smash it 💪<br>I believe in you.</p></div><button class="chat-jump" data-fill="I want to talk about how I’m feeling">Continue in ChatBox</button></article>
+
+      <article class="mood-card glass neon-card"><header><h3>Zoe’s Mood Right Now</h3></header><div class="mood-layout"><div class="mood-ring"><strong id="moodPercent">78%</strong><span id="moodText">Happy · present</span></div><div class="mood-strip"><button data-mood="happy">♡<span>Happy</span></button><button data-mood="playful">✦<span>Playful</span></button><button data-mood="curious">?<span>Curious</span></button><button data-mood="annoyed">⌁<span>Annoyed</span></button><button data-mood="sad">☁<span>Sad</span></button></div></div></article>
+
+      <article class="wardrobe-card glass neon-card"><header><div><h3>Zoe’s Wardrobe</h3><p>She picks outfits that match her mood.</p></div><button id="wardrobeCycle">Change Outfit</button></header><div class="wardrobe-grid"><button class="outfit active" data-outfit="Cosy Night"><img src="/assets/zoe_body.svg" alt=""><span>Cosy Night</span></button><button class="outfit" data-outfit="Captain Zoe"><img src="/assets/zoe_body.svg" alt=""><span>Captain Zoe</span></button><button class="outfit" data-outfit="Cute Day"><img src="/assets/zoe_body.svg" alt=""><span>Cute Day</span></button><button class="outfit" data-outfit="Flirty Evening"><img src="/assets/zoe_body.svg" alt=""><span>Flirty Evening</span></button><button class="outfit" data-outfit="Comfy Chill"><img src="/assets/zoe_body.svg" alt=""><span>Comfy Chill</span></button></div></article>
+
+      <article class="quick-actions glass neon-card"><h3>Quick Actions</h3><div><button data-fill="Create a new note">✎ New Note</button><button id="micQuick">♩ Voice Command</button><button data-fill="Enter focus mode">◎ Focus Mode</button><button data-fill="Lock ZoeOS">▣ Lock Screen</button></div></article>
+
+      <article class="zoe-says glass neon-card hidden-runtime-card"><h3>Zoe Says</h3><blockquote id="zoeQuote">“Tell me what you want to create, and let’s explore it together.”</blockquote><span id="zoeActivity">87%<small>Zoe</small></span></article>
       <article class="notifications glass">
         <header><h3>Skill Connections</h3><small id="skillConnectionCount">checking</small></header>
         <div id="skillConnectionList" class="connection-list" role="status"><p>Reading ZoeOS skill registry…</p></div>
@@ -92,6 +127,9 @@
     <section id="secondaryView" class="secondary-view glass" hidden><p id="secondaryEyebrow" class="eyebrow">Workspace</p><h2 id="secondaryTitle">Projects</h2><p id="secondaryBody"></p><div class="same-shell-note">Zoe and the primary ChatBox stay with you here. This is still the same ZoeOS application.</div></section>
   </main>
 
+  <form id="chatForm" class="chatbox glass neon-chatbox" autocomplete="off"><button type="button" class="heart-chat" aria-label="Zoe">♡</button><input id="chatInput" maxlength="4000" placeholder="Type a message…" aria-label="Ask Zoe anything"><button type="button" id="micBtn" class="mic" aria-label="Speak to Zoe">◉</button><button class="send" aria-label="Send">↑</button></form>
+</div>
+<script src="/web/app.js"></script><script src="/web/rig.js"></script><script src="/web/rig-status.js"></script><script src="/web/neon-dashboard.js"></script>
   <section id="zoecodePanel" class="zoecode-panel glass" aria-label="ZoeCode proposal review" hidden>
     <header><div><p class="eyebrow">Local coding workspace</p><h2>ZoeCode</h2></div><button id="zoecodeClose" type="button" aria-label="Close ZoeCode">×</button></header>
     <p id="zoecodeStatus" class="zoecode-status" role="status">Use /code followed by what you want to build.</p>
