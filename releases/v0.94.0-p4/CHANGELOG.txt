@@ -1,0 +1,9 @@
+ZoeOS v0.94.0-p4 — Bounded Safe-Step Evidence Recorder
+
+- Added a stdlib-only, read-only evidence recorder that validates one explicit success/failure outcome and emits a deterministic candidate learning-memory update.
+- Added duplicate-ID, sequence-ownership, field-bound, contiguous-history, and capacity validation rules that fail closed.
+- Carried forward the verified v0.94.0-p3 exact-head success (runtime validation #708 and source snapshot #56) as bounded learning evidence.
+- Added a p4 publication-contract snapshot rooted in the immutable v0.94.0 -> p1 -> p2 -> p3 chain.
+- Added focused recorder tests plus release-integrity coverage that replays evidence capture and feeds the approved candidate memory into the existing safe-step planner.
+- Authority remains advisory only: no direct memory persistence, command execution, source editing, staging, push, merge, deployment, or promotion.
+- Release gate: merge only after the exact packaged head passes repository runtime validation and source snapshot checks.

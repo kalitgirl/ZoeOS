@@ -1,0 +1,11 @@
+ZoeOS v0.30.0 — Versioned ZoeVoiceGen Module Integration
+
+- Adds modules/ZoeVoiceGen as the dedicated in-repository home for ZoeVoiceGen releases.
+- Bundles ZoeVoiceGen v1.3 as an immutable checksum-pinned release selected by CURRENT.json.
+- Adds a thin module bridge that verifies, reconstructs and safely extracts the selected release into the runtime cache.
+- Preserves external private HTTP and local command ZoeVoiceGen backends as higher-priority overrides.
+- Connects ZoeVoiceGen voice isolation and voice conversion at the ZoeOS runtime/API layer.
+- Preserves native TTS, authorised Quick Clone TTS, provenance, browser-TTS fallback and prior voice regressions.
+- Keeps ZoeVoiceGen implementation code out of ZoeOS core folders so future v1.4+ releases can be added and promoted independently.
+- Rollback is performed by changing modules/ZoeVoiceGen/CURRENT.json back to a prior immutable release.
+- Does not yet connect ChatBox audio attachments directly into isolation/conversion; that remains the next voice-runtime step.

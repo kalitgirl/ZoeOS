@@ -1,0 +1,18 @@
+{
+  "component_version": "0.42.0",
+  "baseline_commit": "65e297ece39acff64bf1947361074230b2299f66",
+  "capability": "self_change_recipe_catalog_integrity_guard",
+  "checks": [
+    "duplicate proposal IDs",
+    "path escapes",
+    "protected paths",
+    "allowed target prefixes",
+    "trusted test IDs",
+    "forbidden command/shell/script keys",
+    "bounded recipe and file counts",
+    "deterministic SHA-256 catalog fingerprint"
+  ],
+  "executes_commands": false,
+  "modifies_project_files": false,
+  "grants_execution_authority": false
+}

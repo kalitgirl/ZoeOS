@@ -1,0 +1,12 @@
+{
+  "component_version": "0.32.0",
+  "rules": [
+    "Only a passing v0.31 stage-readiness decision may create a staging request.",
+    "Evidence and decision fingerprints/baseline/snapshot/files/tests must match.",
+    "Only registered test IDs are accepted; project data never becomes a shell command.",
+    "The target branch is sanitized data only.",
+    "The request must explicitly forbid undeclared staging, skipped tests, force-push, unvalidated merge, and premature success claims.",
+    "The request grants no execution, push, merge, or promotion authority."
+  ],
+  "next_safe_step": "a separate trusted staging executor may consume a verified request and must independently enforce the same constraints"
+}

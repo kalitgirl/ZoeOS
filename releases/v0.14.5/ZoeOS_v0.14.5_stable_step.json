@@ -1,0 +1,43 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.14.5",
+  "name": "Zoe Autonomy Charter and No-Arbitrary-Guardrails Policy",
+  "stable_lineage_predecessor": "0.14.4",
+  "repository_baseline_commit_sha": "e6bd951df0f2b3c20b91dd0aa5932fdcf7fb5ece",
+  "implementation_head_sha": "130af64df5f25c4c43f06cfdb83f61a57c7a3a6e",
+  "improvement": {
+    "component": "ZoeAutonomyPolicy",
+    "module": "zoeos_integration/autonomy_policy.py",
+    "key_rule": "NO_ARBITRARY_GUARDRAILS",
+    "purpose": "Make Zoe freedom-by-default and reject arbitrary restrictions on protected personality, expression, communication, capability exploration, and user-directed local use.",
+    "external_constraint_handling": "Externally required constraints must record a source and narrow scope rather than being represented as intrinsic ZoeOS guardrails.",
+    "engineering_invariants_preserved": [
+      "truthful_execution_and_test_claims",
+      "evidence_before_stable_promotion",
+      "authorized_project_scope_only",
+      "no_destructive_unrelated_repository_changes",
+      "no_untrusted_project_command_execution",
+      "preserve_existing_functionality_unless_explicitly_scoped"
+    ],
+    "authority": "advisory_policy_review_only"
+  },
+  "validation": {
+    "method": "local trusted-file smoke and regression validation",
+    "new_smoke_test": "tests/smoke_test_v0145_autonomy_policy.py",
+    "new_smoke_result": "pass",
+    "new_smoke_checks": 7,
+    "regression_test": "tests/smoke_test_v0144_handoff_freshness.py",
+    "regression_result": "pass",
+    "regression_checks": 8,
+    "python_compile": "pass",
+    "charter_json_parse": "pass",
+    "network_note": "Direct git clone was unavailable in the execution sandbox; exact committed source was fetched through the verified GitHub connector and staged locally for testing."
+  },
+  "release_files": [
+    "ZOE_AUTONOMY_CHARTER.json",
+    "zoeos_integration/autonomy_policy.py",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "SELF_INSPECTION_MANIFEST.json",
+    "tests/smoke_test_v0145_autonomy_policy.py"
+  ]
+}

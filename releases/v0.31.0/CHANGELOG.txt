@@ -1,0 +1,9 @@
+ZoeOS v0.31.0 — Integrated Safe-Step Orchestrator
+
+- Composes existing proposal, stable/readiness, test-impact and preflight checks into a callable dry-run package.
+- Derives relevant existing tests; binds actual source/test bytes, policy, planner and repository commit; requires an independently retained fingerprint on reuse.
+- Rejects stale, tampered, unsafe-path, symlink, corrupt-learning and authority-escalated handoffs. No source editing, test execution, push, merge or promotion authority is added.
+- Adds 21 behavioral cases, command-line JSON output, policy/manifest, and reusable instructions.
+- Records an evidence-driven v0.50 roadmap with remaining work explicitly pending, and a fresh proposal for persistent development sessions.
+- Preserves historical v0.30.14 artifact assertions while permitting the current planner to advance.
+- Implementation passed local 127-script CI-pattern smoke suite and connected runtime validation #654; final packaged head requires its own validation before promotion.

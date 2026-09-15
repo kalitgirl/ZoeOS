@@ -3,7 +3,7 @@
   "skill_id": "animation",
   "name": "Zoe Animation",
   "family": "Zoe Animation Studio",
-  "description": "Animation, character motion, lip-sync and rendering orchestration.",
+  "description": "ZoeOS sub-skill for animation, character motion, lip-sync and rendering orchestration with hardware-aware local generator routing.",
   "user_surface": "single_chatbox",
   "status": "registered",
   "independent_app": false,
@@ -11,7 +11,24 @@
   "outputs": ["animation", "video", "preview"],
   "requires_internet": false,
   "permissions": ["files.read", "models.use"],
-  "tests": ["tests/smoke_test_v080.py"],
-  "entrypoint": null,
-  "metadata": {}
+  "tests": ["tests/smoke_test_v080.py", "tests/smoke_test_animation_router_v1.py"],
+  "entrypoint": "zoe_animation.router.GeneratorRouter",
+  "metadata": {
+    "component_type": "sub_skill",
+    "sub_skill_of": "ZoeOS",
+    "generator_router": "v1",
+    "local_generation": true,
+    "external_upstream_adapters": true,
+    "bundled_model_weights": false,
+    "module_root": "Zoeanimation",
+    "upstream_registry": "Zoeanimation/config/upstreams.json",
+    "update_index": "Zoeanimation/UPDATE_INDEX.json",
+    "update_changelog": "Zoeanimation/updates/CHANGELOG.md",
+    "core_isolation_policy": "routine_animation_updates_stay_under_Zoeanimation",
+    "preferred_backends": ["ltx2", "wan22", "liveportrait", "comfyui", "cogvideox", "diffusers"],
+    "conditional_backends": [],
+    "legacy_backends": ["ltx_video", "wan21"],
+    "excluded_backends": ["hunyuanvideo", "wav2lip"],
+    "territory_confirmation_required_for": []
+  }
 }

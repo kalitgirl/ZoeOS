@@ -1,0 +1,13 @@
+{
+  "component_version": "0.85.0",
+  "rules": [
+    "Only fingerprint-valid v0.84 distinct-recurrence evidence may pass this gate.",
+    "At least two unique factual outcome_fingerprints must remain present and the declared count must match them.",
+    "The current baseline and snapshot must still match the sealed evidence.",
+    "Every touched file must remain in the current allowed scope and every required test must be trusted.",
+    "A preflight that was not ready remains blocked.",
+    "Legacy/non-distinct learned evidence, replay, tampering, drift, and authority escalation fail closed.",
+    "The gate is declarative only and never stages or executes changes."
+  ],
+  "next_safe_step": "carry this exact v0.85 distinct-recurrence readiness decision into the trusted staging-request path while preserving the v0.84 evidence/provenance fingerprints"
+}

@@ -1,0 +1,10 @@
+{
+  "version": "0.26.0",
+  "mode": "deterministic_hash_only_control_snapshot",
+  "content_storage": false,
+  "hash": "sha256",
+  "path_escape_rejected": true,
+  "atomic_write": true,
+  "planner_use": "compare before preparing a self-change; drift becomes a non-executable repair/reinspection signal",
+  "rule": "A stale or drifting control-plane snapshot must not be treated as proof that a proposed change is based on current ZoeOS state."
+}

@@ -1,0 +1,24 @@
+{
+  "schema": "zoeos.version-pin-drift-policy.v1",
+  "version": "0.30.3",
+  "purpose": "Detect stale exact historical version assertions before they block a compatible versioned-skill upgrade.",
+  "scan_mode": "static_ast_only",
+  "default_search_roots": ["tests"],
+  "rules": [
+    "validate the active versioned-skill contract before scanning",
+    "parse Python source without importing or executing it",
+    "report exact equality assertions below the active version as stale upgrade blockers",
+    "do not flag minimum-version comparisons such as greater-than-or-equal",
+    "treat unparseable scanned Python as a blocker rather than silently ignoring it",
+    "produce deterministic fingerprinted advisory evidence",
+    "never edit tests or module pointers automatically"
+  ],
+  "authority": {
+    "mode": "advisory_inspection_only",
+    "may_execute_commands": false,
+    "may_edit_files": false,
+    "may_stage_or_push": false,
+    "may_merge": false,
+    "may_promote": false
+  }
+}

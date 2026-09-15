@@ -1,0 +1,89 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.30.13",
+  "name": "Evidence-Aware Capability Completion",
+  "status": "stable_candidate_validated",
+  "stable_lineage_predecessor": "0.30.12",
+  "repository": "kalitgirl/ZoeOS",
+  "repository_baseline_commit_sha": "4a00eae2600c18cc19085cc40bbbf9d354486dcd",
+  "stable_baseline": {
+    "version": "0.30.12",
+    "artifact": "releases/v0.30.12/ZoeOS_v0.30.12_stable_step.json",
+    "artifact_sha256": "6f0df3cbabc2f5bf28ac9e604d437872923def00821055571e8bdeba35cc19f4"
+  },
+  "implementation_head_sha": "059d90e63b0ede23794fa3b3b022e5a722ecf2f8",
+  "improvement": {
+    "component": "CapabilityCompletionEvidence",
+    "summary": "Capability-aware planning can now distinguish a genuinely completed capability from a merely present marker by evaluating bounded semantic completion evidence.",
+    "authority": "advisory_inspection_only",
+    "behavior": [
+      "supports non-empty marker checks",
+      "supports exact top-level JSON field checks",
+      "supports numeric minimum JSON version checks",
+      "supports AST-only top-level Python function or class symbol checks without importing or executing project code",
+      "semantic checks may inspect only paths already declared as completion markers",
+      "marker paths resolving outside the project root fail closed",
+      "malformed completion-check specifications fail the capability backlog closed",
+      "legacy candidates without completion checks retain marker-presence behavior"
+    ],
+    "files": [
+      "zoeos_integration/next_step_capabilities.py",
+      "NEXT_STEP_COMPLETION_EVIDENCE_POLICY.json",
+      "NEXT_STEP_COMPLETION_EVIDENCE_MANIFEST.json",
+      "NEXT_STEP_COMPLETION_EVIDENCE_ORCHESTRATION.md",
+      "NEXT_STEP_CAPABILITY_BACKLOG.json",
+      "CHANGE_IMPACT_POLICY.json",
+      "tests/smoke_test_v03013_capability_completion_evidence.py"
+    ]
+  },
+  "self_development": {
+    "capability_backlog_version": "1.1.0",
+    "completion_evidence_policy_version": "1.0.0",
+    "completion_evidence_manifest_version": "0.30.13",
+    "change_impact_policy_version": "1.2.0",
+    "completed_capability": "verify_capability_completion_evidence",
+    "next_pending_capability": "materialize_fresh_next_step_proposal",
+    "learning_hook": "Planner evidence already bound into SelfBuildReadiness now includes semantic completion evidence, so backlog or completion-evidence drift changes the deterministic planner evidence and is revalidated before handoff.",
+    "execution_authority_added": false
+  },
+  "validation": {
+    "workflow": "ZoeOS runtime validation",
+    "implementation_run_id": 34203912448,
+    "implementation_run_number": 639,
+    "implementation_result": "success",
+    "implementation_head_sha": "059d90e63b0ede23794fa3b3b022e5a722ecf2f8",
+    "checks": [
+      "Python compilation",
+      "full ZoeOS regression smoke suite",
+      "v0.30.13 capability completion evidence regression",
+      "browser runtime syntax",
+      "truthful dashboard markup",
+      "local ZoeOS API exercise with external backends disabled"
+    ],
+    "release_head_requires_revalidation": true
+  },
+  "preserved_functionality": [
+    "v0.30.12 change-impact evidence seal",
+    "v0.30.11 change-impact required-test coverage",
+    "v0.30.10 release-validation receipts",
+    "v0.30.9 capability-aware next-step planning and readiness evidence binding",
+    "v0.30.8 stable release lineage continuity",
+    "v0.30.7 verified stable baseline resolver",
+    "v0.30.6 transition-aware avatar locomotion and single walking gait owner",
+    "ZoeVoiceGen v1.3 runtime integration and browser fallback truthfulness",
+    "Cognitive Core execution learning, preflight, readiness and versioned-skill safeguards",
+    "Evolution, ZoeForge and ImageGen integrations",
+    "canonical avatar identity, persistent UI presence, static fallback and reduced-motion behavior"
+  ],
+  "release_files": [
+    "releases/v0.30.13/ZoeOS_v0.30.13_stable_step.json",
+    "releases/v0.30.13/SHA256SUMS.txt",
+    "releases/v0.30.13/CHANGELOG.txt",
+    "tests/smoke_test_v03013_release_integrity.py"
+  ],
+  "notes": [
+    "The implementation candidate passed the trusted validation workflow before packaging.",
+    "The final packaged head must independently pass the repository validation workflow before merge/promotion.",
+    "No untrusted project commands were executed by the completion-evidence component."
+  ]
+}

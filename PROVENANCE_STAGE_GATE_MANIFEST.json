@@ -1,0 +1,20 @@
+{
+  "component_version": "0.46.0",
+  "baseline_commit": "34836d0fbbe1eb28aa774781ac61cf6b2bd19453",
+  "capability": "provenance_aware_stage_readiness_gate",
+  "wraps_existing_stage_gate": true,
+  "legacy_unbound_evidence_backward_compatible": true,
+  "bound_evidence_requires_current_verified_recipe_provenance": true,
+  "rechecks": [
+    "provenance seal",
+    "catalog fingerprint",
+    "recipe fingerprint",
+    "baseline",
+    "proposal",
+    "snapshot",
+    "plan",
+    "files",
+    "tests"
+  ],
+  "execution_authority": false
+}

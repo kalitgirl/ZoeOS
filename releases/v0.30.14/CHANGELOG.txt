@@ -1,0 +1,14 @@
+ZoeOS v0.30.14 - Freshness-Bound Next-Step Proposal Materialization
+
+- Adds a deterministic FreshNextStepProposal component that materializes the live advisory NextStepPlanner result into NEXT_STEP_PROPOSAL.json.
+- Binds planner-evidence and proposal-policy SHA-256 fingerprints and recomputes the proposal before reuse, rejecting stale or tampered evidence.
+- Restricts materialization to the policy-declared root-local proposal artifact; path-escaping/nested targets fail closed.
+- Keeps proposal output non-executable and preserves the existing ChangePlan, change-impact, readiness and preflight authority chain.
+- Advances NEXT_STEP_CAPABILITY_BACKLOG to v1.2.0 and CHANGE_IMPACT_POLICY to v1.3.0 with semantic completion and regression requirements for the new component.
+- Corrects a historical v0.30.13 regression that pinned this future capability to remain pending forever. Validation #644 exposed the issue; the historical semantic-completion contract was retained while making future completion state forward-compatible.
+- Final implementation head 3391f665e3d7b1d7fcd3804fb00e185ec32b4ae2 passed ZoeOS runtime validation #648 before packaging.
+- Preserves prior Cognitive Core learning/preflight controls, release integrity/lineage safeguards, ZoeVoiceGen v1.3, Zoe walking/locomotion fixes, Evolution, ZoeForge, ImageGen, avatar identity and UI/fallback contracts.
+
+Stable predecessor: v0.30.13
+Stable artifact SHA-256: 098ccc4887b7cafe11edcb3e0305a067725281d7035e07ee39caeef3f5641fa1
+Final packaged head requires independent repository validation before merge/promotion.

@@ -1,0 +1,15 @@
+{
+  "component_version": "0.34.0",
+  "baseline_commit": "30d431ebea0cbb2b2ad5e7e3fde47aa3c0bece24",
+  "capability": "promotion_readiness_gate",
+  "consumes": [
+    "v0.32 sealed staging request",
+    "v0.33 sealed validation result",
+    "current baseline commit"
+  ],
+  "requires_validation_status": "passed",
+  "requires_request_result_fingerprint_match": true,
+  "requires_baseline_match": true,
+  "merge_authority": false,
+  "promotion_authority": false
+}

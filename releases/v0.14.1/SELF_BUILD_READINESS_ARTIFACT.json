@@ -1,0 +1,27 @@
+{
+  "baseline": {
+    "commit_sha": "6889359087146090cde4c948c5f921b64f387ca2",
+    "repository": "kalitgirl/ZoeOS",
+    "system_version": "0.14.0",
+    "verification_result_path": "releases/v0.14.0/SMOKE_TEST_RESULT.json",
+    "verification_run_id": 31340646733
+  },
+  "claims": [
+    "deterministic hash-only inspection of declared control files",
+    "existing integrity-aware NextStepPlanner supplies advisory recommendation",
+    "missing required controls fail closed",
+    "explicit stable baseline commit binding",
+    "no command, edit, staging, push, merge, or promotion authority"
+  ],
+  "improvement": {
+    "authority": "advisory_only",
+    "handoff": "self_change_preflight",
+    "implementation": "zoeos_integration/self_build_readiness.py",
+    "manifest": "SELF_BUILD_READINESS_MANIFEST.json",
+    "policy": "SELF_BUILD_READINESS_POLICY.json",
+    "test": "tests/smoke_test_v0141_self_build_readiness.py"
+  },
+  "name": "Self-Build Readiness",
+  "schema": "zoeos.stable-step-artifact.v1",
+  "version": "0.14.1"
+}

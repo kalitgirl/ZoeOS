@@ -1,0 +1,8 @@
+ZoeOS v0.94.0-p5 — Anchored Safe-Step Evidence Receipt Verifier
+Base: verified v0.94.0-p4, unchanged; all pre-existing source bytes preserved.
+Added: deterministic receipt reconstruction with independently retained memory and receipt fingerprints.
+Rejects: stale anchors, forged/rehashed receipts, rewritten history, changed authority or learning instructions, non-integer sequences, malformed/ambiguous JSON, and oversized input.
+Learning: records the verified p4 exact-head CI outcome; preserves failures; tests recorder/verifier/planner handoff.
+Authority: no network, file writes, persistence, execution, push, merge, or promotion.
+Executed before packaging: 22/22 focused tests; new Python files compile; p4 recorder and release-integrity checks pass.
+Promotion gate: the exact packaged head must pass release integrity and full repository CI before merge. CI receipts remain external to this immutable package.

@@ -1,0 +1,8 @@
+Zoe Cognitive Core v0.43.0 — Sealed Recipe Planner→Preflight Bridge
+====================================================================
+- Adds a planner-to-preflight bridge that accepts recipes only from a fingerprint-verified sealed catalog.
+- Tampered or unsealed catalogs fail closed before recipe lookup.
+- Unknown proposal IDs cannot invent file/test scope.
+- Planner proposals remain advisory and non-executable.
+- Existing SelfChangePreflight remains authoritative.
+- The bridge has no edit, execution, stage, commit, push, merge, or promotion authority.

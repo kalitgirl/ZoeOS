@@ -1,0 +1,10 @@
+ZoeOS Xcode Shell v0.1.0
+========================
+- Added a real native macOS SwiftUI Xcode project at macOS/ZoeOS/ZoeOS.xcodeproj.
+- Added BackendManager to launch the existing Python ZoeOS runtime using /usr/bin/env python3.
+- Added RuntimeLocator with ZOEOS_REPO_PATH support and safe local repository discovery.
+- Added native WKWebView shell pointed at http://127.0.0.1:8765.
+- Added backend status, restart and open-in-browser controls.
+- Preserved the existing single-app/single-ChatBox ZoeOS backend rather than duplicating Cognitive Core logic.
+- Added a shared Xcode scheme that runs from the ZoeOS repository root.
+- This update creates the Xcode project but does not claim an Xcode build was executed in this Linux build environment.

@@ -1,0 +1,12 @@
+{
+  "component_version": "0.50.0",
+  "rules": [
+    "Legacy unbound promotion-readiness decisions keep existing review behavior.",
+    "When v0.49 reports recipe provenance checked, all lineage fingerprints must be present before review sealing.",
+    "The wrapper readiness status and reasons must match the embedded base promotion-readiness decision.",
+    "Existing approval/rejection and authority rules remain authoritative.",
+    "Bound reviews carry lineage into the review fingerprint.",
+    "Learning events remain advisory and privacy-minimised."
+  ],
+  "next_safe_step": "carry verified review lineage into the promotion packet"
+}

@@ -1,0 +1,7 @@
+Zoe Cognitive Core v0.56.0 — Reviewed Learned Recipe→Preflight
+================================================================
+- Composes recipe-specific learning, exact reviewed bindings, a verified sealed recipe catalog, and the existing self-change preflight.
+- A repeated learned failure can prepare a deterministic preflight only through its exact reviewed binding.
+- Touched files and required tests come exclusively from the sealed recipe, not learned free text.
+- Wrong bindings, tampered catalogs, missing sealed targets, and executable learned proposals fail closed.
+- Existing preflight readiness remains authoritative.

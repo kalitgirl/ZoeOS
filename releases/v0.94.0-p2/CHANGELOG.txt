@@ -1,0 +1,10 @@
+ZoeOS v0.94.0-p2 — Stable Publication Contract
+
+- Starts from verified maintenance artifact v0.94.0-p1 (ad6553e9ed8d2ad684e055310fa828b1c53e87ddae1cced90a077666b45229fa).
+- Adds a stdlib-only, read-only verifier for an explicit append-only stable publication contract.
+- Verifies exact artifact SHA-256 + SHA256SUMS evidence for v0.94.0 and its maintenance chain.
+- Rejects traversal, symlinks, non-regular files, tampering, schema/version mismatch, maintenance gaps, and unsafe publication policy.
+- Emits deterministic evidence plus reusable learning rules and a review-only next-safe-action hook.
+- Preserves all existing v0.94.0 and v0.94.0-p1 files unchanged and grants no edit/execute/push/merge/promotion authority.
+- Local compile PASS; focused smoke 8/8 PASS; initial repository validation PASS (runtime #701, source snapshot #49).
+- Final packaged head must pass repository CI before merge.

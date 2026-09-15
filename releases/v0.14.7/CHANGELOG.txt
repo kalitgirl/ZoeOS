@@ -1,0 +1,9 @@
+ZoeOS v0.14.7
+
+- Adds a deterministic verified development-outcome evidence format for terminal self-development successes and failures.
+- Adds an append-only hash-chained outcome journal; tampered evidence is rejected and journal corruption blocks learning.
+- Successful outcomes require successful validation plus autonomy-policy allow; failed outcomes require explicit failure reasons and rollback state.
+- Adds deterministic advisory learning signals so verified failures can reduce future candidate ranking and verified successes can raise it.
+- Integrates verified-outcome learning into self-development orchestration and self-inspection controls.
+- Preserves the NO_ARBITRARY_GUARDRAILS autonomy rule and existing readiness, preflight, validation, repository-integrity and release-promotion controls.
+- Implementation head passed ZoeOS runtime validation #491; packaged release head requires revalidation before promotion.

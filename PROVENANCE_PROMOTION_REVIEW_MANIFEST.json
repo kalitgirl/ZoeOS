@@ -1,0 +1,17 @@
+{
+  "component_version": "0.50.0",
+  "baseline_commit": "6d70a52029ede71426784300574c9366226ca8f5",
+  "capability": "provenance_aware_promotion_review",
+  "wraps_existing_promotion_review": true,
+  "legacy_unbound_review_backward_compatible": true,
+  "bound_readiness_requires_lineage": [
+    "recipe provenance fingerprint",
+    "recipe catalog fingerprint",
+    "recipe fingerprint",
+    "provenance staging-request fingerprint"
+  ],
+  "base_review_rules_remain_authoritative": true,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

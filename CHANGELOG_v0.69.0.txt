@@ -1,0 +1,7 @@
+Zoe Cognitive Core v0.69.0 — Outcome→Recipe→Preflight Provenance
+===================================================================
+- Starts from synced v0.68 head 90f8d450a29740c394f2526ff33c9e5fa51fb056.
+- Adds deterministic provenance proving why a factual learned promotion blocker selected an exact reviewed sealed recipe and preflight.
+- Binds learned proposal identity, learned recipe fingerprint, failure key, catalog/recipe fingerprints, snapshot, plan, files, and tests.
+- Lineage drift, file/test drift, unreviewed advice, path escapes, tampering, and authority escalation fail closed.
+- No execution, staging, push, merge, release, or promotion authority is added.

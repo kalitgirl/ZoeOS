@@ -1,0 +1,11 @@
+{
+  "component_version": "0.46.0",
+  "rules": [
+    "Legacy unbound evidence follows the existing v0.31 stage-readiness behavior.",
+    "Provenance-bound evidence must be accompanied by the current verified v0.44 provenance record.",
+    "The provenance seal and all baseline/proposal/snapshot/plan/file/test lineage must match the evidence.",
+    "The existing stage-readiness gate remains authoritative and its failures are preserved.",
+    "This wrapper never stages files, runs tests, executes commands, pushes, merges, or promotes."
+  ],
+  "next_safe_step": "make the sealed trusted-staging request carry provenance lineage when the provenance-aware stage gate passes"
+}

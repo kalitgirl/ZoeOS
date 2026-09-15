@@ -1,0 +1,15 @@
+{
+  "version": "v0.10.0",
+  "status": "existing_release_folder_verified",
+  "source_commit_sha": "6f2e8928f9bdb8f8bfa183f1b68686c7e01e128b",
+  "source_paths": ["releases/v0.10.0"],
+  "evidence": [
+    "a3dd22f8820d0697346ac64f617be2fb8d7e0742 — Bump ZoeOS cognitive runtime to v0.10.0",
+    "0723ccaf2269f6898fd803e99d6855eddb3a93a3 — Record ZoeOS v0.10 skill execution contract",
+    "ee67ef81c8c51231c6a79639e00309c67a80488b — Add ZoeOS v0.10 skill execution smoke test",
+    "7b946387fecbad3af31cbdb4b2ee36e1fcde5a52 — Add ZoeOS v0.10 changelog",
+    "2ca81768b2f6851c7e161d37b00776b7ee928cb8 — Add ZoeOS v0.10 smoke-test evidence",
+    "6f2e8928f9bdb8f8bfa183f1b68686c7e01e128b — Add ZoeOS v0.10 patch checksum"
+  ],
+  "notes": "The v0.10.0 release folder already exists on main. This separate PR adds an audit provenance manifest only and does not replace existing release contents."
+}

@@ -1,0 +1,10 @@
+{
+  "version": "0.29.0",
+  "baseline_commit": "9d1efa626cd951aa04c509e17c501f9e516c688c",
+  "capability": "preflight_outcome_learning",
+  "hash_chain": "sha256",
+  "thread_safe": true,
+  "self_change_preflight_hook": "advisory_fail_isolated",
+  "next_step_planner_integration": true,
+  "learned_proposals_executable": false
+}

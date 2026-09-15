@@ -1,0 +1,11 @@
+{
+  "component_version": "0.84.0",
+  "rules": [
+    "Only fingerprint-valid v0.83 distinct-recurrence provenance may produce evidence.",
+    "At least two unique source outcome_fingerprints must remain present.",
+    "The exact v0.83 provenance fingerprint and recurrence lineage are carried into the evidence seal.",
+    "Replayed outcomes, insufficient recurrence, tampering, path escapes, and authority escalation fail closed.",
+    "The evidence grants no execution, push, merge, release, or promotion authority."
+  ],
+  "next_safe_step": "require this v0.84 distinct-recurrence evidence binding in the trusted stage-readiness gate"
+}

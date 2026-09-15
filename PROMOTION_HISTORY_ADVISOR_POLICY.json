@@ -1,0 +1,12 @@
+{
+  "component_version": "0.39.0",
+  "rules": [
+    "Only verified trusted_promotion_outcome events may enter promotion history.",
+    "Successful outcomes may not contain failure classes.",
+    "The complete SHA-256 chain must verify before reading or recommending.",
+    "Recurring blocker recommendations require at least two verified failures.",
+    "Recommendations are advisory and non-executable.",
+    "Corrupt history must fail closed and must not influence future planning."
+  ],
+  "next_safe_step": "Integrate verified promotion-history recommendations into the existing NextStepPlanner while preserving control-plane and release-validation priority."
+}

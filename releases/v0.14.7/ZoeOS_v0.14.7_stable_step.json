@@ -1,0 +1,41 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.14.7",
+  "name": "Verified Outcome Learning Loop",
+  "stable_lineage_predecessor": "0.14.6",
+  "repository_baseline_commit_sha": "932d22d1c4f02ac06c369574fab741f23563be84",
+  "implementation_head_sha": "1d22affe7da2ba94f8608be6b4c81f019c6182cc",
+  "improvement": {
+    "component": "VerifiedOutcomeLearning",
+    "module": "zoeos_integration/verified_outcome_learning.py",
+    "purpose": "Record terminal self-development successes and failures as deterministic fingerprinted evidence in an append-only hash-chained journal, then expose integrity-verified advisory learning signals for future candidate ranking.",
+    "integrity_rules": [
+      "successful outcomes require successful validation and autonomy-policy allow",
+      "failed outcomes require explicit failure reasons and rollback state",
+      "tampered outcome evidence is rejected before append",
+      "journal corruption blocks learning",
+      "only integrity-verified records influence ranking"
+    ],
+    "authority": "advisory_learning_only"
+  },
+  "self_development": {
+    "orchestration_version": "1.3",
+    "self_inspection_manifest_version": "0.34.0",
+    "learning_effect": "Future ZoeOS development cycles can reuse verified terminal outcomes, including failures, without trusting forged or corrupted history and without allowing learning to override safety/integrity controls."
+  },
+  "validation": {
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_number": 491,
+    "implementation_head_sha": "1d22affe7da2ba94f8608be6b4c81f019c6182cc",
+    "implementation_result": "success",
+    "release_head_requires_revalidation": true
+  },
+  "release_files": [
+    "zoeos_integration/verified_outcome_learning.py",
+    "VERIFIED_OUTCOME_LEARNING_POLICY.json",
+    "VERIFIED_OUTCOME_LEARNING_MANIFEST.json",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "SELF_INSPECTION_MANIFEST.json",
+    "tests/smoke_test_v0147_verified_outcome_learning.py"
+  ]
+}

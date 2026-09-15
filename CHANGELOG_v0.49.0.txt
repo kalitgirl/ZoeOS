@@ -1,0 +1,8 @@
+Zoe Cognitive Core v0.49.0 — Provenance-Aware Promotion Readiness
+==================================================================
+- Adds an additive wrapper around the existing promotion-readiness gate.
+- Provenance-bound staging requests and validation results must carry identical recipe-provenance, catalog, and recipe fingerprints.
+- Validation results must identify the exact provenance-aware staging request.
+- Legacy unbound request/result pairs preserve existing behavior.
+- Existing promotion-readiness failures remain authoritative.
+- No merge or promotion authority is added.

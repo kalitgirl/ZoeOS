@@ -1,0 +1,2 @@
+# Install the official Hunyuan3D-2 repository requirements in its own CUDA environment.
+# This file is intentionally informational so KaliForge3D does not pin incompatible GPU wheels.

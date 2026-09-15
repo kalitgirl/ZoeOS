@@ -1,0 +1,13 @@
+ZoeOS v0.30.8 — Stable Release Lineage Continuity
+
+- Extended the verified stable-baseline resolver to validate the predecessor chain declared by the newest stable-step artifact.
+- A referenced locally packaged predecessor must remain checksum-valid; an older malformed predecessor can no longer be ignored when the active lineage points to it.
+- Rejects forward/self predecessor declarations and lineage links that skip another verified stable candidate.
+- Preserves legacy artifacts without lineage declarations and records older non-packaged predecessors as external lineage anchors.
+- Adds deterministic fingerprinted `stable_lineage` evidence to the existing stable-baseline result, so current SelfBuildReadiness binding and handoff-time exact revalidation automatically protect lineage continuity.
+- Updated stable-baseline policy/manifest/instructions, Self-Development Orchestration v1.10, Self-Inspection v0.41.0, and the ZoeOS system manifest.
+- Corrected the historical v0.30.7 release-integrity test so mutable current control-plane versions use minimum compatible floors while immutable v0.30.7 artifact assertions remain exact.
+- Preserved ZoeVoiceGen v1.3, Cognitive Core learning/self-change controls, v0.30.6 avatar locomotion fixes, ZoeForge, Evolution, ImageGen, animation truthfulness, canonical avatar identity, persistent UI presence, static fallback, and reduced-motion behavior.
+
+Implementation validation: ZoeOS runtime validation #590 passed on `a56801506cbe3f34c22c51b022e0f9005cd4c0a6`.
+Exact packaged-head validation is required before promotion.

@@ -1,0 +1,10 @@
+{
+  "component_version": "0.35.0",
+  "rules": [
+    "Approval is recordable only when v0.34 readiness is passing with no readiness reasons.",
+    "Rejection must include at least one reason code so Zoe can learn recurring review blockers.",
+    "Review records are SHA-256 sealed and tamper detectable.",
+    "The review record does not prove a push, merge, or promotion occurred.",
+    "The review recorder grants no push, merge, or promotion authority."
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schema": "zoeos.validation-execution-manifest.v1",
+  "version": "0.32.0",
+  "component": "ValidationExecutionReceipt",
+  "module": "zoeos_integration/validation_execution.py",
+  "policy": "VALIDATION_EXECUTION_POLICY.json",
+  "tests": [
+    "tests/smoke_test_v0320_validation_execution.py"
+  ],
+  "purpose": "Execute only the exact trusted Python tests declared by a freshly revalidated Safe-Step package and emit tamper-evident per-test execution receipts.",
+  "security_boundary": {
+    "shell_commands_from_manifests": false,
+    "arbitrary_command_execution": false,
+    "current_python_interpreter_only": true,
+    "test_paths_must_be_policy_allowed": true,
+    "symlink_tests_rejected": true,
+    "source_editing": false,
+    "repository_mutation": false,
+    "release_promotion": false,
+    "process_group_cleanup": true,
+    "output_bytes_bounded": true,
+    "source_snapshot_revalidated_after_execution": true
+  },
+  "supported_execution_hosts": [
+    "POSIX hosts with process groups"
+  ]
+}

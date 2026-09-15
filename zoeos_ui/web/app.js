@@ -14,6 +14,10 @@ const moodText = $('#moodText');
 const quote = $('#zoeQuote');
 const activity = $('#zoeActivity');
 const micBtn = $('#micBtn');
+const zoeforgeGenerateBtn = $('#zoeforgeGenerateBtn');
+const zoeforgeStatus = $('#zoeforgeStatus');
+const zoeforgeDownloads = $('#zoeforgeDownloads');
+const zoeforgeUsdzLink = $('#zoeforgeUsdzLink');
 
 const anchorMap = {
   center: { x: 50, y: 100 },
@@ -44,6 +48,7 @@ let speechTimer;
 let gestureTimer;
 let idleTimer;
 let drag = null;
+let zoeforgePollTimer;
 
 function setStatus({ state, gesture, emotion, anchor, speaking, prop } = {}) {
   if (state) stateLabel.textContent = state;
@@ -157,6 +162,19 @@ function speak(text) {
 async function sendMessage(text) {
   const clean = text.trim();
   if (!clean) return;
+  if (/^\/code(?:\s|$)/i.test(clean)) {
+    input.value = '';
+    const codingPrompt = clean.replace(/^\/code\s*/i, '');
+    if (!codingPrompt) {
+      showBubble('Tell me what to build after /code.');
+      return;
+    }
+    if (window.ZoeCodeUI) {
+      gesture('thinking', 1800);
+      window.ZoeCodeUI.previewPrompt(codingPrompt);
+    }
+    return;
+  }
   input.value = '';
   input.placeholder = 'Zoe is thinking…';
   gesture('thinking', 1100);
@@ -214,13 +232,61 @@ const views = {
   settings: ['Preferences', 'Settings', 'Adjust interface and runtime preferences while Zoe stays visibly present.'],
 };
 
+const presenceByView = {
+  home: { anchor: 'center', scale: 'full', gesture: 'private_smile' },
+  projects: { anchor: 'safe_corner', scale: 'compact', gesture: 'point' },
+  creations: { anchor: 'edge_perch', scale: 'compact', gesture: 'celebrate' },
+  memory: { anchor: 'safe_corner', scale: 'compact', gesture: 'private_smile' },
+  tools: { anchor: 'edge_perch', scale: 'compact', gesture: 'thinking' },
+  settings: { anchor: 'safe_corner', scale: 'compact', gesture: 'nod' },
+};
+
+function applyPersistentPresence(view = 'home', { react = true } = {}) {
+  const chosen = presenceByView[view] || presenceByView.home;
+  document.body.dataset.zoeView = view;
+  avatar.dataset.presence = chosen.scale;
+  stage.dataset.presence = chosen.scale;
+  avatar.setAttribute('aria-label', `Zoe, persistent ZoeOS avatar on ${view}`);
+
+  if (view === 'home') {
+    stage.classList.remove('presence-overlay');
+    avatar.classList.remove('presence-compact');
+  } else {
+    stage.classList.add('presence-overlay');
+    avatar.classList.add('presence-compact');
+  }
+
+  walkTo(chosen.anchor, false);
+  if (react && chosen.gesture) gesture(chosen.gesture, 1250, false);
+}
+
+function keepZoeClearOf(element, padding = 14) {
+  if (!element || !stage.classList.contains('presence-overlay')) return;
+  const box = element.getBoundingClientRect();
+  const avatarBox = avatar.getBoundingClientRect();
+  const overlaps = !(avatarBox.right + padding < box.left || avatarBox.left - padding > box.right || avatarBox.bottom + padding < box.top || avatarBox.top - padding > box.bottom);
+  if (!overlaps) return;
+  const moveLeft = box.left > window.innerWidth / 2;
+  stage.classList.toggle('presence-left', moveLeft);
+  stage.classList.toggle('presence-right', !moveLeft);
+}
+
+window.ZoePresence = Object.freeze({
+  apply: (view) => applyPersistentPresence(view),
+  avoid: keepZoeClearOf,
+  isVisible: () => {
+    const box = avatar.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 && box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
+  },
+});
+
 $$('.nav-item').forEach((button) => button.addEventListener('click', () => {
   $$('.nav-item').forEach((item) => item.classList.toggle('active', item === button));
   const view = button.dataset.view;
   if (view === 'home') {
     homeView.classList.remove('secondary-mode');
     secondaryView.hidden = true;
-    walkTo('center');
+    applyPersistentPresence('home');
     return;
   }
 
@@ -230,7 +296,7 @@ $$('.nav-item').forEach((button) => button.addEventListener('click', () => {
   $('#secondaryBody').textContent = body;
   secondaryView.hidden = false;
   homeView.classList.add('secondary-mode');
-  walkTo('right');
+  applyPersistentPresence(view);
 }));
 
 avatar.addEventListener('pointerdown', (event) => {
@@ -287,6 +353,15 @@ if (SpeechRecognition) {
   micBtn.addEventListener('click', () => showBubble('Your browser does not expose speech recognition here.'));
 }
 
+const presenceObserver = new MutationObserver(() => {
+  const activeOverlay = document.querySelector('[role=dialog]:not([hidden]), dialog[open], .modal:not([hidden]), .sheet:not([hidden])');
+  if (activeOverlay) keepZoeClearOf(activeOverlay, 18);
+});
+presenceObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'class'] });
+window.addEventListener('resize', () => applyPersistentPresence(document.body.dataset.zoeView || 'home', { react: false }));
+
+applyPersistentPresence('home', { react: false });
+
 function scheduleIdle() {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
@@ -296,6 +371,98 @@ function scheduleIdle() {
     scheduleIdle();
   }, 9000 + Math.random() * 9000);
 }
+
+const zoeforgeJobId = 'zoe-nautical-v1';
+
+function setZoeForgeMessage(message, kind = '') {
+  if (!zoeforgeStatus) return;
+  zoeforgeStatus.textContent = message;
+  zoeforgeStatus.classList.toggle('ready', kind === 'ready');
+  zoeforgeStatus.classList.toggle('failed', kind === 'failed');
+}
+
+function showZoeForgeArtifacts(status) {
+  if (!zoeforgeDownloads) return;
+  const artifacts = status.artifacts || {};
+  zoeforgeDownloads.hidden = !artifacts.glb;
+  if (zoeforgeUsdzLink) zoeforgeUsdzLink.hidden = !artifacts.usdz;
+}
+
+async function pollZoeForge() {
+  clearTimeout(zoeforgePollTimer);
+  try {
+    const response = await fetch(`/api/zoeforge/status?job_id=${encodeURIComponent(zoeforgeJobId)}`);
+    const status = await response.json();
+    showZoeForgeArtifacts(status);
+    if (status.state === 'queued' || status.state === 'running') {
+      if (zoeforgeGenerateBtn) zoeforgeGenerateBtn.disabled = true;
+      setZoeForgeMessage(`ZoeForge ${status.phase || status.state}…`);
+      zoeforgePollTimer = setTimeout(pollZoeForge, 2000);
+      return;
+    }
+    if (status.state === 'completed') {
+      if (zoeforgeGenerateBtn) zoeforgeGenerateBtn.disabled = false;
+      setZoeForgeMessage(status.artifacts && status.artifacts.usdz ? 'Zoe 3D is ready in GLB and USDZ.' : 'Zoe GLB is ready; USDZ needs Apple’s converter.', 'ready');
+      postEvent('tool_completed', { source_kind: 'files' }).catch(() => {});
+      gesture('celebrate', 1800);
+      return;
+    }
+    if (status.state === 'failed') {
+      if (zoeforgeGenerateBtn) zoeforgeGenerateBtn.disabled = false;
+      setZoeForgeMessage(status.error || 'ZoeForge generation failed. Check the runtime report.', 'failed');
+      postEvent('tool_failed', { source_kind: 'files' }).catch(() => {});
+      return;
+    }
+    await checkZoeForge();
+  } catch (_error) {
+    if (zoeforgeGenerateBtn) zoeforgeGenerateBtn.disabled = true;
+    setZoeForgeMessage('ZoeForge status is unavailable.', 'failed');
+  }
+}
+
+async function checkZoeForge() {
+  if (!zoeforgeGenerateBtn) return;
+  try {
+    const response = await fetch(`/api/zoeforge/health?job_id=${encodeURIComponent(zoeforgeJobId)}`);
+    const health = await response.json();
+    zoeforgeGenerateBtn.disabled = !health.ok;
+    setZoeForgeMessage(health.ok ? 'ZoeForge is ready.' : (health.message || 'Connect a ZoeForge CUDA worker.'), health.ok ? 'ready' : 'failed');
+  } catch (_error) {
+    zoeforgeGenerateBtn.disabled = true;
+    setZoeForgeMessage('ZoeForge health check is unavailable.', 'failed');
+  }
+}
+
+async function generateZoe3D() {
+  if (!zoeforgeGenerateBtn) return;
+  zoeforgeGenerateBtn.disabled = true;
+  zoeforgeDownloads.hidden = true;
+  setZoeForgeMessage('Submitting Zoe’s canonical four-view job…');
+  gesture('thinking', 2400);
+  postEvent('tool_started', { source_kind: 'files', active: true }).catch(() => {});
+  try {
+    const response = await fetch('/api/zoeforge/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ job_id: zoeforgeJobId }),
+    });
+    const result = await response.json();
+    if (!result.ok) {
+      const message = result.preflight && result.preflight.message ? result.preflight.message : (result.error || 'ZoeForge could not start.');
+      setZoeForgeMessage(message, 'failed');
+      showBubble(message);
+      zoeforgeGenerateBtn.disabled = false;
+      return;
+    }
+    setZoeForgeMessage('ZoeForge generation queued…');
+    pollZoeForge();
+  } catch (_error) {
+    setZoeForgeMessage('ZoeForge could not reach the local server.', 'failed');
+    zoeforgeGenerateBtn.disabled = false;
+  }
+}
+
+if (zoeforgeGenerateBtn) zoeforgeGenerateBtn.addEventListener('click', generateZoe3D);
 
 fetch('/api/state')
   .then((response) => response.json())
@@ -307,5 +474,6 @@ fetch('/api/avatar/capabilities')
   .then((capabilities) => { window.ZoeAvatarCapabilities = capabilities; })
   .catch(() => {});
 
+pollZoeForge();
 walkTo('center', false);
 scheduleIdle();

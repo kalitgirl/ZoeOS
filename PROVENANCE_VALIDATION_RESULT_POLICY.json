@@ -1,0 +1,13 @@
+{
+  "component_version": "0.48.0",
+  "rules": [
+    "Legacy unbound staging requests keep existing v0.33 validation-result behavior.",
+    "Provenance-bound staging requests must verify before validation result sealing.",
+    "Bound validation results carry the provenance, catalog, recipe, and staging-request fingerprints.",
+    "Failed required tests produce a truthful failed result while preserving lineage.",
+    "Tampered lineage invalidates the result seal.",
+    "Learning events remain advisory and privacy-minimised.",
+    "The recorder never runs tests and grants no merge or promotion authority."
+  ],
+  "next_safe_step": "make the promotion-readiness gate require matching provenance lineage when the validation result is provenance-bound"
+}

@@ -1,0 +1,13 @@
+{
+  "component_version": "0.37.0",
+  "rules": [
+    "The recorder never performs promotion operations.",
+    "The v0.36 packet fingerprint and mandatory-check contract must verify.",
+    "The live baseline immediately before promotion must match the packet baseline.",
+    "Every mandatory promoter check must have exactly one factual result.",
+    "A moved ref alone is not a successful promotion.",
+    "A promotion is successful only when the observed ref equals the expected head and both artifact and release are observed.",
+    "Failed or partial promotion attempts must seal as failed.",
+    "Only verified outcome records may feed advisory learning."
+  ]
+}

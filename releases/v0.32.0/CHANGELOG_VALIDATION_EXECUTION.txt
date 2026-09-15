@@ -1,0 +1,12 @@
+ZoeOS v0.32.0 - Bounded Validation Execution Receipts
+
+- Executes approved Python smoke-test paths using the current interpreter without a shell.
+- Pins test digests across the run and revalidates the Safe-Step package and source snapshot after execution.
+- Terminates POSIX process groups on timeout, output overflow, normal exit and exceptional exit.
+- Streams SHA-256 output digests with a per-stream byte limit and explicit incomplete-output flags.
+- Validates receipt runner, versions, digests, field types and bounded output metadata.
+- Preserves the existing system manifest, merged runtime integrations and v0.31.1 development sessions.
+- Builds on the checksum-verified v0.31.1 stable artifact without skipping its lineage.
+
+The executor is for trusted repository tests; detached or hostile code requires a separate sandbox.
+The development workbench remains a separate milestone. This release does not complete v0.50.0.

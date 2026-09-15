@@ -1,0 +1,23 @@
+{
+  "component_version": "0.85.0",
+  "repository_verified_baseline_head": "06ec4e1e440f6ecf72400012227ebec32cdcc90f",
+  "repository_validation_run": 31817782025,
+  "baseline_source_blob_sha": "93f41fb23a536cefe3d37f6a545e2bfc69f51121",
+  "capability": "distinct_recurrence_evidence_stage_readiness_gate",
+  "requires_v084_distinct_recurrence_provenance": true,
+  "dedupe_contract": "outcome_fingerprint",
+  "rechecks": [
+    "evidence seal",
+    "distinct factual outcome identities",
+    "baseline",
+    "snapshot",
+    "file scope",
+    "trusted test IDs",
+    "preflight readiness"
+  ],
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

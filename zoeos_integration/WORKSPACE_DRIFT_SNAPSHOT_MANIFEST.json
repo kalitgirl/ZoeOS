@@ -1,0 +1,28 @@
+{
+  "authority": "advisory_inspection_only",
+  "component": "WorkspaceDriftSnapshot",
+  "implementation": "zoeos_integration.workspace_drift_snapshot:snapshot_workspace_against_stable",
+  "inputs": [
+    "verified stable baseline",
+    "stable artifact implementation_files_sha256 bindings",
+    "optional trusted current repository commit SHA"
+  ],
+  "outputs": [
+    "clean or drift_detected state",
+    "matched and drifted stable-bound paths",
+    "deterministic workspace fingerprint",
+    "next_safe_action",
+    "bounded success/failure learning evidence"
+  ],
+  "schema": "zoeos.workspace-drift-snapshot-manifest.v1",
+  "validation_rules": [
+    "v0940p1_clean_bound_workspace",
+    "v0940p1_digest_drift_detected",
+    "v0940p1_missing_file_detected",
+    "v0940p1_path_traversal_rejected",
+    "v0940p1_symlink_rejected",
+    "v0940p1_evidence_is_deterministic",
+    "v0940p1_no_execution_or_mutation_authority"
+  ],
+  "version": "0.94.0-p1"
+}

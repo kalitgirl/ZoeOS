@@ -1,0 +1,13 @@
+ZoeOS v0.14.1 — Self-Build Readiness
+=====================================
+- Adds a deterministic, advisory-only SelfBuildReadiness packet before self-change preflight.
+- Binds inspection to an explicit 40-hex stable baseline commit SHA.
+- Snapshots only control files declared by SELF_INSPECTION_MANIFEST.json using hashes and sizes.
+- Reuses the existing NextStepPlanner so only integrity-aware execution/preflight learning can influence the proposed next step.
+- Fails closed when required control files are missing or the planner proposal is not explicitly non-executable.
+- Records a deterministic SHA-256 fingerprint and a handoff to the existing self_change_preflight stage.
+- Explicitly grants no command execution, file editing, staging/pushing, merge, or release-promotion authority.
+- Updates self-development orchestration instructions to insert readiness and preflight gates before any trusted build workflow applies changes.
+- Adds v0.14.1 smoke coverage while preserving the v0.13 cognitive planner and v0.14 system contracts.
+
+Baseline: verified ZoeOS v0.14.0 evidence, GitHub Actions run 31340646733.

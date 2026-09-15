@@ -1,0 +1,8 @@
+Zoe Cognitive Core v0.40.0 — Promotion Planner Bridge
+=======================================================
+- Adds a composition layer connecting the v0.39 Promotion History Advisor to the existing NextStepPlanner.
+- Does not modify the base NextStepPlanner implementation.
+- Verified promotion-history recommendations may replace only the static fallback.
+- Existing control-plane, release-validation, execution-learning, and preflight-learning recommendations retain priority.
+- Promotion-history recommendations are forcibly advisory and non-executable.
+- Corrupt promotion history is surfaced and ignored.

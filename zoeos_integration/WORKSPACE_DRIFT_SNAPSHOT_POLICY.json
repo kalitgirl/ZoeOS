@@ -1,0 +1,17 @@
+{
+  "authority": "advisory_inspection_only",
+  "purpose": "Inspect checksum-bound implementation files from the newest verified stable artifact before a future self-build candidate is prepared.",
+  "rules": {
+    "command_execution_forbidden": true,
+    "drift_blocks_automatic_candidate_preparation": true,
+    "implementation_bindings_must_come_from_verified_stable_artifact": true,
+    "missing_or_digest_mismatched_files_are_drift": true,
+    "paths_must_be_canonical_relative_paths": true,
+    "repository_mutation_forbidden": true,
+    "symlinked_paths_or_parents_rejected": true,
+    "verified_stable_baseline_required": true,
+    "workspace_evidence_is_deterministic_and_fingerprinted": true
+  },
+  "schema": "zoeos.workspace-drift-snapshot-policy.v1",
+  "version": "0.94.0-p1"
+}

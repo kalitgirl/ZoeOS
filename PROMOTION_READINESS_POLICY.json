@@ -1,0 +1,11 @@
+{
+  "component_version": "0.34.0",
+  "rules": [
+    "A candidate is ready only when request and result seals verify and belong to each other.",
+    "Every required test must have passed in the sealed validation result.",
+    "The current baseline commit must still equal the staged request baseline.",
+    "Ready means eligible for separate reviewed promotion only, never automatic merge.",
+    "The gate grants no merge, push, force-update, release, or promotion authority."
+  ],
+  "learning": "blocked reason codes may feed the advisory development ledger"
+}

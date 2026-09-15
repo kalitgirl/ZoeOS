@@ -1,0 +1,12 @@
+ZoeOS v0.30.12 — Change-Impact Evidence Seal
+
+- Adds deterministic `ChangeImpactEvidenceSeal` evidence for an accepted project-aware change-impact decision.
+- Binds the normalized touched files, declared tests, policy identity, and exact change-impact evidence that justified the test-coverage decision.
+- Recomputes that policy and evidence immediately before trusted-build handoff and fails closed on seal tamper, policy drift, file/test drift, invalid current coverage, evidence drift, or authority escalation.
+- Keeps the seal advisory-only: it cannot execute commands, edit files, stage/push, merge, promote, or claim that tests actually ran.
+- Updates CHANGE_IMPACT_POLICY to v1.1.0 so seal implementation changes require both the existing v0.30.11 impact regression and the new v0.30.12 seal regression.
+- Makes the historical v0.30.11 change-impact smoke test use its original v1.0.0 compatibility floor instead of pinning the mutable current policy forever.
+- Implementation candidate `1cd5ee7d098a93fe91e50ade83b9ae70052fd872` passed ZoeOS runtime validation #631 before stable packaging.
+- Final packaged head remains subject to a separate exact-head validation before promotion.
+
+Preserved: v0.30.11 change-impact coverage, release-validation receipts, capability-aware planning, checksum-backed stable lineage, stable-baseline readiness binding, transition-aware Zoe walking, ZoeVoiceGen v1.3, Cognitive Core learning/preflight controls, Evolution, ZoeForge, ImageGen, avatar identity, persistent UI presence, static fallback, and reduced-motion behavior.

@@ -1,0 +1,3 @@
+# Install only in the environment being inspected, not globally into ZoeOS core.
+# PyPA packaging uses either Apache-2.0 or BSD-2-Clause (upstream dual licence).
+packaging>=24.0,<27

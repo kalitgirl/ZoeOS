@@ -1,0 +1,195 @@
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import json
+import os
+from typing import Iterable
+from urllib import error, request
+
+
+@dataclass(frozen=True)
+class CognitiveReply:
+    ok: bool
+    text: str = ""
+    provider: str = ""
+    model: str = ""
+    response_id: str | None = None
+    usage: dict | None = None
+    error: str | None = None
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+class CognitiveTransport:
+    """Renderer- and provider-neutral text generation contract for ZoeOS."""
+
+    name = "unconfigured"
+
+    @property
+    def configured(self) -> bool:
+        return False
+
+    def health(self) -> dict:
+        return {"ok": False, "provider": self.name, "configured": False}
+
+    def generate(self, messages: Iterable[dict], *, instructions: str) -> CognitiveReply:
+        raise NotImplementedError
+
+
+class OpenAIResponsesTransport(CognitiveTransport):
+    """Minimal server-side OpenAI Responses API transport.
+
+    No SDK dependency is required. The API key stays in the server process and
+    is never sent to the browser. Set OPENAI_API_KEY to enable it.
+    """
+
+    name = "openai_responses"
+
+    def __init__(self, *, api_key: str | None = None, model: str | None = None,
+                 base_url: str | None = None, timeout: float = 90.0):
+        self.api_key = api_key if api_key is not None else os.getenv("OPENAI_API_KEY", "")
+        self.model = model or os.getenv("ZOEOS_OPENAI_MODEL", "gpt-5")
+        self.base_url = (base_url or os.getenv("ZOEOS_OPENAI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
+        self.timeout = float(timeout)
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.api_key.strip())
+
+    def health(self) -> dict:
+        return {
+            "ok": self.configured,
+            "provider": self.name,
+            "configured": self.configured,
+            "model": self.model,
+            "base_url": self.base_url,
+            "network_probe_performed": False,
+        }
+
+    @staticmethod
+    def _normalise_messages(messages: Iterable[dict]) -> list[dict]:
+        out = []
+        for item in messages:
+            role = str(item.get("role", "user"))
+            if role == "zoe":
+                role = "assistant"
+            # Trusted host instructions have their own top-level field.
+            if role not in {"user", "assistant"}:
+                continue
+            content = str(item.get("content", "")).strip()
+            if not content:
+                continue
+            out.append({"role": role, "content": content})
+        return out[-24:]
+
+    @staticmethod
+    def _extract_output_text(payload: dict) -> str:
+        direct = payload.get("output_text")
+        if isinstance(direct, str) and direct.strip():
+            return direct.strip()
+        chunks: list[str] = []
+        for item in payload.get("output") or []:
+            if not isinstance(item, dict):
+                continue
+            for part in item.get("content") or []:
+                if not isinstance(part, dict):
+                    continue
+                text = part.get("text")
+                if isinstance(text, str) and text:
+                    chunks.append(text)
+        return "".join(chunks).strip()
+
+    def generate(self, messages: Iterable[dict], *, instructions: str) -> CognitiveReply:
+        if not self.configured:
+            return CognitiveReply(False, provider=self.name, model=self.model, error="provider_not_configured")
+
+        payload = {
+            "model": self.model,
+            "instructions": instructions,
+            "input": self._normalise_messages(messages),
+        }
+        raw = json.dumps(payload).encode("utf-8")
+        req = request.Request(
+            self.base_url + "/responses",
+            data=raw,
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with request.urlopen(req, timeout=self.timeout) as response:
+                body = json.loads(response.read().decode("utf-8"))
+        except error.HTTPError as exc:
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8")[:1000]
+            except Exception:
+                pass
+            return CognitiveReply(
+                False,
+                provider=self.name,
+                model=self.model,
+                error=f"provider_http_error:{exc.code}:{detail}",
+            )
+        except Exception as exc:
+            return CognitiveReply(False, provider=self.name, model=self.model, error=f"provider_error:{exc}")
+
+        text = self._extract_output_text(body)
+        if not text:
+            return CognitiveReply(
+                False,
+                provider=self.name,
+                model=str(body.get("model") or self.model),
+                response_id=body.get("id"),
+                usage=body.get("usage"),
+                error="provider_returned_no_text",
+            )
+        return CognitiveReply(
+            True,
+            text=text,
+            provider=self.name,
+            model=str(body.get("model") or self.model),
+            response_id=body.get("id"),
+            usage=body.get("usage"),
+        )
+
+
+class LocalFallbackTransport(CognitiveTransport):
+    """Truthful no-network fallback used when no model provider is configured."""
+
+    name = "local_fallback"
+
+    @property
+    def configured(self) -> bool:
+        return True
+
+    def health(self) -> dict:
+        return {
+            "ok": True,
+            "provider": self.name,
+            "configured": True,
+            "limited": True,
+            "reason": "external_cognitive_provider_not_configured",
+        }
+
+    def generate(self, messages: Iterable[dict], *, instructions: str) -> CognitiveReply:
+        last = ""
+        for item in messages:
+            if item.get("role") == "user":
+                last = str(item.get("content", "")).strip()
+        if not last:
+            return CognitiveReply(False, provider=self.name, error="empty_message")
+        text = (
+            "I’m running in ZoeOS local fallback mode, so my avatar and connected skills still work, "
+            "but the full Cognitive Core model is not configured on this machine yet. Set OPENAI_API_KEY "
+            "on the ZoeOS server to enable model-backed conversation."
+        )
+        return CognitiveReply(True, text=text, provider=self.name, model="local-fallback")
+
+
+def default_transport() -> CognitiveTransport:
+    external = OpenAIResponsesTransport()
+    return external if external.configured else LocalFallbackTransport()

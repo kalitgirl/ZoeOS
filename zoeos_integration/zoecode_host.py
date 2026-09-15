@@ -1,0 +1,290 @@
+"""Trusted host bridge for the versioned, local-only ZoeCode module."""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from http.cookies import SimpleCookie
+from ipaddress import ip_address
+import importlib.util
+import json
+import os
+from pathlib import Path
+import secrets
+import sys
+from threading import RLock
+from typing import Any, Mapping
+from urllib import error, parse, request
+
+
+MAX_MODEL_RESPONSE_BYTES = 2_000_000
+
+
+class ZoeCodeHostError(RuntimeError):
+    """A safe, user-displayable ZoeCode host failure."""
+
+
+class _NoRedirect(request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: N803
+        return None
+
+
+def _loopback_url(value: str) -> str:
+    parsed = parse.urlsplit(value)
+    if parsed.scheme != "http" or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ZoeCodeHostError("local_model_url_must_be_plain_loopback_http")
+    try:
+        address = ip_address(parsed.hostname or "")
+    except ValueError as exc:
+        raise ZoeCodeHostError("local_model_url_must_use_numeric_loopback_host") from exc
+    if not address.is_loopback:
+        raise ZoeCodeHostError("local_model_url_must_use_numeric_loopback_host")
+    if not parsed.port:
+        raise ZoeCodeHostError("local_model_url_port_required")
+    path = parsed.path.rstrip("/")
+    if not path:
+        path = "/v1/chat/completions"
+    return parse.urlunsplit((parsed.scheme, parsed.netloc, path, "", ""))
+
+
+class LocalStructuredModel:
+    """Bounded llama.cpp-compatible JSON-schema client with no API key path."""
+
+    def __init__(self, endpoint: str | None = None, *, timeout_seconds: float = 120.0):
+        self.endpoint = _loopback_url(endpoint or os.getenv(
+            "ZOEOS_LOCAL_MODEL_URL", "http://127.0.0.1:8089/v1/chat/completions"
+        ))
+        self.timeout_seconds = max(1.0, min(float(timeout_seconds), 600.0))
+        self.model_name = os.getenv("ZOEOS_LOCAL_CODING_MODEL", "zoecode-local")
+        self._opener = request.build_opener(request.ProxyHandler({}), _NoRedirect())
+
+    def _open_json(self, req: request.Request) -> dict[str, Any]:
+        try:
+            with self._opener.open(req, timeout=self.timeout_seconds) as response:
+                raw = response.read(MAX_MODEL_RESPONSE_BYTES + 1)
+        except (error.HTTPError, error.URLError, TimeoutError, OSError) as exc:
+            raise ZoeCodeHostError("local_model_unavailable:" + type(exc).__name__) from exc
+        if len(raw) > MAX_MODEL_RESPONSE_BYTES:
+            raise ZoeCodeHostError("local_model_response_too_large")
+        try:
+            value = json.loads(raw)
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ZoeCodeHostError("local_model_returned_invalid_json") from exc
+        if not isinstance(value, dict):
+            raise ZoeCodeHostError("local_model_response_must_be_object")
+        return value
+
+    def health(self) -> dict[str, Any]:
+        endpoint = parse.urlsplit(self.endpoint)
+        health_url = parse.urlunsplit((endpoint.scheme, endpoint.netloc, "/health", "", ""))
+        try:
+            result = self._open_json(request.Request(health_url, method="GET"))
+            ready = result.get("status") in {"ok", "ready"} or result.get("ok") is True
+        except ZoeCodeHostError as exc:
+            return {
+                "ok": False,
+                "provider": "llama.cpp-compatible",
+                "endpoint": self.endpoint,
+                "api_keys_required": False,
+                "external_network_access": False,
+                "error": str(exc),
+            }
+        return {
+            "ok": bool(ready),
+            "provider": "llama.cpp-compatible",
+            "endpoint": self.endpoint,
+            "model": self.model_name,
+            "api_keys_required": False,
+            "external_network_access": False,
+        }
+
+    def generate(self, stage: str, payload: dict[str, Any], schema: dict[str, Any]) -> Mapping[str, Any]:
+        body = {
+            "model": self.model_name,
+            "temperature": 0.1,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are ZoeCode, an offline coding planner. Return only JSON that strictly "
+                        "matches the supplied schema. Never request shell, network, secrets, deletes, or renames."
+                    ),
+                },
+                {"role": "user", "content": json.dumps({"stage": stage, "input": payload}, ensure_ascii=False)},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "zoecode_" + stage, "strict": True, "schema": schema},
+            },
+        }
+        req = request.Request(
+            self.endpoint,
+            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            method="POST",
+        )
+        response = self._open_json(req)
+        try:
+            content = response["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ZoeCodeHostError("local_model_response_shape_invalid") from exc
+        if isinstance(content, Mapping):
+            return deepcopy(dict(content))
+        if not isinstance(content, str):
+            raise ZoeCodeHostError("local_model_content_must_be_json")
+        try:
+            result = json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise ZoeCodeHostError("local_model_content_invalid_json") from exc
+        if not isinstance(result, dict):
+            raise ZoeCodeHostError("local_model_content_must_be_object")
+        return result
+
+
+def _load_coding_module(project_root: Path):
+    pointer_path = project_root / "modules" / "ZoeCode" / "CURRENT.json"
+    try:
+        pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
+        version = str(pointer["version"])
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ZoeCodeHostError("zoecode_current_pointer_invalid") from exc
+    expected = Path("modules") / "ZoeCode" / ("v" + version)
+    if Path(str(pointer.get("path", ""))) != expected:
+        raise ZoeCodeHostError("zoecode_current_pointer_path_mismatch")
+    package_dir = project_root / expected / "zoeos_integration" / "coding"
+    init_path = package_dir / "__init__.py"
+    if not init_path.is_file():
+        raise ZoeCodeHostError("zoecode_version_package_missing")
+    name = "_zoeos_versioned_zoecode"
+    cached = sys.modules.get(name)
+    if cached is not None:
+        return cached, package_dir.parents[1]
+    spec = importlib.util.spec_from_file_location(name, init_path, submodule_search_locations=[str(package_dir)])
+    if spec is None or spec.loader is None:
+        raise ZoeCodeHostError("zoecode_version_package_unloadable")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception:
+        sys.modules.pop(name, None)
+        raise
+    return module, package_dir.parents[1]
+
+
+class ZoeCodeHost:
+    """Own preview storage, approval issuance, staged execution, and receipts."""
+
+    def __init__(self, project_root: str | os.PathLike[str], model: LocalStructuredModel | None = None):
+        self.project_root = Path(project_root).resolve()
+        coding, module_root = _load_coding_module(self.project_root)
+        execution_registry = json.loads(
+            (module_root / "TRUSTED_EXECUTION_TEST_REGISTRY.json").read_text(encoding="utf-8")
+        )
+        preview_registry = deepcopy(execution_registry)
+        preview_registry["execution_enabled"] = False
+        self.model = model or LocalStructuredModel()
+        self.coordinator = coding.CodingPreviewCoordinator(
+            self.project_root, self.model.generate, trusted_tests=preview_registry
+        )
+        self.executor = coding.ApprovedCodingExecutor(
+            self.project_root, secrets.token_bytes(32), execution_registry
+        )
+        self.store = coding.CodingProposalStore(ttl_seconds=600, max_pending=8)
+        self.ledger = coding.CodingReceiptLedger(
+            self.project_root / ".zoeos_runtime" / "zoecode_receipts.jsonl"
+        )
+        self._lock = RLock()
+
+    def health(self, *, probe_model: bool = True) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "component": "zoecode_host",
+            "component_version": "1.0.0",
+            "mode": "local_preview_then_owner_approval",
+            "api_keys_required": False,
+            "cloud_fallback": False,
+            "pending_proposals": self.store.count(),
+            "model": self.model.health() if probe_model else {"endpoint": self.model.endpoint, "probed": False},
+            "preview": self.coordinator.health(),
+            "executor": self.executor.health(),
+            "receipts": self.ledger.verify(),
+        }
+
+    def preview(self, prompt: str, declared_paths: list[str] | None = None) -> dict[str, Any]:
+        with self._lock:
+            result = self.coordinator.preview(prompt, declared_paths=declared_paths)
+            result["apply_supported"] = True
+            pending = self.store.put(result)
+            result["host_apply"] = pending
+            return result
+
+    def apply(self, request_id: str, *, confirmed: bool) -> dict[str, Any]:
+        if confirmed is not True:
+            raise ZoeCodeHostError("explicit_confirmation_required")
+        with self._lock:
+            preview = self.store.claim(request_id)
+            approval = self.executor.issue_approval(preview)
+            result = self.executor.apply(preview, approval)
+            receipt = self.ledger.append(result)
+            result["receipt"] = {
+                "sequence": receipt["sequence"],
+                "record_hash": receipt["record_hash"],
+            }
+            return result
+
+
+class OwnerSessionGate:
+    """Limit mutation-capable ZoeCode routes to this browser on loopback."""
+
+    cookie_name = "zoeos_owner"
+
+    def __init__(self, token: str | None = None):
+        self.token = token or secrets.token_urlsafe(32)
+
+    @staticmethod
+    def _is_loopback(value: str) -> bool:
+        try:
+            return ip_address(value.split("%", 1)[0]).is_loopback
+        except ValueError:
+            return False
+
+    @staticmethod
+    def _host_is_loopback(host_header: str, server_port: int) -> bool:
+        try:
+            parsed = parse.urlsplit("http://" + host_header)
+            host = parsed.hostname or ""
+            port = parsed.port or 80
+        except ValueError:
+            return False
+        if host == "localhost":
+            local = True
+        else:
+            try:
+                local = ip_address(host).is_loopback
+            except ValueError:
+                local = False
+        return local and port == server_port
+
+    def token_from_headers(self, headers) -> str:
+        header_token = str(headers.get("X-ZoeOS-Owner-Token", ""))
+        if header_token:
+            return header_token
+        cookie = SimpleCookie()
+        try:
+            cookie.load(str(headers.get("Cookie", "")))
+        except Exception:
+            return ""
+        morsel = cookie.get(self.cookie_name)
+        return morsel.value if morsel is not None else ""
+
+    def authorize(self, *, client_host: str, host_header: str, server_port: int, token: str, origin: str = "") -> bool:
+        if not self._is_loopback(client_host) or not self._host_is_loopback(host_header, server_port):
+            return False
+        if not secrets.compare_digest(str(token), self.token):
+            return False
+        if origin:
+            parsed = parse.urlsplit(origin)
+            if parsed.scheme != "http" or not self._host_is_loopback(parsed.netloc, server_port):
+                return False
+        return True
+

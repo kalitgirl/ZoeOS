@@ -1,0 +1,81 @@
+{
+  "behavior": [
+    "atomically persists bounded development-session checkpoints with canonical SHA-256 integrity",
+    "requires exact baseline revision, baseline fingerprint, and package fingerprint on resume",
+    "fails closed on stale provenance, edited state, noncanonical completed checks, or exhausted history",
+    "requires complete validation evidence and explicit review approval before promotion bookkeeping",
+    "retains successful and failed outcomes for deterministic next-safe-action learning",
+    "rejects duplicate outcomes without writes and prevents post-completion mutation",
+    "grants no command execution, source-editing, staging, pushing, merging, or promotion authority"
+  ],
+  "implementation": {
+    "candidate_id": "persist_verified_development_sessions",
+    "component": "DevelopmentSessionStore",
+    "implementation_head_sha": "659971c7a23239cecfc2f0ac1914e2065b005a4e",
+    "instructions": "DEVELOPMENT_SESSION_INSTRUCTIONS.md",
+    "manifest": "DEVELOPMENT_SESSION_MANIFEST.json",
+    "merged_commit_sha": "9d6236fd0305818eabfe0f925811faf8149b8337",
+    "module": "zoeos_integration/development_sessions.py",
+    "policy": "DEVELOPMENT_SESSION_POLICY.json",
+    "summary": "Persist a verified self-development session across restarts while binding it to the exact stable baseline and independently retained safe-step package fingerprint."
+  },
+  "name": "Provenance-Bound Development Sessions",
+  "notes": [
+    "The implementation was already merged after exact-head smoke, GitHub Actions, and focused review validation.",
+    "This packaging step adds release evidence only; it does not broaden the component's authority.",
+    "The release-integrity smoke test verifies the artifact checksum, lineage pointer, validated implementation head, and no-execution authority."
+  ],
+  "preserved_functionality": [
+    "v0.31.0 integrated safe-step orchestrator",
+    "verified stable-baseline and release-lineage controls",
+    "change-impact, validation-receipt, readiness, preflight, and promotion safeguards",
+    "existing Cognitive Core, avatar, voice, image, animation, ZoeForge, ZoeCode, and UI runtime source"
+  ],
+  "release_files": [
+    "releases/v0.31.1/ZoeOS_v0.31.1_stable_step.json",
+    "releases/v0.31.1/SHA256SUMS.txt",
+    "releases/v0.31.1/CHANGELOG.txt",
+    "tests/smoke_test_v0311_release_integrity.py"
+  ],
+  "repository": "kalitgirl/ZoeOS",
+  "schema": "zoeos.stable-step.v1",
+  "self_development": {
+    "execution_authority_added": false,
+    "future_orchestration_hook": "future_build_loop_driver",
+    "learning_hook": "learning_summary.next_safe_action retains bounded success/failure evidence so future build-loop runs can choose repair, review, next-candidate, or new-session handoffs without treating memory as execution authority",
+    "restart_rule": "revalidate the current safe-step package independently, then resume only with exact retained provenance anchors"
+  },
+  "stable_baseline": {
+    "artifact": "releases/v0.31.0/ZoeOS_v0.31.0_stable_step.json",
+    "artifact_sha256": "4eda5234102bf636f5f5f922893afda7b5de02a24971da8ec2f742f79adfcb6e",
+    "version": "0.31.0"
+  },
+  "stable_lineage_predecessor": "0.31.0",
+  "status": "validated_stable_step",
+  "validation": {
+    "focused_smoke": {
+      "cases": 34,
+      "command": "PYTHONPATH=. python -m unittest discover -s tests -p smoke_test_v0311_development_sessions.py -q",
+      "result": "pass"
+    },
+    "github_actions": [
+      {
+        "result": "success",
+        "run_id": 34537749143,
+        "workflow": "ZoeOS runtime validation"
+      },
+      {
+        "result": "success",
+        "run_id": 34537749219,
+        "workflow": "ZoeOS source snapshot"
+      }
+    ],
+    "manifest_policy_json_parse": "pass",
+    "no_execution_static_checks": "pass",
+    "proposal_freshness": "pass",
+    "python_compile": "pass",
+    "review": "focused Codex verification on validated head reported no major issues",
+    "validated_head_sha": "659971c7a23239cecfc2f0ac1914e2065b005a4e"
+  },
+  "version": "0.31.1"
+}

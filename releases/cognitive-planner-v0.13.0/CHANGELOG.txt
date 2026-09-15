@@ -1,0 +1,11 @@
+ZoeOS Cognitive Planner v0.13.0
+================================
+- Based on verified live ZoeOS v0.12.0 commit f986a621de2e0b489bf72f706654af096faf46ba.
+- Connects the tamper-evident execution-learning signals to NextStepPlanner.
+- Recurring verified blockers can raise bounded diagnostic proposals.
+- Recurring verified runtime failure classes can raise bounded hardening proposals.
+- Missing control files always outrank learned suggestions.
+- Deterministic release-validation failures always outrank learned suggestions.
+- Corrupt execution-learning ledgers are reported and ignored for ranking.
+- Learned proposals remain advisory and non-executable.
+- Preserves v0.12 model-backed ChatBox, ZoeForge ChatBox binding and v0.8.2 WebGL avatar contract.

@@ -1,0 +1,8 @@
+ZoeOS v0.28.0 — Self-Change Preflight Bundle
+=============================================
+- Adds one deterministic preflight that combines control-plane inspection, v0.26 hash-only snapshot capture and v0.27 snapshot-bound plan validation.
+- Automatically binds a bounded plan to the current snapshot and fingerprints the plan itself.
+- Revalidation detects both project-state drift and plan mutation before staging.
+- Missing control files and executable planner proposals fail closed.
+- Existing scope, test, path and no-command rules remain enforced.
+- The preflight never edits files or executes project commands.

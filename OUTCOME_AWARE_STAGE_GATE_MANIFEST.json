@@ -1,0 +1,18 @@
+{
+  "component_version": "0.71.0",
+  "repository_verified_baseline_head": "1b017d0733d49352c49c9d50c1ac4721416fbe02",
+  "repository_validation_run": 31762968565,
+  "capability": "outcome_provenance_aware_stage_gate",
+  "requires_outcome_preflight_provenance_binding": true,
+  "preserves_legacy_stage_checks": [
+    "baseline identity",
+    "snapshot identity",
+    "declared file scope",
+    "trusted test IDs"
+  ],
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

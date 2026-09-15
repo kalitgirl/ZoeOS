@@ -1,0 +1,9 @@
+Zoe Cognitive Core v0.50.0 — Provenance-Aware Promotion Review
+===============================================================
+- Adds an additive wrapper around the existing v0.35 promotion-review recorder.
+- Provenance-aware v0.49 readiness decisions carry provenance, catalog, recipe, and staging-request fingerprints into the sealed review.
+- Legacy unbound reviews preserve existing behavior.
+- Wrapper/base readiness must agree exactly.
+- Existing approval/rejection rules remain authoritative.
+- Review tampering and false bound claims fail closed.
+- Learning remains advisory and privacy-minimised.

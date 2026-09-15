@@ -1,0 +1,46 @@
+name: ZoeVoiceGen Studio
+
+on:
+  push:
+    branches: [main, feature/zoevoicegen-profile-training-studio-m1]
+    paths:
+      - 'modules/ZoeVoiceGen/**'
+      - 'skills/voicegen/**'
+      - 'tests/test_zoevoicegen_studio*.py'
+      - 'zoeos_ui/server.py'
+      - '.github/workflows/zoevoicegen-studio.yml'
+  pull_request:
+    paths:
+      - 'modules/ZoeVoiceGen/**'
+      - 'skills/voicegen/**'
+      - 'tests/test_zoevoicegen_studio*.py'
+      - 'zoeos_ui/server.py'
+      - '.github/workflows/zoevoicegen-studio.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run module and HTTP contract tests
+        run: python3 -m unittest discover -s tests -p 'test_zoevoicegen_studio*.py' -v
+      - name: Package the exact tracked source for reproducibility
+        if: always()
+        run: |
+          mkdir -p /tmp/zoevoicegen-verification
+          git archive --format=zip HEAD > /tmp/zoevoicegen-verification/source.zip
+          git rev-parse HEAD > /tmp/zoevoicegen-verification/COMMIT.txt
+          sha256sum /tmp/zoevoicegen-verification/source.zip > /tmp/zoevoicegen-verification/SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: zoevoicegen-studio-source-${{ github.sha }}
+          path: /tmp/zoevoicegen-verification/
+          retention-days: 7
+          if-no-files-found: error

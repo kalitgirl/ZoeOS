@@ -1,0 +1,28 @@
+ZoeOS v0.14.0 — ZoeVoiceGen Avatar Speech Runtime
+==================================================
+- Integrated the canonical ZoeVoiceGen v1.2 runtime on top of the existing Cognitive Planner component v0.13.0 rather than replacing it.
+- Connected ZoeVoiceGen to ZoeOS through `skills/voicegen/runner.py` with real private/local HTTP and local-command backend contracts.
+- Preserved ZoeVoiceGen's VC-first design, voice-isolation preprocessing requirement, native Zoe TTS mode, optional authorised Quick Clone TTS mode, reference validation, provenance JSON and optional synthetic-audio marking.
+- ZoeVoiceGen reports unhealthy when no real backend is configured and never creates fake audio merely because the skill is registered.
+- Added strict WAV output validation before synthesis is reported as successful.
+- Added authorised Quick Clone WAV reference validation with duration, sample-rate, channel-count and size checks.
+- Added privacy-minimized provenance containing text/reference hashes and audio metadata rather than raw spoken text.
+- Temporary command-backend request JSON containing raw TTS text is deleted on both success and failure.
+- Partial audio from a failed backend is removed rather than exposed as an artifact.
+- Connected the `voice` skill to Cognitive Core readiness/execution receipts. Native TTS can execute through ChatBox when the backend is healthy; unhealthy backends return a blocked receipt.
+- Voice-conversion and voice-isolation intents are recognized but truthfully return `voice_operation_not_connected` until those production backend operations exist.
+- Added `/api/voice/health`, `/api/voice/tts`, `/api/voice/audio`, and `/api/voice/provenance`.
+- `/api/cognitive/health` now reports ZoeVoiceGen output health and the real `voice` execution binding.
+- Zoe's ordinary spoken replies prefer ZoeVoiceGen native TTS automatically while preserving the existing avatar `speak_started` / `speak_finished` animation callbacks.
+- Browser speech synthesis remains an explicit degraded fallback and is never labeled as ZoeVoiceGen.
+- Added reusable mobile/iOS audio-channel priming on the first genuine pointer/touch/keyboard interaction to improve generated-audio playback after asynchronous synthesis.
+- The browser TTS endpoint exposes native Zoe TTS only in v0.14. Quick Clone browser use fails closed until a safe authorised-reference file flow exists.
+- Updated the live ZoeOS dashboard to report the actual voice source/backend.
+- Added v0.14 regression coverage with a real subprocess-backed fake ZoeVoiceGen engine that writes and validates WAV output rather than mocking success.
+- Preserved Cognitive Planner v0.13 advisory ranking, v0.12 Cognitive Core chat, v0.11 execution learning, v0.10 execution receipts, ZoeForge v1.1, automatic skill discovery, persistent avatar behavior and the real-web-only smartphone rule.
+
+Still intentionally not claimed as complete:
+- The trained native Zoe TTS/VC ML engine itself is not stored in this repository; a real configured backend remains required.
+- Voice isolation, voice conversion and target-speaker/singer extraction still need concrete backend operations.
+- Browser Quick Clone still needs secure file-reference/upload plumbing.
+- Phoneme/viseme timing is not yet returned by the voice backend; current mouth animation remains generic speaking motion.

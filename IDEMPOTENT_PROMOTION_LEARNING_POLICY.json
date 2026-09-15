@@ -1,0 +1,12 @@
+{
+  "component_version": "0.79.0",
+  "rules": [
+    "The existing tamper-evident learning ledger must verify before ingestion.",
+    "An already-recorded outcome_fingerprint is not appended again.",
+    "Exact replays return the original ledger record and do not increase recurrence counts.",
+    "The same outcome_fingerprint with different packet, recipe, outcome, or blocker identity fails closed.",
+    "Only genuinely distinct factual outcomes can increase recurrence counts.",
+    "The adapter grants no execution, push, merge, or promotion authority."
+  ],
+  "next_safe_step": "compose idempotent ingestion with the existing promotion-outcome planner bridge so only genuinely repeated factual failures can alter Zoe's next safe recommendation"
+}

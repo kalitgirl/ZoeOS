@@ -1,0 +1,10 @@
+{
+  "component_version": "0.40.0",
+  "rules": [
+    "Do not modify or bypass the existing NextStepPlanner safety ordering.",
+    "Promotion-history recommendations may replace only a static fallback.",
+    "Existing control-plane, release-validation, execution-learning, and preflight-learning recommendations stay authoritative.",
+    "Promotion recommendations are always forced non-executable and advisory-only.",
+    "Corrupt promotion history is reported and ignored."
+  ]
+}

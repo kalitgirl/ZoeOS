@@ -1,0 +1,11 @@
+{
+  "component_version": "0.87.0",
+  "rules": [
+    "Only fingerprint-valid v0.86 distinct-recurrence staging requests may be recorded.",
+    "All declared required tests must have exactly one factual result.",
+    "Unique source outcome_fingerprints and distinct-recurrence provenance must be preserved unchanged.",
+    "Validation status is derived from test facts and cannot be claimed independently.",
+    "The recorder never executes tests, stages changes, pushes, merges, releases, or promotes."
+  ],
+  "next_safe_step": "gate reviewed promotion readiness on this exact v0.87 validation result while preserving distinct-recurrence provenance"
+}

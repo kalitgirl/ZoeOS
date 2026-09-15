@@ -1,0 +1,11 @@
+{
+  "component_version": "0.56.0",
+  "rules": [
+    "Use only exact reviewed bindings for learned recipe proposals.",
+    "Require a verified sealed recipe catalog.",
+    "Use file scope and test IDs only from the sealed recipe.",
+    "Keep existing preflight readiness checks authoritative.",
+    "Reject mismatched recipes, failure keys, and proposal IDs."
+  ],
+  "next_safe_step": "attach recipe-to-preflight provenance sealing to this learned preflight path"
+}

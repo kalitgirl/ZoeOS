@@ -1,0 +1,90 @@
+.provider-pill {
+  max-width: 220px;
+  padding: 7px 11px;
+  border: 1px solid rgba(203, 118, 255, .24);
+  border-radius: 999px;
+  background: rgba(89, 45, 125, .18);
+  color: #dbc8ec;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.provider-pill.ready { border-color: rgba(78, 228, 163, .34); color: #9bf0c8; }
+.provider-pill.limited { border-color: rgba(255, 190, 112, .34); color: #ffd09b; }
+.provider-pill.failed { border-color: rgba(255, 103, 150, .38); color: #ffabc6; }
+
+.system-status .runtime-status-row {
+  display: flex;
+  grid-template-columns: none;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  margin: 0;
+  border-top: 1px solid rgba(255, 255, 255, .055);
+}
+
+.system-status .runtime-status-row:first-of-type { border-top: 0; }
+.system-status .runtime-status-row span { color: var(--muted); }
+.system-status .runtime-status-row b {
+  max-width: 62%;
+  color: #dfc7f7;
+  text-align: right;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.system-status .runtime-status-row b.ready { color: #73e3ad; }
+.system-status .runtime-status-row b.limited { color: #f4bf7d; }
+.system-status .runtime-status-row b.failed { color: #ff91b7; }
+
+.connection-list {
+  max-height: 185px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.connection-list p {
+  margin: 0;
+  padding: 9px 3px;
+  border-top: 1px solid rgba(255, 255, 255, .055);
+  color: #c8b6d7;
+  font-size: 10px;
+}
+.connection-list p:first-child { border-top: 0; }
+.connection-list b { display: block; color: #eee1f8; font-size: 11px; }
+.connection-list .connected { color: #78e4b1; }
+.connection-list .registered { color: #d7a6ff; }
+.connection-list .blocked { color: #ffbb78; }
+
+.session-card-live {
+  min-height: 95px;
+  padding: 13px;
+  border: 1px solid rgba(208, 105, 255, .14);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(92, 42, 111, .22), rgba(24, 18, 40, .32));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.session-card-live span { color: #f0dbff; font-weight: 600; }
+.session-card-live small { color: #bdaacb; }
+
+.runtime-stats span {
+  max-width: 33%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zoe-status #cognitiveMode { vertical-align: middle; }
+
+@media (max-width: 1100px) {
+  .provider-pill { max-width: 150px; }
+}
+
+@media (max-width: 760px) {
+  .provider-pill { display: none; }
+}

@@ -1,0 +1,13 @@
+{
+  "version": "0.30.0",
+  "rules": [
+    "Only a successful preflight may produce evidence.",
+    "Snapshot and plan fingerprints must still match.",
+    "All touched paths must remain relative and non-escaping.",
+    "Evidence is metadata only and must not include project file contents.",
+    "Evidence never grants execution authority.",
+    "Evidence never claims a change was executed or promoted.",
+    "A changed evidence record must fail fingerprint verification."
+  ],
+  "next_safe_step": "trusted staging may consume verified evidence, but must separately revalidate project state and run declared tests"
+}

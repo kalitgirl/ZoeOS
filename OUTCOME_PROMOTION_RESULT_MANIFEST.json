@@ -1,0 +1,9 @@
+{
+  "component_version": "0.77.0",
+  "repository_verified_baseline_head": "232a61a78f1eb3b1b859824340e114119ee068e3",
+  "repository_validation_run": 31782425435,
+  "capability": "factual_outcome_provenance_promotion_result",
+  "performs_promotion": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

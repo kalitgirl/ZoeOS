@@ -1,0 +1,11 @@
+{
+  "component_version": "0.49.0",
+  "rules": [
+    "Legacy unbound request/result pairs keep existing promotion-readiness behavior.",
+    "If either side is provenance-bound, both sides must be provenance-bound.",
+    "Provenance, catalog, recipe, and exact staging-request fingerprints must match.",
+    "Both request and result must preserve stage-readiness proof.",
+    "Existing promotion-readiness failures remain authoritative."
+  ],
+  "next_safe_step": "carry verified provenance lineage into the promotion review record after v0.49 readiness passes"
+}

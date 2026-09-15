@@ -1,0 +1,14 @@
+{
+  "component_version": "0.52.0",
+  "rules": [
+    "Legacy unbound promotion packets keep existing promotion-outcome behavior.",
+    "Provenance-bound packets must have recipe provenance checked before outcome sealing.",
+    "All recipe lineage fingerprints are carried into the factual outcome.",
+    "The outcome must identify the exact provenance-aware promotion packet.",
+    "Failed or partial promotion attempts preserve lineage and remain truthfully failed.",
+    "Existing promotion-outcome checks remain authoritative.",
+    "Learning events remain advisory and privacy-minimised.",
+    "The recorder never performs promotion operations."
+  ],
+  "next_safe_step": "feed provenance-bound promotion outcomes into the tamper-evident promotion learning ledger so recurring recipe-specific blockers can guide Zoe's next safe plan"
+}

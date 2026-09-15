@@ -1,0 +1,11 @@
+{
+  "component_version": "0.86.0",
+  "rules": [
+    "Only a clean passing v0.85 distinct-recurrence stage decision may produce a request.",
+    "The exact v0.84 evidence fingerprint and v0.83 distinct-recurrence provenance fingerprint must match the decision.",
+    "Source outcome identities, learning record hashes, learned recipe/failure lineage, sealed recipe identity, snapshot, plan, file scope, and required tests are preserved.",
+    "Replay, drift, evidence tampering, or authority escalation fail closed.",
+    "The request is a non-executable handoff and never stages, pushes, merges, releases, or promotes."
+  ],
+  "next_safe_step": "record factual trusted validation results against this exact distinct-recurrence staging request while preserving the source outcome identities"
+}

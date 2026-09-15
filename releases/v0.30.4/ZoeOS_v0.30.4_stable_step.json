@@ -1,0 +1,54 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.30.4",
+  "name": "Readiness-Bound Versioned-Skill Safety Evidence",
+  "stable_lineage_predecessor": "0.30.3",
+  "repository_baseline_commit_sha": "ddbd66ae2c64ace0d595a92ceb69141f250b25e2",
+  "implementation_head_sha": "3751104b374000436dcdc235f6c80ae4dd0abf92",
+  "improvement": {
+    "component": "SelfBuildReadiness",
+    "module": "zoeos_integration/self_build_readiness.py",
+    "purpose": "Bind versioned-skill compatibility and version-pin drift evidence directly into the deterministic self-build readiness packet when those controls are declared.",
+    "rules": [
+      "preserve legacy readiness contracts that do not declare versioned-skill controls",
+      "validate the active versioned-skill contract before self-change preflight",
+      "bind deterministic compatibility evidence into SelfBuildReadiness",
+      "bind deterministic version-pin drift evidence into SelfBuildReadiness",
+      "block readiness on compatibility failure or drift-scan blockers",
+      "keep all bound evidence advisory-only with no command or repository-write authority"
+    ],
+    "authority": "advisory_only"
+  },
+  "self_development": {
+    "orchestration_version": "1.6",
+    "self_inspection_manifest_version": "0.37.0",
+    "self_build_readiness_policy_version": "0.30.4",
+    "system_manifest_version": "0.30.4",
+    "learning_effect": "Future ZoeOS self-development handoffs can carry the exact versioned-skill safety evidence that justified readiness instead of relying on prose-only orchestration checks."
+  },
+  "validation": {
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_number": 542,
+    "implementation_head_sha": "3751104b374000436dcdc235f6c80ae4dd0abf92",
+    "implementation_result": "success",
+    "packaged_head_must_pass_same_workflow_before_merge": true,
+    "artifact_self_claims_unrun_validation": false
+  },
+  "preserved_functionality": [
+    "ZoeVoiceGen v1.3 active versioned module",
+    "v0.30.1 ChatBox audio handoff",
+    "v0.30.2 versioned skill compatibility gate",
+    "v0.30.3 version-pin drift scanner",
+    "Cognitive Core planner, learning, snapshot, preflight and handoff controls",
+    "Evolution, ZoeForge, Animation, ImageGen, canonical avatar and UI contracts"
+  ],
+  "release_files": [
+    "zoeos_integration/self_build_readiness.py",
+    "SELF_BUILD_READINESS_POLICY.json",
+    "SELF_BUILD_READINESS_MANIFEST.json",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "SELF_INSPECTION_MANIFEST.json",
+    "ZOEOS_SYSTEM_MANIFEST.json",
+    "tests/smoke_test_v0304_readiness_versioned_skill_binding.py"
+  ]
+}

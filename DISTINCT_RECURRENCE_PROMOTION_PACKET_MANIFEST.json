@@ -1,0 +1,14 @@
+{
+  "component_version": "0.90.0",
+  "repository_verified_baseline_head": "2183491a17331423afe82e3dcf29b34bae0acfb1",
+  "repository_validation_run": 31841331611,
+  "verified_baseline_source_blob": "5737baf99d0f11f1ec60450a60c8352357916131",
+  "capability": "distinct_recurrence_non_executable_promotion_packet",
+  "requires_approved_review": true,
+  "minimum_distinct_outcomes": 2,
+  "trusted_promoter_checks_sealed": true,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

@@ -1,0 +1,17 @@
+{
+  "component_version": "0.69.0",
+  "baseline_repository_head": "90f8d450a29740c394f2526ff33c9e5fa51fb056",
+  "baseline_source_blobs": {
+    "outcome_recipe_binder.py": "d86f69865d0e65e8ff3c8a4fe1e0b2dfad458d9c",
+    "outcome_recipe_preflight.py": "bf43b380861f22d187d65eba63073477605de67f",
+    "sealed_recipe_bridge.py": "f82ca4442dc49e5c7ff05c97cb7cec5c9401a55f",
+    "smoke_test_v0680.py": "e05a2d86ca98e806cb3b1d85bd25751cfb6498a8"
+  },
+  "capability": "outcome_recipe_preflight_provenance",
+  "metadata_only": true,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

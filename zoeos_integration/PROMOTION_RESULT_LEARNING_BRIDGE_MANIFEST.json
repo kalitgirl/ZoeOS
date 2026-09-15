@@ -1,0 +1,14 @@
+{
+  "component_version": "0.78.0",
+  "repository_verified_baseline_head": "a86ed38a5f2e90ce22e98a35687a6b19c6f5a65c",
+  "repository_validation_run": 31786970661,
+  "capability": "verified_promotion_result_to_learning_ledger_bridge",
+  "input_contract": "verified v0.77 OutcomePromotionResultRecorder result",
+  "output_contract": "v0.65 learned_promotion_outcome event",
+  "privacy_minimised": true,
+  "writes_only_via_verified_learning_ledger": true,
+  "execution_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

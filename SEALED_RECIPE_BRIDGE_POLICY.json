@@ -1,0 +1,11 @@
+{
+  "component_version": "0.43.0",
+  "rules": [
+    "Planner-to-preflight preparation may use recipes only after catalog fingerprint verification.",
+    "Unsealed or tampered catalogs fail closed.",
+    "Unknown proposal IDs cannot invent file or test scope.",
+    "Planner proposals remain advisory and non-executable.",
+    "Existing SelfChangePreflight remains authoritative.",
+    "The bridge never edits, executes, stages, commits, pushes, merges, or promotes."
+  ]
+}

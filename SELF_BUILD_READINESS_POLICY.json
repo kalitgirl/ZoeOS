@@ -1,0 +1,32 @@
+{
+  "schema": "zoeos.self-build-readiness-policy.v1",
+  "version": "0.30.4",
+  "purpose": "Prepare a deterministic advisory handoff from project inspection to the existing self-change preflight, including versioned-skill safety evidence when the current inspection contract declares it.",
+  "required_inputs": [
+    "system_version",
+    "baseline_commit_sha",
+    "SELF_INSPECTION_MANIFEST.json"
+  ],
+  "rules": {
+    "baseline_commit_sha_must_be_40_hex": true,
+    "inspect_only_declared_control_files": true,
+    "use_integrity_checked_learning_via_existing_planner": true,
+    "missing_control_files_fail_closed": true,
+    "planner_recommendation_must_be_non_executable": true,
+    "bind_versioned_skill_compatibility_when_declared": true,
+    "bind_version_pin_drift_when_declared": true,
+    "versioned_skill_compatibility_failure_blocks_preflight": true,
+    "version_pin_drift_blockers_block_preflight": true,
+    "legacy_inspection_contracts_without_versioned_skill_controls_remain_supported": true,
+    "deterministic_fingerprint_required": true,
+    "handoff_target": "self_change_preflight"
+  },
+  "authority": {
+    "advisory_only": true,
+    "execute_commands": false,
+    "edit_files": false,
+    "stage_or_push": false,
+    "merge": false,
+    "promote": false
+  }
+}

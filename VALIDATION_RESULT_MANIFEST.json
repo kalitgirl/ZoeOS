@@ -1,0 +1,14 @@
+{
+  "component_version": "0.33.0",
+  "baseline_commit": "c560b1b13e89aa1abec9fde52f52c13e78d5cd35",
+  "capability": "sealed_validation_result",
+  "consumes": "v0.32 sealed trusted-staging request plus factual registered-test outcomes",
+  "requires_every_declared_test_result": true,
+  "rejects_undeclared_tests": true,
+  "rejects_duplicate_results": true,
+  "validation_pass_requires_all_tests_pass": true,
+  "learning_event": "privacy_minimised_advisory_failed_check_ids",
+  "runs_tests": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

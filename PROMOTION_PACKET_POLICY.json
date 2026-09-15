@@ -1,0 +1,12 @@
+{
+  "component_version": "0.36.0",
+  "rules": [
+    "Only an approved, fingerprint-valid v0.35 review may produce a packet.",
+    "The live baseline commit must still equal the reviewed baseline.",
+    "Request, validation-result and review fingerprints are carried forward unchanged.",
+    "The packet lists checks a separate trusted promoter must repeat immediately before promotion.",
+    "The packet is a handoff record, not proof that a push, merge, release or promotion occurred.",
+    "The packet grants no push, merge or promotion authority."
+  ],
+  "next_safe_step": "a separate trusted promoter may consume a verified packet, independently recheck the live baseline/diff/validation chain, and record the actual result"
+}

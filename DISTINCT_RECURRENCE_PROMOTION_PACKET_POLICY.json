@@ -1,0 +1,12 @@
+{
+  "component_version": "0.90.0",
+  "rules": [
+    "Only a fingerprint-valid approved v0.89 review may produce a packet.",
+    "At least two distinct factual outcomes must remain represented by the sealed review.",
+    "The review, request, validation-result, distinct-recurrence provenance, and learned-recipe fingerprints are preserved.",
+    "The trusted-promoter revalidation checklist is part of the packet seal and cannot be weakened by rehashing.",
+    "Rejected or tampered reviews, insufficient recurrence, packet tampering, and authority escalation fail closed.",
+    "The packet is a non-executable handoff and grants no push, merge, release, or promotion authority."
+  ],
+  "next_safe_step": "record factual trusted-promoter observations against the exact v0.90 packet fingerprint, requiring the sealed promoter checks before any promotion-success claim can be made"
+}

@@ -1,0 +1,12 @@
+ZoeOS v0.30.13 — Evidence-Aware Capability Completion
+
+- Replaces file-existence-only completion decisions with optional semantic completion checks for ZoeOS self-development capabilities.
+- Supports non-empty, exact JSON field, minimum JSON version, and AST-only Python symbol checks without importing or executing project code.
+- Fails closed on malformed completion-check specifications, undeclared check paths, duplicate marker paths, and marker paths that resolve outside the project root.
+- Preserves legacy marker-only behavior for older backlog candidates.
+- Advances NEXT_STEP_CAPABILITY_BACKLOG to v1.1.0 and CHANGE_IMPACT_POLICY to v1.2.0.
+- Marks verify_capability_completion_evidence complete only when its own policy, manifest, implementation symbols, and regression test verify.
+- Leaves materialize_fresh_next_step_proposal explicitly pending as the next advisory self-development candidate; it was not implemented in this release.
+- Implementation head 059d90e63b0ede23794fa3b3b022e5a722ecf2f8 passed ZoeOS runtime validation #639.
+- Final packaged head requires its own validation before merge/promotion.
+- Existing v0.30.12 release evidence, walking/locomotion, ZoeVoiceGen, Cognitive Core, Evolution, ZoeForge, ImageGen, avatar and UI behavior are preserved.

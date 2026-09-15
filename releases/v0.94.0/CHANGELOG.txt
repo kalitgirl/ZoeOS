@@ -1,0 +1,11 @@
+ZoeOS v0.94.0 - Checksum-Bound Stable Lineage Reconciliation
+
+- Adds exact version + SHA-256 reconciliation for independently verified stable artifacts that land out of numeric version order.
+- Keeps the existing fail-closed no-skip rule: malformed metadata, wrong digests, non-intervening declarations, and undeclared intervening stable candidates are rejected.
+- Preserves v0.32.0 and v0.93.0 unchanged while packaging their crossed history explicitly: predecessor v0.32.0 plus checksum-bound reconciliation of v0.93.0.
+- Adds deterministic reconciled-lineage evidence for readiness/handoff drift detection and a reusable self-build learning rule: semver order is not merge chronology.
+- Adds 7 focused reconciliation cases and a v0.94.0 release-integrity smoke test.
+- Local Python compile: PASS. Focused reconciliation smoke: 7/7 PASS.
+- First packaged runtime run #693 failed at repository smoke validation; correcting the checksum-bound smoke-test bytes produced runtime validation #694: PASS. The exact final packaging head must independently pass repository CI before merge.
+
+Artifact SHA-256: 32665bd5cdea9f4c7a696edb1fe343fb30f33d4083299320050be3528a8b1fe0

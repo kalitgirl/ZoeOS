@@ -1,0 +1,11 @@
+{
+  "component_version": "0.75.0",
+  "rules": [
+    "Only a passing v0.74 outcome-provenance promotion-readiness decision may be approved.",
+    "Rejected reviews require at least one reason code.",
+    "Request/result fingerprints, outcome-preflight provenance fingerprint, and learned recipe fingerprint must be present.",
+    "Review records never grant push, merge, or promotion authority.",
+    "Learning output is advisory-only and excludes reviewer identity."
+  ],
+  "next_safe_step": "carry the exact v0.75 review fingerprint and outcome-preflight provenance fingerprint into the promotion packet"
+}

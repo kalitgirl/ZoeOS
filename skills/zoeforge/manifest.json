@@ -3,15 +3,23 @@
   "skill_id": "forge",
   "name": "ZoeForge",
   "family": "ZoeForge",
-  "description": "Build, asset, model and ZoeOS creation workflows.",
+  "description": "Validated single-character 3D generation, GLB QA and genuine USDZ export through the ZoeForge v1.1 engine.",
   "user_surface": "single_chatbox",
   "status": "registered",
   "independent_app": false,
   "inputs": ["text", "code", "files"],
   "outputs": ["artifact", "code", "model"],
   "requires_internet": false,
-  "permissions": ["files.read", "workspace.write"],
-  "tests": ["tests/smoke_test_v080.py"],
-  "entrypoint": null,
-  "metadata": {}
+  "permissions": ["files.read", "workspace.write", "process.execute"],
+  "tests": ["tests/smoke_test_v080.py", "tests/smoke_test_zoeforge.py"],
+  "entrypoint": "skills.zoeforge.runner:main",
+  "metadata": {
+    "engine": "ZoeForge v1.1 / Hunyuan3D-2mv",
+    "canonical_job": "skills/zoeforge/jobs/zoe-nautical-v1",
+    "local_backend_variable": "KALIFORGE3D_HUNYUAN_REPO",
+    "worker_url_variable": "KALIFORGE3D_LIVE_BACKEND_URL",
+    "worker_token_variable": "KALIFORGE3D_WORKER_TOKEN",
+    "outputs": ["glb", "usdz", "validation_reports"],
+    "fake_usdz_forbidden": true
+  }
 }

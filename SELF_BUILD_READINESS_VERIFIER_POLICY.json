@@ -1,0 +1,27 @@
+{
+  "schema": "zoeos.self-build-readiness-verifier-policy.v1",
+  "version": "0.30.5",
+  "purpose": "Revalidate a SelfBuildReadiness packet and its bound versioned-skill evidence immediately before self-change preflight handoff.",
+  "rules": {
+    "verify_packet_fingerprint": true,
+    "baseline_commit_must_match": true,
+    "revalidate_hash_only_control_snapshot": true,
+    "state_drift_blocks_handoff": true,
+    "revalidate_autonomy_charter_when_bound": true,
+    "revalidate_versioned_skill_evidence_when_bound": true,
+    "recomputed_versioned_skill_evidence_must_match_readiness_binding": true,
+    "current_versioned_skill_blockers_block_handoff": true,
+    "preserve_legacy_packets_without_versioned_skill_evidence": true,
+    "authority_escalation_blocks_handoff": true,
+    "prior_readiness_required": true,
+    "deterministic_verification_fingerprint_required": true
+  },
+  "authority": {
+    "advisory_only": true,
+    "execute_commands": false,
+    "edit_files": false,
+    "stage_or_push": false,
+    "merge": false,
+    "promote": false
+  }
+}

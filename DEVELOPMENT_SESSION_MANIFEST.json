@@ -1,0 +1,61 @@
+{
+  "schema": "zoeos.development-session-manifest.v1",
+  "version": "0.31.1",
+  "component": "DevelopmentSessionStore",
+  "candidate_id": "persist_verified_development_sessions",
+  "implementation": "zoeos_integration/development_sessions.py",
+  "default_state_path": ".zoeos_state/development_session.json",
+  "purpose": "Persist bounded self-development progress across restarts with exact verified baseline and prepared-package binding.",
+  "properties": {
+    "atomic_state_writes": true,
+    "state_integrity": "sha256_canonical_json",
+    "baseline_revision_bound": true,
+    "baseline_fingerprint_bound": true,
+    "review_hold_before_promotion": true,
+    "successful_and_failed_attempt_memory": true,
+    "bounded_attempt_history": 64,
+    "safe_next_action_hint": true,
+    "executes_commands": false,
+    "edits_project_source": false,
+    "stages_or_pushes": false,
+    "merges": false,
+    "promotes": false,
+    "successful_validation_required_before_review": true,
+    "validation_artifact_sha256_required": true,
+    "terminal_state_immutable": true,
+    "package_fingerprint_bound": true,
+    "review_approval_mandatory": true,
+    "approval_bound_to_attempt_sequence": true,
+    "validation_phase_order_enforced": true,
+    "required_validation_checks_enforced": true,
+    "duplicate_outcomes_rejected": true,
+    "recurring_failure_after_success_invalidates_approval": true,
+    "raw_persistence_internal": true,
+    "review_rejections_recorded_as_failures": true,
+    "integrity_checked_before_normalization": true,
+    "history_overflow_invalidates_approval": true,
+    "bounded_overflow_evidence": 1
+  },
+  "required_checks": [
+    "test_development_sessions",
+    "test_development_session_provenance",
+    "test_development_session_review_hold"
+  ],
+  "tests": [
+    "tests/smoke_test_v0311_development_sessions.py"
+  ],
+  "integration": {
+    "backlog_completion_markers": [
+      "DEVELOPMENT_SESSION_MANIFEST.json",
+      "zoeos_integration/development_sessions.py"
+    ],
+    "may_be_called_by": [
+      "safe_step_orchestrator",
+      "future_build_loop_driver"
+    ],
+    "changes_stable_baseline_resolution": false,
+    "changes_execution_authority": false,
+    "changes_promotion_gates": false
+  },
+  "instructions": "DEVELOPMENT_SESSION_INSTRUCTIONS.md"
+}

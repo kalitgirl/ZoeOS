@@ -1,0 +1,18 @@
+{
+  "version": "0.29.0",
+  "storage": "append_only_jsonl_sha256_hash_chain",
+  "privacy": {
+    "store_proposal_title": false,
+    "store_proposal_reason": false,
+    "store_file_contents": false,
+    "store_reason_classes_only": true,
+    "store_plan_and_snapshot_fingerprints": true
+  },
+  "planner_use": "verified recurring failure classes may influence advisory ranking only",
+  "minimum_signal_count": 2,
+  "corrupt_ledger": "ignore and report",
+  "execution_authority": false,
+  "may_override_preflight": false,
+  "may_override_permissions": false,
+  "may_override_release_gate": false
+}

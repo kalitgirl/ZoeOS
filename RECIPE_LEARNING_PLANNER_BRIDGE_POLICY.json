@@ -1,0 +1,13 @@
+{
+  "component_version": "0.54.0",
+  "rules": [
+    "Only a verified v0.53 provenance-promotion learning ledger may supply learned promotion advice.",
+    "Existing non-static planner recommendations remain authoritative.",
+    "Recipe-specific learned proposals may replace only a static fallback.",
+    "Recipe-specific recurrence is never merged across different recipe fingerprints.",
+    "Generic advice for a failure key is suppressed when recipe-specific recurrence already explains that key.",
+    "All learned proposals are advisory-only and non-executable.",
+    "Corrupt learning data is surfaced and ignored."
+  ],
+  "next_safe_step": "bind a reviewed self-change recipe to selected recipe-specific hardening proposals so Zoe can prepare, but still not execute, a deterministic preflight for recurring recipe failures"
+}

@@ -1,0 +1,52 @@
+{
+  "schema": "zoeos.stable-step.v1",
+  "version": "0.30.3",
+  "name": "Version-Pin Drift Scanner",
+  "stable_lineage_predecessor": "0.30.2",
+  "repository_baseline_commit_sha": "52d1771943870821a4301a2d46323efe52c7a17c",
+  "implementation_head_sha": "05d0ca03d330f32d6d0639f44023a8b7c6e5ffe1",
+  "improvement": {
+    "component": "VersionPinDriftScanner",
+    "module": "zoeos_integration/version_pin_drift.py",
+    "purpose": "Statically detect stale exact historical version assertions before they block a compatible versioned-skill upgrade.",
+    "rules": [
+      "validate active versioned-skill compatibility first",
+      "parse Python tests with AST without importing or executing them",
+      "block exact project_version equality pins below the active version",
+      "do not flag minimum-compatible comparisons such as greater-than-or-equal",
+      "treat unparseable scanned tests as blockers",
+      "produce deterministic fingerprinted advisory evidence only"
+    ],
+    "authority": "advisory_inspection_only"
+  },
+  "self_development": {
+    "orchestration_version": "1.5",
+    "self_inspection_manifest_version": "0.36.0",
+    "learning_effect": "Future compatible versioned-skill upgrade planning can detect stale historical exact pins before validation fails, while preserving exact active-pointer validation and avoiding automatic test rewrites."
+  },
+  "validation": {
+    "implementation_workflow": "ZoeOS runtime validation",
+    "implementation_run_number": 531,
+    "implementation_head_sha": "05d0ca03d330f32d6d0639f44023a8b7c6e5ffe1",
+    "implementation_result": "success",
+    "release_head_requires_revalidation": true
+  },
+  "preserved_functionality": [
+    "ZoeVoiceGen v1.3 active versioned module",
+    "v0.30.1 ChatBox audio handoff",
+    "v0.30.2 versioned skill compatibility gate",
+    "Cognitive Core and verified outcome learning",
+    "NO_ARBITRARY_GUARDRAILS autonomy charter",
+    "Evolution, ZoeForge, Animation, ImageGen, canonical avatar and UI contracts"
+  ],
+  "release_files": [
+    "zoeos_integration/version_pin_drift.py",
+    "VERSION_PIN_DRIFT_POLICY.json",
+    "VERSION_PIN_DRIFT_MANIFEST.json",
+    "VERSION_PIN_DRIFT_README.md",
+    "VERSION_PIN_DRIFT_INTEGRATION.json",
+    "SELF_DEVELOPMENT_ORCHESTRATION.md",
+    "SELF_INSPECTION_MANIFEST.json",
+    "tests/smoke_test_v0303_version_pin_drift.py"
+  ]
+}

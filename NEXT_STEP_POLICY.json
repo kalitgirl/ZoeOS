@@ -1,10 +1,15 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "mode": "advisory_only",
+  "capability_backlog": "NEXT_STEP_CAPABILITY_BACKLOG.json",
+  "capability_backlog_required": true,
   "rules": [
     "Inspect required control files before proposing work.",
     "Prefer one bounded low-risk improvement.",
-    "Use prior failed checks as ranking evidence.",
+    "Use prior failed checks and integrity-verified learning only as advisory ranking evidence.",
+    "Do not recommend a capability whose declared completion markers are already present.",
+    "Reject duplicate proposal identifiers, unsafe completion-marker paths, executable backlog entries, or malformed required backlog data.",
+    "Bind the planner inputs and selected advisory proposal into deterministic readiness evidence and revalidate it before handoff.",
     "A proposal never executes itself.",
     "Planning cannot bypass release validation.",
     "Do not target unrelated repositories or files.",

@@ -1,0 +1,14 @@
+{
+  "component_version": "0.68.0",
+  "baseline_verified_head": "fa23359677bda6fb380aeb6f36c389be98310e1b",
+  "baseline_validation_run": 31748568699,
+  "capability": "reviewed_outcome_recipe_to_sealed_preflight",
+  "sealed_recipe_scope_is_authoritative": true,
+  "preflight_readiness_is_authoritative": true,
+  "dynamic_recipe_creation": false,
+  "execution_authority": false,
+  "staging_authority": false,
+  "push_authority": false,
+  "merge_authority": false,
+  "promotion_authority": false
+}

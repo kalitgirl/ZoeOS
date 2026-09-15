@@ -1,8 +1,9 @@
 # ZoeOS v0.10.0
+# ZoeOS v0.14.0
 
-ZoeOS is one application with one primary ChatBox and one persistent Zoe avatar. Cognitive Core selects and chains internal skills so the user asks Zoe what to do without switching between separate applications.
+ZoeOS is one application with one primary ChatBox and one persistent Zoe avatar. Zoe's Cognitive Core owns conversation, routes requests into ready ZoeOS skills, preserves execution truth through receipts, and keeps the same Zoe visible while the workspace changes.
 
-Current registered skill families include Zoe Animation Studio, ZoeVoiceGen, ZoeForge, Live Web Research, and Multimodal File Understanding.
+v0.14 integrates the canonical **ZoeVoiceGen v1.2** runtime on top of the existing **Cognitive Planner component v0.13.0**. Zoe now prefers real ZoeVoiceGen audio for her spoken replies when a configured backend is healthy, while browser TTS remains an explicit fallback rather than being mislabeled as ZoeVoiceGen. The planner's verified-learning ranking remains advisory and non-executable.
 
 ## v0.10 Cognitive skill execution
 
@@ -15,30 +16,19 @@ The `feature/neon-dashboard-character-ui` integration brings the approved dark n
 The runtime remains identity-locked to the canonical Zoe character package under `character/`. Styling, mood and wardrobe UI can change without replacing Zoe's core identity. The approved dashboard concept is recorded in `docs/design/NEON_DASHBOARD_V1.md`.
 
 ## v0.8 Skill Extensibility
+## Native macOS / Xcode
 
-New Zoe abilities are discovered from validated manifests under `skills/`. Adding a valid skill does not require editing the central registry.
+ZoeOS now includes a native SwiftUI development shell. Open:
 
-Every skill must preserve the single-ChatBox interface, declare its inputs, outputs, permissions, internet requirements and tests, and pass manifest validation before ZoeOS registers it.
+```text
+macOS/ZoeOS/ZoeOS.xcodeproj
+```
 
-See `SKILL_MANIFEST_SCHEMA.json` and `skills/README.md`.
+The Xcode target launches the same local `run_zoeos.py` backend and embeds the existing ZoeOS interface in a native `WKWebView`, so the Xcode app does not fork or fake a second Cognitive Core. See `macOS/ZoeOS/README.md`.
 
-## v0.8.1 Visual Avatar Shell
+## Run ZoeOS
 
-v0.8.1 introduced the executable ZoeOS visual shell and persistent animated Zoe runtime while preserving v0.8 automatic skill discovery.
-
-Zoe has semantic state for emotion, attention, gestures, speaking and safe UI anchors. She stays mounted while the workspace changes, relocates between safe positions, supports drag-and-snap placement, and keeps the bottom ChatBox as the primary interaction surface.
-
-## v0.8.2 Canonical Mesh Rig
-
-v0.8.2 upgrades the browser avatar from mostly whole-character CSS motion to a dependency-free WebGL 2.5D deformation rig. The renderer uses the exact approved canonical Zoe texture at `zoeos_ui/assets/zoe_body.svg`; it does not generate a replacement face or character.
-
-The canonical texture is subdivided into a 20 x 36 mesh and deformed every animation frame. Approximate joint regions cover the head, torso, left/right arms, left/right legs and side hair. This gives Zoe visible breathing, posture drift, alternating walking cadence, arm movement, head tilts/nods, leg motion and hair inertia while preserving the approved character artwork.
-
-Canonical gestures and fidgets now have runtime states including wave, point, nod, thinking, celebration, playful/flirty acting, laugh, comfort, listening, shy acting, typing, stretching, hair play, sleeve adjustment, hat straightening, pendant touch, nail checking, weight shift, boot tap, arm fold/unfold, sigh, look-around and private-smile behavior. A static-image fallback remains available when WebGL cannot initialize, and reduced-motion preferences are respected.
-
-### Run ZoeOS
-
-Requires Python 3.10+ and no third-party packages for the local visual shell.
+Requires Python 3.10+ for the local shell.
 
 ```bash
 python run_zoeos.py
@@ -50,7 +40,148 @@ Then open:
 http://127.0.0.1:8765
 ```
 
-Useful development commands include `hello Zoe, wave`, `think about this`, `celebrate`, `move left`, and `move right`. The gesture dock also exposes direct animation controls. `GET /api/avatar/capabilities` reports the semantic gesture and anchor contract used by the renderer.
+Without external providers, ZoeOS still launches truthfully. The Cognitive Core reports local fallback mode and the voice panel reports browser TTS fallback. Zoe does not invent model responses, skill executions, generated audio, or learned actions.
+
+## Cognitive Core conversation
+
+Set the model provider key in the **server environment**, never browser JavaScript:
+
+```bash
+export OPENAI_API_KEY="your-key"
+python run_zoeos.py
+```
+
+Optional configuration:
+
+```bash
+export ZOEOS_OPENAI_MODEL="gpt-5"
+export ZOEOS_OPENAI_BASE_URL="https://api.openai.com/v1"
+```
+
+`POST /api/chat` routes local embodied commands, connected skill requests, and normal model conversation through `ZoeCognitiveSession`. Connected skills execute through readiness gates and real execution receipts. Registered skills without a working ChatBox executor are reported as unavailable rather than simulated.
+
+## Cognitive Planner component v0.13
+
+The current mainline planner ranks bounded next-step proposals using control-plane state, deterministic release failures, verified execution-learning signals, and the static safe backlog in that priority order.
+
+Learning-derived proposals are advisory only and remain `executable: false`. Corrupt execution-learning data is ignored for ranking, and learning cannot bypass permissions, readiness, change-plan validation, tests, or release promotion.
+
+See `LEARNING_PLANNER_POLICY.json` and `zoeos_integration/next_step_planner.py`.
+
+## ZoeVoiceGen v1.2
+
+ZoeVoiceGen remains the single canonical Zoe voice-generation project. Its design is VC-first, with voice isolation as a core preprocessing stage and target-speaker/singer extraction as the planned extension for rejecting chatter or backing vocals.
+
+v0.14 adds the executable ZoeOS runtime bridge in `skills/voicegen/runner.py` and preserves the two canonical TTS modes:
+
+- `native_tts`: the preferred mode for Zoe's own avatar speech.
+- `quick_clone_tts`: optional short-reference TTS for an authorised reference clip, with reference validation before execution.
+
+The bridge supports two private/local backend contracts and never fabricates audio when neither is available.
+
+### Option A: private/local HTTP backend
+
+```bash
+export ZOEVOICEGEN_URL="http://127.0.0.1:8788"
+export ZOEVOICEGEN_TOKEN="optional-private-token"
+python run_zoeos.py
+```
+
+Expected backend contract:
+
+```text
+GET  /health
+POST /tts
+```
+
+`GET /health` returns JSON describing readiness, engine/version and supported modes. `POST /tts` accepts the ZoeVoiceGen request JSON and may return either WAV audio directly or JSON containing `audio_base64` plus optional engine/model/marking metadata.
+
+### Option B: local ZoeVoiceGen command
+
+```bash
+export ZOEVOICEGEN_COMMAND="python /path/to/zoevoicegen_backend.py"
+python run_zoeos.py
+```
+
+ZoeOS invokes the configured command without `shell=True` and appends:
+
+```text
+--request <temporary-request.json> --output <target.wav>
+```
+
+The command must write a valid WAV file to the requested output path and return exit code `0`. It may print JSON containing `engine`, `model`, and `synthetic_marking_applied`.
+
+### Voice options
+
+```bash
+export ZOEVOICEGEN_VOICE_ID="zoe"
+export ZOEVOICEGEN_TTS_MODE="native_tts"
+export ZOEVOICEGEN_SYNTHETIC_MARKING="1"   # optional
+```
+
+### Quick Clone reference rules
+
+The current direct reference validator accepts preprocessed WAV references and enforces:
+
+- an authorised reference supplied explicitly by the calling workflow
+- 1 to 30 seconds duration
+- at least 16 kHz sample rate
+- mono or stereo
+- bounded file size
+- valid WAV structure.
+
+Other audio formats are intentionally not silently accepted by this bridge. They should first pass through ZoeVoiceGen's voice-isolation/preprocessing path once that production backend operation is connected.
+
+The browser `/api/voice/tts` endpoint is deliberately `native_tts` only in v0.14. Quick Clone is not exposed through a browser path that lacks a proper authorised file-reference/upload flow.
+
+## Automatic Zoe avatar speech
+
+The browser loads `voice-output.js` before the main avatar application code. It wraps the existing speech-output path so Zoe's current speaking animation continues to receive start/end events unchanged.
+
+When ZoeVoiceGen is healthy:
+
+1. Zoe's reply is submitted to `/api/voice/tts` in `native_tts` mode.
+2. ZoeOS validates the returned WAV before reporting success.
+3. The browser plays `/api/voice/audio?artifact_id=...`.
+4. `speak_started` / `speak_finished` continue to drive body and mouth motion.
+5. The UI reports ZoeVoiceGen as the current voice source.
+
+When ZoeVoiceGen is unhealthy or synthesis/playback fails, Zoe falls back to the browser speech-synthesis engine and visibly reports **Browser TTS fallback**.
+
+For iPhone/iPad browsers, the voice layer primes one reusable audio channel on the first genuine pointer, touch, or keyboard interaction. Generated WAV audio then reuses that authorised channel, reducing autoplay-policy failures after asynchronous synthesis.
+
+## Voice provenance and privacy
+
+Successful ZoeVoiceGen outputs create a provenance sidecar containing project/version, mode, voice ID, backend/engine/model, text hash and character count, optional reference hash/duration, synthetic-marking state, and validated audio metadata.
+
+Raw spoken text is not copied into provenance. Temporary command-backend request JSON necessarily contains the raw text while the engine is running, but v0.14 deletes that file in a `finally` path after **both successful and failed** attempts. Partial audio from a failing backend is removed as well.
+
+## Voice runtime APIs
+
+```text
+GET  /api/voice/health
+POST /api/voice/tts
+GET  /api/voice/audio?artifact_id=<id>
+GET  /api/voice/provenance?artifact_id=<id>
+```
+
+`/api/cognitive/health` also reports the current `voice` skill binding and voice-output backend state.
+
+## Execution truth and learning
+
+v0.10 introduced auditable skill execution receipts. v0.11 added the privacy-minimized SHA-256 hash-chained execution-learning ledger. v0.12 connected ChatBox-triggered skill executions to that ledger. The planner component v0.13 can rank verified recurring signals without making them executable, and v0.14 includes ZoeVoiceGen skill attempts in the same readiness/receipt/learning path.
+
+## Zoe's persistent avatar
+
+The identity-preserving WebGL 2.5D rig remains the active visual runtime. It deforms Zoe's approved canonical texture instead of generating a replacement character.
+
+Zoe remains visible across Home, Projects, Creations, Memory, Tools and Settings and supports breathing, posture drift, safe-anchor walking, drag/snap relocation, speaking motion, gestures, and autonomous fidgets. WebGL failure falls back to the canonical static image and reduced-motion preferences are respected.
+
+The smartphone/search state remains restricted to genuine ready, started web execution. Merely mentioning web search, being offline, or failing preflight cannot trigger a fake phone-search animation.
+
+## ZoeForge
+
+ZoeForge v1.1 remains connected to the ChatBox through the same readiness/receipt lifecycle. Its canonical `zoe-nautical-v1` job can use Hunyuan3D-2mv when the configured GPU backend is ready. ZoeOS never renames a GLB and calls it a successful USDZ conversion.
 
 ### Working runtime principles
 
@@ -65,11 +196,23 @@ Useful development commands include `hello Zoe, wave`, `think about this`, `cele
 - Static avatar fallback when WebGL is unavailable and reduced-motion handling when requested by the OS/browser.
 - Renderer-neutral `ZoeVisualRuntime` and semantic avatar controller remain compatible with a future Live2D, Spine, Rive or 3D renderer.
 - v0.8 automatic skill discovery and manifest validation remain intact.
+## Current production boundary
 
-## Production boundary
+v0.14 creates the **runtime connection** for ZoeVoiceGen and makes it the preferred avatar speech path, but it does not pretend the underlying trained Zoe voice model already exists inside this repository. A real `ZOEVOICEGEN_URL` service or `ZOEVOICEGEN_COMMAND` engine must be configured before ZoeVoiceGen audio is reported as ready.
 
-`POST /api/chat` still uses a deterministic development adapter. It proves the complete ChatBox -> response -> gesture -> speech loop without pretending that the production Cognitive Core language-model transport has already been attached. `ZoeVisualRuntime.chat()` remains the connection point for that transport.
+Still to be connected or deepened:
+
+- native trainable Zoe TTS/VC model implementation behind the new ZoeVoiceGen runtime contract
+- voice-isolation and voice-conversion backend operations through the ChatBox
+- safe authorised-reference upload/file selection for browser Quick Clone
+- Zoe Animation Studio production execution from the ChatBox
+- Live Web Research and Multimodal File Understanding production executors
+- richer phoneme/viseme timing for the avatar
+- a higher-detail artist-authored Live2D/Spine/Rive/3D character rig if authored assets later replace the current canonical mesh texture.
 
 The current rig is a working 2.5D deformation system, not an artist-authored Live2D/Spine skeletal model. It creates independent approximate motion around major body regions, but the single canonical texture limits true hand articulation, independent eye/blink artwork, detailed mouth shapes, occlusion-aware limb layering and physical hair/cloth simulation. Those can be upgraded later without replacing ZoeOS's state, skill, ChatBox or character-identity architecture.
 
 See `ZOEOS_SYSTEM_MANIFEST.json`, `docs/architecture/AVATAR_RUNTIME.md`, `character/ZoeOS_Character_Manifest_v1.0.json`, `tests/smoke_test_v082_mesh_rig.py`, and `releases/v0.10.0/CHANGELOG.txt`.
+None of those remaining engines are presented as already complete.
+
+See `ZOEOS_SYSTEM_MANIFEST.json`, `docs/architecture/COGNITIVE_CHAT.md`, `docs/architecture/VOICE_RUNTIME.md`, `docs/architecture/EXECUTION_LEARNING.md`, `docs/architecture/AVATAR_RUNTIME.md`, `LEARNING_PLANNER_POLICY.json`, and `tests/smoke_test_v0140_voice.py`.

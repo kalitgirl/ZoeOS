@@ -1,0 +1,31 @@
+{
+  "schema": "zoeos.version-pin-drift-manifest.v1",
+  "version": "0.30.3",
+  "component": "zoeos_integration.version_pin_drift:scan_version_pin_drift",
+  "depends_on": [
+    "zoeos_integration.versioned_skill_compatibility:validate_versioned_skill_contract"
+  ],
+  "inputs": [
+    "ZOEOS_SYSTEM_MANIFEST.json",
+    "modules/ZoeVoiceGen/CURRENT.json",
+    "tests/**/*.py"
+  ],
+  "outputs": [
+    "active_version",
+    "stale_exact_pins",
+    "current_exact_pins",
+    "future_exact_pins",
+    "parse_errors",
+    "upgrade_blockers",
+    "fingerprint_sha256"
+  ],
+  "required_checks": [
+    "v0303_current_repo_has_no_stale_exact_voice_version_pins",
+    "v0303_stale_exact_pin_detected",
+    "v0303_minimum_version_assertion_not_flagged",
+    "v0303_unparseable_test_blocks_scan",
+    "v0303_current_exact_pin_classified_without_blocking",
+    "v0303_scanner_deterministic",
+    "v0303_scanner_has_no_execution_authority"
+  ]
+}

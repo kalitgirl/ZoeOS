@@ -1,0 +1,13 @@
+{
+  "component_version": "0.83.0",
+  "rules": [
+    "The complete supplied promotion-outcome learning chain must verify before provenance can be sealed.",
+    "Every supplied outcome_fingerprint must be unique.",
+    "At least two distinct failed outcomes must match the exact learned recipe fingerprint and failure key.",
+    "The planner recommendation must be the reviewed v0.81 deduplicated binding with dedupe_contract=outcome_fingerprint.",
+    "The sealed recipe file scope and required tests must exactly match the v0.82 preflight plan.",
+    "Replayed outcomes, tampered history, insufficient recurrence, unreviewed advice, path escapes, and authority escalation fail closed.",
+    "The record is metadata-only and grants no execution, staging, push, merge, release, or promotion authority."
+  ],
+  "next_safe_step": "carry the exact v0.83 distinct-recurrence provenance fingerprint into change evidence so Zoe can prove the self-change was selected because of genuine repeated facts rather than replay"
+}

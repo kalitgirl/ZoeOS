@@ -1,0 +1,7 @@
+{
+  "module": "ZoeCode",
+  "version": "1.0.0",
+  "path": "modules/ZoeCode/v1.0.0",
+  "manifest": "modules/ZoeCode/v1.0.0/MODULE_MANIFEST.json",
+  "release_channel": "stable"
+}
