@@ -4,16 +4,38 @@
   const avatar = document.getElementById('zoeAvatar');
   const canvas = document.getElementById('zoeCanvas');
   if (!avatar || !canvas) return;
+  // One renderer owns this canvas, even if a host injects the script twice.
+  if (canvas.dataset.rigInitialized === 'true') return;
+  canvas.dataset.rigInitialized = 'true';
+  let frame = null;
+  let failed = false;
 
-  const gl = canvas.getContext('webgl', {
-    alpha: true,
-    antialias: true,
-    premultipliedAlpha: false,
-    preserveDrawingBuffer: false,
-  });
+  function useStaticFallback() {
+    failed = true;
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    avatar.classList.remove('rig-ready');
+    avatar.dataset.rig = 'static-fallback';
+    if (window.ZoeMeshRig) window.ZoeMeshRig.supported = false;
+  }
+
+  canvas.addEventListener('webglcontextlost', useStaticFallback);
+
+  let gl;
+  try {
+    gl = canvas.getContext('webgl', {
+      alpha: true,
+      antialias: true,
+      premultipliedAlpha: false,
+      preserveDrawingBuffer: false,
+    });
+  } catch (error) {
+    useStaticFallback();
+    return;
+  }
 
   if (!gl) {
-    avatar.dataset.rig = 'static-fallback';
+    useStaticFallback();
     return;
   }
 
@@ -57,7 +79,7 @@
     }
   } catch (error) {
     console.warn('Zoe mesh rig unavailable:', error);
-    avatar.dataset.rig = 'static-fallback';
+    useStaticFallback();
     return;
   }
 
@@ -354,22 +376,43 @@
 
   const image = new Image();
   image.decoding = 'async';
-  image.src = '/assets/zoe_body.svg';
 
   image.onload = () => {
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    avatar.classList.add('rig-ready');
-    avatar.dataset.rig = 'mesh';
-    requestAnimationFrame(render);
+    if (failed) return;
+    try {
+      if (!image.naturalWidth || !image.naturalHeight) {
+        throw new Error('avatar_image_empty');
+      }
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      if (gl.getError() !== gl.NO_ERROR) throw new Error('avatar_texture_upload_failed');
+      frame = requestAnimationFrame(render);
+    } catch (error) {
+      console.warn('Zoe mesh texture unavailable:', error);
+      useStaticFallback();
+    }
   };
 
-  image.onerror = () => {
-    avatar.dataset.rig = 'static-fallback';
-  };
+  image.onerror = useStaticFallback;
 
   function render(milliseconds) {
+    frame = null;
+    if (failed) return;
+    try {
+      draw(milliseconds);
+      if (gl.getError() !== gl.NO_ERROR) throw new Error('avatar_draw_failed');
+      // Keep the static image visible until the first frame really draws.
+      avatar.classList.add('rig-ready');
+      avatar.dataset.rig = 'mesh';
+      frame = requestAnimationFrame(render);
+    } catch (error) {
+      console.warn('Zoe mesh drawing unavailable:', error);
+      useStaticFallback();
+    }
+  }
+
+  function draw(milliseconds) {
     const time = milliseconds / 1000;
     const state = motionState(time);
 
@@ -395,7 +438,6 @@
     gl.vertexAttribPointer(texcoordLocation, 2, gl.FLOAT, false, 0, 0);
 
     gl.drawArrays(gl.TRIANGLES, 0, deformed.length / 2);
-    requestAnimationFrame(render);
   }
 
   window.ZoeMeshRig = {
@@ -404,4 +446,6 @@
     texture: '/assets/zoe_body.svg',
     regions: ['head', 'torso', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'hair'],
   };
+  // Handlers and public status must be ready before a cached image can load.
+  image.src = '/assets/zoe_body.svg';
 })();

@@ -13,7 +13,7 @@
   pointer-events: none;
 }
 
-.stage.presence-overlay {
+.dashboard .stage.presence-overlay {
   position: fixed;
   right: 18px;
   bottom: 82px;
@@ -21,7 +21,8 @@
   top: auto;
   z-index: 58;
   width: clamp(190px, 22vw, 300px);
-  height: clamp(270px, 46vh, 430px);
+  --zoe-presence-height: clamp(270px, 46vh, 430px);
+  height: var(--zoe-presence-height);
   min-height: 0;
   border: 0;
   border-radius: 0;
@@ -31,23 +32,28 @@
   pointer-events: none;
 }
 
-.stage.presence-overlay.presence-left { right: auto; left: 205px; }
-.stage.presence-overlay.presence-right { right: 18px; left: auto; }
-.stage.presence-overlay .sunset,
-.stage.presence-overlay .gesture-dock,
-.stage.presence-overlay .avatar-debug { display: none !important; }
-.stage.presence-overlay .avatar {
+.dashboard .stage.presence-overlay.presence-left { right: auto; left: 205px; }
+.dashboard .stage.presence-overlay.presence-right { right: 18px; left: auto; }
+.dashboard .stage.presence-overlay .stage-glow,
+.dashboard .stage.presence-overlay .zoe-callout,
+.dashboard .stage.presence-overlay .sunset,
+.dashboard .stage.presence-overlay .gesture-dock,
+.dashboard .stage.presence-overlay .avatar-debug { display: none !important; }
+.dashboard .stage.presence-overlay .avatar {
   --x: 50% !important;
   --y: 100% !important;
-  width: min(245px, 21vw);
-  max-height: 100%;
+  /* Keep the canonical 125:230 image inside the compact overlay with headroom. */
+  width: min(210px, calc((var(--zoe-presence-height) - 16px) * 125 / 230), 85%);
+  left: 50%;
+  top: 100%;
+  max-height: none;
   pointer-events: auto;
   filter: drop-shadow(0 18px 22px rgba(0,0,0,.5));
 }
-.stage.presence-overlay .avatar:hover {
+.dashboard .stage.presence-overlay .avatar:hover {
   filter: drop-shadow(0 20px 28px rgba(206,91,255,.34));
 }
-.stage.presence-overlay .speech-bubble {
+.dashboard .stage.presence-overlay .speech-bubble {
   left: auto;
   right: 68%;
   top: 8%;
@@ -57,18 +63,17 @@
 
 @media (max-width: 760px) {
   .dashboard.secondary-mode { inset: 0; }
-  .stage.presence-overlay {
+  .dashboard .stage.presence-overlay {
     right: max(6px, env(safe-area-inset-right));
     bottom: calc(132px + env(safe-area-inset-bottom));
     width: 154px;
-    height: 238px;
+    --zoe-presence-height: 238px;
   }
-  .stage.presence-overlay.presence-left {
+  .dashboard .stage.presence-overlay.presence-left {
     left: max(6px, env(safe-area-inset-left));
     right: auto;
   }
-  .stage.presence-overlay .avatar { width: 145px; }
-  .stage.presence-overlay .speech-bubble {
+  .dashboard .stage.presence-overlay .speech-bubble {
     right: 52%;
     top: 5%;
     width: min(170px, 58vw);
@@ -77,10 +82,9 @@
 }
 
 @media (max-width: 390px) {
-  .stage.presence-overlay { width: 132px; height: 205px; }
-  .stage.presence-overlay .avatar { width: 124px; }
+  .dashboard .stage.presence-overlay { width: 132px; --zoe-presence-height: 205px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage.presence-overlay .avatar { transition: none !important; }
+  .dashboard .stage.presence-overlay .avatar { transition: none !important; }
 }
