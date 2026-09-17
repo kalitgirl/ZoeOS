@@ -12,7 +12,7 @@ def test_single_canonical_avatar_file_is_the_runtime_asset():
     assert avatar.exists()
     text = avatar.read_text(encoding="utf-8")
     assert "Canonical Zoe" in text
-    assert "data:image/webp;base64," in text
+    assert "data:image/jpeg;base64," in text
 
 
 def test_obsolete_avatar_fragments_are_removed():

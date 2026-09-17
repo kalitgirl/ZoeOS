@@ -1,1 +1,224 @@
-"""\nTests for Enhanced ChatGPT Integration\n\nTests cover:\n- Configuration validation\n- Error handling\n- Response processing\n- Usage statistics\n- Fallback behavior\n"""\n\nimport unittest\nimport os\nfrom unittest.mock import Mock, patch, MagicMock\nfrom zoeos_integration.chatgpt_enhanced import (\n    ChatGPTConfig,\n    EnhancedChatGPT,\n    get_chatgpt,\n    initialize_chatgpt,\n)\n\n\nclass TestChatGPTConfig(unittest.TestCase):\n    """Test ChatGPTConfig"""\n    \n    def setUp(self):\n        """Set up test fixtures"""\n        self.original_env = os.environ.copy()\n    \n    def tearDown(self):\n        """Restore environment"""\n        os.environ.clear()\n        os.environ.update(self.original_env)\n    \n    def test_config_defaults(self):\n        """Test default configuration values"""\n        # Clear API key\n        os.environ.pop(\"OPENAI_API_KEY\", None)\n        config = ChatGPTConfig()\n        \n        self.assertEqual(config.model, \"gpt-4-turbo\")\n        self.assertEqual(config.base_url, \"https://api.openai.com/v1\")\n        self.assertEqual(config.max_retries, 3)\n        self.assertEqual(config.timeout, 30)\n        self.assertEqual(config.temperature, 0.7)\n        self.assertEqual(config.max_tokens, 2048)\n        self.assertTrue(config.enable_streaming)\n    \n    def test_config_from_env(self):\n        """Test configuration from environment variables"""\n        os.environ[\"OPENAI_API_KEY\"] = \"test-key\"\n        os.environ[\"ZOEOS_OPENAI_MODEL\"] = \"gpt-3.5-turbo\"\n        os.environ[\"ZOEOS_OPENAI_TEMPERATURE\"] = \"0.5\"\n        \n        config = ChatGPTConfig()\n        self.assertEqual(config.api_key, \"test-key\")\n        self.assertEqual(config.model, \"gpt-3.5-turbo\")\n        self.assertEqual(config.temperature, 0.5)\n    \n    def test_is_configured(self):\n        """Test is_configured method"""\n        os.environ.pop(\"OPENAI_API_KEY\", None)\n        config = ChatGPTConfig()\n        self.assertFalse(config.is_configured())\n        \n        os.environ[\"OPENAI_API_KEY\"] = \"test-key\"\n        config = ChatGPTConfig()\n        self.assertTrue(config.is_configured())\n    \n    def test_validate_missing_key(self):\n        """Test validation with missing API key"""\n        os.environ.pop(\"OPENAI_API_KEY\", None)\n        config = ChatGPTConfig()\n        is_valid, message = config.validate()\n        \n        self.assertFalse(is_valid)\n        self.assertIn(\"OPENAI_API_KEY\", message)\n    \n    def test_validate_valid_config(self):\n        """Test validation with valid configuration"""\n        os.environ[\"OPENAI_API_KEY\"] = \"test-key\"\n        config = ChatGPTConfig()\n        is_valid, message = config.validate()\n        \n        self.assertTrue(is_valid)\n\n\nclass TestEnhancedChatGPT(unittest.TestCase):\n    """Test EnhancedChatGPT"""\n    \n    def setUp(self):\n        """Set up test fixtures"""\n        self.original_env = os.environ.copy()\n        os.environ[\"OPENAI_API_KEY\"] = \"test-key-123\"\n    \n    def tearDown(self):\n        """Restore environment"""\n        os.environ.clear()\n        os.environ.update(self.original_env)\n    \n    def test_initialization_without_key(self):\n        """Test initialization without API key"""\n        os.environ.pop(\"OPENAI_API_KEY\", None)\n        chatgpt = EnhancedChatGPT()\n        \n        self.assertFalse(chatgpt.is_available)\n        self.assertIsNone(chatgpt.client)\n    \n    def test_fallback_response(self):\n        """Test fallback response when ChatGPT unavailable"""\n        os.environ.pop(\"OPENAI_API_KEY\", None)\n        chatgpt = EnhancedChatGPT()\n        \n        messages = [{\"role\": \"user\", \"content\": \"Hello\"}]\n        response = chatgpt.chat(messages)\n        \n        self.assertIsNotNone(response[\"error\"])\n        self.assertEqual(response[\"finish_reason\"], \"fallback\")\n        self.assertIn(\"fallback mode\", response[\"content\"].lower())\n    \n    def test_usage_stats(self):\n        """Test usage statistics tracking"""\n        os.environ.pop(\"OPENAI_API_KEY\", None)\n        chatgpt = EnhancedChatGPT()\n        \n        stats = chatgpt.get_usage_stats()\n        self.assertEqual(stats[\"total_requests\"], 0)\n        self.assertEqual(stats[\"total_tokens_used\"], 0)\n        self.assertEqual(stats[\"errors\"], 0)\n        \n        chatgpt.reset_usage_stats()\n        stats = chatgpt.get_usage_stats()\n        self.assertEqual(stats[\"total_requests\"], 0)\n\n\nclass TestGlobalInstance(unittest.TestCase):\n    """Test global ChatGPT instance"""\n    \n    def setUp(self):\n        """Set up test fixtures"""\n        self.original_env = os.environ.copy()\n    \n    def tearDown(self):\n        """Restore environment"""\n        os.environ.clear()\n        os.environ.update(self.original_env)\n    \n    def test_get_chatgpt_singleton(self):\n        """Test that get_chatgpt returns singleton"""\n        os.environ[\"OPENAI_API_KEY\"] = \"test-key\"\n        instance1 = get_chatgpt()\n        instance2 = get_chatgpt()\n        \n        self.assertIs(instance1, instance2)\n    \n    def test_initialize_chatgpt(self):\n        """Test initialize_chatgpt creates new instance"""\n        os.environ[\"OPENAI_API_KEY\"] = \"test-key\"\n        config = ChatGPTConfig()\n        instance = initialize_chatgpt(config)\n        \n        self.assertIsNotNone(instance)\n        self.assertIsInstance(instance, EnhancedChatGPT)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n
+"""
+Tests for Enhanced ChatGPT Integration
+
+Tests cover:
+- Configuration validation
+- Error handling
+- Response processing
+- Usage statistics
+- Fallback behavior
+"""
+
+import unittest
+import os
+from unittest.mock import Mock, patch, MagicMock
+from pathlib import Path
+from types import SimpleNamespace
+import runpy
+import sys
+from zoeos_integration.chatgpt_enhanced import (
+    ChatGPTConfig,
+    EnhancedChatGPT,
+    get_chatgpt,
+    initialize_chatgpt,
+)
+
+
+class OfflineClientTestCase(unittest.TestCase):
+    """Never contact a model provider, even when a test uses a dummy API key."""
+
+    def setUp(self):
+        super().setUp()
+        env = patch.dict(os.environ, {}, clear=True)
+        env.start()
+        self.addCleanup(env.stop)
+        client = patch("zoeos_integration.chatgpt_enhanced.OpenAI")
+        self.mock_client = client.start()
+        self.addCleanup(client.stop)
+        instance = patch("zoeos_integration.chatgpt_enhanced._chatgpt_instance", None)
+        instance.start()
+        self.addCleanup(instance.stop)
+
+
+class TestChatGPTConfig(OfflineClientTestCase):
+    """Test ChatGPTConfig"""
+
+    def setUp(self):
+        """Set up test fixtures"""
+        super().setUp()
+        self.original_env = os.environ.copy()
+
+    def tearDown(self):
+        """Restore environment"""
+        os.environ.clear()
+        os.environ.update(self.original_env)
+
+    def test_config_defaults(self):
+        """Test default configuration values"""
+        # Clear API key
+        os.environ.pop("OPENAI_API_KEY", None)
+        config = ChatGPTConfig()
+
+        self.assertEqual(config.model, "gpt-4-turbo")
+        self.assertEqual(config.base_url, "https://api.openai.com/v1")
+        self.assertEqual(config.max_retries, 3)
+        self.assertEqual(config.timeout, 30)
+        self.assertEqual(config.temperature, 0.7)
+        self.assertEqual(config.max_tokens, 2048)
+        self.assertTrue(config.enable_streaming)
+
+    def test_config_from_env(self):
+        """Test configuration from environment variables"""
+        os.environ["OPENAI_API_KEY"] = "test-key"
+        os.environ["ZOEOS_OPENAI_MODEL"] = "gpt-3.5-turbo"
+        os.environ["ZOEOS_OPENAI_TEMPERATURE"] = "0.5"
+
+        config = ChatGPTConfig()
+        self.assertEqual(config.api_key, "test-key")
+        self.assertEqual(config.model, "gpt-3.5-turbo")
+        self.assertEqual(config.temperature, 0.5)
+
+    def test_is_configured(self):
+        """Test is_configured method"""
+        os.environ.pop("OPENAI_API_KEY", None)
+        config = ChatGPTConfig()
+        self.assertFalse(config.is_configured())
+
+        os.environ["OPENAI_API_KEY"] = "test-key"
+        config = ChatGPTConfig()
+        self.assertTrue(config.is_configured())
+
+    def test_validate_missing_key(self):
+        """Test validation with missing API key"""
+        os.environ.pop("OPENAI_API_KEY", None)
+        config = ChatGPTConfig()
+        is_valid, message = config.validate()
+
+        self.assertFalse(is_valid)
+        self.assertIn("OPENAI_API_KEY", message)
+
+    def test_validate_valid_config(self):
+        """Test validation with valid configuration"""
+        os.environ["OPENAI_API_KEY"] = "test-key"
+        config = ChatGPTConfig()
+        is_valid, message = config.validate()
+
+        self.assertTrue(is_valid)
+
+
+class TestEnhancedChatGPT(OfflineClientTestCase):
+    """Test EnhancedChatGPT"""
+
+    def setUp(self):
+        """Set up test fixtures"""
+        super().setUp()
+        self.original_env = os.environ.copy()
+        os.environ["OPENAI_API_KEY"] = "test-key-123"
+
+    def tearDown(self):
+        """Restore environment"""
+        os.environ.clear()
+        os.environ.update(self.original_env)
+
+    def test_initialization_without_key(self):
+        """Test initialization without API key"""
+        os.environ.pop("OPENAI_API_KEY", None)
+        chatgpt = EnhancedChatGPT()
+
+        self.assertFalse(chatgpt.is_available)
+        self.assertIsNone(chatgpt.client)
+
+    def test_fallback_response(self):
+        """Test fallback response when ChatGPT unavailable"""
+        os.environ.pop("OPENAI_API_KEY", None)
+        chatgpt = EnhancedChatGPT()
+
+        messages = [{"role": "user", "content": "Hello"}]
+        response = chatgpt.chat(messages)
+
+        self.assertIsNotNone(response["error"])
+        self.assertEqual(response["finish_reason"], "fallback")
+        self.assertIn("fallback mode", response["content"].lower())
+
+    def test_usage_stats(self):
+        """Test usage statistics tracking"""
+        os.environ.pop("OPENAI_API_KEY", None)
+        chatgpt = EnhancedChatGPT()
+
+        stats = chatgpt.get_usage_stats()
+        self.assertEqual(stats["total_requests"], 0)
+        self.assertEqual(stats["total_tokens_used"], 0)
+        self.assertEqual(stats["errors"], 0)
+
+        chatgpt.reset_usage_stats()
+        stats = chatgpt.get_usage_stats()
+        self.assertEqual(stats["total_requests"], 0)
+
+
+    def test_zero_temperature_is_not_replaced_by_default(self):
+        chatgpt = EnhancedChatGPT()
+        chatgpt._process_response = Mock(return_value={"ok": True})
+        chatgpt.chat([{"role": "user", "content": "fixture"}], temperature=0.0, stream=False)
+        self.assertEqual(self.mock_client.return_value.chat.completions.create.call_args.kwargs["temperature"], 0.0)
+
+    def test_stream_ignores_empty_choices_and_retains_finish_reason(self):
+        chatgpt = EnhancedChatGPT()
+        chunks = [
+            SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content="hello"), finish_reason=None)]),
+            SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=None), finish_reason="length")]),
+            SimpleNamespace(choices=[]),
+        ]
+        result = chatgpt._process_stream(iter(chunks))
+        self.assertEqual(result["content"], "hello")
+        self.assertEqual(result["finish_reason"], "length")
+        self.assertIsNone(result["error"])
+
+    def test_failed_initialization_releases_unusable_client(self):
+        self.mock_client.return_value.models.retrieve.side_effect = RuntimeError("offline fixture")
+        chatgpt = EnhancedChatGPT()
+        self.assertFalse(chatgpt.is_available)
+        self.assertIsNone(chatgpt.client)
+
+    def test_missing_optional_sdk_keeps_local_fallback_importable(self):
+        path = Path(__file__).resolve().parents[1] / "zoeos_integration/chatgpt_enhanced.py"
+        with patch.dict(sys.modules, {"openai": None}):
+            module = runpy.run_path(str(path))
+        client = module["EnhancedChatGPT"]()
+        self.assertFalse(client.is_available)
+        self.assertIsNone(client.client)
+        self.assertEqual(client.chat([{"role": "user", "content": "fixture"}])["finish_reason"], "fallback")
+
+
+class TestGlobalInstance(OfflineClientTestCase):
+    """Test global ChatGPT instance"""
+
+    def setUp(self):
+        """Set up test fixtures"""
+        super().setUp()
+        self.original_env = os.environ.copy()
+
+    def tearDown(self):
+        """Restore environment"""
+        os.environ.clear()
+        os.environ.update(self.original_env)
+
+    def test_get_chatgpt_singleton(self):
+        """Test that get_chatgpt returns singleton"""
+        os.environ["OPENAI_API_KEY"] = "test-key"
+        instance1 = get_chatgpt()
+        instance2 = get_chatgpt()
+
+        self.assertIs(instance1, instance2)
+
+    def test_initialize_chatgpt(self):
+        """Test initialize_chatgpt creates new instance"""
+        os.environ["OPENAI_API_KEY"] = "test-key"
+        config = ChatGPTConfig()
+        instance = initialize_chatgpt(config)
+
+        self.assertIsNotNone(instance)
+        self.assertIsInstance(instance, EnhancedChatGPT)
+
+
+if __name__ == "__main__":
+    unittest.main()
