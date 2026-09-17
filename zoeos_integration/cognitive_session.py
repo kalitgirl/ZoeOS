@@ -8,6 +8,14 @@ from .cognitive_transport import CognitiveTransport, default_transport
 from .identity import correct_creator_attribution, creator_reply, identity_instructions
 
 
+def normalize_chat_text(text: str) -> str:
+    raw = str(text or "").strip()
+    if re.match(r"^(?:/skill\s+surfacecorrect\b|zoe\s*surface\s*correct\b)", raw, re.I):
+        # JSON strings can contain repeated spaces in filenames and prompts.
+        return raw[:4000]
+    return " ".join(raw.split())[:4000]
+
+
 @dataclass(frozen=True)
 class SkillBinding:
     executor: Callable[[dict], object]
@@ -49,6 +57,10 @@ class ZoeCognitiveSession:
     """
 
     SKILL_PATTERNS = {
+        "surfacecorrect": (
+            r"\bzoe\s*surface\s*correct\b",
+            r"\b(?:verify|check|correct|repair|refine)\b.{0,30}\btattoos?\b",
+        ),
         "forge": (
             r"\bzoeforge\b",
             r"\b(generate|create|make|build|reconstruct)\b.{0,30}\b(3d|glb|usdz|model)\b",
@@ -266,7 +278,7 @@ class ZoeCognitiveSession:
         )
 
     def respond(self, text: str, *, history: list[dict] | None = None) -> CognitiveTurn:
-        clean = " ".join((text or "").strip().split())[:4000]
+        clean = normalize_chat_text(text)
         if not clean:
             return CognitiveTurn(False, "", provider_error="empty_message")
 

@@ -187,6 +187,7 @@ async function sendMessage(text) {
     });
     const data = await response.json();
     const message = data.message || 'I’m here.';
+    if (data.skill_id === 'surfacecorrect') renderSurfaceCorrect(data);
     if (data.avatar) {
       setStatus(data.avatar);
       if (data.avatar.gesture && data.avatar.gesture !== 'idle') {
@@ -205,6 +206,51 @@ async function sendMessage(text) {
   } finally {
     input.placeholder = 'Ask Zoe anything…';
   }
+}
+
+function renderSurfaceCorrect(data) {
+  let panel = $('#surfaceCorrectResult');
+  if (!panel) {
+    panel = document.createElement('section');
+    panel.id = 'surfaceCorrectResult';
+    panel.className = 'surfacecorrect-result glass';
+    panel.setAttribute('aria-label', 'ZoeSurfaceCorrect result');
+    panel.setAttribute('aria-live', 'polite');
+    $('.app-shell').append(panel);
+  }
+  panel.replaceChildren();
+  const header = document.createElement('header');
+  const heading = document.createElement('h3');
+  heading.textContent = 'ZoeSurfaceCorrect';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = '×';
+  close.setAttribute('aria-label', 'Close correction result');
+  close.addEventListener('click', () => { panel.hidden = true; });
+  header.append(heading, close);
+  const message = document.createElement('p');
+  message.textContent = data.message;
+  panel.append(header, message);
+  const result = data.execution_receipt?.result_summary;
+  if (data.ok && /^surface_[0-9a-f]{32}$/.test(result?.artifact_id || '')) {
+    const base = `/api/surfacecorrect/artifact?artifact_id=${result.artifact_id}`;
+    const report = document.createElement('a');
+    report.href = `${base}&kind=report`;
+    report.download = 'ZoeSurfaceCorrect-report.json';
+    report.textContent = 'Download verification report';
+    panel.append(report);
+    if (result.image_url && result.verified === true) {
+      const image = document.createElement('img');
+      image.src = `${base}&kind=image`;
+      image.alt = 'Tattoo correction result';
+      const download = document.createElement('a');
+      download.href = image.src;
+      download.download = 'ZoeSurfaceCorrect.png';
+      download.textContent = 'Download corrected image';
+      panel.append(image, download);
+    }
+  }
+  panel.hidden = false;
 }
 
 form.addEventListener('submit', (event) => {

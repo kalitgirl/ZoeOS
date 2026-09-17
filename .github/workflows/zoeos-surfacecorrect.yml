@@ -1,0 +1,29 @@
+name: ZoeSurfaceCorrect integration
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install image test dependency
+        run: python -m pip install -r tests/requirements-avatar.txt
+      - name: Test registration, image verification, and owner-session integration
+        env:
+          PYTHONPATH: .
+        run: |
+          python tests/smoke_test_v_surfacecorrect_001.py
+          python -m unittest discover -s tests -p 'test_surfacecorrect.py' -v

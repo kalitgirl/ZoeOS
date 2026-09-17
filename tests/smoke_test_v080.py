@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parents[1]
 r,ids=SkillRegistry.discover(root/"skills")
 required={"animation","voice","forge","web_research","file_understanding"}
 assert required <= set(ids)
-assert set(ids) <= required|{"imagegen","evolution","zoecode_v1"}
+assert set(ids) <= required|{"imagegen","evolution","zoecode_v1","surfacecorrect"}
 assert r.get("voice").name=="ZoeVoiceGen"
 if "imagegen" in ids: assert r.get("imagegen").name=="Zoe ImageGen"
 if "zoecode_v1" in ids: assert r.get("zoecode_v1").name=="ZoeCode v1.0"

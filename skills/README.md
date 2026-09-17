@@ -10,6 +10,14 @@ skills/<name>/
 
 Runtime code, references, assets, and other files may live in the same skill folder when that skill needs them. Repository validation rejects a skill manifest without its own non-empty `SKILL.md`.
 
+## ZoeSurfaceCorrect
+
+The main ChatBox connects to [ZoeSurfaceCorrect 0.1.0](surfacecorrect/README.md)
+for tattoo-reference planning, verification, and bounded local correction.
+Open the owner-session launch link, then enter `/skill surfacecorrect help`.
+Verification requires Pillow; correction also requires configured local
+ImageGen model weights. See [integration validation](../docs/SURFACECORRECT_INTEGRATION.md).
+
 ## Adding a skill
 
 1. Create `skills/<name>/SKILL.md` with YAML frontmatter containing `name` and `description`.
