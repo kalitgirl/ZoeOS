@@ -1,0 +1,8 @@
+ZoeOS 0.94.0-p8: stable-bound project-state anchor
+
+- Add a stdlib-only, read-only ProjectStateAnchor that verifies the latest stable artifact checksum and repository identity before inspecting project bytes.
+- Hash the exact regular-file tree deterministically with bounded file/byte limits, rejecting symlinks, traversal, ambiguous paths, foreign artifacts and tampered state envelopes.
+- Add deterministic project-state delta reporting for added, removed and modified paths so ZoeOS can review drift before preparing another safe step.
+- Keep the externally supplied repository commit as a reference only and explicitly record that commit-to-tree equivalence is not verified by this component.
+- Add policy, manifest, reusable learning rules, operator instructions and focused regression tests. No command execution, source editing, memory persistence, staging/push, merge, deployment or promotion authority is added.
+- Stable base: checksum-verified v0.94.0-p7 artifact SHA-256 5470229ea743355adbd46150ab3ac9c4e59cd161cf133e6b5d70a96cc7e2a48a from merged main commit 179dbbde5e4e4d4e658fa353b278459ed862d212.
