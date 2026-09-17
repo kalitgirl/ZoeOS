@@ -95,5 +95,6 @@ python tests/smoke_test_v_surfacecorrect_001.py
 python -m unittest discover -s tests -p 'test_surfacecorrect.py' -v
 ```
 
-Integration base: uploaded `ZoeOS-main(4).zip`, archive commit
-`ceebf79ce7776b3c8f404af9a915140979b65542`.
+Integrated against GitHub `main` at
+`ae67a0f5b3874b3ad54ab90be3b074458e2373e7`. See
+[integration validation](../../docs/SURFACECORRECT_INTEGRATION.md).

@@ -42,22 +42,25 @@ python tests/http_test_painted_room.py
 
 The controller tests execute the shipped app/controller with deterministic DOM
 doubles and real motion/gait modules. They do not certify browser rendering or
-audio hardware. Browser/iPhone visual validation remains pending. The painted
+audio hardware. Physical-iPhone visual validation remains pending. The painted
 artwork is retained from the v0.4.2 candidate; existing voice backends are preserved.
 
-This merge candidate uses the complete source export at `a89adef` as its baseline.
+The painted candidate originated from source export `a89adef` and is reconciled
+with the current p8 repository baseline, including SurfaceCorrect PR #324.
 It preserves ZoeCode, ChatBox audio attachments and the existing presence API.
 The legacy walking guard yields to painted movement, and resizing or switching
 workspaces no longer replaces a saved destination. Compact modal avoidance moves
 the actual painted host and remains stable under repeated layout notifications.
-See `MERGE_PREPARATION_PAINTED_ROOM_v0.4.2.json` for validation and merge status.
+`MERGE_PREPARATION_PAINTED_ROOM_v0.4.2.json` records the historical candidate;
+see the September integration report above for current validation and limits.
 
 The browser acceptance update adds wrapping stage controls and a separate
 Playwright suite for desktop Chromium and phone-sized Chromium/WebKit. Its CI
 workflow saves screenshots, videos and failure traces. See
 [`tests/browser/README.md`](tests/browser/README.md) for scope and commands.
-Test collection succeeds; a real browser run and GitHub publication are still
-pending. This update does not change the painted runtime's version or artwork.
+Manual desktop/phone-sized previews have been exercised. GitHub's real-browser
+checks are required before merge; physical-device acceptance remains separate.
+This update does not change the painted runtime's version or artwork.
 
 Interrupted turns now continue from the artwork mixture already on screen.
 Small heading corrections near a front/side/back boundary retain the current

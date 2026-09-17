@@ -1,6 +1,7 @@
 # ZoeOS feature reconciliation — 17 September 2026
 
-Base: `ae67a0f5b3874b3ad54ab90be3b074458e2373e7` (`main`, p8).
+Base: `ae67a0f5b3874b3ad54ab90be3b074458e2373e7` (`main`, p8), reconciled with
+`1f4eda24fd092888a7af0b8ba337139023ba03da` (SurfaceCorrect PR #324).
 
 ## Integrated in this change
 
@@ -41,13 +42,17 @@ those exact bytes, while current code is exercised independently.
 - Project-state hardening: 9 passed, 1 APFS filename case skipped after its
   serialization assertion passed; Linux CI exercises that filename case.
 - Existing p8 project-state tests: 16 pass.
-- Avatar/gait/fallback Node suite: 69 pass before responsive draw-scale change;
-  final run required again before merge.
+- Avatar/gait/fallback Node suite: 69 pass, including responsive draw scale.
 - DOM structure: 6 pass. Manual in-app-browser desktop and 390×844 previews show
   artwork and working movement controls; no console errors observed in that check.
 
-Exact-head GitHub checks and the final Xcode build must be checked before merge;
-local checks above do not assert that remote CI passed.
+- macOS SwiftUI shell: Xcode Debug build passed with signing disabled. This is
+  the repository's macOS target, not a device test or the older standalone iOS app.
+- Voice Studio: 75 tests pass; animation preflight: 35 tests pass. These exercise
+  contracts and readiness, not installed model inference or production voice quality.
+
+Exact-head GitHub checks must be checked before merge; local checks above do not
+assert that remote CI passed.
 
 ## Not claimed complete
 

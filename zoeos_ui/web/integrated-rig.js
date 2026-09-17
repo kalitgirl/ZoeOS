@@ -68,7 +68,7 @@
   function updateAvatarHitTarget() {
     if (!motionState || !metrics) return;
     const p = window.ZoeCharacter.project(motionState.position);
-    const height = 270 / (1 + motionState.position.depth * 1.15) * metrics.fit;
+    const height = metrics.bodyHeight * metrics.fit;
     avatar.style.setProperty('--x', `${metrics.ox + p.x * metrics.fit}px`);
     avatar.style.setProperty('--y', `${metrics.oy + p.y * metrics.fit}px`);
     avatar.style.setProperty('--zoe-hit-height', `${height}px`);

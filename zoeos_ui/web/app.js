@@ -274,8 +274,15 @@ async function sendMessage(text) {
 }
 
 function renderSurfaceCorrect(data) {
-  const panel = $('#surfaceCorrectResult');
-  if (!panel) return;
+  let panel = $('#surfaceCorrectResult');
+  if (!panel) {
+    panel = document.createElement('section');
+    panel.id = 'surfaceCorrectResult';
+    panel.className = 'surfacecorrect-result glass';
+    panel.setAttribute('aria-label', 'ZoeSurfaceCorrect result');
+    panel.setAttribute('aria-live', 'polite');
+    $('.app-shell').append(panel);
+  }
   panel.replaceChildren();
   const header = document.createElement('header');
   const heading = document.createElement('h3');

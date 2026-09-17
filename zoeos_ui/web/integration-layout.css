@@ -8,7 +8,7 @@
   .mood-card { grid-row: 4; }
   .wardrobe-card { grid-row: 5; }
   .quick-actions { grid-row: 6; }
-  .runtime-panels { grid-row: 7; }
+  .neon-dashboard .runtime-panels { grid-row: 7; }
 }
 .neon-stage .zoe-callout { display: none; }
 .neon-stage .gesture-dock { z-index: 46; flex-wrap: wrap; opacity: 1; }

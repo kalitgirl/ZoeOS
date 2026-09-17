@@ -162,7 +162,8 @@ test('final page exit disposes once, resolves journeys and rejects later command
 test('hit target follows the renderer projection in room and compact layouts', () => {
   for (const [width, height] of [[1000, 640], [390, 500], [190, 360]]) {
     const h = createHarness({width, height});
-    const expected = 270 / 1.115 * h.getDraw().settings.layout.fit;
+    const layout = h.getDraw().settings.layout;
+    const expected = layout.bodyHeight * layout.fit;
     assert.ok(Math.abs(parseFloat(h.element('zoeAvatar').properties['--zoe-hit-height']) - expected) < .001);
     assert.equal(h.snapshot().presence.mode, width < 280 ? 'compact' : 'room');
     h.rig.destroy();
