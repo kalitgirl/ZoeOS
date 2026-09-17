@@ -17,3 +17,5 @@
 .secondary-view p { max-width: 55ch; }
 /* Runtime state belongs in the status card, never in an avatar HUD. */
 .avatar-debug { display: none !important; }
+.agent-intro { font-size: 13px; line-height: 1.5; }
+.agent-intro p { margin: 0 0 12px; }

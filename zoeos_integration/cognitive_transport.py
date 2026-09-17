@@ -183,9 +183,9 @@ class LocalFallbackTransport(CognitiveTransport):
         if not last:
             return CognitiveReply(False, provider=self.name, error="empty_message")
         text = (
-            "I’m running in ZoeOS local fallback mode, so my avatar and connected skills still work, "
-            "but the full Cognitive Core model is not configured on this machine yet. Set OPENAI_API_KEY "
-            "on the ZoeOS server to enable model-backed conversation."
+            "I’m Zoe, the AI agent in ZoeOS. I’m currently in local fallback mode: only ready, connected "
+            "skills can execute, and the full Cognitive Core model is not configured on this machine yet. "
+            "Set OPENAI_API_KEY on the ZoeOS server to enable model-backed reasoning and conversation."
         )
         return CognitiveReply(True, text=text, provider=self.name, model="local-fallback")
 

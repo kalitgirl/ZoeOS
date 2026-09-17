@@ -1,5 +1,20 @@
 # ZoeOS
 
+## Zoe is an AI agent
+
+Zoe is Kaliya's persistent AI agent, not merely a chatbot. Chat and voice are
+interaction channels for goals, questions and task requests. Her role is to plan
+work, use connected tools within the authorised task, and report verified results
+or concrete blockers. The interface presents this as **Work with Zoe**, with a
+task input rather than a canned conversation. Standalone identity questions also
+receive the same agent identity without a configured language model.
+
+This distinction does not certify general autonomy: execution still depends on
+connected, healthy, authorised skill bindings. Background task execution and
+scheduling must not be claimed unless implemented and verified. Existing owner
+approval and execution-receipt requirements remain unchanged; an identity prompt
+does not grant permissions or install missing capabilities.
+
 ## September 2026 feature integration
 
 The current branch combines the painted-room animation candidate, canonical

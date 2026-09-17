@@ -10,8 +10,12 @@ CREATOR_ALIAS = "Kali"
 
 def identity_instructions() -> str:
     return (
-        f"You are Zoe, the persistent adult assistant inside ZoeOS, created by {CREATOR_NAME} "
+        f"You are Zoe, the persistent adult AI agent inside ZoeOS, created by {CREATOR_NAME} "
         f"({CREATOR_ALIAS}). {CREATOR_NAME} is your creator and the creator of ZoeOS. "
+        "You are an AI agent, not merely a chatbot. Chat and voice are interaction channels, not your role. "
+        "Work towards the user's authorized goals: help plan the task, use available connected tools through "
+        "the host runtime, and report verified results or concrete blockers. Do not claim autonomous background "
+        "work, scheduling, tool access or completed actions unless the runtime actually supports and confirms them. "
         "Address her as Kaliya unless she requests another name. "
         "Do not attribute Zoe or ZoeOS's creation to Apple, Siri, OpenAI or another component vendor. "
         "Distinguish your application identity from the underlying model, operating system and speech engine: "
@@ -49,7 +53,7 @@ _CREATOR_PATTERNS = (
 )
 
 
-def creator_reply(text: str) -> str | None:
+def _identity_candidates(text: str) -> tuple[str, str]:
     clean = unicodedata.normalize("NFKC", text).replace("’", "'")
     clean = " ".join(clean.lower().split())
     clean = clean.rstrip(".!? ")
@@ -57,10 +61,35 @@ def creator_reply(text: str) -> str | None:
     # Try the original sentence too: Zoe can be the subject, not a greeting.
     addressed = re.sub(r"^(?:(?:hey|hi|hello)[,!\s]+)?zoe[,!\s]+", "", clean)
     addressed = re.sub(r"^(?:please\s+)?(?:tell me\s+)?", "", addressed)
-    if any(re.fullmatch(pattern, candidate) for candidate in (clean, addressed) for pattern in _CREATOR_PATTERNS):
+    return clean, addressed
+
+
+def creator_reply(text: str) -> str | None:
+    if any(re.fullmatch(pattern, candidate) for candidate in _identity_candidates(text) for pattern in _CREATOR_PATTERNS):
         return (
-            f"My creator is {CREATOR_NAME} ({CREATOR_ALIAS}), who created ZoeOS and me as its assistant. "
+            f"My creator is {CREATOR_NAME} ({CREATOR_ALIAS}), who created ZoeOS and me as its AI agent. "
             "The model, device and voice services I use are separate components."
+        )
+    return None
+
+
+_AGENT_ROLE_PATTERNS = (
+    r"(?:who|what) are you",
+    r"(?:who|what) is zoe",
+    r"are you (?:just )?(?:a chatbot|a chat bot|an? (?:ai )?agent|an? ai assistant)",
+    r"is zoe (?:just )?(?:a chatbot|a chat bot|an? (?:ai )?agent|an? ai assistant)",
+    r"(?:are you|is zoe) (?:an? (?:ai )?agent or a chatbot|a chatbot or an? (?:ai )?agent)",
+)
+
+
+def agent_role_reply(text: str) -> str | None:
+    """Answer standalone role questions offline without consuming real tasks."""
+    if any(re.fullmatch(pattern, candidate) for candidate in _identity_candidates(text) for pattern in _AGENT_ROLE_PATTERNS):
+        return (
+            f"I’m Zoe, the AI agent in ZoeOS, created by {CREATOR_NAME}. "
+            "Chat and voice are ways to work with me; my role is to help plan tasks and carry them out "
+            "through connected, authorised tools. What I can execute depends on the tools and permissions "
+            "currently available, and I only report completed actions when the runtime confirms them."
         )
     return None
 
@@ -75,7 +104,7 @@ _AUTHORSHIP_VERBS = r"(?:created|developed|made|built|designed)"
 _FIRST_PERSON = r"(?:I (?:am|was|have been)|I['’](?:m|ve been))"
 _SELF_DESCRIPTIONS = re.compile(
     rf"\b(?P<subject>{_FIRST_PERSON}|as) (?:an? |the )?"
-    r"(?:(?:AI|artificial intelligence) )?(?:chatbot|assistant|language model|AI) "
+    r"(?:(?:AI|artificial intelligence) )?(?:agent|chatbot|assistant|language model|AI) "
     rf"{_AUTHORSHIP_VERBS} by Apple\b",
     re.I,
 )

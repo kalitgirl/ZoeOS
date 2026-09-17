@@ -269,7 +269,7 @@ async function sendMessage(text) {
   } finally {
     pendingChats -= 1;
     holdAttention('chat-request', pendingChats > 0);
-    if (!pendingChats) input.placeholder = 'Ask Zoe anything…';
+    if (!pendingChats) input.placeholder = 'Give Zoe a task or ask a question…';
   }
 }
 
@@ -344,7 +344,7 @@ $('#randomGestureBtn').addEventListener('click', () => {
 });
 
 const views = {
-  projects: ['Workspace', 'Projects', 'Projects live inside the same ZoeOS shell. The ChatBox and Zoe remain available while project content changes.'],
+  projects: ['AI agent workspace', 'Work with Zoe', 'Give Zoe a goal or a task through the shared input below. She works through connected skills; unavailable actions are reported as blockers, not completed work.'],
   creations: ['Creative workspace', 'Creations', 'Animation, image, audio and future creation skills are invoked through Zoe rather than launched as separate apps.'],
   memory: ['Continuity', 'Memory', 'Zoe can surface continuity and memory context here without disappearing from the active interface.'],
   tools: ['Capability view', 'Tools', 'This is a diagnostic view of available ZoeOS skills. Normal use still happens through the main ChatBox.'],
