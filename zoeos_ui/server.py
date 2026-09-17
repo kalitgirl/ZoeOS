@@ -11,7 +11,8 @@ from urllib.parse import parse_qs, urlparse
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.voicegen.studio import create_voice_studio_handler
 from skills.zoeforge.runner import ZoeForgeRunner
-from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession
+from skills.surfacecorrect.service import SurfaceCorrectRunner, PERMISSIONS as SURFACE_PERMISSIONS, chat_payload as surface_payload
+from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession, normalize_chat_text
 from zoeos_integration.connectivity import ConnectivityState
 from zoeos_integration.execution_learning import ExecutionLearningLedger
 from zoeos_integration.orchestrator import ZoeOrchestrator
@@ -26,6 +27,7 @@ ASSETS = ROOT / "assets"
 RUNTIME = ZoeVisualRuntime()
 ZOEFORGE = ZoeForgeRunner()
 VOICEGEN = ZoeVoiceGenRunner(PROJECT_ROOT / ".zoeos_runtime" / "voicegen")
+SURFACECORRECT = SurfaceCorrectRunner(PROJECT_ROOT / ".zoeos_runtime" / "surfacecorrect")
 SKILL_REGISTRY, SKILL_IDS = SkillRegistry.discover(PROJECT_ROOT / "skills")
 
 
@@ -164,6 +166,11 @@ COGNITIVE = ZoeCognitiveSession(
     SKILL_REGISTRY,
     ORCHESTRATOR,
     bindings={
+        "surfacecorrect": SkillBinding(
+            executor=SURFACECORRECT.execute,
+            permissions=SURFACE_PERMISSIONS,
+            payload_builder=surface_payload,
+        ),
         "forge": SkillBinding(
             executor=lambda payload: ZOEFORGE.submit(payload.get("job_id", "zoe-nautical-v1")),
             permissions=frozenset({"files.read", "workspace.write", "process.execute"}),
@@ -223,6 +230,25 @@ class ZoeHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         query = parse_qs(parsed.query)
+        if parsed.path.startswith("/api/surfacecorrect/") and not self._coding_authorized():
+            return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+        if parsed.path == "/api/surfacecorrect/health":
+            return _json(self, 200, SURFACECORRECT.health())
+        if parsed.path == "/api/surfacecorrect/artifact":
+            artifact_id = str(query.get("artifact_id", [""])[0])
+            kind = str(query.get("kind", ["image"])[0])
+            path = SURFACECORRECT.artifact_path(artifact_id, kind)
+            if path is None:
+                return _json(self, 404, {"ok": False, "error": "surfacecorrect_artifact_not_found"})
+            raw = path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png" if kind == "image" else "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if parsed.path == "/session/" + OWNER_SESSION.token:
             if (
                 not OWNER_SESSION._is_loopback(str(self.client_address[0]))
@@ -328,7 +354,10 @@ class ZoeHandler(BaseHTTPRequestHandler):
             except (TypeError, ValueError) as exc:
                 return _json(self, 400, {"ok": False, "error": str(exc)})
         if parsed.path == "/api/chat":
-            result = RUNTIME.chat(str(body.get("message", "")))
+            message = str(body.get("message", ""))
+            if COGNITIVE._detect_skill(normalize_chat_text(message)) == "surfacecorrect" and not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to access local images with ZoeSurfaceCorrect."})
+            result = RUNTIME.chat(message)
             return _json(self, 400 if result.get("error") == "empty_message" else 200, result)
         if parsed.path == "/api/voice/isolate":
             try:

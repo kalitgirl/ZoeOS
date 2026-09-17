@@ -209,6 +209,18 @@ meter::-webkit-meter-optimum-value { background: linear-gradient(90deg,#8649e7,#
 .stats span { text-align: center; font-size: 12px; }
 .stats small { display: block; color: #9585a6; font-size: 8px; }
 
+.surfacecorrect-result { position: fixed; z-index: 59; left: 210px; bottom: 96px; width: min(440px, calc(100vw - 240px)); max-height: calc(100dvh - 180px); overflow: auto; padding: 18px; background: rgba(20, 12, 33, .97); }
+.surfacecorrect-result[hidden] { display: none; }
+.surfacecorrect-result header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.surfacecorrect-result h3 { margin: 0; }
+.surfacecorrect-result button { padding: 4px 10px; font-size: 24px; cursor: pointer; }
+.surfacecorrect-result p { line-height: 1.5; }
+.surfacecorrect-result a { display: block; margin-top: 12px; color: #e8b6ff; }
+.surfacecorrect-result img { display: block; max-width: 100%; max-height: 320px; object-fit: contain; margin-top: 12px; }
+@media (max-width: 720px) {
+  .surfacecorrect-result { left: 12px; bottom: 145px; width: calc(100vw - 24px); max-height: calc(100dvh - 210px); }
+}
+
 .secondary-view { height: calc(100vh - 91px); position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: 60px 44% 60px 60px; }
 .secondary-view::after { content: ""; position: absolute; right: -4%; top: -5%; width: 48%; height: 110%; background: radial-gradient(circle,#562567 0,transparent 67%); pointer-events: none; }
 .secondary-view h2 { margin: 7px 0 12px; font-size: 68px; background: linear-gradient(120deg,#f3a1dd,#9e74ff); -webkit-background-clip: text; color: transparent; }
