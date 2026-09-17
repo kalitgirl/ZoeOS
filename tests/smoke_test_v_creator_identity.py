@@ -160,6 +160,16 @@ class CreatorIdentityTests(unittest.TestCase):
         self.assertIn("not configured", turn.message)
         self.assertIsNone(turn.execution_receipt)
 
+    def test_agent_task_entry_replaces_the_canned_conversation(self):
+        source = (ROOT / "zoeos_ui/web/index.html").read_text(encoding="utf-8")
+        self.assertIn('aria-label="Work with Zoe"', source)
+        self.assertIn("Zoe is your AI agent", source)
+        self.assertIn("Describe a task", source)
+        self.assertIn('aria-label="Give Zoe a task or ask a question"', source)
+        self.assertNotIn("Chat with Zoe", source)
+        self.assertNotIn('class="chat-thread"', source)
+        self.assertNotIn("A bit stressed tbh", source)
+
     def test_creator_sentence_subject_and_punctuated_greeting_work_offline(self):
         session = make_session(LocalFallbackTransport())
         for text in (

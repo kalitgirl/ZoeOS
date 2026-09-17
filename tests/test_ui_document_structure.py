@@ -81,16 +81,6 @@ class UIDocumentStructureTests(unittest.TestCase):
         self.assertEqual(len(self.document.avatar_images), 1)
         self.assertEqual(self.document.avatar_images[0].get("src"), "/assets/zoe_body.svg")
 
-    def test_agent_task_entry_replaces_the_canned_conversation(self):
-        source = (ROOT / "zoeos_ui/web/index.html").read_text(encoding="utf-8")
-        self.assertIn('aria-label="Work with Zoe"', source)
-        self.assertIn("Zoe is your AI agent", source)
-        self.assertIn("Describe a task", source)
-        self.assertIn('aria-label="Give Zoe a task or ask a question"', source)
-        self.assertNotIn("Chat with Zoe", source)
-        self.assertNotIn('class="chat-thread"', source)
-        self.assertNotIn("A bit stressed tbh", source)
-
     def test_neon_layout_respects_hidden_and_fixed_chat_bounds(self):
         css = (ROOT / "zoeos_ui/web/neon-dashboard.css").read_text()
         self.assertIn("[hidden] { display: none !important; }", css)
