@@ -1,0 +1,9 @@
+ZoeOS v0.94.0-p6 — Anchored Project State Snapshot and Delta
+
+- Starts from checksum-verified v0.94.0-p5 (778d329dfa8f772acecd67adb1e4717f24e6e06b7562f3004e4a92cc6cf3d690) while preserving newer repository work separately.
+- Adds a stdlib-only, read-only ProjectStateAnchor that hashes the exact inspected project tree and binds it to both the verified stable artifact and an explicit repository commit identity.
+- Adds deterministic snapshot comparison for added, removed, and modified paths so ZoeOS can review repository drift before preparing another safe step.
+- Adds reusable policy, manifest, instructions, and learning rules for stable-vs-HEAD separation, exact-byte anchoring, bounded scans, and fail-closed review gates.
+- Rejects symlinks, traversal, malformed or ambiguous checksums, checksum mismatch, invalid commit identity, scan-limit overflow, non-regular paths, and tampered snapshot fingerprints.
+- Grants no command execution, source editing, memory persistence, staging/push, merge, deployment, or promotion authority.
+- Local validation before publication: p1-p5 smoke/integrity baseline passed; 15 focused ProjectStateAnchor cases passed. Exact packaged-head CI remains required before merge.
