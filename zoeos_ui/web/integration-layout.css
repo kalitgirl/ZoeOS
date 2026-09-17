@@ -1,0 +1,19 @@
+/* The painted gait needs a room, not the former narrow portrait column. */
+@media (min-width: 821px) {
+  .neon-dashboard { grid-template-rows: 480px 180px 260px 230px 130px auto auto; }
+  .neon-dashboard .neon-stage { grid-column: 1 / -1; grid-row: 1; min-height: 480px; }
+  .calendar-card, .tasks-card, .status-card { grid-row: 2; }
+  .music-card, .notes-card { grid-row: 3; }
+  .chat-preview { grid-row: 4 / 6; }
+  .mood-card { grid-row: 4; }
+  .wardrobe-card { grid-row: 5; }
+  .quick-actions { grid-row: 6; }
+  .runtime-panels { grid-row: 7; }
+}
+.neon-stage .zoe-callout { display: none; }
+.neon-stage .gesture-dock { z-index: 46; flex-wrap: wrap; opacity: 1; }
+.secondary-view { min-height: 460px; height: auto; padding: 32px 24px 240px; }
+.secondary-view h2 { font-size: clamp(28px, 5vw, 48px); }
+.secondary-view p { max-width: 55ch; }
+/* Runtime state belongs in the status card, never in an avatar HUD. */
+.avatar-debug { display: none !important; }

@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches:
+      - main
       - feature/zoe-avatar-ui-v081
       - feature/zoe-mesh-rig-v082
       - feature/zoe-cognitive-chat-v012
@@ -39,6 +40,9 @@ jobs:
       - name: Test optional model client without network
         run: python -m unittest discover -s tests -p 'test_chatgpt_enhanced.py' -v
 
+      - name: Test bounded project-state inspection
+        run: python -m unittest discover -s tests -p 'test_project_state_anchor_hardening.py' -v
+
       - name: Run ZoeOS regression smoke tests
         shell: bash
         run: |
@@ -49,16 +53,23 @@ jobs:
             python "$test"
           done
 
+      - name: Test ZoeSurfaceCorrect image and host integration
+        run: |
+          python -m pip install 'Pillow>=10,<13'
+          python -m unittest discover -s tests -p 'test_surfacecorrect.py' -v
+
       - name: Check browser runtime syntax
         shell: bash
         run: |
           set -euo pipefail
-          node --check zoeos_ui/web/voice-output.js
-          node --check zoeos_ui/web/zoecode.js
-          node --check zoeos_ui/web/app.js
-          node --check zoeos_ui/web/rig.js
-          node --check zoeos_ui/web/rig-status.js
-          node --check zoeos_ui/web/cognitive-status.js
+          for script in zoeos_ui/web/*.js; do node --check "$script"; done
+
+      - name: Check painted avatar integration
+        run: |
+          node --test tests/painted_room_*.test.js
+          python tests/smoke_test_painted_room_v040.py
+          python tests/http_test_painted_room.py
+          PYTHONPATH=. python tests/smoke_test_chatbox_audio_handoff_v0301.py
 
       - name: Validate avatar images and startup
         run: |

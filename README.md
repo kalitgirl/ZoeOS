@@ -1,9 +1,84 @@
-# ZoeOS v0.10.0
-# ZoeOS v0.14.0
+# ZoeOS
+
+## September 2026 feature integration
+
+The current branch combines the painted-room animation candidate, canonical
+image fallback, ZoeSurfaceCorrect ChatBox integration, and hardened project-state
+inspection on the p8 repository baseline. See
+[integration status and verification](docs/FEATURE_INTEGRATION_2026-09-17.md).
+Provider weights and credentials are not bundled. A registered module is not
+automatically a working backend, and the painted avatar is not a 3D model.
+
+## Painted room integration candidate
+
+This copy includes the v0.4.2 full-body painted room runtime. Start the existing
+local shell with `python -m zoeos_ui.server`, then open
+`http://127.0.0.1:8765`.
+
+The existing stage buttons move Zoe between room-depth anchors; drag and
+release her, or double-click clear stage space, to request another destination.
+Chat focus, pending replies, speech and microphone listening independently hold
+her attention. She brakes before turning towards you. A new requested destination
+waits until the interaction ends; an interrupted old walk is not restarted.
+Use **Pause motion** to hold the current animation and **Resume motion** to
+continue. Hidden tabs and back/forward page caching suspend the simulation without
+a time jump. `prefers-reduced-motion` cancels travel and parks gestures. See
+`docs/architecture/PAINTED_ROOM_RUNTIME_v0.4.md` for ownership and limits.
+
+When Zoe's room position scrolls out of view, the room becomes too narrow, or you
+open another workspace, the same character appears beside the workspace above
+the ChatBox. Her feet settle and the room journey waits. Return to a sufficiently
+visible room to continue it. **Move aside** switches her compact position between
+the available left and right edges. **Pause** also works in this compact view.
+Speech bubbles stay within the available viewport and long text can be scrolled.
+
+Added checks:
+
+```bash
+python tests/smoke_test_painted_room_v040.py
+node --test tests/painted_room_*.test.js
+python tests/http_test_painted_room.py
+```
+
+The controller tests execute the shipped app/controller with deterministic DOM
+doubles and real motion/gait modules. They do not certify browser rendering or
+audio hardware. Browser/iPhone visual validation remains pending. The painted
+artwork is retained from the v0.4.2 candidate; existing voice backends are preserved.
+
+This merge candidate uses the complete source export at `a89adef` as its baseline.
+It preserves ZoeCode, ChatBox audio attachments and the existing presence API.
+The legacy walking guard yields to painted movement, and resizing or switching
+workspaces no longer replaces a saved destination. Compact modal avoidance moves
+the actual painted host and remains stable under repeated layout notifications.
+See `MERGE_PREPARATION_PAINTED_ROOM_v0.4.2.json` for validation and merge status.
+
+The browser acceptance update adds wrapping stage controls and a separate
+Playwright suite for desktop Chromium and phone-sized Chromium/WebKit. Its CI
+workflow saves screenshots, videos and failure traces. See
+[`tests/browser/README.md`](tests/browser/README.md) for scope and commands.
+Test collection succeeds; a real browser run and GitHub publication are still
+pending. This update does not change the painted runtime's version or artwork.
+
+Interrupted turns now continue from the artwork mixture already on screen.
+Small heading corrections near a front/side/back boundary retain the current
+view, reducing rapid view switching. The blend uses the simulation clock, so
+pausing and resizing do not restart it; reduced motion selects one view directly.
+This turning update is covered by automated checks, with visual review pending.
 
 ZoeOS is one application with one primary ChatBox and one persistent Zoe avatar. Zoe's Cognitive Core owns conversation, routes requests into ready ZoeOS skills, preserves execution truth through receipts, and keeps the same Zoe visible while the workspace changes.
 
 v0.14 integrates the canonical **ZoeVoiceGen v1.2** runtime on top of the existing **Cognitive Planner component v0.13.0**. Zoe now prefers real ZoeVoiceGen audio for her spoken replies when a configured backend is healthy, while browser TTS remains an explicit fallback rather than being mislabeled as ZoeVoiceGen. The planner's verified-learning ranking remains advisory and non-executable.
+
+## ZoeSurfaceCorrect integration
+
+The main ChatBox now connects to **ZoeSurfaceCorrect 0.1.0**, an experimental
+tattoo verification and correction skill built on ImageGen v1.0.3. Use
+`/skill surfacecorrect help` after opening the owner-session launch link.
+It supports preview plans, saved similarity reports, and locally generated
+corrections with final verification and protected pixels outside target regions.
+See [the request format and runtime requirements](skills/surfacecorrect/README.md).
+Local model weights are required for correction; no real-model quality claim
+is made by this integration.
 
 ## v0.10 Cognitive skill execution
 
@@ -14,8 +89,8 @@ ZoeOS v0.10 adds preflighted skill execution with readiness checks, execution re
 The canonical avatar image decoding and startup fallback repair is documented in
 [AVATAR_IMAGE_REPAIR.md](AVATAR_IMAGE_REPAIR.md). It also removes duplicate page
 scripts/IDs and corrects hidden-workspace and chat-bar layout. The separate
-painted-room walking candidate is not included; natural locomotion and voice
-likeness must not be inferred from this image repair.
+painted-room walking candidate is now integrated separately; final animation
+quality and voice likeness must not be inferred from the image repair.
 
 The `feature/neon-dashboard-character-ui` integration brings the approved dark neon purple/pink dashboard direction into the executable local shell. The dashboard now exposes calendar, task, system status, music, notes, mood, wardrobe, chat preview, quick-action and persistent-character surfaces while keeping the canonical Zoe avatar mounted in the main UI.
 

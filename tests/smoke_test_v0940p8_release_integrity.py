@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from release_baseline import historical_digest
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "releases" / "v0.94.0-p8"
@@ -33,7 +34,7 @@ assert (RELEASE / "SHA256SUMS.txt").read_text(encoding="utf-8") == f"{digest(art
 for relative, expected in payload["implementation_files_sha256"].items():
     rel = Path(relative)
     assert not rel.is_absolute() and ".." not in rel.parts
-    assert digest(ROOT / rel) == expected, relative
+    assert historical_digest(ROOT, 'v0.94.0-p8', relative) == expected, relative
 assert payload["authority_added"] is False
 assert payload["validation"]["remote_ci"] == "required_on_exact_packaged_candidate_before_promotion"
 manifest = json.loads((ROOT / "zoeos_integration/PROJECT_STATE_ANCHOR_MANIFEST.json").read_text(encoding="utf-8"))

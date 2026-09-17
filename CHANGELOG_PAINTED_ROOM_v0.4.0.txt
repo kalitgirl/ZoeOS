@@ -1,0 +1,11 @@
+ZoeOS painted room integration candidate v0.4.0
+
+- Integrated full-stage directional painted renderer into the supplied ZoeOS shell.
+- Connected existing chat, speech, gesture, navigation and real-web phone cues.
+- Added distance-driven gait, planted feet, acceleration, braking and room depth.
+- Added stroll, walk, brisk, tiptoe, run and skip selection with bounded variation.
+- Added interaction-aware viewer attention and restrained idle wandering.
+- Preserved historical WebGL and canonical SVG fallback paths.
+- Added integration regression tests and retained all historical smoke contracts.
+
+Status: integration candidate; automated tests pass. Browser/iPhone visual validation pending.

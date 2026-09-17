@@ -1,6 +1,12 @@
 (() => {
   'use strict';
 
+  // A skipped initial call must not consume the once-only startup guard.
+  let started = false;
+  window.ZoeStartLegacyRig = function startLegacyRig() {
+  if (window.ZoeIntegratedRigActive || started) return;
+  started = true;
+
   const avatar = document.getElementById('zoeAvatar');
   const canvas = document.getElementById('zoeCanvas');
   if (!avatar || !canvas) return;
@@ -448,4 +454,6 @@
   };
   // Handlers and public status must be ready before a cached image can load.
   image.src = '/assets/zoe_body.svg';
+  };
+  window.ZoeStartLegacyRig();
 })();

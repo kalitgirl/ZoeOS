@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
@@ -16,7 +17,7 @@ ALLOWED_STABLE_SCHEMAS = {"zoeos.stable-maintenance-step.v1", "zoeos.stable-step
 HEX40_OR_64 = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 IGNORED_DIRS = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"})
-IGNORED_FILES = frozenset({".DS_Store"})
+IGNORED_FILES = frozenset({".DS_Store", ".git"})
 
 
 class ProjectStateAnchorError(ValueError):
@@ -25,7 +26,8 @@ class ProjectStateAnchorError(ValueError):
 
 def _canonical(value: Any) -> bytes:
     try:
-        return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+        text = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+        return text.encode("utf-8", errors="backslashreplace")
     except (TypeError, ValueError, UnicodeError, RecursionError) as exc:
         raise ProjectStateAnchorError("state_not_canonical_json") from exc
 
@@ -50,7 +52,7 @@ def _safe_relative(value: Any, label: str) -> PurePosixPath:
     if type(value) is not str:
         raise ProjectStateAnchorError(f"{label}_path_must_be_safe_relative")
     raw = value
-    if not raw or raw != raw.strip() or "\\" in raw or any(ord(ch) < 32 for ch in raw):
+    if not raw or raw != raw.strip() or "\\" in raw or re.match(r"^[A-Za-z]:", raw) or any(ord(ch) < 32 for ch in raw):
         raise ProjectStateAnchorError(f"{label}_path_must_be_safe_relative")
     path = PurePosixPath(raw)
     if path.is_absolute() or raw != path.as_posix() or any(part in ("", ".", "..") for part in raw.split("/")):
@@ -75,9 +77,44 @@ def _regular_file(root: Path, relative: PurePosixPath, label: str) -> Path:
     return current
 
 
-def _checksum_entry(checksum_path: Path, artifact_name: str) -> str:
+def _open_directory(path, *, dir_fd=None):
+    if not hasattr(os, "O_NOFOLLOW") or os.open not in os.supports_dir_fd:
+        raise ProjectStateAnchorError("safe_nofollow_scan_unavailable")
+    return os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=dir_fd)
+
+
+def _identity(info):
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _read_bound_file(root: Path, relative: PurePosixPath) -> bytes:
+    """Open every component without following links; bound control-file reads."""
+    fd = None
     try:
-        lines = checksum_path.read_text(encoding="utf-8").splitlines()
+        fd = _open_directory(root)
+        for part in relative.parts[:-1]:
+            child = _open_directory(part, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        child = os.open(relative.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+        with os.fdopen(child, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if not stat.S_ISREG(before.st_mode) or before.st_size > 1_048_576:
+                raise ProjectStateAnchorError("stable_control_file_not_regular_or_too_large")
+            data = stream.read(1_048_577)
+            if len(data) > 1_048_576 or _identity(before) != _identity(os.fstat(stream.fileno())):
+                raise ProjectStateAnchorError("stable_control_file_changed_or_too_large")
+            return data
+    except OSError as exc:
+        raise ProjectStateAnchorError("stable_control_file_unreadable_or_symlink") from exc
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
+def _checksum_entry(data: bytes, artifact_name: str) -> str:
+    try:
+        lines = data.decode("utf-8").splitlines()
     except (OSError, UnicodeError) as exc:
         raise ProjectStateAnchorError("stable_checksum_unreadable") from exc
     matches: list[str] = []
@@ -99,11 +136,11 @@ def _verify_stable(root: Path, stable_artifact: str, stable_checksum: str) -> tu
     artifact_path = _regular_file(root, artifact_rel, "stable_artifact")
     checksum_path = _regular_file(root, checksum_rel, "stable_checksum")
     try:
-        data = artifact_path.read_bytes()
+        data = _read_bound_file(root, artifact_rel)
     except OSError as exc:
         raise ProjectStateAnchorError("stable_artifact_unreadable") from exc
     actual = hashlib.sha256(data).hexdigest()
-    if actual != _checksum_entry(checksum_path, artifact_path.name):
+    if actual != _checksum_entry(_read_bound_file(root, checksum_rel), artifact_path.name):
         raise ProjectStateAnchorError("stable_artifact_checksum_mismatch")
     try:
         payload = json.loads(data.decode("utf-8"))
@@ -129,40 +166,70 @@ def _scan(root: Path, max_files: int, max_total_bytes: int) -> tuple[list[dict[s
     records: list[dict[str, Any]] = []
     total = 0
 
-    def walk(directory: Path) -> None:
-        nonlocal total
-        try:
-            entries = sorted(directory.iterdir(), key=lambda item: item.name)
-        except OSError as exc:
-            raise ProjectStateAnchorError("project_directory_unreadable") from exc
-        for path in entries:
-            rel = path.relative_to(root).as_posix()
-            try:
-                info = path.lstat()
-            except OSError as exc:
-                raise ProjectStateAnchorError(f"project_path_unreadable:{rel}") from exc
+    # Stream directory entries, with bounded depth and total entries (including
+    # empty directories). Descriptors keep traversal inside the opened tree.
+    stack = []
+    entries_seen = 0
+    try:
+        root_fd = _open_directory(root)
+        stack.append((root_fd, os.scandir(root_fd), "", os.fstat(root_fd)))
+        while stack:
+            fd, entries, prefix, directory_info = stack[-1]
+            entry = next(entries, None)
+            if entry is None:
+                if _identity(directory_info) != _identity(os.fstat(fd)):
+                    raise ProjectStateAnchorError("project_directory_changed_during_scan")
+                entries.close()
+                os.close(fd)
+                stack.pop()
+                continue
+            entries_seen += 1
+            if entries_seen > max_files * 8 + 256:
+                raise ProjectStateAnchorError("project_entry_limit_exceeded")
+            rel = prefix + entry.name
+            info = os.stat(entry.name, dir_fd=fd, follow_symlinks=False)
             if stat.S_ISLNK(info.st_mode):
                 raise ProjectStateAnchorError(f"project_symlink_rejected:{rel}")
             if stat.S_ISDIR(info.st_mode):
-                if path.name not in IGNORED_DIRS:
-                    walk(path)
+                if entry.name not in IGNORED_DIRS:
+                    if len(stack) >= 256:
+                        raise ProjectStateAnchorError("project_depth_limit_exceeded")
+                    child = _open_directory(entry.name, dir_fd=fd)
+                    opened = os.fstat(child)
+                    if _identity(info) != _identity(opened):
+                        os.close(child)
+                        raise ProjectStateAnchorError("project_path_changed_during_scan")
+                    stack.append((child, os.scandir(child), rel + "/", opened))
                 continue
-            if path.name in IGNORED_FILES:
+            if entry.name in IGNORED_FILES:
                 continue
             if not stat.S_ISREG(info.st_mode):
                 raise ProjectStateAnchorError(f"project_nonregular_path_rejected:{rel}")
             if len(records) >= max_files:
                 raise ProjectStateAnchorError("project_file_limit_exceeded")
-            try:
-                data = path.read_bytes()
-            except OSError as exc:
-                raise ProjectStateAnchorError(f"project_file_unreadable:{rel}") from exc
-            total += len(data)
-            if total > max_total_bytes:
+            if info.st_size > max_total_bytes - total:
                 raise ProjectStateAnchorError("project_total_bytes_limit_exceeded")
-            records.append({"path": rel, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
-
-    walk(root)
+            child = os.open(entry.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+            with os.fdopen(child, "rb") as stream:
+                opened = os.fstat(stream.fileno())
+                if not stat.S_ISREG(opened.st_mode) or _identity(info) != _identity(opened):
+                    raise ProjectStateAnchorError("project_path_changed_during_scan")
+                digest, size = hashlib.sha256(), 0
+                while chunk := stream.read(min(65_536, max_total_bytes - total - size + 1)):
+                    size += len(chunk)
+                    if size > max_total_bytes - total:
+                        raise ProjectStateAnchorError("project_total_bytes_limit_exceeded")
+                    digest.update(chunk)
+                if size != opened.st_size or _identity(opened) != _identity(os.fstat(stream.fileno())):
+                    raise ProjectStateAnchorError("project_file_changed_during_scan")
+                total += size
+                records.append({"path": rel, "size": size, "sha256": digest.hexdigest()})
+    except OSError as exc:
+        raise ProjectStateAnchorError("project_path_unreadable_or_changed") from exc
+    finally:
+        for fd, entries, _, _ in stack:
+            entries.close()
+            os.close(fd)
     records.sort(key=lambda item: item["path"])
     return records, total
 
@@ -181,6 +248,17 @@ def _validate_snapshot(snapshot: Mapping[str, Any]) -> None:
         raise ProjectStateAnchorError("snapshot_fingerprint_mismatch")
     if snapshot.get("stable_repository") != EXPECTED_REPOSITORY:
         raise ProjectStateAnchorError("snapshot_repository_mismatch")
+    version = snapshot.get("stable_version")
+    if type(version) is not str or not version or version != version.strip():
+        raise ProjectStateAnchorError("snapshot_stable_version_invalid")
+    for field, pattern in (("stable_artifact_sha256", HEX64), ("current_repository_commit_sha", HEX40_OR_64)):
+        value = snapshot.get(field)
+        if type(value) is not str or pattern.fullmatch(value) is None:
+            raise ProjectStateAnchorError(f"snapshot_{field}_invalid")
+    for field in ("stable_artifact", "stable_checksum"):
+        _safe_relative(snapshot.get(field), field)
+    if snapshot.get("authority") != _authority("read_only_inspection"):
+        raise ProjectStateAnchorError("snapshot_authority_invalid")
     files = snapshot.get("files")
     if type(files) is not list:
         raise ProjectStateAnchorError("snapshot_files_must_be_array")
@@ -228,6 +306,13 @@ def snapshot_project_state(
         raise ProjectStateAnchorError("current_repository_commit_sha_invalid")
     version, repository, stable_digest, artifact_rel, checksum_rel = _verify_stable(root, stable_artifact, stable_checksum)
     files, total = _scan(root, max_files, max_total_bytes)
+    if _verify_stable(root, stable_artifact, stable_checksum) != (version, repository, stable_digest, artifact_rel, checksum_rel):
+        raise ProjectStateAnchorError("stable_binding_changed_during_scan")
+    by_path = {item["path"]: item for item in files}
+    checksum_digest = hashlib.sha256(_read_bound_file(root, PurePosixPath(checksum_rel))).hexdigest()
+    if (by_path.get(artifact_rel, {}).get("sha256") != stable_digest or
+            by_path.get(checksum_rel, {}).get("sha256") != checksum_digest):
+        raise ProjectStateAnchorError("stable_binding_does_not_match_scanned_tree")
     tree_fingerprint = _fingerprint(files)
     result: dict[str, Any] = {
         "schema": SNAPSHOT_SCHEMA,
@@ -316,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
     except ProjectStateAnchorError as exc:
         print(json.dumps({"state": "blocked", "reason": str(exc)}, sort_keys=True))
         return 1
-    print(json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
+    print(json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=True))
     return 0
 
 

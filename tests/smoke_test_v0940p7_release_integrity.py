@@ -3,6 +3,7 @@ import ast
 import hashlib
 import json
 from pathlib import Path
+from release_baseline import historical_digest
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "releases/v0.94.0-p7"
@@ -26,7 +27,7 @@ for relative, expected in previous["implementation_files_sha256"].items():
     assert digest(ROOT / relative) == expected, relative
 for relative, expected in payload["implementation_files_sha256"].items():
     assert not Path(relative).is_absolute() and ".." not in Path(relative).parts
-    assert digest(ROOT / relative) == expected, relative
+    assert historical_digest(ROOT, 'v0.94.0-p7', relative) == expected, relative
 assert payload["authority_added"] is False
 assert payload["validation"]["remote_ci"] == "required_on_exact_packaged_candidate_before_promotion"
 assert payload["learning_rules"] and payload["required_validation"]

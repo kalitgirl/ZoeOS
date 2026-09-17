@@ -6,6 +6,7 @@ from threading import RLock
 
 from zoeos_integration.avatar_activity import AvatarActivityController
 from zoeos_integration.chat_attachment_stager import ChatAttachmentStager
+from zoeos_integration.cognitive_session import normalize_chat_text
 
 
 @dataclass
@@ -59,7 +60,7 @@ class ZoeVisualRuntime:
             return {"ok": True, "avatar": state.to_dict(), "timestamp": self._now()}
 
     def chat(self, text: str) -> dict:
-        clean = " ".join((text or "").strip().split())[:4000]
+        clean = normalize_chat_text(text)
         if not clean:
             return {"ok": False, "error": "empty_message"}
 
