@@ -65,7 +65,7 @@
     if (avatarRigStatus && avatar) {
       const rig = avatar.dataset.rig || ($('#rigState')?.textContent || 'loading');
       avatarRigStatus.textContent = rig === 'mesh' ? 'WebGL mesh' : rig.replaceAll('-', ' ');
-      setClass(avatarRigStatus, rig === 'mesh' ? 'ready' : (rig.includes('fallback') ? 'limited' : ''));
+      setClass(avatarRigStatus, rig === 'mesh' || rig.startsWith('painted-room-') ? 'ready' : (rig.includes('fallback') ? 'limited' : ''));
     }
     if (zoeActivity && avatarState) {
       zoeActivity.childNodes[0].nodeValue = avatarState.textContent || 'idle';

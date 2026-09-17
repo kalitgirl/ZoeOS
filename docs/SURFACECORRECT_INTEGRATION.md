@@ -20,10 +20,11 @@ ZoeSurfaceCorrect 0.1.0 host integration without replacing that implementation.
 - Dismissible result panel within the existing UI, with responsive placement.
 - Dedicated CI workflow for image/HTTP integration tests; registration assertions updated for the new skill.
 
-The v0.94.0-p7 release binds the exact bytes of the root README, HTML shell,
-and existing runtime-validation workflow. Those files remain unchanged. The
-result panel is created when a SurfaceCorrect response arrives, and the new
-`zoeos-surfacecorrect.yml` workflow runs alongside the existing checks.
+The original PR #324 retained the v0.94.0-p7-bound README, HTML shell and runtime
+workflow unchanged. The subsequent combined feature integration preserves those
+exact historical bytes in `releases/source-baselines/` while independently testing
+the current files. The panel uses the existing shell element, creating it only
+if absent; `zoeos-surfacecorrect.yml` runs alongside the other checks.
 
 ## Local validation on 2026-09-17
 

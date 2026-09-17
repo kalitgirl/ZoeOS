@@ -1,0 +1,28 @@
+ZoeOS painted room integration v0.4.1
+
+Integrated into the same ZoeOS shell; original uploaded ZIP unchanged.
+
+- Smooth gesture entry/exit using the simulation clock.
+- Controlled braking before viewer attention; independent input, chat, speech
+  and microphone attention sources.
+- Latest-only requested destinations during loading/interaction. Replaced,
+  stopped and failed journeys always resolve their completion promises.
+- Speech-generation guards prevent stale audio callbacks from releasing a
+  newer speech request. Native audio cancellation is handled explicitly.
+- Pause/Resume motion control; hidden-tab and bfcache suspension; cleanup on
+  final page exit; no elapsed-time jump on resume.
+- Reduced motion parks feet/gestures and cancels travel, without stale replay.
+- Real legacy fallback startup after late artwork failure, timeout or render
+  failure; duplicate initialization/disposal guards.
+- Research phone survives partial local UI updates; explicit prop updates clear
+  it. Stale journey/status callbacks cannot rewind a newer destination.
+- Hit-target size tracks the painted avatar's room scale. Anchor controls have
+  accessible labels; canceled pointer interaction cannot start a walk. A six-
+  pixel drag threshold distinguishes taps, and the grab offset is preserved.
+
+Unchanged: Zoe's painted turnaround asset, full-body renderer, six locomotion
+styles, cognitive core, voice engines and identity policy. This is an
+integration/lifecycle patch, not a new model or a sentience claim.
+
+Validation details: INTEGRATION_RECEIPT_PAINTED_ROOM_v0.4.1.json.
+Browser/iPhone visual and actual audio verification remain pending.

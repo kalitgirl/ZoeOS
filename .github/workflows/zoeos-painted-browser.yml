@@ -1,0 +1,44 @@
+name: ZoeOS painted avatar browser acceptance
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'zoeos_ui/**'
+      - 'tests/browser/**'
+      - '.github/workflows/zoeos-painted-browser.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  browser-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/browser/package-lock.json
+      - name: Install pinned test dependencies
+        working-directory: tests/browser
+        run: npm ci
+      - name: Install Chromium and WebKit
+        working-directory: tests/browser
+        run: npx playwright install --with-deps chromium webkit
+      - name: Check real UI rendering and interaction
+        working-directory: tests/browser
+        run: npm test
+      - name: Save report, screenshots, videos and failure traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: painted-avatar-browser-evidence
+          path: tests/browser/artifacts/
+          if-no-files-found: warn
+          retention-days: 7

@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/web/persistent-presence.css">
   <link rel="stylesheet" href="/web/cognitive-status.css">
   <link rel="stylesheet" href="/web/voice-attachments.css">
+  <link rel="stylesheet" href="/web/integration-layout.css">
   <style>
     .runtime-panels {
       grid-column: 1 / -1;
@@ -60,6 +61,8 @@
 
       <section id="zoeStage" class="stage neon-stage" aria-label="Zoe avatar stage">
         <div class="stage-glow"></div>
+        <canvas id="zoeWorldCanvas" class="zoe-world-canvas" width="1000" height="640" aria-hidden="true"></canvas>
+        <img id="zoeTurnaroundAtlas" class="zoe-atlas" src="/assets/zoe-turnaround.png" alt="" aria-hidden="true">
         <div id="zoeAvatar" class="avatar" style="--x:64%;--y:100%" role="img" aria-label="Zoe, persistent ZoeOS avatar" tabindex="0">
           <div id="speechBubble" class="speech-bubble glass" hidden>Hi. I’m Zoe.</div>
           <img class="zoe-body" src="/assets/zoe_body.svg" alt="">
@@ -67,7 +70,7 @@
           <div class="mouth" aria-hidden="true"></div><div class="phone" aria-hidden="true">▯</div><div class="heart-fx" aria-hidden="true">♥</div>
         </div>
         <div class="zoe-callout glass"><strong>Hey Kali <span>♥</span></strong><p>You’ve been working hard.<br>Don’t forget to take care of yourself too.</p></div>
-        <div class="gesture-dock glass" aria-label="Avatar controls"><button data-gesture="wave">Wave</button><button data-gesture="point">Point</button><button data-gesture="nod">Nod</button><button data-gesture="thinking">Think</button><button data-gesture="celebrate">Celebrate</button><button data-gesture="flirty">Playful</button><button data-gesture="laugh">Laugh</button><button data-gesture="listen">Listen</button><button data-anchor="left">←</button><button data-anchor="center">•</button><button data-anchor="right">→</button></div>
+        <div class="gesture-dock glass" aria-label="Avatar controls"><button data-gesture="wave">Wave</button><button data-gesture="point">Point</button><button data-gesture="nod">Nod</button><button data-gesture="thinking">Think</button><button data-gesture="celebrate">Celebrate</button><button data-gesture="flirty">Playful</button><button data-gesture="laugh">Laugh</button><button data-gesture="listen">Listen</button><button data-gesture="stretch">Stretch</button><button data-anchor="left" aria-label="Walk left">←</button><button data-anchor="center" aria-label="Walk to centre">•</button><button data-anchor="right" aria-label="Walk right">→</button><button type="button" id="pauseMotionBtn" aria-pressed="false">Pause motion</button></div>
         <div class="avatar-debug glass"><span>State <b id="avatarState">idle</b></span><span>Anchor <b id="anchorState">center</b></span><span>Rig <b id="rigState">loading</b></span></div>
       </section>
 
@@ -120,6 +123,7 @@
     </section>
 
     <section id="secondaryView" class="secondary-view glass" hidden><p id="secondaryEyebrow" class="eyebrow">Workspace</p><h2 id="secondaryTitle">Projects</h2><p id="secondaryBody"></p><div class="same-shell-note">Zoe and the primary ChatBox stay with you here. This is still the same ZoeOS application.</div></section>
+    <section id="surfaceCorrectResult" class="surfacecorrect-result glass" aria-live="polite" aria-label="ZoeSurfaceCorrect result" hidden></section>
   </main>
 
   <section id="zoecodePanel" class="zoecode-panel glass" aria-label="ZoeCode proposal review" hidden>
@@ -140,8 +144,20 @@
     <button class="send" aria-label="Send">↑</button>
   </form>
 </div>
+<div id="zoePresence" class="zoe-presence" hidden>
+  <div id="zoePresenceControls" class="zoe-presence-controls glass" hidden aria-label="Zoe movement controls">
+    <button id="zoeSideBtn" type="button" aria-label="Move Zoe to the other side">Move aside</button>
+    <button id="zoeCompactPauseBtn" type="button" aria-pressed="false">Pause</button>
+  </div>
+</div>
 <script src="/web/voice-output.js"></script>
 <script src="/web/zoecode.js"></script>
+<script src="/web/room-navigation.js"></script>
+<script src="/web/room-motion.js"></script>
+<script src="/web/gait-pose.js"></script>
+<script src="/web/character-renderer.js"></script>
+<script src="/web/presence-layout.js"></script>
+<script src="/web/integrated-rig.js"></script>
 <script src="/web/app.js"></script>
 <script src="/web/voice-attachments.js"></script>
 <script src="/web/rig.js"></script>

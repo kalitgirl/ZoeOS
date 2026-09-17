@@ -109,3 +109,12 @@
   .avatar.rig-ready.speaking,
   .avatar[data-rig="static-fallback"] { animation: none !important; }
 }
+
+/* Root movement and body bob belong to the integrated gait renderer. */
+/* Loaded after persistence.css: keep mobile hit bounds tied to painted size. */
+.avatar.integrated-rig-ready { width: var(--zoe-hit-width, 132px); }
+.avatar.integrated-rig-ready.walking,
+.avatar.integrated-rig-ready.speaking,
+.avatar.integrated-rig-ready[class*="g-"] {
+  animation: none;
+}

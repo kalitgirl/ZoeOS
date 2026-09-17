@@ -49,8 +49,25 @@ let gestureTimer;
 let idleTimer;
 let drag = null;
 let zoeforgePollTimer;
+let moveRevision = 0;
+let statusRevision = 0;
+let eventRevision = 0;
+let speechRevision = 0;
+let speechActive = false;
+let pendingChats = 0;
+
+function holdAttention(source, value) {
+  if (window.ZoeMotionRig) window.ZoeMotionRig.setFaceViewer(value, source);
+}
+
+function hasPaintedRig() {
+  if (!window.ZoeMotionRig) return false;
+  const phase = window.ZoeMotionRig.snapshot().phase;
+  return phase === 'loading' || phase === 'ready';
+}
 
 function setStatus({ state, gesture, emotion, anchor, speaking, prop } = {}) {
+  statusRevision += 1;
   if (state) stateLabel.textContent = state;
   if (anchor) anchorLabel.textContent = anchor;
   if (emotion) moodText.textContent = `${emotion} · present`;
@@ -58,23 +75,32 @@ function setStatus({ state, gesture, emotion, anchor, speaking, prop } = {}) {
     const value = speaking ? '100%' : (gesture && gesture !== 'idle' ? '94%' : '87%');
     activity.childNodes[0].nodeValue = value;
   }
-  avatar.classList.toggle('g-phone', prop === 'smartphone' || gesture === 'phone');
+  // A local movement/gesture update is not a report that research has ended.
+  if (prop !== undefined || gesture === 'phone') {
+    avatar.classList.toggle('g-phone', prop === 'smartphone' || gesture === 'phone');
+  }
+  if (window.ZoeMotionRig) {
+    if (emotion) window.ZoeMotionRig.setAffect({ emotion });
+    window.ZoeMotionRig.setActivity(avatar.classList.contains('g-phone') ? 'phone' : 'none');
+  }
 }
 
 function clearGestureClasses() {
   [...avatar.classList].forEach((className) => {
-    if (className.startsWith('g-')) avatar.classList.remove(className);
+    if (className.startsWith('g-') && className !== 'g-phone') avatar.classList.remove(className);
   });
 }
 
 async function postEvent(event_type, extra = {}) {
+  const revision = ++eventRevision;
+  const localRevision = statusRevision;
   const response = await fetch('/api/avatar/event', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ event_type, ...extra }),
   });
   const data = await response.json();
-  if (data.avatar) setStatus(data.avatar);
+  if (data.avatar && revision === eventRevision && localRevision === statusRevision) setStatus(data.avatar);
   return data;
 }
 
@@ -83,6 +109,7 @@ function gesture(name = 'idle', duration = 1800, notify = true) {
   clearGestureClasses();
   currentGesture = name;
   if (name !== 'idle') avatar.classList.add(`g-${name}`);
+  if (window.ZoeMotionRig) window.ZoeMotionRig.setGesture(name, duration);
   setStatus({ state: name === 'idle' ? 'idle' : 'gesture', gesture: name });
 
   if (notify) {
@@ -100,20 +127,38 @@ function gesture(name = 'idle', duration = 1800, notify = true) {
   }
 }
 
+function beginJourney(label, start, notify = false) {
+  const revision = ++moveRevision;
+  currentAnchor = label;
+  if (!hasPaintedRig()) avatar.classList.add('walking');
+  setStatus({ state: 'moving', anchor: currentAnchor });
+  if (notify) postEvent('move', { anchor: currentAnchor }).catch(() => {});
+  const settle = (arrived = true) => {
+    if (revision !== moveRevision) return;
+    const snapshot = window.ZoeMotionRig && window.ZoeMotionRig.snapshot();
+    // Painted braking, pause and docking state belong to its controller.
+    // Legacy CSS trips still bracket movement with the walking class.
+    if (!hasPaintedRig()) avatar.classList.remove('walking');
+    // false includes interruption/supersession, not just a blocked path.
+    const state = snapshot && snapshot.faceViewer ? 'attending' : (!arrived && snapshot && snapshot.motion && snapshot.motion.status === 'blocked' ? 'blocked' : 'idle');
+    setStatus({ state, anchor: label });
+    if (notify) postEvent('idle').catch(() => {});
+  };
+  Promise.resolve().then(start).then(settle).catch(() => settle(false));
+}
+
 function walkTo(name = 'center', notify = true) {
   const chosen = anchorMap[name] ? name : 'center';
   const anchor = anchorMap[chosen];
-  currentAnchor = chosen;
-  avatar.style.setProperty('--x', `${anchor.x}%`);
-  avatar.style.setProperty('--y', `${anchor.y}%`);
-  avatar.classList.add('walking');
-  setStatus({ state: 'moving', anchor: currentAnchor });
-  if (notify) postEvent('move', { anchor: currentAnchor }).catch(() => {});
-  setTimeout(() => {
-    avatar.classList.remove('walking');
-    setStatus({ state: 'idle', anchor: currentAnchor });
-    if (notify) postEvent('idle').catch(() => {});
-  }, 1250);
+  if (hasPaintedRig()) {
+    beginJourney(chosen, () => window.ZoeMotionRig.moveTo(chosen), notify);
+  } else {
+    beginJourney(chosen, () => new Promise(resolve => {
+      avatar.style.setProperty('--x', `${anchor.x}%`);
+      avatar.style.setProperty('--y', `${anchor.y}%`);
+      setTimeout(() => resolve(true), 1250);
+    }), notify);
+  }
 }
 
 function showBubble(text, ms = 4200) {
@@ -138,7 +183,13 @@ function speak(text) {
   showBubble(text, Math.max(3300, text.length * 58));
   if (!('speechSynthesis' in window)) return;
 
+  holdAttention('speech-replacement', true);
+  cancelSpeechAttention();
   speechSynthesis.cancel();
+  const revision = ++speechRevision;
+  speechActive = true;
+  holdAttention('speech', true); // Includes time spent preparing native audio.
+  holdAttention('speech-replacement', false);
   const utterance = new SpeechSynthesisUtterance(text);
   const voice = chooseVoice();
   if (voice) utterance.voice = voice;
@@ -147,17 +198,27 @@ function speak(text) {
   utterance.volume = .95;
 
   utterance.onstart = () => {
+    if (revision !== speechRevision) return;
     avatar.classList.add('speaking');
     postEvent('speak_started', { detail: text.slice(0, 120) }).catch(() => {});
   };
   const finish = () => {
-    avatar.classList.remove('speaking');
+    if (revision !== speechRevision || !speechActive) return;
+    cancelSpeechAttention();
     postEvent('speak_finished').catch(() => {});
   };
   utterance.onend = finish;
   utterance.onerror = finish;
-  speechSynthesis.speak(utterance);
+  try { speechSynthesis.speak(utterance); } catch (_error) { finish(); }
 }
+
+function cancelSpeechAttention() {
+  speechRevision += 1;
+  speechActive = false;
+  avatar.classList.remove('speaking');
+  holdAttention('speech', false);
+}
+window.addEventListener('zoevoice:cancel', cancelSpeechAttention);
 
 async function sendMessage(text) {
   const clean = text.trim();
@@ -177,6 +238,8 @@ async function sendMessage(text) {
   }
   input.value = '';
   input.placeholder = 'Zoe is thinking…';
+  pendingChats += 1;
+  holdAttention('chat-request', true);
   gesture('thinking', 1100);
 
   try {
@@ -204,7 +267,9 @@ async function sendMessage(text) {
     showBubble(message);
     gesture('concerned');
   } finally {
-    input.placeholder = 'Ask Zoe anything…';
+    pendingChats -= 1;
+    holdAttention('chat-request', pendingChats > 0);
+    if (!pendingChats) input.placeholder = 'Ask Zoe anything…';
   }
 }
 
@@ -258,6 +323,34 @@ form.addEventListener('submit', (event) => {
   sendMessage(input.value);
 });
 
+input.addEventListener('focus', () => {
+  holdAttention('input', true);
+});
+input.addEventListener('blur', () => {
+  holdAttention('input', false);
+});
+holdAttention('input', input === document.activeElement);
+
+const pauseMotionBtn = $('#pauseMotionBtn');
+const compactPauseBtn = $('#zoeCompactPauseBtn');
+function toggleMotionPause() {
+  if (!hasPaintedRig()) { showBubble('The painted movement controller is unavailable.'); return; }
+  const paused = !window.ZoeMotionRig.snapshot().paused;
+  window.ZoeMotionRig.setPaused(paused);
+  if (pauseMotionBtn) {
+    pauseMotionBtn.setAttribute('aria-pressed', String(paused));
+    pauseMotionBtn.textContent = paused ? 'Resume motion' : 'Pause motion';
+  }
+  if (compactPauseBtn) {
+    compactPauseBtn.setAttribute('aria-pressed', String(paused));
+    compactPauseBtn.textContent = paused ? 'Resume' : 'Pause';
+  }
+}
+if (pauseMotionBtn) pauseMotionBtn.addEventListener('click', toggleMotionPause);
+if (compactPauseBtn) compactPauseBtn.addEventListener('click', toggleMotionPause);
+const moveAsideBtn = $('#zoeSideBtn');
+if (moveAsideBtn) moveAsideBtn.addEventListener('click', () => window.ZoeMotionRig?.moveAside());
+
 $$('[data-gesture]').forEach((button) => button.addEventListener('click', () => gesture(button.dataset.gesture)));
 $$('[data-anchor]').forEach((button) => button.addEventListener('click', () => walkTo(button.dataset.anchor)));
 $$('[data-fill]').forEach((button) => button.addEventListener('click', () => {
@@ -302,12 +395,16 @@ function applyPersistentPresence(view = 'home', { react = true } = {}) {
     avatar.classList.add('presence-compact');
   }
 
-  walkTo(chosen.anchor, false);
+  // The painted controller owns the saved room journey across view changes.
+  if (hasPaintedRig()) window.ZoeMotionRig.refreshLayout();
+  else walkTo(chosen.anchor, false);
   if (react && chosen.gesture) gesture(chosen.gesture, 1250, false);
 }
 
 function keepZoeClearOf(element, padding = 14) {
-  if (!element || !stage.classList.contains('presence-overlay')) return;
+  if (!element) return;
+  if (hasPaintedRig()) return window.ZoeMotionRig.avoidRect(element.getBoundingClientRect(), padding);
+  if (!stage.classList.contains('presence-overlay')) return;
   const box = element.getBoundingClientRect();
   const avatarBox = avatar.getBoundingClientRect();
   const overlaps = !(avatarBox.right + padding < box.left || avatarBox.left - padding > box.right || avatarBox.bottom + padding < box.top || avatarBox.top - padding > box.bottom);
@@ -346,28 +443,66 @@ $$('.nav-item').forEach((button) => button.addEventListener('click', () => {
 }));
 
 avatar.addEventListener('pointerdown', (event) => {
-  if (event.target.closest('.speech-bubble')) return;
-  drag = { id: event.pointerId };
+  if (drag || event.isPrimary === false || (event.button !== undefined && event.button !== 0) || event.target.closest('.speech-bubble')) return;
+  const snapshot = hasPaintedRig() && window.ZoeMotionRig.snapshot();
+  drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY,
+    position: snapshot && snapshot.motion ? snapshot.motion.position : null,
+    presence: snapshot && snapshot.presence ? JSON.stringify(snapshot.presence.frame) : null, moved: false };
   avatar.setPointerCapture(event.pointerId);
 });
 
 avatar.addEventListener('pointermove', (event) => {
   if (!drag || event.pointerId !== drag.id) return;
+  if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 6) {
+    drag.moved = true;
+    holdAttention('drag', true);
+  }
+  if (!drag.moved) return;
   const rect = stage.getBoundingClientRect();
   const x = Math.max(10, Math.min(90, ((event.clientX - rect.left) / rect.width) * 100));
   const y = Math.max(70, Math.min(108, ((event.clientY - rect.top) / rect.height) * 100));
-  avatar.style.setProperty('--x', `${x}%`);
-  avatar.style.setProperty('--y', `${y}%`);
+  if (!hasPaintedRig()) {
+    avatar.style.setProperty('--x', `${x}%`);
+    avatar.style.setProperty('--y', `${y}%`);
+  }
 });
 
 avatar.addEventListener('pointerup', (event) => {
   if (!drag || event.pointerId !== drag.id) return;
-  drag = null;
+  const released = drag;
+  clearDrag();
+  if (!released.moved) return;
   const rect = stage.getBoundingClientRect();
+  if (hasPaintedRig()) {
+    const current = window.ZoeMotionRig.snapshot().presence;
+    if (released.presence !== (current ? JSON.stringify(current.frame) : null)) return;
+    if (released.position) {
+      const destination = window.ZoeMotionRig.dragDestination(released.position, event.clientX - released.startX, event.clientY - released.startY);
+      if (destination) beginJourney('chosen spot', () => window.ZoeMotionRig.moveToPoint(destination));
+    } else walkToScreenPoint(event, rect);
+    return;
+  }
   const avatarRect = avatar.getBoundingClientRect();
   const centerX = ((avatarRect.left + avatarRect.width / 2 - rect.left) / rect.width) * 100;
   walkTo(centerX < 38 ? 'left' : centerX > 63 ? 'right' : 'center');
 });
+
+stage.addEventListener('dblclick', (event) => {
+  if (!hasPaintedRig() || event.target.closest('button, .avatar, .gesture-dock')) return;
+  walkToScreenPoint(event, stage.getBoundingClientRect());
+});
+
+function walkToScreenPoint(event, rect) {
+  const destination = window.ZoeMotionRig.screenToRoom(event.clientX, event.clientY);
+  if (destination) beginJourney('chosen spot', () => window.ZoeMotionRig.moveToPoint(destination));
+}
+function clearDrag(event) {
+  if (event && drag && event.pointerId !== undefined && event.pointerId !== drag.id) return;
+  drag = null;
+  holdAttention('drag', false);
+}
+avatar.addEventListener('pointercancel', clearDrag);
+avatar.addEventListener('lostpointercapture', clearDrag);
 
 function updateClock() {
   const now = new Date();
@@ -384,10 +519,17 @@ if (SpeechRecognition) {
   recognition.interimResults = false;
   recognition.continuous = false;
   recognition.onstart = () => {
+    holdAttention('microphone', true);
     micBtn.classList.add('listening');
     gesture('listen', 4000);
   };
-  recognition.onend = () => micBtn.classList.remove('listening');
+  const finishListening = () => {
+    micBtn.classList.remove('listening');
+    holdAttention('microphone', false);
+    if (currentGesture === 'listen') gesture('idle', 0, false);
+  };
+  recognition.onend = finishListening;
+  recognition.onerror = finishListening;
   recognition.onresult = (event) => {
     const transcript = event.results[0][0].transcript;
     input.value = transcript;
@@ -404,14 +546,18 @@ const presenceObserver = new MutationObserver(() => {
   if (activeOverlay) keepZoeClearOf(activeOverlay, 18);
 });
 presenceObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'class'] });
-window.addEventListener('resize', () => applyPersistentPresence(document.body.dataset.zoeView || 'home', { react: false }));
+window.addEventListener('resize', () => {
+  // Painted placement already listens for resize; do not retarget its motion.
+  if (!hasPaintedRig()) applyPersistentPresence(document.body.dataset.zoeView || 'home', { react: false });
+});
 
 applyPersistentPresence('home', { react: false });
 
 function scheduleIdle() {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    if (!avatar.classList.contains('speaking') && currentGesture === 'idle' && !drag) {
+    const rigState = window.ZoeMotionRig && window.ZoeMotionRig.snapshot();
+    if (!document.hidden && !(rigState && (rigState.faceViewer || rigState.paused || (rigState.motion && rigState.motion.status !== 'idle'))) && !avatar.classList.contains('speaking') && currentGesture === 'idle' && !drag) {
       gesture(autonomousFidgets[Math.floor(Math.random() * autonomousFidgets.length)], 1500 + Math.random() * 800);
     }
     scheduleIdle();
@@ -510,9 +656,17 @@ async function generateZoe3D() {
 
 if (zoeforgeGenerateBtn) zoeforgeGenerateBtn.addEventListener('click', generateZoe3D);
 
+const initialStateRevision = statusRevision;
 fetch('/api/state')
   .then((response) => response.json())
-  .then((state) => { if (state.avatar) setStatus(state.avatar); })
+  .then((state) => {
+    if (!state.avatar) return;
+    if (statusRevision === initialStateRevision) setStatus(state.avatar);
+    else if (statusRevision === initialStateRevision + 1 && currentAnchor === 'center') {
+      // Initial centering has started. Hydrate mood/prop without rewinding its UI.
+      setStatus({emotion: state.avatar.emotion, prop: state.avatar.prop});
+    }
+  })
   .catch(() => {});
 
 fetch('/api/avatar/capabilities')

@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from release_baseline import historical_digest
 
 from zoeos_integration.release_validation_receipt import verify_release_validation_receipt
 from zoeos_integration.stable_baseline import resolve_verified_stable_baseline
@@ -68,7 +69,7 @@ if current_version == (0, 32, 0):
     # Check the packaged candidate against its implementation validation.
     # Future system releases retain historical evidence without freezing source forever.
     for path, digest in implementation_hashes.items():
-        assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest, path
+        assert historical_digest(ROOT, 'v0.32.0', path) == digest, path
     for key in ("cognitive_transport", "internet", "uploads", "extensibility"):
         assert isinstance(manifest[key], dict), key
     assert manifest["cognitive_core"]["bounded_validation_execution_receipts"] is True

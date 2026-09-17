@@ -1,0 +1,153 @@
+{
+  "schema": "zoeos.local_merge_preparation.v1",
+  "created_at": "2026-09-13T22:45:48.340779+00:00",
+  "component": "painted_room_runtime",
+  "component_version": "0.4.2",
+  "base_system_version": "0.31.0",
+  "repository": "kalitgirl/ZoeOS",
+  "baseline": {
+    "source_export_commit": "a89adefc85bea4ee5f428292fd53b1f597de9a85",
+    "source_export_tree": "2c6ab44088ca75d3bb0181490b763a0d3d20e5fc",
+    "source_archive_sha256": "4ed5cf1400f78dd72d5f3535e585e8b5569f6bea7e800505c106b72df341a521",
+    "live_remote_head_verified": false
+  },
+  "status": {
+    "implemented_locally": true,
+    "local_validation_passed": true,
+    "github_merged": false,
+    "upstream_ci_run": false,
+    "release_approval": false,
+    "blocker": "GitHub HTTPS authentication unavailable; git ls-remote could not read Username. No GitHub connector is exposed.",
+    "history_note": "Temporary local Git baseline exists only to generate a portable patch. It is not upstream Git history."
+  },
+  "validation": {
+    "node_behavior_and_geometry": {
+      "passed": 57,
+      "command": "node --test tests/painted_room_*.test.js",
+      "browser_test": false
+    },
+    "python_regression_smoke_scripts": {
+      "passed": 131,
+      "glob": "tests/smoke_test_v*.py",
+      "note": "130 passed on initial run; walking-animation contract failed, implementation was corrected, and that script passed on targeted rerun."
+    },
+    "skill_package_unittest": {
+      "passed": 17
+    },
+    "existing_presence_and_canonical_asset_functions": {
+      "passed": 10,
+      "runner": "Direct execution of parameterless test functions; pytest was unavailable."
+    },
+    "extra_python_smoke_scripts": [
+      "tests/smoke_test_skill_package_layout.py",
+      "tests/smoke_test_chatbox_audio_handoff_v0301.py",
+      "tests/smoke_test_painted_room_v040.py"
+    ],
+    "local_http_read_only_routes": {
+      "passed": 17
+    },
+    "existing_ci_local_api_checks": {
+      "passed": true,
+      "runner": "Workflow Python assertions executed against an ephemeral in-process local server, with external provider settings empty."
+    },
+    "javascript_syntax_files": 13,
+    "python_compileall": "passed",
+    "existing_ci_truthful_markup": "passed",
+    "git_diff_check": "passed",
+    "untested": [
+      "Browser rendering and interaction",
+      "iPhone and native shell",
+      "Voice likeness and audio hardware",
+      "Frame rate on user hardware",
+      "Remote merge and upstream CI"
+    ],
+    "browser_acceptance_preparation": {
+      "suite_version": "0.1.0",
+      "collected_cases": 24,
+      "applicable_cases": 20,
+      "project_skips": 4,
+      "browser_run_completed": false,
+      "browser_passed": null,
+      "test_server_checks_passed": 8,
+      "test_server_clean_shutdown": true,
+      "dependencies": "playwright 1.62.1; npm lock generated successfully",
+      "blocker": "Supplied cloud browser rejects local app URL with net::ERR_BLOCKED_BY_CLIENT.",
+      "note": "Discovery and HTTP checks do not demonstrate browser rendering or natural motion.",
+      "rerun_regressions": {
+        "node_passed": 50,
+        "painted_smoke": "passed",
+        "http_routes_passed": 17
+      }
+    },
+    "continuous_turns": {
+      "focused_tests_passed": 7,
+      "suite_total_passed": 57,
+      "frame_rates_checked": [
+        30,
+        60,
+        120
+      ],
+      "checks": [
+        "interrupted blend continuity",
+        "directional boundary stability",
+        "wrapped rear heading",
+        "frame-rate equivalence",
+        "paused clock and long-gap handling",
+        "reduced motion",
+        "renderer resize and retarget wiring"
+      ],
+      "canvas_backend": "Recording canvas; no browser pixels or visual-quality assertion",
+      "renderer_syntax": "passed",
+      "painted_smoke": "passed",
+      "note": "Seven focused tests rerun after the initial-direction selection adjustment; all passed."
+    }
+  },
+  "preservation": {
+    "all_preexisting_manifest_values_unchanged": true,
+    "backend_and_modules_unchanged": true,
+    "zoecode_and_voice_attachments_preserved": true,
+    "approved_v042_atlas_sha256": "aaf79c0008fe0d38658d83350d7f2f9b1f35eefd12d97d6f55986228638248e4"
+  },
+  "source_sha256": {
+    ".github/workflows/zoeos-painted-browser.yml": "93e49696120ed444ed0b4d33e43be4ffe9691ad140923e9a0154ed89fa86a032",
+    ".github/workflows/zoeos-v081-avatar.yml": "181c5a68177c3f36137f6f26a782c56090f7d1b2487b78600098f1ecadc718b3",
+    "CHANGELOG_PAINTED_ROOM_v0.4.0.txt": "b946c856ba357edc089e084594ce1bfcd0935ccd1eb884b8c76513c8ce4751f9",
+    "CHANGELOG_PAINTED_ROOM_v0.4.1.txt": "4ea2be58216c18064c0d70df137c34e47a34dd7111c087ae0cf2906c2a0a3a1f",
+    "CHANGELOG_PAINTED_ROOM_v0.4.2.txt": "05638ca18331f631347d547d74c30ab012a5135533dfa96dd046f5a53762b093",
+    "README.md": "95e841da67ba23262921dad58d36617ad01b64f9ee7ede49d197e1fd4832f3fc",
+    "ZOEOS_SYSTEM_MANIFEST.json": "7bd1bb3744c647d836dfac34f550b9e794040bac3d4e248ee03f92efc6bbfe75",
+    "docs/architecture/PAINTED_ROOM_RUNTIME_v0.4.md": "8b646ec1eadaaae7580d96a59ba2e7ce6d0e3277d2326c654f2c6f99b493034e",
+    "tests/browser/.gitignore": "c3007e8cfe9e6668bf6eaf8e62f44d583c9b86893520d1e4e599db431558b705",
+    "tests/browser/README.md": "5ff0ab5094a797ab52fc8da83cf37c6e4eaee0725730d64b63afeb6ff0004f51",
+    "tests/browser/package-lock.json": "f315b4bb6a8c4e199d38aec2301754135dfa7f130a678a7cc13df7c8dadb9e37",
+    "tests/browser/package.json": "49554da935b7e4532adc74149f2378d7464be914ef4c49a686b09efd4bbb5268",
+    "tests/browser/painted-room.spec.cjs": "5aca6662918a5d3846f46f20440637ad772e44ab09f26c7327e6b450b393794d",
+    "tests/browser/playwright.config.cjs": "2a93b866b0c2042f7639b80e8d1a27de7e30fef92f8ec43dbb133434fef44983",
+    "tests/browser/serve.py": "667d03b6861e89092de5fb4a3f920119d3bfe81ac7588cb817972f959a6cf524",
+    "tests/helpers/painted-room-harness.cjs": "9caf7582ea291fe63cb0558128f90a7e7e4f89aaf07bebb31e20b7e8a2d29902",
+    "tests/http_test_painted_room.py": "a35b61caa2b3c535f869182fab1c724ae8058d9976ef95d7c07b2e8dda27f40b",
+    "tests/painted_room_facing.test.js": "2f5096370bcfbe64cc5864ce677cb03ecb0c02eb8a4807dd8705db1b6680c498",
+    "tests/painted_room_integration.test.js": "813fd12200d1a3cacad7dd4dc6512b278aacb61cddc5c110f3af27951639260e",
+    "tests/painted_room_merge.test.js": "915d48fd0381d5c20b10932f03ce521c95a3abcb54347c87813c784bbfb89c12",
+    "tests/painted_room_motion.test.js": "25d555491d29db8dd9a94a5aea0c4c6b2184db8188ec3f149dbf4e0dc02c6e10",
+    "tests/painted_room_presence.test.js": "f9eba386634a3740828ddd87c8f66bef70cfc34aee5e1c2639293c7bf5d31e97",
+    "tests/smoke_test_painted_room_v040.py": "62ce8a256e250b70bcfa0a47be68ee2de4c8f319b09de13d9a9b1bace84e0488",
+    "zoeos_ui/assets/zoe-turnaround.png": "aaf79c0008fe0d38658d83350d7f2f9b1f35eefd12d97d6f55986228638248e4",
+    "zoeos_ui/assets/zoe-turnaround.provenance.json": "77bf2c3f3aa12a628631f37533335e32eb7638af27564e7cdcb295aef6f9ef6c",
+    "zoeos_ui/web/app.js": "c0bfd4e776b447192a85df32e3c56132386261e970eea1e5de62f1af354ad9f1",
+    "zoeos_ui/web/character-renderer.js": "2c929c6eaf17dc5f45bf9f7052ff8ba458e727880002aa981794344e7d50f486",
+    "zoeos_ui/web/cognitive-status.js": "8d9c056535ebb5e21666518572e728bf101e884d08807e2b0ca8cc27a033ba40",
+    "zoeos_ui/web/gait-pose.js": "89d2597093098516c27c06eff8d5a7cc9c6cd1d158d00ac0c9cabec93b836fda",
+    "zoeos_ui/web/index.html": "d1339541253a2bfc2e350093c98bc70fd8302d3905f3ac0f3bc97afbaf76e1bf",
+    "zoeos_ui/web/integrated-rig.js": "b194d36567e67b1232bcbcace08937cf39323ba83312e70da547b83b8dff594e",
+    "zoeos_ui/web/presence-layout.js": "962503012f3604436d87e50dbbcc93b75f9e179f27df88b949df1804c88b37bd",
+    "zoeos_ui/web/rig-status.js": "f5ee0ec1b443af7fbb2022207e1edadbf52c8bd9dec84fe6f86dfd7e7ff77094",
+    "zoeos_ui/web/rig.css": "2a9deba406a48b67598a668f2e79ebe3ba40c4e32d03d1db0c829c1c5165b58a",
+    "zoeos_ui/web/rig.js": "8f75addddfc742ab5efa16186aae06bcbafa0bcd6c8e7feda48c1f9f138ef59a",
+    "zoeos_ui/web/room-motion.js": "682f2ee8425fca9ceeaf00b22d9f98a7c66b18e634100ab4100fdd528d8fa3b4",
+    "zoeos_ui/web/room-navigation.js": "86acbd1959ce956d977999742fe050c1b2c8a9364fb8d01505cb5b264991ae4a",
+    "zoeos_ui/web/styles.css": "8e738f2ba1ee8af393e3715ab6e3129e2a2c62bf692e5ec9edd41629f8d3cefb"
+  },
+  "updated_at": "2026-09-15T21:38:35.055481+00:00",
+  "preparation_revision": "continuous-turns-1"
+}

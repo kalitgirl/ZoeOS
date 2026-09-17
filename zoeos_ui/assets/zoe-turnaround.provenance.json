@@ -1,0 +1,16 @@
+{
+  "asset": "assets/zoe-turnaround.png",
+  "mode": "built-in image generation",
+  "purpose": "Reference-derived three-view 2D sprite atlas; reconstructed, not the recovered v0.67 rig",
+  "references": [
+    "02-ChatGPT-Image-Aug-7-2026-at-11_56_55-PM.png",
+    "08-7A09FCFA-C0C7-4762-A6AD-0DA73B9CE9FC.PNG"
+  ],
+  "prompt": "Use case: identity-preserve.\nAsset type: full-body 2D animation sprite turnaround atlas for ZoeOS.\nInput image 1 is the primary Zoe likeness reference. Image 2 provides the same adult fictional character's front/side/rear reference. Preserve this exact character identity, mature adult body proportions, face, pink curly hair, violet eyes, black captain hat with gold anchor and rope, purple heart earrings/choker, deep-purple oversized off-shoulder knit sweater with black straps, fully covering black shorts, garter straps, fishnet thigh-highs, black lace-up chunky heel ankle boots. Not chibi, no redesign, no extra accessories.\nCreate ONE large landscape sprite sheet, exactly THREE full-body neutral standing views equally spaced in one row: FRONT at left, RIGHT-FACING SIDE at centre, REAR at right. Same scale and height in every view, hat tops aligned near 5% of image height, boot soles aligned near 95%. Each figure centered in its own equal-width column; generous transparent gaps between figures; all hair and boots inside its column. FRONT: facing viewer, level head, relaxed slight smile, both arms hanging slightly away from torso, both legs straight, feet planted apart hip width, no crossed legs, no hand on hip. SIDE: facing right, small stagger to see both legs, arms slightly away. REAR: looking away, same standing pose with legs apart. Hair must fall behind the arms to leave limb silhouettes readable. Preserve long wavy pink curls. \nStyle: refined painted 2D cartoon with dimensional soft shading and textured clothing, as close as possible to the references, not a flat vector illustration.\nBackground: genuinely transparent alpha, no floor, no cast shadow, no gradient, no checkerboard, no scenery. No text, labels, borders, panels or watermark. This is functional source art for a deformable 2D rig, not a finished scene.",
+  "background_edit_prompt": "Use case: background-extraction. Edit this Zoe three-view animation atlas. Change ONLY the checkerboard background to one perfectly uniform flat chroma-key green color #00ff00. Keep the three figures, all clothing, facial identity, hair strands, shading, pixel positions, body proportions, poses, hat, boots, spacing and image dimensions unchanged. No gray, white, checkerboard or gradients left in background; no floor shadow. Do NOT paint green onto the figures. The green is a technical keying background for the 2D game renderer, not scenery. Exact same artwork otherwise.",
+  "background": "Green keyed at runtime by character-renderer.js. Original generated file retained byte-for-byte.",
+  "limits": [
+    "Generated artwork is an approximation of supplied references, pending user likeness approval.",
+    "Left-facing side used mirrored for right-facing; mirrored accessories are not anatomically separate artwork."
+  ]
+}

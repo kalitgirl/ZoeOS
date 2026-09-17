@@ -1,0 +1,67 @@
+ZoeOS painted room integration v0.4.2 — 2026-09-13
+Continues the integrated v0.4.1 candidate.
+
+The painted character now uses a single viewport host. The existing canvas,
+avatar hit target and speech bubble move into this host after renderer startup;
+fallback/disposal restores their original DOM locations.
+
+Room projection remains active while Zoe fits in the visible room. Scrolling
+her out of view, switching workspaces, or using a very narrow room selects a
+compact placement above chat/navigation. Her room journey waits, her feet
+settle, and she turns toward the viewer. Returning to a visible room resumes
+the saved journey. Movement requests while compact retain only the newest one.
+
+Compact controls offer Move aside and shared Pause/Resume. Long speech can
+scroll inside a bounded viewport bubble. Drawing, hit targets and room pointer
+mapping use the same projection. A layout change during dragging cancels the
+release destination. Scroll, resize, visual viewport and layout observers are
+removed on teardown; repeated layout changes do not create extra renderers or
+animation loops. Paused/reduced-motion characters reframe without starting RAF.
+
+The original v0.4.2 candidate passed 42 Node behavioral/geometry tests, Python
+smoke scripts, read-only local HTTP checks and JavaScript syntax checks. Its
+offline native Canvas samples were not browser screenshots. For this merge onto
+the newer a89adef source export, see MERGE_PREPARATION_PAINTED_ROOM_v0.4.2.json
+for current validation and source hashes. Browser, iPhone, audio hardware and
+FPS remain untested.
+
+Artwork, voice engines and the historical base version are unchanged. This is
+a painted 2D renderer, not a recovered original skeletal model. The placement
+contract applies inside the app viewport; browser top-layer dialogs/fullscreen
+content and the historical fallback renderer need separate device acceptance.
+
+Merge preparation, 2026-09-13:
+- Preserved the newer source export's ZoeCode workspace and voice attachments.
+- Routed the existing presence API into the painted viewport host.
+- Preserved paused/saved destinations through resize and workspace changes.
+- Added stable compact-position avoidance for overlapping ordinary UI overlays.
+- Made the existing CSS locomotion guard yield to painted controller ownership;
+  legacy transition guards still apply after painted startup fails.
+- Kept app journey completion from overriding paused/braking painted state.
+- Added merge regression tests and the painted suite to runtime validation CI.
+- GitHub merge and upstream CI are not complete: authentication is unavailable.
+
+Browser acceptance preparation, 2026-09-15:
+- Stage controls wrap within the stage width, avoiding a clipped single row.
+- Added a pinned Playwright suite with desktop Chromium and phone-sized
+  Chromium/WebKit projects. Covers visible canvas pixels, viewport placement,
+  navigation, movement controls, attention, pause/resume, reduced motion,
+  compact placement and all six gait modes.
+- Added a test-only local server and a PR/manual workflow that stores screenshots,
+  videos, reports and failure traces. No external model or voice is called.
+- Verified test collection (24 cases, 4 project-specific skips), server routes
+  and shutdown, the existing 50 Node regressions, painted smoke checks and
+  17 HTTP routes. Browser execution remains pending because the supplied cloud
+  browser blocks the local app URL. Collection is not a visual acceptance pass.
+- The source bundle remains a prepared candidate; no GitHub merge or upstream
+  workflow run has occurred. Runtime version and artwork are unchanged.
+
+Continuous turning update:
+- Interrupted front/side/back turns keep their current artwork mixture instead
+  of restarting a two-view transition from a fully opaque previous target.
+- Small heading corrections retain the current view near selection boundaries,
+  preventing repeated front/side or back/side switching.
+- Time-based damping produces equivalent blends at 30, 60 and 120 Hz. Redraws
+  during pause/resize keep the same mixture; reduced motion selects one view.
+- Added seven focused checks, including the actual renderer with a recording
+  canvas. Browser rendering and motion quality still require visual acceptance.

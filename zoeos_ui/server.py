@@ -520,8 +520,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     handler, voice_studio = create_voice_studio_handler(ZoeHandler, VOICEGEN, RUNTIME)
     httpd = ThreadingHTTPServer((args.host, args.port), handler)
-    print(f"ZoeOS visual shell: http://{args.host}:{args.port}")
-    print(f"ZoeCode owner session: http://127.0.0.1:{args.port}/session/{OWNER_SESSION.token}")
+    port = httpd.server_port
+    print(f"ZoeOS visual shell: http://{args.host}:{port}")
+    print(f"ZoeCode owner session: http://127.0.0.1:{port}/session/{OWNER_SESSION.token}")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

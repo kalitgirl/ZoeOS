@@ -1,0 +1,22 @@
+name: ZoeOS macOS shell validation
+on:
+  pull_request:
+    paths:
+      - 'macOS/**'
+      - 'tests/native_bootstrap.swift'
+      - 'zoeos_ui/server.py'
+      - '.github/workflows/zoeos-macos.yml'
+permissions:
+  contents: read
+jobs:
+  macos-shell:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate private owner bootstrap protocol
+        run: |
+          swiftc macOS/ZoeOS/ZoeOS/NativeBackendProtocol.swift tests/native_bootstrap.swift -o /tmp/zoe-bootstrap-tests
+          /tmp/zoe-bootstrap-tests
+      - name: Build native shell without signing
+        run: xcodebuild -project macOS/ZoeOS/ZoeOS.xcodeproj -scheme ZoeOS -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/ZoeOSDerivedData CODE_SIGNING_ALLOWED=NO build

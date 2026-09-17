@@ -8,9 +8,10 @@ final class BackendManager: ObservableObject {
     @Published var showError = false
     @Published private(set) var lastError: String?
 
-    let webURL = URL(string: "http://127.0.0.1:8765")!
+    @Published private(set) var webURL: URL?
     private var process: Process?
     private var outputPipe: Pipe?
+    private var bootstrap = NativeBackendProtocol()
 
     var statusText: String {
         switch state {
@@ -22,7 +23,7 @@ final class BackendManager: ObservableObject {
     }
 
     func ensureRunning() async {
-        if await isHealthy() { state = .running; return }
+        if state == .starting || (process?.isRunning == true && webURL != nil) { return }
         await start()
     }
 
@@ -33,20 +34,28 @@ final class BackendManager: ObservableObject {
     }
 
     func stop() {
+        outputPipe?.fileHandleForReading.readabilityHandler = nil
         if let process, process.isRunning { process.terminate() }
         process = nil
         outputPipe = nil
+        webURL = nil
+        bootstrap = NativeBackendProtocol()
         state = .idle
     }
 
     private func start() async {
+        stop()
         state = .starting
+        lastError = nil
+        showError = false
+        var launched: Process?
         do {
             let repo = try RuntimeLocator.locateRepository()
             let launcher = repo.appendingPathComponent("run_zoeos.py")
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-            p.arguments = ["python3", launcher.path]
+            // An OS-assigned private port avoids adopting another process on 8765.
+            p.arguments = ["python3", launcher.path, "--host", "127.0.0.1", "--port", "0"]
             p.currentDirectoryURL = repo
             var env = ProcessInfo.processInfo.environment
             env["PYTHONUNBUFFERED"] = "1"
@@ -55,34 +64,54 @@ final class BackendManager: ObservableObject {
             p.standardOutput = pipe
             p.standardError = pipe
             outputPipe = pipe
-            try p.run()
             process = p
+            launched = p
+            pipe.fileHandleForReading.readabilityHandler = { [weak self, weak p] handle in
+                let data = handle.availableData
+                if data.isEmpty { handle.readabilityHandler = nil; return }
+                Task { @MainActor [weak self, weak p] in
+                    guard let self, let p, self.process === p else { return }
+                    self.bootstrap.consume(data)
+                }
+            }
+            // Drain stdout continuously even after bootstrap, without displaying
+            // child output that may contain private URLs or provider diagnostics.
+            try p.run()
 
             for _ in 0..<40 {
-                if await isHealthy() { state = .running; return }
+                guard process === p else { return }
                 if !p.isRunning {
-                    let data = pipe.fileHandleForReading.availableData
-                    let text = String(data: data, encoding: .utf8) ?? "ZoeOS exited while starting."
-                    throw BackendError.launchFailed(text)
+                    throw BackendError.launchFailed("The local process exited (status \(p.terminationStatus)). Check the configured Python environment.")
+                }
+                if let url = bootstrap.ownerURL, await isHealthy(url: url) {
+                    guard process === p, p.isRunning else { return }
+                    webURL = url
+                    state = .running
+                    return
                 }
                 try await Task.sleep(for: .milliseconds(250))
             }
             throw BackendError.timedOut
         } catch {
+            guard launched == nil || process === launched else { return }
             let message = error.localizedDescription
+            stop()
             lastError = message
             state = .failed(message)
             showError = true
         }
     }
 
-    private func isHealthy() async -> Bool {
-        var request = URLRequest(url: URL(string: "http://127.0.0.1:8765/api/cognitive/health")!)
+    private func isHealthy(url: URL) async -> Bool {
+        guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
+        parts.path = "/api/health"
+        guard let healthURL = parts.url else { return false }
+        var request = URLRequest(url: healthURL)
         request.timeoutInterval = 0.8
         do {
-            let (_, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse else { return false }
-            return (200..<500).contains(http.statusCode)
+            return NativeBackendProtocol.validHealth(status: http.statusCode, data: data)
         } catch { return false }
     }
 }
@@ -93,7 +122,7 @@ enum BackendError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .timedOut: return "ZoeOS did not become reachable on 127.0.0.1:8765."
+        case .timedOut: return "ZoeOS did not establish its private local owner session. Check the Python environment and restart the app."
         case .launchFailed(let details): return "ZoeOS failed to start. \(details)"
         }
     }
