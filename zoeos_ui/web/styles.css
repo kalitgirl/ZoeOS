@@ -338,11 +338,6 @@ meter::-webkit-meter-optimum-value { background: linear-gradient(90deg,#8649e7,#
   width: var(--zoe-bubble-width, 220px); max-height: var(--zoe-bubble-height, 120px);
   overflow-y: auto; box-sizing: border-box; transform: none; pointer-events: auto;
 }
-.zoe-presence-controls { position: absolute; left: var(--zoe-controls-x); top: var(--zoe-controls-y);
-  display: flex; gap: 4px; padding: 0; width: 152px; box-sizing: border-box; pointer-events: auto; border-radius: 10px; }
-.zoe-presence-controls[hidden] { display: none; }
-.zoe-presence-controls button { min-height: 42px; flex: 1; font-size: 12px; white-space: nowrap; border: 1px solid rgba(255,255,255,.16);
-  border-radius: 7px; padding: 3px 6px; color: inherit; background: rgba(24,17,40,.88); cursor: pointer; }
 .chatbox input { min-width: 0; }
 
 @media (prefers-reduced-motion: reduce) {

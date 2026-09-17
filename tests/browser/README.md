@@ -26,8 +26,8 @@ on that port is not reused. Do not point these tests at a production app.
 
 Checks cover visible coloured canvas pixels, viewport bounds, the same canvas
 across workspaces, reachable movement buttons, actual travel, interruption while
-typing, pausing, compact placement, Move aside, reduced motion and viewport
-rotation. The desktop gait sequence records stroll, walk, brisk, tiptoe, run and
+typing, compact placement, absence of manual Pause/Resume and Move aside buttons,
+reduced motion and viewport rotation. The desktop gait sequence records stroll, walk, brisk, tiptoe, run and
 skip. Each run saves screenshots and videos; failed runs also save traces.
 
 There are 24 collected cases: 20 applicable runs and 4 explicit project skips.

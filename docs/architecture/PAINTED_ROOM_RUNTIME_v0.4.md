@@ -51,7 +51,7 @@ recovered 3D model, or browser/device certification.
 
 The canvas, avatar and speech bubble are reparented once to `zoePresence`, outside
 the stage's clipping and grid stacking contexts. The transparent host ignores
-pointer input except at the avatar, speech and compact controls. Its stacking
+pointer input except at the avatar and speech. Its stacking
 level remains below the ChatBox and mobile navigation. Original parents/siblings
 are restored before the legacy fallback is started.
 
@@ -66,15 +66,17 @@ Latest explicit queued destinations replace older ones and wait for room framing
 `snapshot().presence` exposes the mode, reason, safe rectangle, frame and drawing
 transform. `screenToRoom(clientX, clientY)` and `dragDestination(position, dx, dy)`
 use that shared transform and return null in compact mode. App drag release is
-discarded if the frame changed during the gesture. `moveAside()` swaps compact
-edges; both Pause controls operate the same manual pause state.
+discarded if the frame changed during the gesture. `avoidRect()` chooses the
+compact edge with less overlap when a supported dialog or panel appears.
+There are no user-facing Pause/Resume or Move aside controls; the controller's
+programmatic suspension hook remains available for lifecycle integration and tests.
 
 Stage/home/chat resize, captured document scroll, home view class changes and
 visual viewport resize/scroll refresh placement. Canvas storage is resized only
 when its viewport dimensions or pixel ratio change. Layout is refreshed even
 while animation is paused or reduced, without creating another RAF. Bubbles use
-bounded viewport coordinates and scroll long content. Compact controls hide
-when there is insufficient vertical space, prioritizing the character itself.
+bounded viewport coordinates and scroll long content. Compact framing reserves
+no space for a movement-control bar.
 
 `window.ZoeMotionRig.snapshot().phase` is `loading`, `ready`, `failed` or
 `disposed`. `moveTo(name, {gait, pace})` and `moveToPoint({x, depth}, options)`
@@ -140,7 +142,7 @@ or unrelated fullscreen content. The historical fallback has its earlier layout.
 3. While she is walking, focus the ChatBox. She should brake and turn towards
    you. Request a destination during speech: it should wait until both speech
    and input focus have ended.
-4. Pause, wait, and resume. Switch tabs and return. Look for a smooth continuation
+4. Switch tabs and return. Look for a smooth continuation
    with no teleport, double-speed animation or frozen character.
 5. Turn on the device's reduced-motion preference during a walk. Travel and
    gesture movement should stop. Turning it off must not replay the old trip.
@@ -148,8 +150,9 @@ or unrelated fullscreen content. The historical fallback has its earlier layout.
    actual voice output. Record any clipping, poor pacing or audio mismatch.
 7. Scroll Zoe out of the room and back. Check compact placement above chat,
    planted feet, and continuation of the saved destination. Open another
-   workspace; try Move aside and Pause/Resume. Check both controls with keyboard
-   navigation and confirm they remain clickable without blocking chat.
+   workspace; confirm there are no Pause/Resume or Move aside buttons in the
+   display or keyboard focus order. Supported dialogs should automatically move
+   Zoe out of the way without blocking chat.
 8. Open the phone keyboard and rotate/zoom the viewport. Check that Zoe and her
    speech stay visible. Try dragging while scrolling or resizing: release should
    not create a new destination from the old coordinates.

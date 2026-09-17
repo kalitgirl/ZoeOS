@@ -24,7 +24,8 @@ test('compact full-body envelope fits phones, landscape, keyboard and zoomed vie
         obstacles:[{left:25,top:height-35,width,height:65}]});
       assert.equal(presence.mode, 'compact');
       checkBounds(presence, position);
-      assert.ok(presence.frame.bottom <= presence.safe.bottom - (presence.controls ? 48 : 0) + .001);
+      assert.equal(presence.frame.bottom, presence.safe.bottom);
+      assert.equal(Object.hasOwn(presence, 'controls'), false);
     }
   }
 });
@@ -105,15 +106,15 @@ test('scroll during an app drag cannot create a mistaken destination', async () 
   assert.equal(h.snapshot().attentionSources.includes('drag'), false); h.rig.destroy();
 });
 
-test('compact controls switch sides and share the room Pause/Resume state', async () => {
+test('compact presence automatically avoids overlays without manual controls', async () => {
   const h = createHarness({app:true,secondary:true}); await flush();
-  const x = h.snapshot().presence.frame.left;
-  h.element('zoeSideBtn').click(); assert.ok(h.snapshot().presence.frame.left < x);
-  h.element('zoeCompactPauseBtn').click();
-  assert.equal(h.snapshot().paused, true); assert.equal(h.frames.size, 0);
-  assert.equal(h.element('pauseMotionBtn').properties['aria-pressed'], 'true');
-  h.element('pauseMotionBtn').click(); assert.equal(h.snapshot().paused, false);
-  assert.equal(h.element('zoeCompactPauseBtn').textContent, 'Pause'); h.rig.destroy();
+  const frame = h.snapshot().presence.frame;
+  assert.equal(h.rig.moveAside, undefined);
+  assert.equal(h.rig.avoidRect(frame), true);
+  assert.ok(h.snapshot().presence.frame.left < frame.left);
+  assert.equal(h.rig.avoidRect(frame), false);
+  assert.equal(h.snapshot().paused, false); assert.equal(h.frames.size, 1);
+  checkBounds(h.snapshot().presence, h.snapshot().motion.position); h.rig.destroy();
 });
 
 test('disposing restores original DOM and removes viewport listeners for fallback', () => {

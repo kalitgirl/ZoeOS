@@ -14,7 +14,7 @@ from zoeos_ui.server import ZoeHandler  # noqa: E402
 
 def main():
     routes = {
-        "/": b'id="pauseMotionBtn"',
+        "/": b'id="zoePresence"',
         "/web/app.js": b"speech-replacement",
         "/web/integrated-rig.js": b"v0.4.2",
         "/web/presence-layout.js": b"ZoePresenceLayout",
