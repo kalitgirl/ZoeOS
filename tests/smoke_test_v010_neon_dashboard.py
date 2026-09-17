@@ -16,7 +16,7 @@ for element_id in required_ids:
 
 for token in [
     'Calendar', 'Tasks', 'System Status', 'Music', "Zoe’s Notes",
-    'Chat with Zoe', "Zoe’s Mood Right Now", "Zoe’s Wardrobe",
+    'Work with Zoe', "Zoe’s Mood Right Now", "Zoe’s Wardrobe",
     'Quick Actions', '/assets/zoe_body.svg', '/web/neon-dashboard.css',
     '/web/neon-dashboard.js',
 ]:

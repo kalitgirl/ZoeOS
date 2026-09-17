@@ -71,6 +71,21 @@ test('full-body artwork stays visible through workspace changes', async ({page},
   await canvas.dispose();
 });
 
+test('agent task entry focuses the shared input without executing a request', async ({page}) => {
+  const submitted = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/chat') submitted.push(request.url());
+  });
+  await expect(page.getByRole('button', {name: '◌ Work with Zoe', exact: true})).toBeVisible();
+  await expect(page.getByRole('article', {name: 'Work with Zoe', exact: true})).toBeVisible();
+  await page.getByRole('button', {name: 'Describe a task', exact: true}).click();
+  const input = page.getByRole('textbox', {name: 'Give Zoe a task or ask a question', exact: true});
+  await expect(input).toHaveValue('Help me plan a task and identify which connected tools can carry it out.');
+  await expect(input).toBeFocused();
+  expect(submitted).toEqual([]);
+  await expectPaintedPresence(page);
+});
+
 test('movement controls fit the stage and pointer clicks start travel', async ({page}, testInfo) => {
   await enterRoom(page);
   const bounds = await page.locator('#zoeStage').boundingBox();
@@ -92,7 +107,7 @@ test('typing interrupts travel and turns attention towards the user', async ({pa
   await enterRoom(page);
   await page.getByRole('button', {name: 'Walk right', exact: true}).click();
   await expect.poll(async () => (await snapshot(page)).motion.speed).toBeGreaterThan(.01);
-  await page.getByRole('textbox', {name: 'Ask Zoe anything', exact: true}).fill('Movement check — do not send');
+  await page.getByRole('textbox', {name: 'Give Zoe a task or ask a question', exact: true}).fill('Movement check — do not send');
   await expect.poll(async () => (await snapshot(page)).faceViewer).toBe(true);
   await expect.poll(async () => (await snapshot(page)).motion.speed).toBe(0);
   // Room heading is the actual direction; compact framing independently faces

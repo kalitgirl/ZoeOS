@@ -55,6 +55,7 @@ class CreatorIdentityTests(unittest.TestCase):
         for original in (
             "I was developed by Apple. How can I help?",
             "I'm an AI assistant created by Apple.",
+            "I'm an AI agent created by Apple.",
             "I’m a language model developed by Apple.",
             "My creator is Apple.",
             "Zoe was designed by Apple.",
@@ -121,6 +122,44 @@ class CreatorIdentityTests(unittest.TestCase):
             self.assertIn("Kaliya Hughes", reply["message"])
             self.assertEqual(runtime.snapshot()["messages"][-1]["content"], reply["message"])
 
+    def test_agent_identity_is_available_without_a_model(self):
+        for transport in (LocalFallbackTransport(), RecordingTransport()):
+            runtime = ZoeVisualRuntime(cognitive_session=make_session(transport))
+            for text in (
+                "Who are you?", "What are you?", "Who is Zoe?",
+                "Are you a chatbot?", "Are you just a chat bot?", "Are you an AI agent?",
+                "Is Zoe an agent?", "Is Zoe an AI assistant?",
+                "Are you an AI agent or a chatbot?", "Is Zoe a chatbot or an agent?",
+                "Hi, Zoe, are you an AI agent?",
+            ):
+                with self.subTest(text=text, provider=transport.name):
+                    reply = runtime.chat(text)
+                    self.assertTrue(reply["ok"])
+                    self.assertEqual(reply["cognitive_provider"], "local_identity")
+                    self.assertIn("AI agent", reply["message"])
+                    self.assertIn("connected, authorised tools", reply["message"])
+                    self.assertIsNone(reply["execution_receipt"])
+            if isinstance(transport, RecordingTransport):
+                self.assertEqual(transport.calls, [])
+
+    def test_agent_instructions_describe_goals_without_inventing_autonomy(self):
+        model = RecordingTransport()
+        session = make_session(model)
+        session.respond("Help me organise a project.")
+        instructions = model.calls[-1]["instructions"]
+        self.assertIn("persistent adult AI agent", instructions)
+        self.assertIn("Chat and voice are interaction channels", instructions)
+        self.assertIn("Do not claim autonomous background", instructions)
+        self.assertIn("unless the host has supplied a successful execution result", instructions)
+        self.assertIn("not a new identity", instructions)
+
+    def test_local_fallback_keeps_agent_identity_and_reports_missing_reasoning(self):
+        turn = make_session(LocalFallbackTransport()).respond("Help me organise a project.")
+        self.assertEqual(turn.provider, "local_fallback")
+        self.assertIn("AI agent", turn.message)
+        self.assertIn("not configured", turn.message)
+        self.assertIsNone(turn.execution_receipt)
+
     def test_creator_sentence_subject_and_punctuated_greeting_work_offline(self):
         session = make_session(LocalFallbackTransport())
         for text in (
@@ -175,6 +214,10 @@ class CreatorIdentityTests(unittest.TestCase):
             "Who developed the underlying language model?",
             "Which company provides your speech engine?",
             "Do not say Apple developed you again; call me Kaliya.",
+            "Translate 'Are you a chatbot?' into French.",
+            "Who are you? Also help me draft a letter.",
+            "Write an example chatbot introduction.",
+            "Are you an AI agent? Explain the error in this code.",
         ):
             with self.subTest(text=text):
                 turn = session.respond(text)

@@ -5,7 +5,7 @@ import re
 from typing import Callable
 
 from .cognitive_transport import CognitiveTransport, default_transport
-from .identity import correct_creator_attribution, creator_reply, identity_instructions
+from .identity import agent_role_reply, correct_creator_attribution, creator_reply, identity_instructions
 
 
 def normalize_chat_text(text: str) -> str:
@@ -50,7 +50,7 @@ class CognitiveTurn:
 
 
 class ZoeCognitiveSession:
-    """Truthful bridge from the one ChatBox to model conversation and ZoeOS skills.
+    """Agent interaction bridge from the shared input to reasoning and ZoeOS skills.
 
     Skill execution is resolved before free-form model conversation. A model is
     never allowed to turn an unavailable skill into a fake successful action.
@@ -282,7 +282,7 @@ class ZoeCognitiveSession:
         if not clean:
             return CognitiveTurn(False, "", provider_error="empty_message")
 
-        identity_reply = creator_reply(clean)
+        identity_reply = creator_reply(clean) or agent_role_reply(clean)
         if identity_reply is not None:
             return CognitiveTurn(True, identity_reply, provider="local_identity")
 

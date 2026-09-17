@@ -30,7 +30,10 @@ typing, compact placement, absence of manual Pause/Resume and Move aside buttons
 reduced motion and viewport rotation. The desktop gait sequence records stroll, walk, brisk, tiptoe, run and
 skip. Each run saves screenshots and videos; failed runs also save traces.
 
-There are 24 collected cases: 20 applicable runs and 4 explicit project skips.
+Agent task-entry checks also verify that choosing a task prompt focuses the
+shared input without submitting an execution request.
+
+There are 27 collected cases: 23 applicable runs and 4 explicit project skips.
 The suite does not judge likeness or how natural the gait looks. Review its
 videos for foot sliding, awkward turns, limb deformation and pacing. It does not
 measure physical-device frame rate, open an iOS keyboard, test audio hardware,
