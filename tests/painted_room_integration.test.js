@@ -243,15 +243,13 @@ test('pointer cancellation cannot accidentally initiate a journey on release', a
   assert.equal(h.snapshot().pendingDestination, null); h.rig.destroy();
 });
 
-test('pause button freezes the controller and exposes its pressed state', async () => {
+test('removed manual controls cannot pause or redirect the app controller', async () => {
   const h = createHarness({app: true}); await flush();
   h.evaluate("walkTo('right')"); await flush(); h.advance(.6);
-  const before = h.snapshot().motion.position, button = h.element('pauseMotionBtn');
-  button.emit('click'); h.advance(4);
-  assert.equal(h.snapshot().paused, true); assert.equal(button.properties['aria-pressed'], 'true');
-  assert.deepEqual(h.snapshot().motion.position, before); assert.equal(h.frames.size, 0);
-  button.emit('click'); h.advance(9); await flush();
-  assert.equal(h.snapshot().paused, false); assert.equal(button.properties['aria-pressed'], 'false');
+  // The harness provides arbitrary elements; stale IDs must have no handlers.
+  for (const id of ['pauseMotionBtn', 'zoeCompactPauseBtn', 'zoeSideBtn']) h.element(id).click();
+  assert.equal(h.snapshot().paused, false); assert.equal(h.frames.size, 1);
+  h.advance(9); await flush();
   assert.equal(h.snapshot().motion.position.x, .76); h.rig.destroy();
 });
 

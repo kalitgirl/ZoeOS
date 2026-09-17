@@ -331,26 +331,6 @@ input.addEventListener('blur', () => {
 });
 holdAttention('input', input === document.activeElement);
 
-const pauseMotionBtn = $('#pauseMotionBtn');
-const compactPauseBtn = $('#zoeCompactPauseBtn');
-function toggleMotionPause() {
-  if (!hasPaintedRig()) { showBubble('The painted movement controller is unavailable.'); return; }
-  const paused = !window.ZoeMotionRig.snapshot().paused;
-  window.ZoeMotionRig.setPaused(paused);
-  if (pauseMotionBtn) {
-    pauseMotionBtn.setAttribute('aria-pressed', String(paused));
-    pauseMotionBtn.textContent = paused ? 'Resume motion' : 'Pause motion';
-  }
-  if (compactPauseBtn) {
-    compactPauseBtn.setAttribute('aria-pressed', String(paused));
-    compactPauseBtn.textContent = paused ? 'Resume' : 'Pause';
-  }
-}
-if (pauseMotionBtn) pauseMotionBtn.addEventListener('click', toggleMotionPause);
-if (compactPauseBtn) compactPauseBtn.addEventListener('click', toggleMotionPause);
-const moveAsideBtn = $('#zoeSideBtn');
-if (moveAsideBtn) moveAsideBtn.addEventListener('click', () => window.ZoeMotionRig?.moveAside());
-
 $$('[data-gesture]').forEach((button) => button.addEventListener('click', () => gesture(button.dataset.gesture)));
 $$('[data-anchor]').forEach((button) => button.addEventListener('click', () => walkTo(button.dataset.anchor)));
 $$('[data-fill]').forEach((button) => button.addEventListener('click', () => {

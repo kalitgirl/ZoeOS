@@ -20,16 +20,16 @@ release her, or double-click clear stage space, to request another destination.
 Chat focus, pending replies, speech and microphone listening independently hold
 her attention. She brakes before turning towards you. A new requested destination
 waits until the interaction ends; an interrupted old walk is not restarted.
-Use **Pause motion** to hold the current animation and **Resume motion** to
-continue. Hidden tabs and back/forward page caching suspend the simulation without
-a time jump. `prefers-reduced-motion` cancels travel and parks gestures. See
+There are no manual Pause/Resume or Move aside buttons. Hidden tabs and
+back/forward page caching suspend the simulation without a time jump.
+`prefers-reduced-motion` cancels travel and parks gestures. See
 `docs/architecture/PAINTED_ROOM_RUNTIME_v0.4.md` for ownership and limits.
 
 When Zoe's room position scrolls out of view, the room becomes too narrow, or you
 open another workspace, the same character appears beside the workspace above
 the ChatBox. Her feet settle and the room journey waits. Return to a sufficiently
-visible room to continue it. **Move aside** switches her compact position between
-the available left and right edges. **Pause** also works in this compact view.
+visible room to continue it. Compact positioning automatically avoids supported
+dialogs and panels, with no floating movement-control bar.
 Speech bubbles stay within the available viewport and long text can be scrolled.
 
 Added checks:

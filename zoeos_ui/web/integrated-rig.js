@@ -10,7 +10,6 @@
   const atlas = document.getElementById('zoeTurnaroundAtlas');
   const host = document.getElementById('zoePresence');
   const bubble = document.getElementById('speechBubble');
-  const controls = document.getElementById('zoePresenceControls');
   const home = document.getElementById('homeView');
   if (!stage || !avatar || !canvas || !atlas || !host || !window.ZoePresenceLayout || !window.ZoeRoomMotion || !window.ZoeGaitPose || !window.ZoeCharacter) return;
 
@@ -88,10 +87,6 @@
       previousMode: presence && presence.mode, side: dockSide});
     metrics = presence.layout;
     host.dataset.mode = presence.mode;
-    controls.hidden = !presence.controls;
-    const controlsWidth = 152;
-    host.style.setProperty('--zoe-controls-x', `${dockSide === 'left' ? presence.safe.left : presence.safe.right - controlsWidth}px`);
-    host.style.setProperty('--zoe-controls-y', `${presence.safe.bottom - 44}px`);
   }
   function presentation(dt) {
     if (!presence || presence.mode === 'room') { displayMotion = motionState; return motionState; }
@@ -345,7 +340,6 @@
     setActivity(value) { if (alive()) activity = value === 'phone' ? 'phone' : 'none'; },
     setAffect(value) { if (alive() && value && Object.hasOwn(moodSignals, value.emotion)) mood = value.emotion; },
     setGesture,
-    moveAside() { if (phase === 'ready') { dockSide = dockSide === 'right' ? 'left' : 'right'; resize(); } },
     refreshLayout: resize,
     isMoving: () => !!isMoving(),
     avoidRect(box, padding = 14) {
@@ -354,19 +348,16 @@
           || box.width <= 0 || box.height <= 0) return false;
       padding = Number.isFinite(padding) ? Math.max(0, padding) : 14;
       const overlap = candidate => {
-        const f = candidate.frame, s = candidate.safe;
-        const left = candidate.controls ? Math.min(f.left, candidate.side === 'left' ? s.left : s.right - 152) : f.left;
-        const right = candidate.controls ? Math.max(f.right, candidate.side === 'left' ? s.left + 152 : s.right) : f.right;
-        const bottom = candidate.controls ? s.bottom : f.bottom;
-        return Math.max(0, Math.min(right + padding, box.left + box.width) - Math.max(left - padding, box.left))
-          * Math.max(0, Math.min(bottom + padding, box.top + box.height) - Math.max(f.top - padding, box.top));
+        const f = candidate.frame;
+        return Math.max(0, Math.min(f.right + padding, box.left + box.width) - Math.max(f.left - padding, box.left))
+          * Math.max(0, Math.min(f.bottom + padding, box.top + box.height) - Math.max(f.top - padding, box.top));
       };
       const otherSide = dockSide === 'left' ? 'right' : 'left';
       const other = window.ZoePresenceLayout.compute({...layoutInput, position: motionState.position,
         previousMode: presence.mode, side: otherSide});
       // Compare both fixed docking positions so repeated observer notifications
       // cannot bounce Zoe between sides when a large overlay covers both.
-      if (overlap({...other, side: otherSide}) >= overlap({...presence, side: dockSide})) return false;
+      if (overlap(other) >= overlap(presence)) return false;
       dockSide = otherSide;
       resize();
       return true;

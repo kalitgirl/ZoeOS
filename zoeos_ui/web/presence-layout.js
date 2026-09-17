@@ -43,14 +43,12 @@
     const compact = secondary || !fitsRoom || !visible;
     if (!compact) return {mode: 'room', reason: 'room-visible', safe, layout: roomLayout, frame: room};
     // Leave room above the character for speech; all values are CSS pixels.
-    const controls = safe.height >= 120 && safe.width >= 160;
-    const controlsHeight = controls ? 48 : 0;
-    const height = Math.min(210, (safe.height - controlsHeight) * .72), width = Math.min(144, safe.width, height * .72);
+    const height = Math.min(210, safe.height * .72), width = Math.min(144, safe.width, height * .72);
     const frame = rect({left: side === 'left' ? safe.left : safe.right - width,
-      top: safe.bottom - controlsHeight - height, width, height});
+      top: safe.bottom - height, width, height});
     const layout = character.layoutFor(width, height, position, true);
     layout.ox += frame.left; layout.oy += frame.top;
-    return {mode: 'compact', reason: secondary ? 'workspace' : !fitsRoom ? 'small-room' : 'room-out-of-view', safe, layout, frame, controls};
+    return {mode: 'compact', reason: secondary ? 'workspace' : !fitsRoom ? 'small-room' : 'room-out-of-view', safe, layout, frame};
   }
   return {compute};
 });

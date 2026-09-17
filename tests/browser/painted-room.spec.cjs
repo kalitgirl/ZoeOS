@@ -3,7 +3,13 @@ const {test, expect} = require('playwright/test');
 const snapshot = page => page.evaluate(() => window.ZoeMotionRig.snapshot());
 const position = page => page.evaluate(() => window.ZoeMotionRig.snapshot().motion.position);
 
+async function expectNoManualPresenceControls(page) {
+  await expect(page.locator('#pauseMotionBtn, #zoeCompactPauseBtn, #zoeSideBtn, #zoePresenceControls')).toHaveCount(0);
+  await expect(page.getByRole('button', {name: /^(pause(?: motion)?|resume(?: motion)?|move aside|move Zoe to the other side)$/i})).toHaveCount(0);
+}
+
 async function expectPaintedPresence(page) {
+  await expectNoManualPresenceControls(page);
   await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'painted-room-v0.4.2');
   await expect(page.locator('#zoePresence')).toBeVisible();
   await expect(page.locator('#zoePresence > #zoeWorldCanvas')).toHaveCount(1);
@@ -99,27 +105,19 @@ test('typing interrupts travel and turns attention towards the user', async ({pa
   await capture(page, testInfo, 'typing-attention');
 });
 
-test('pause freezes travel and resume continues the same journey', async ({page}, testInfo) => {
+test('avatar keeps animating without manual pause or side-switch buttons', async ({page}, testInfo) => {
   await enterRoom(page);
   await page.getByRole('button', {name: 'Walk right', exact: true}).click();
   await expect.poll(async () => (await snapshot(page)).motion.speed).toBeGreaterThan(.01);
-  await page.locator('#pauseMotionBtn').click();
-  await expect(page.locator('#pauseMotionBtn')).toHaveAttribute('aria-pressed', 'true');
-  const held = await snapshot(page);
-  // A deliberate observation interval tests that nothing advances while held.
-  await page.waitForTimeout(500);
-  const still = await snapshot(page);
-  expect(still.clock).toBe(held.clock);
-  expect(still.motion.position).toEqual(held.motion.position);
-  expect(still.pendingDestination).toEqual(held.pendingDestination);
-  await capture(page, testInfo, 'paused');
-  await page.locator('#pauseMotionBtn').click();
-  await expect.poll(async () => (await position(page)).x).toBeGreaterThan(held.motion.position.x + .005);
+  const before = await snapshot(page);
+  await expect.poll(async () => (await snapshot(page)).clock).toBeGreaterThan(before.clock);
+  expect((await snapshot(page)).paused).toBe(false);
   await expectPaintedPresence(page);
+  await capture(page, testInfo, 'no-manual-presence-controls');
 });
 
-test('scrolling docks Zoe above chat and move-aside changes sides', async ({page}, testInfo) => {
-  test.skip(!testInfo.project.name.startsWith('phone-'), 'Phone scrolling and compact controls');
+test('scrolling docks Zoe above chat without a floating control bar', async ({page}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('phone-'), 'Phone scrolling and compact placement');
   await enterRoom(page);
   // The full-width room is now the first card. Scrolling back to the heading
   // can leave the entire character visible, so scroll genuinely past the room.
@@ -128,19 +126,9 @@ test('scrolling docks Zoe above chat and move-aside changes sides', async ({page
   expect(room.y + room.height).toBeLessThan(0);
   await expect(page.locator('#zoePresence')).toHaveAttribute('data-mode', 'compact');
   await expectPaintedPresence(page);
-  const old = await page.locator('#zoeAvatar').boundingBox();
-  await page.getByRole('button', {name: 'Move Zoe to the other side'}).click();
-  await expect.poll(async () => Math.abs((await page.locator('#zoeAvatar').boundingBox()).x - old.x)).toBeGreaterThan(30);
-  const moved = await page.locator('#zoeAvatar').boundingBox();
-  expect(Math.abs(moved.x - old.x)).toBeGreaterThan(30);
+  const avatar = await page.locator('#zoeAvatar').boundingBox();
   const chat = await page.locator('#chatForm').boundingBox();
-  const controls = await page.locator('#zoePresenceControls').boundingBox();
-  expect(moved.y + moved.height).toBeLessThan(chat.y);
-  expect(controls.y + controls.height).toBeLessThanOrEqual(chat.y);
-  await page.locator('#zoeCompactPauseBtn').click();
-  expect((await snapshot(page)).paused).toBe(true);
-  await expect(page.locator('#pauseMotionBtn')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('#zoeCompactPauseBtn').click();
+  expect(avatar.y + avatar.height).toBeLessThan(chat.y);
   expect((await snapshot(page)).paused).toBe(false);
   await capture(page, testInfo, 'phone-compact');
 });
@@ -161,22 +149,12 @@ test('reduced motion cancels a journey without replaying it', async ({page}, tes
   expect(await position(page)).toEqual(held);
 });
 
-test('portrait and landscape keep Zoe and compact controls in the viewport', async ({page}, testInfo) => {
+test('portrait and landscape keep Zoe in the viewport without compact controls', async ({page}, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('phone-'), 'Phone viewport layout check');
   await page.locator('.nav-item[data-view="projects"]').click();
   for (const viewport of [{width: 844, height: 390}, {width: 390, height: 844}, {width: 320, height: 568}]) {
     await page.setViewportSize(viewport);
     await expectPaintedPresence(page);
-    await expect.poll(async () => {
-      const box = await page.locator('#zoePresenceControls').boundingBox();
-      return !!box && box.x >= 0 && box.y >= 0
-        && box.x + box.width <= viewport.width && box.y + box.height <= viewport.height;
-    }).toBe(true);
-    const controls = await page.locator('#zoePresenceControls').boundingBox();
-    expect(controls.x).toBeGreaterThanOrEqual(0);
-    expect(controls.y).toBeGreaterThanOrEqual(0);
-    expect(controls.x + controls.width).toBeLessThanOrEqual(viewport.width);
-    expect(controls.y + controls.height).toBeLessThanOrEqual(viewport.height);
     await capture(page, testInfo, `viewport-${viewport.width}x${viewport.height}`);
   }
 });

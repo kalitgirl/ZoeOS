@@ -5,6 +5,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {createHarness} = require('./helpers/painted-room-harness.cjs');
 
+test('live shell omits manual pause and move-aside controls and handlers', () => {
+  const web = path.join(__dirname, '../zoeos_ui/web');
+  for (const file of ['index.html', 'app.js', 'styles.css', 'integrated-rig.js', 'presence-layout.js']) {
+    const source = fs.readFileSync(path.join(web, file), 'utf8');
+    assert.doesNotMatch(source, /pauseMotionBtn|zoeCompactPauseBtn|zoeSideBtn|zoePresenceControls|zoe-presence-controls|zoe-controls-|moveAside|toggleMotionPause/, file);
+  }
+});
+
 test('legacy status guard observes painted travel without competing animation callbacks', () => {
   const h = createHarness({app:true, rigStatus:true});
   h.rig.moveTo('right'); h.advance(1);
