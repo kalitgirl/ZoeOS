@@ -1,0 +1,9 @@
+ZoeOS 0.94.0-p7: dashboard startup and offline-client repair
+
+- Integrate the existing PR #317 canonical JPEG and first-draw avatar fallback fixes; remove duplicate dashboard documents, IDs and scripts while preserving voice, coding and attachment controls.
+- Repair the escaped-newline test upload that blocked version-pin inspection. Keep the existing fail-closed scanner and smoke assertions unchanged.
+- Keep the optional model client importable without its SDK; clear failed initialization, honor temperature=0, tolerate empty stream-choice chunks and preserve terminal finish reasons.
+- Add offline model-client tests and compile test sources in CI. Preserve the full regression, avatar decode/startup and local API gates.
+- Preserve all p6 release and implementation hashes; retain main, p6 and avatar-repair ancestry. No agent execution, persistence, publication or deployment authority added.
+- Local validation: 14 offline-client tests, 12 Node avatar-startup tests, 2 image-decode tests, 6 document tests, 10 canonical/presence checks, 17 skill-layout tests, p6 replay, both former blocking smokes, Python compilation and 8 browser syntax checks passed.
+- Local broad baseline runs timed out; they are not full-suite passes. A wrong unittest runner discovered zero function-style tests; corrected to pytest and all 10 canonical/presence checks passed. Full remote CI on the exact packaged candidate remains required before promotion.

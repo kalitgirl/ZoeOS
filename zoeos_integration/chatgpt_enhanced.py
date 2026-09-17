@@ -15,8 +15,18 @@ import json
 import logging
 from typing import Optional, Dict, Any, Generator
 from datetime import datetime, timedelta
-import openai
-from openai import OpenAI, RateLimitError, APIConnectionError, APIStatusError
+try:
+    from openai import OpenAI, RateLimitError, APIConnectionError, APIStatusError
+except ModuleNotFoundError as exc:
+    if exc.name != "openai":
+        raise
+    # The optional model SDK must not prevent local/offline use of ZoeOS.
+    OpenAI = None
+
+    class _MissingOpenAISDKError(Exception):
+        """Placeholder used only while the optional SDK is absent."""
+
+    RateLimitError = APIConnectionError = APIStatusError = _MissingOpenAISDKError
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +82,10 @@ class EnhancedChatGPT:
             self.is_available = False
             return
         
+        if OpenAI is None:
+            logger.warning("ChatGPT not available: optional OpenAI SDK is not installed")
+            return
+
         try:
             self.client = OpenAI(
                 api_key=self.config.api_key,
@@ -84,6 +98,7 @@ class EnhancedChatGPT:
             logger.info(f"ChatGPT initialized with model: {self.config.model}")
         except Exception as e:
             logger.error(f"Failed to initialize ChatGPT: {e}")
+            self.client = None
             self.is_available = False
     
     def _test_connection(self) -> None:
@@ -131,7 +146,7 @@ class EnhancedChatGPT:
             response = self.client.chat.completions.create(
                 model=self.config.model,
                 messages=prepared_messages,
-                temperature=temperature or self.config.temperature,
+                temperature=temperature if temperature is not None else self.config.temperature,
                 max_tokens=max_tokens or self.config.max_tokens,
                 stream=use_stream,
             )
@@ -190,15 +205,22 @@ class EnhancedChatGPT:
         self.usage_stats["last_request_time"] = datetime.now().isoformat()
         
         content = ""
+        finish_reason = "stop"
         for chunk in stream:
-            if chunk.choices[0].delta.content:
-                content += chunk.choices[0].delta.content
+            # Metadata/usage chunks can carry no choices.
+            if not chunk.choices:
+                continue
+            choice = chunk.choices[0]
+            if choice.delta.content:
+                content += choice.delta.content
+            if getattr(choice, "finish_reason", None) is not None:
+                finish_reason = choice.finish_reason
         
         return {
             "content": content,
             "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             "model": self.config.model,
-            "finish_reason": "stop",
+            "finish_reason": finish_reason,
             "error": None,
             "streaming": True,
         }

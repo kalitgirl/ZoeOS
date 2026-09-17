@@ -1,0 +1,8 @@
+ZoeOS v0.94.0-p6 — Safe-Step Learning Admission Gate
+Base: verified v0.94.0-p5 artifact, unchanged; current repository additions outside this step are preserved.
+Added: deterministic record → verify → admit-for-review boundary for bounded learning-memory transitions.
+Rejects: stale/altered receipt verification, forged or rehashed verifier reports, invalid independent anchors, malformed/ambiguous JSON, unknown request fields, and oversized input.
+Learning: records the verified p5 exact-head runtime validation #710 + source snapshot #58 outcome without rewriting the prior seven entries.
+Failure semantics: verified failures may be prepared for persistence review so Zoe can learn from them, but next-step planning remains halted pending review.
+Authority: no network, file writes, persistence, command execution, staging, push, merge, deployment, or promotion.
+Promotion gate: the exact packaged head must pass release integrity and full repository CI before merge; CI receipts remain external to the immutable package.
