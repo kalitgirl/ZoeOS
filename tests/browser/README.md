@@ -36,12 +36,15 @@ videos for foot sliding, awkward turns, limb deformation and pacing. It does not
 measure physical-device frame rate, open an iOS keyboard, test audio hardware,
 or certify Xcode/native WebView integration.
 
-## Status of this prepared bundle
+## Integration validation
 
-The browser suite has been added, but a real browser run has **not** been
-completed in this workspace. The supplied cloud browser blocks the local app
-URL. Test collection, syntax and server checks must not be reported as a browser
-pass. GitHub publication and upstream workflow execution remain pending.
+GitHub runs the real browser suite; the local in-app browser has also reached
+the preview. The first integration run found two mobile test-setup failures:
+scrolling to the heading did not move the new full-width room out of view.
+The test now scrolls to the runtime panels and verifies the room is off-screen
+before asserting compact presence. See the [dated integration record](../../docs/FEATURE_INTEGRATION_2026-09-17.md)
+and the pull request's exact-head checks for results, not historical candidate
+collection-only claims. A passing suite does not certify natural motion or likeness.
 
 Configuration follows Playwright's [web server setup](https://playwright.dev/docs/test-webserver)
 and [test configuration](https://playwright.dev/docs/test-configuration) guidance.

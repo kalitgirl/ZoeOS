@@ -4,7 +4,17 @@ Open this file in Xcode:
 
 `macOS/ZoeOS/ZoeOS.xcodeproj`
 
-The macOS app is a native SwiftUI shell around the existing ZoeOS local runtime. It starts `run_zoeos.py`, waits for the local backend on `127.0.0.1:8765`, and displays ZoeOS inside a native `WKWebView`.
+The macOS app is a native SwiftUI shell around the existing ZoeOS local runtime.
+It starts its own `run_zoeos.py` on an OS-assigned loopback port, verifies the
+ZoeOS health response, and loads the child process's private owner-session URL
+inside a nonpersistent `WKWebView`. No separate gateway launch is needed for
+this shell. Python and any configured model services still remain dependencies.
+
+The launch token stays in memory, is never displayed in the native error dialog,
+and is not written to a file. Child output is continuously drained without being
+forwarded to Xcode logs. A redirect from the owner URL to `/` does not reload the
+page on every SwiftUI update. Restart launches a new session; the app does not
+silently attach to an unrelated process on port 8765. Quit stops its own child.
 
 ## First run
 

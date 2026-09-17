@@ -4,14 +4,23 @@ import WebKit
 struct ZoeWebView: NSViewRepresentable {
     let url: URL
 
+    final class Coordinator {
+        var navigation = ZoePageLoadState()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeNSView(context: Context) -> WKWebView {
-        let view = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
-        view.load(URLRequest(url: url))
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        if context.coordinator.navigation.shouldLoad(url) { view.load(URLRequest(url: url)) }
         return view
     }
 
     func updateNSView(_ webView: WKWebView, context: Context) {
-        guard webView.url != url else { return }
+        // The owner URL redirects to /. Do not reload it on every SwiftUI update.
+        guard context.coordinator.navigation.shouldLoad(url) else { return }
         webView.load(URLRequest(url: url))
     }
 }

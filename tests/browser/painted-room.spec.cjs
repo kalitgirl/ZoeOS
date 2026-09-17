@@ -121,7 +121,11 @@ test('pause freezes travel and resume continues the same journey', async ({page}
 test('scrolling docks Zoe above chat and move-aside changes sides', async ({page}, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('phone-'), 'Phone scrolling and compact controls');
   await enterRoom(page);
-  await page.locator('.dashboard-heading').scrollIntoViewIfNeeded();
+  // The full-width room is now the first card. Scrolling back to the heading
+  // can leave the entire character visible, so scroll genuinely past the room.
+  await page.locator('.runtime-panels').scrollIntoViewIfNeeded();
+  const room = await page.locator('#zoeStage').boundingBox();
+  expect(room.y + room.height).toBeLessThan(0);
   await expect(page.locator('#zoePresence')).toHaveAttribute('data-mode', 'compact');
   await expectPaintedPresence(page);
   const old = await page.locator('#zoeAvatar').boundingBox();

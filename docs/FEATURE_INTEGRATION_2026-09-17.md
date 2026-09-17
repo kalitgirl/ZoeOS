@@ -20,6 +20,10 @@ Base: `ae67a0f5b3874b3ad54ab90be3b074458e2373e7` (`main`, p8), reconciled with
   binding verification. Unsupported no-follow platforms fail closed.
 - Runtime CI now also runs on `main`; scanner regressions and real-browser
   desktop/phone Chromium/WebKit acceptance run in CI.
+- Native macOS owner-session bootstrap: private child port, strict health
+  identity, bounded private stdout parsing, in-memory WebKit cookie setup,
+  redirect-safe page loading and child termination on app quit. A native build
+  workflow and protocol/real-server regressions cover the handoff.
 
 ## Preserved, not re-merged from stale branches
 
@@ -50,6 +54,16 @@ those exact bytes, while current code is exercised independently.
   the repository's macOS target, not a device test or the older standalone iOS app.
 - Voice Studio: 75 tests pass; animation preflight: 35 tests pass. These exercise
   contracts and readiness, not installed model inference or production voice quality.
+- Native bootstrap protocol: 18 Swift assertions pass. A real port-zero server
+  test verifies the owner-cookie redirect and protected-route access.
+
+## GitHub verified during integration
+
+At `df71a2b`, runtime validation, source snapshot and SurfaceCorrect workflows
+passed. The browser run passed 18 applicable cases and failed two mobile scroll
+setups: returning to the heading no longer hides the newly full-width room.
+The revised test scrolls past the room and asserts that it is off-screen before
+checking compact placement. Its rerun and the native changes require fresh CI.
 
 Exact-head GitHub checks must be checked before merge; local checks above do not
 assert that remote CI passed.

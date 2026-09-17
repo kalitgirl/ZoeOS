@@ -7,7 +7,12 @@ struct ContentView: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            ZoeWebView(url: backend.webURL)
+            if let url = backend.webURL {
+                ZoeWebView(url: url)
+            } else {
+                ProgressView(backend.statusText)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
 
             HStack(spacing: 8) {
                 Circle().frame(width: 8, height: 8)
@@ -22,11 +27,16 @@ struct ContentView: View {
             ToolbarItemGroup {
                 Button("Preview Zoe") { showZoePreview = true }
                 Button("Restart ZoeOS") { Task { await backend.restart() } }
-                Button("Open in Browser") { NSWorkspace.shared.open(backend.webURL) }
+                Button("Open in Browser") {
+                    if let url = backend.webURL { NSWorkspace.shared.open(url) }
+                }.disabled(backend.webURL == nil)
             }
         }
         .sheet(isPresented: $showZoePreview) {
             CanonicalZoeAvatarPreview()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+            backend.stop()
         }
         .alert("ZoeOS backend", isPresented: $backend.showError) {
             Button("OK", role: .cancel) { }
