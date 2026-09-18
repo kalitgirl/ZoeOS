@@ -1,1 +1,127 @@
-{"authority_added":false,"implementation_files_sha256":{"releases/v0.94.0-p9/CHANGELOG.txt":"f7c9554a4851835c2a5b1653106d6ec0b6cd1640c1482940df5a65ea3a37be20","tests/smoke_test_v0940p9_release_integrity.py":"53baeba09a9140166847f46255fe4577ee4107407f66359ed8f90125f366b160","tests/smoke_test_v0940p9_safe_step_preparation.py":"d48947da72dd9d205bf6ffa3449caf76a01f26d64fe02b185c2570286561fd04","zoeos_integration/SAFE_STEP_PREPARATION_LEARNING_RULES_V0940P9.json":"4539d26a69189a5cafbd6e324493ce1f58407ea740fbadb41f159769d3797df6","zoeos_integration/SAFE_STEP_PREPARATION_MANIFEST_V0940P9.json":"e70387dc37d1cdf435cd482b72b4260a4454ccbca0466a09b2f06f83cd9c02fc","zoeos_integration/SAFE_STEP_PREPARATION_POLICY_V0940P9.json":"532864ef803954a2a3388696992da8012d627140d33734ac1afe774754026dd5","zoeos_integration/SAFE_STEP_PREPARATION_README_V0940P9.md":"f5afa5e8bdb7e19dd56796884d91456ca63aaafed3758a021a67d12f7cc2d6e2","zoeos_integration/safe_step_preparation.py":"a609380af93e359ac18737cee4971a1f03b0b7561bbc83af2712d406bcbbd217"},"improvement":{"component":"SafeStepPreparation","scope":"independently_pinned_anchor_delta_classification_validation_preparation_and_receipt_bindable_candidate_learning_hook","summary":"Require independently retained anchor fingerprints, recompute drift, protect immutable artifact/checksum evidence even when separated, name every changed test for focused validation, and bind pending outcome receipts to one canonical preparation fingerprint without executing or persisting anything."},"name":"State-bound safe-step preparation","next_safe_step_preparation":{"on_delta":"review_delta_and_run_declared_validation","on_protected_history_change":"restore_immutable_stable_history_then_reinspect","on_unchanged_state":"select_one_bounded_improvement","promotion_authority":false,"success_learning_requires_validation_receipt":true},"pre_step_real_state_probe":{"category_counts":{"docs":7,"integration":4,"other_source":2,"release_evidence":10,"skills":6,"tests":28,"ui":24,"workflow":4},"change_count":85,"from_project_state_fingerprint":"19fc9f3bd4dc62b0f1fe243ee352dd14f27ba37da5a9ddf1510720c57bfdf781","from_tree":"767e150db40387f9c37633c18c592bcb7a2f5bfa","packet_fingerprint_sha256":"94881e8babcdf114a6c6db23908629a4bdc85c30ad58a385d7c9d076392f3b17","protected_history_change_count":0,"source_snapshots_exact_tree_verified":true,"status":"ready_for_review_only_preparation","to_project_state_fingerprint":"66aafd2ebfe3ace74068c3484f80ae16cea15776fa68b3fbf6ac0405ee204c28","to_tree":"2116b8a4b76beef53ec099b88077f0c5bd201be6"},"repository":"kalitgirl/ZoeOS","required_validation":["python -m compileall -q zoeos_integration tests","python tests/smoke_test_v0940p9_safe_step_preparation.py","python tests/smoke_test_v0940p9_release_integrity.py","python tests/smoke_test_v0940p8_project_state_anchor.py","python tests/smoke_test_v0940p8_release_integrity.py","python tests/smoke_test_v0940p6_learning_admission_gate.py","python tests/smoke_test_v0310_safe_step_orchestrator.py","all tests/smoke_test_v*.py with repository root on PYTHONPATH","exact-candidate GitHub runtime validation and source snapshot before promotion"],"reusable_learning_rules":["Require independently retained previous/current anchor fingerprints before trusting transferred envelopes.","Recompute drift from verified, externally pinned anchors rather than trusting a transferred change list.","Block if the stable artifact directory or exact stable checksum path changes between anchors, even when the checksum is stored elsewhere.","Classify changed surfaces, explicitly name every changed test for focused execution, and retain the full regression gate.","Use one canonical preparation fingerprint for both the packet and pending outcome receipt reference.","Treat preparation output as candidate evidence only until a validation receipt is bound to the exact candidate state and preparation fingerprint.","Keep local preparation separate from repository CI and promotion authority."],"review_findings_repaired":["Bind both anchor payloads to independently retained fingerprints before delta calculation.","Protect the exact stable checksum path even when it is outside the artifact directory.","Declare focused execution for every changed test path.","Use one canonical preparation fingerprint for packet and pending receipt binding."],"schema":"zoeos.stable-maintenance-step.v1","stable_base":{"artifact":"releases/v0.94.0-p8/ZoeOS_v0.94.0-p8_stable_step.json","artifact_sha256":"d056e5bcda26877113ba597f5799b25af61a158554722f303ac93ee2e8e9510c","immutable":true,"runtime_validation_run":35199631059,"source_snapshot_run":35199630999,"validated_candidate_commit":"75344828314fcfafaa645a064910abbc3f4ad85c","validated_candidate_tree":"767e150db40387f9c37633c18c592bcb7a2f5bfa","version":"0.94.0-p8"},"starting_repository":{"commit":"7c7c62eaf27878cffa767e6e9de004c72420e482","latest_verified_pr_head":"9361b707e754c5e73d7b345f5cebf35c3bb9441e","runtime_validation_run":35223860548,"source_snapshot_run":35223860552,"source_snapshot_tree_verified":true,"tree":"2116b8a4b76beef53ec099b88077f0c5bd201be6"},"status":"locally_validated_stable_step_candidate","validation":{"focused_safe_step_preparation":{"cases_passed":20,"result":"pass"},"full_local_smoke_suite":"attempted_in_bounded_batches_54_scripts_passed_then_local_timeout_in_v0320_validation_execution_no_failure_claim","local_python_compile":"pass","p6_learning_admission_regression":{"cases_passed":18,"result":"pass"},"p8_project_state_anchor_regression":{"cases_passed":16,"result":"pass"},"p8_release_integrity_replay":"pass","remote_ci":"required_on_exact_repaired_candidate_before_promotion","review_repair_red":"4/4 Codex review regressions reproduced before repair: retained-fingerprint API absent, external checksum rewrite unblocked, changed test lacked focused requirement, and receipt/template fingerprint diverged.","safe_step_orchestrator_regression":{"cases_passed":21,"result":"pass"},"smoke_scripts_passed_before_timeout":54,"tdd_red":"module_missing_before_implementation"},"version":"0.94.0-p9"}
+{
+  "authority_added": false,
+  "implementation_files_sha256": {
+    "releases/v0.94.0-p9/CHANGELOG.txt": "45b0e4b04f1a0c3c8ffaf1501a2548c484f7cd081a03639e3e2bac604902f682",
+    "tests/smoke_test_v0940p9_release_integrity.py": "13690ff8c0b9d3526973781bc01a0b8dbb255d4cc8b51470e82df14ac871da8a",
+    "tests/smoke_test_v0940p9_removed_test_validation.py": "062db6e8b926819267957dfe8abf798ca75268b651491ac4abf85d47303ac666",
+    "tests/smoke_test_v0940p9_safe_step_preparation.py": "d48947da72dd9d205bf6ffa3449caf76a01f26d64fe02b185c2570286561fd04",
+    "zoeos_integration/SAFE_STEP_PREPARATION_LEARNING_RULES_V0940P9.json": "de9ad50fa4dae369de94c74f004bf25789fc4688bc36d5012667d038a6d22b2d",
+    "zoeos_integration/SAFE_STEP_PREPARATION_MANIFEST_V0940P9.json": "84235b837703a8ab0afe40afb5f1702028dd3ee93c5003cef30451b80d0863e7",
+    "zoeos_integration/SAFE_STEP_PREPARATION_POLICY_V0940P9.json": "4d6959bb5ffbb74e3bdd7580a816710d43382cfe6bdd66b22802654b9305815b",
+    "zoeos_integration/SAFE_STEP_PREPARATION_README_V0940P9.md": "33511f7634a8080c5a5f87650210348b16732ff238656c037c445f00fd28d506",
+    "zoeos_integration/safe_step_preparation.py": "ad362ca887d15d0e521d17ed5f45f557c51b1363348425763d9a0037a8a712d7"
+  },
+  "improvement": {
+    "component": "SafeStepPreparation",
+    "scope": "independently_pinned_anchor_delta_classification_validation_preparation_removed_test_coverage_review_and_receipt_bindable_candidate_learning_hook",
+    "summary": "Require independently retained anchor fingerprints, recompute drift, protect immutable artifact/checksum evidence even when separated, execute only added/modified tests while routing removed tests to replacement/retained-coverage review, and bind pending outcome receipts to one canonical preparation fingerprint without executing or persisting anything."
+  },
+  "name": "State-bound safe-step preparation",
+  "next_safe_step_preparation": {
+    "on_delta": "review_delta_and_run_declared_validation",
+    "on_protected_history_change": "restore_immutable_stable_history_then_reinspect",
+    "on_unchanged_state": "select_one_bounded_improvement",
+    "promotion_authority": false,
+    "success_learning_requires_validation_receipt": true
+  },
+  "pre_step_real_state_probe": {
+    "category_counts": {
+      "docs": 7,
+      "integration": 4,
+      "other_source": 2,
+      "release_evidence": 10,
+      "skills": 6,
+      "tests": 28,
+      "ui": 24,
+      "workflow": 4
+    },
+    "change_count": 85,
+    "from_project_state_fingerprint": "19fc9f3bd4dc62b0f1fe243ee352dd14f27ba37da5a9ddf1510720c57bfdf781",
+    "from_tree": "767e150db40387f9c37633c18c592bcb7a2f5bfa",
+    "packet_fingerprint_sha256": "94881e8babcdf114a6c6db23908629a4bdc85c30ad58a385d7c9d076392f3b17",
+    "protected_history_change_count": 0,
+    "source_snapshots_exact_tree_verified": true,
+    "status": "ready_for_review_only_preparation",
+    "to_project_state_fingerprint": "66aafd2ebfe3ace74068c3484f80ae16cea15776fa68b3fbf6ac0405ee204c28",
+    "to_tree": "2116b8a4b76beef53ec099b88077f0c5bd201be6"
+  },
+  "repository": "kalitgirl/ZoeOS",
+  "required_validation": [
+    "python -m compileall -q zoeos_integration tests",
+    "python tests/smoke_test_v0940p9_safe_step_preparation.py",
+    "python tests/smoke_test_v0940p9_removed_test_validation.py",
+    "python tests/smoke_test_v0940p9_release_integrity.py",
+    "python tests/smoke_test_v0940p8_project_state_anchor.py",
+    "python tests/smoke_test_v0940p8_release_integrity.py",
+    "python tests/smoke_test_v0940p6_learning_admission_gate.py",
+    "python tests/smoke_test_v0310_safe_step_orchestrator.py",
+    "all tests/smoke_test_v*.py with repository root on PYTHONPATH",
+    "exact-candidate GitHub runtime validation and source snapshot before promotion"
+  ],
+  "reusable_learning_rules": [
+    "Require independently retained previous/current anchor fingerprints before trusting transferred envelopes.",
+    "Recompute drift from verified, externally pinned anchors rather than trusting a transferred change list.",
+    "Block if the stable artifact directory or exact stable checksum path changes between anchors, even when the checksum is stored elsewhere.",
+    "Classify changed surfaces; execute added/modified tests with their declared runners, route removed tests to replacement/retained-coverage review, and retain the full regression gate.",
+    "Use one canonical preparation fingerprint for both the packet and pending outcome receipt reference.",
+    "Treat preparation output as candidate evidence only until a validation receipt is bound to the exact candidate state and preparation fingerprint.",
+    "Keep local preparation separate from repository CI and promotion authority."
+  ],
+  "review_findings_repaired": [
+    "Bind both anchor payloads to independently retained fingerprints before delta calculation.",
+    "Protect the exact stable checksum path even when it is outside the artifact directory.",
+    "Declare focused execution for every changed test path.",
+    "Use one canonical preparation fingerprint for packet and pending receipt binding.",
+    "Do not schedule removed test paths for execution; require replacement or retained coverage review instead."
+  ],
+  "schema": "zoeos.stable-maintenance-step.v1",
+  "stable_base": {
+    "artifact": "releases/v0.94.0-p8/ZoeOS_v0.94.0-p8_stable_step.json",
+    "artifact_sha256": "d056e5bcda26877113ba597f5799b25af61a158554722f303ac93ee2e8e9510c",
+    "immutable": true,
+    "runtime_validation_run": 35199631059,
+    "source_snapshot_run": 35199630999,
+    "validated_candidate_commit": "75344828314fcfafaa645a064910abbc3f4ad85c",
+    "validated_candidate_tree": "767e150db40387f9c37633c18c592bcb7a2f5bfa",
+    "version": "0.94.0-p8"
+  },
+  "starting_repository": {
+    "commit": "7c7c62eaf27878cffa767e6e9de004c72420e482",
+    "latest_verified_pr_head": "9361b707e754c5e73d7b345f5cebf35c3bb9441e",
+    "runtime_validation_run": 35223860548,
+    "source_snapshot_run": 35223860552,
+    "source_snapshot_tree_verified": true,
+    "tree": "2116b8a4b76beef53ec099b88077f0c5bd201be6"
+  },
+  "status": "locally_validated_stable_step_candidate",
+  "validation": {
+    "focused_safe_step_preparation": {
+      "cases_passed": 20,
+      "result": "pass"
+    },
+    "full_local_smoke_suite": "attempted_in_bounded_batches_54_scripts_passed_then_local_timeout_in_v0320_validation_execution_no_failure_claim",
+    "local_python_compile": "pass",
+    "p6_learning_admission_regression": {
+      "cases_passed": 18,
+      "result": "pass"
+    },
+    "p8_project_state_anchor_regression": {
+      "cases_passed": 16,
+      "result": "pass"
+    },
+    "p8_release_integrity_replay": "pass",
+    "remote_ci": "required_on_exact_repaired_candidate_before_promotion",
+    "removed_test_validation_regression": {
+      "cases_passed": 1,
+      "result": "pass"
+    },
+    "review_repair_red": "5/5 Codex review regressions reproduced before repair: retained-fingerprint API absent, external checksum rewrite unblocked, changed test lacked focused requirement, receipt/template fingerprint diverged, and a removed test was incorrectly scheduled for execution.",
+    "safe_step_orchestrator_regression": {
+      "cases_passed": 21,
+      "result": "pass"
+    },
+    "smoke_scripts_passed_before_timeout": 54,
+    "tdd_red": "module_missing_before_implementation"
+  },
+  "version": "0.94.0-p9"
+}

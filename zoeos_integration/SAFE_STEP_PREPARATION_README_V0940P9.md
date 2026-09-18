@@ -12,7 +12,7 @@ The component does **not** run commands, edit source, persist memory, stage or p
 4. Call `prepare_safe_step(previous, current, expected_previous_fingerprint=..., expected_current_fingerprint=...)`.
 5. If either transferred anchor no longer matches the independently retained fingerprint, stop. A coherently rewritten envelope is not trusted merely because its internal hash was recomputed.
 6. If the stable artifact directory **or the exact stable checksum path** changed, stop and restore immutable release evidence.
-7. Otherwise review the recomputed delta and the surface-derived validation list. Every changed test path is explicitly named for focused execution with its repository-declared runner, in addition to the full smoke gate.
+7. Otherwise review the recomputed delta and the surface-derived validation list. Added and modified test paths are explicitly named for focused execution with their repository-declared runner. Removed test paths are instead declared for deletion-specific review confirming replacement or retained coverage, because a removed file cannot be executed. The full smoke gate remains mandatory in both cases.
 8. Make at most one bounded candidate change outside this component.
 9. Run the declared focused and full regression checks through an authorised executor.
 10. Bind the validation receipt to the packet's canonical preparation fingerprint. `fingerprint_sha256` and `outcome_record_template.preparation_fingerprint_sha256` intentionally carry the same value.

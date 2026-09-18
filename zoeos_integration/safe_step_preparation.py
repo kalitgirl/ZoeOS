@@ -140,7 +140,7 @@ def _stable_release_prefix(snapshot: Mapping[str, Any]) -> str:
     return parent + "/"
 
 
-def _required_validation(categories: Mapping[str, list[str]]) -> list[str]:
+def _required_validation(categories: Mapping[str, list[str]], delta: Mapping[str, Any]) -> list[str]:
     checks = [
         "python -m compileall -q zoeos_integration tests",
         "python tests/smoke_test_v0940p8_project_state_anchor.py",
@@ -148,8 +148,14 @@ def _required_validation(categories: Mapping[str, list[str]]) -> list[str]:
         "all tests/smoke_test_v*.py with repository root on PYTHONPATH",
         "exact-candidate GitHub runtime validation and source snapshot before promotion",
     ]
+    removed_tests = set(delta["removed"])
     for path in categories["tests"]:
-        checks.append(f"execute changed test with repository-declared runner: {path}")
+        if path in removed_tests:
+            checks.append(
+                f"review removed test and confirm replacement or retained coverage: {path}"
+            )
+        else:
+            checks.append(f"execute changed test with repository-declared runner: {path}")
     if categories["skills"]:
         checks.append("python tests/smoke_test_skill_package_layout.py")
     if categories["ui"]:
@@ -273,7 +279,7 @@ def prepare_safe_step(
         "change_categories": categories,
         "protected_history_changes": protected,
         "block_reason": "immutable_stable_history_changed" if blocked else None,
-        "required_validation": _required_validation(categories),
+        "required_validation": _required_validation(categories, delta),
         "next_safe_action": next_action,
         "outcome_record_template": {
             "result": "pending_validation",
@@ -295,7 +301,8 @@ def prepare_safe_step(
                 "validation_outcome_required_before_success_learning",
                 "bind_next_step_to_exact_project_state_fingerprint",
                 "derive_validation_from_changed_surfaces_and_keep_full_regression_gate",
-                "changed_test_paths_require_focused_execution",
+                "added_or_modified_test_paths_require_focused_execution",
+                "removed_test_paths_require_replacement_or_retained_coverage_review",
             ],
             "persistence_authority": False,
         },
