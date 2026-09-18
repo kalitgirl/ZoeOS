@@ -1,0 +1,266 @@
+"""Deterministic review-only preparation packets for the ZoeOS stable build loop."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import PurePosixPath
+from typing import Any, Mapping
+
+from zoeos_integration.project_state_anchor import (
+    ProjectStateAnchorError,
+    _validate_snapshot,
+    diff_project_states,
+)
+
+PREPARATION_SCHEMA = "zoeos.safe-step-preparation.v1"
+EXPECTED_REPOSITORY = "kalitgirl/ZoeOS"
+
+
+class SafeStepPreparationError(ValueError):
+    """Raised when project-state evidence cannot safely prepare a next step."""
+
+
+def _canonical(value: Any) -> bytes:
+    try:
+        return json.dumps(
+            value,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8", errors="backslashreplace")
+    except (TypeError, ValueError, UnicodeError, RecursionError) as exc:
+        raise SafeStepPreparationError("preparation_not_canonical_json") from exc
+
+
+def _fingerprint(value: Any) -> str:
+    return hashlib.sha256(_canonical(value)).hexdigest()
+
+
+def _authority() -> dict[str, Any]:
+    return {
+        "mode": "review_only_preparation",
+        "may_execute_commands": False,
+        "may_edit_files": False,
+        "may_persist_memory": False,
+        "may_stage_or_push": False,
+        "may_merge": False,
+        "may_promote": False,
+    }
+
+
+def _validate(snapshot: Mapping[str, Any], label: str) -> None:
+    try:
+        _validate_snapshot(snapshot)
+    except ProjectStateAnchorError as exc:
+        raise SafeStepPreparationError(f"{label}_invalid:{exc}") from exc
+
+
+def _raw_delta(previous: Mapping[str, Any], current: Mapping[str, Any]) -> dict[str, Any]:
+    before = {item["path"]: item for item in previous["files"]}
+    after = {item["path"]: item for item in current["files"]}
+    added = sorted(set(after) - set(before))
+    removed = sorted(set(before) - set(after))
+    modified = sorted(path for path in set(before) & set(after) if before[path] != after[path])
+    return {
+        "added": added,
+        "removed": removed,
+        "modified": modified,
+        "change_count": len(added) + len(removed) + len(modified),
+    }
+
+
+def _category(path: str) -> str:
+    if path.startswith(".github/workflows/"):
+        return "workflow"
+    if path.startswith("zoeos_integration/"):
+        return "integration"
+    if path.startswith("tests/"):
+        return "tests"
+    if path.startswith("skills/"):
+        return "skills"
+    if path.startswith("zoeos_ui/") or path.startswith("macOS/") or path.startswith("iOS/"):
+        return "ui"
+    if path.startswith("releases/"):
+        return "release_evidence"
+    if path.startswith("docs/") or path.lower().startswith("readme") or "changelog" in path.lower():
+        return "docs"
+    return "other_source"
+
+
+def _categorize(paths: list[str]) -> dict[str, list[str]]:
+    result = {
+        "integration": [],
+        "tests": [],
+        "skills": [],
+        "ui": [],
+        "workflow": [],
+        "release_evidence": [],
+        "docs": [],
+        "other_source": [],
+    }
+    for path in paths:
+        result[_category(path)].append(path)
+    return result
+
+
+def _stable_release_prefix(snapshot: Mapping[str, Any]) -> str:
+    artifact = str(snapshot["stable_artifact"])
+    parent = PurePosixPath(artifact).parent.as_posix()
+    if not parent or parent == ".":
+        raise SafeStepPreparationError("stable_artifact_parent_invalid")
+    return parent + "/"
+
+
+def _required_validation(categories: Mapping[str, list[str]]) -> list[str]:
+    checks = [
+        "python -m compileall -q zoeos_integration tests",
+        "python tests/smoke_test_v0940p8_project_state_anchor.py",
+        "python tests/smoke_test_v0310_safe_step_orchestrator.py",
+        "all tests/smoke_test_v*.py with repository root on PYTHONPATH",
+        "exact-candidate GitHub runtime validation and source snapshot before promotion",
+    ]
+    if categories["skills"]:
+        checks.append("python tests/smoke_test_skill_package_layout.py")
+    if categories["ui"]:
+        checks.append("browser/runtime acceptance appropriate to changed UI surfaces")
+    if categories["workflow"]:
+        checks.append("manual review of changed .github/workflows entries")
+    if categories["release_evidence"]:
+        checks.append("release integrity checks for affected release directories")
+    return checks
+
+
+def prepare_safe_step(
+    previous_snapshot: Mapping[str, Any],
+    current_snapshot: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Prepare a deterministic, non-executable next-step review packet.
+
+    The component validates both ProjectStateAnchor envelopes, recomputes the
+    delta, classifies changed paths, protects the immutable stable release
+    directory, and declares the validation evidence a later executor must
+    collect. It never runs those validations or persists learning itself.
+    """
+    _validate(previous_snapshot, "previous_snapshot")
+    _validate(current_snapshot, "current_snapshot")
+
+    previous_identity = (
+        previous_snapshot["stable_repository"],
+        previous_snapshot["stable_version"],
+        previous_snapshot["stable_artifact"],
+        previous_snapshot["stable_checksum"],
+    )
+    current_identity = (
+        current_snapshot["stable_repository"],
+        current_snapshot["stable_version"],
+        current_snapshot["stable_artifact"],
+        current_snapshot["stable_checksum"],
+    )
+    if previous_identity != current_identity or current_snapshot["stable_repository"] != EXPECTED_REPOSITORY:
+        raise SafeStepPreparationError("stable_release_identity_mismatch")
+
+    same_stable_digest = (
+        previous_snapshot["stable_artifact_sha256"]
+        == current_snapshot["stable_artifact_sha256"]
+    )
+    if same_stable_digest:
+        try:
+            anchored_delta = diff_project_states(previous_snapshot, current_snapshot)
+        except ProjectStateAnchorError as exc:
+            raise SafeStepPreparationError(f"project_state_delta_invalid:{exc}") from exc
+        delta = {
+            "added": list(anchored_delta["added"]),
+            "removed": list(anchored_delta["removed"]),
+            "modified": list(anchored_delta["modified"]),
+            "change_count": anchored_delta["change_count"],
+            "fingerprint_sha256": anchored_delta["fingerprint_sha256"],
+        }
+    else:
+        raw = _raw_delta(previous_snapshot, current_snapshot)
+        delta = dict(raw)
+        delta["fingerprint_sha256"] = _fingerprint(raw)
+
+    changed_paths = sorted(set(delta["added"] + delta["removed"] + delta["modified"]))
+    if len(changed_paths) != delta["change_count"]:
+        raise SafeStepPreparationError("project_state_delta_path_count_mismatch")
+    categories = _categorize(changed_paths)
+
+    stable_prefix = _stable_release_prefix(current_snapshot)
+    protected = sorted(path for path in changed_paths if path.startswith(stable_prefix))
+    stable_digest_changed = not same_stable_digest
+    blocked = bool(protected or stable_digest_changed)
+
+    if blocked and not protected:
+        protected = sorted(
+            set(
+                [current_snapshot["stable_artifact"], current_snapshot["stable_checksum"]]
+            )
+        )
+
+    status = "blocked" if blocked else "ready_for_review_only_preparation"
+    if blocked:
+        next_action = "restore_immutable_stable_history_then_reinspect"
+        outcome = "blocked_protected_history"
+    elif changed_paths:
+        next_action = "review_delta_and_run_declared_validation"
+        outcome = "delta_review_required"
+    else:
+        next_action = "select_one_bounded_improvement"
+        outcome = "unchanged_state_ready_for_bounded_step"
+
+    result: dict[str, Any] = {
+        "schema": PREPARATION_SCHEMA,
+        "status": status,
+        "stable_repository": current_snapshot["stable_repository"],
+        "stable_version": current_snapshot["stable_version"],
+        "stable_artifact": current_snapshot["stable_artifact"],
+        "stable_artifact_sha256": current_snapshot["stable_artifact_sha256"],
+        "from_project_state_fingerprint": previous_snapshot["fingerprint_sha256"],
+        "to_project_state_fingerprint": current_snapshot["fingerprint_sha256"],
+        "current_repository_commit_sha": current_snapshot["current_repository_commit_sha"],
+        "repository_commit_role": current_snapshot["repository_commit_role"],
+        "repository_commit_matches_tree_verified": current_snapshot["repository_commit_matches_tree_verified"],
+        "delta": delta,
+        "changed_paths": changed_paths,
+        "change_categories": categories,
+        "protected_history_changes": protected,
+        "block_reason": "immutable_stable_history_changed" if blocked else None,
+        "required_validation": _required_validation(categories),
+        "next_safe_action": next_action,
+        "outcome_record_template": {
+            "result": "pending_validation",
+            "required_evidence": [
+                "validation_receipt",
+                "exact_candidate_state_fingerprint",
+            ],
+            "bind_to_preparation_fingerprint": True,
+            "persistence_authority": False,
+        },
+        "learning_hook": {
+            "evidence_kind": "safe_step_preparation",
+            "outcome": outcome,
+            "admission_state": "candidate_only",
+            "changed_categories": [name for name, paths in categories.items() if paths],
+            "reusable_rules": [
+                "immutable_stable_history_must_not_be_rewritten",
+                "validation_outcome_required_before_success_learning",
+                "bind_next_step_to_exact_project_state_fingerprint",
+                "derive_validation_from_changed_surfaces_and_keep_full_regression_gate",
+            ],
+            "persistence_authority": False,
+        },
+        "authority": _authority(),
+    }
+    result["fingerprint_sha256"] = _fingerprint(result)
+    result["outcome_record_template"]["preparation_fingerprint_sha256"] = result["fingerprint_sha256"]
+    # Rebind the packet after inserting the template reference to avoid a
+    # self-referential fingerprint. The template carries the evidence that a
+    # future receipt must reference; it is not itself part of the packet hash.
+    result["outcome_record_template"]["preparation_fingerprint_sha256"] = _fingerprint(
+        {key: value for key, value in result.items() if key not in {"fingerprint_sha256", "outcome_record_template"}}
+    )
+    result["fingerprint_sha256"] = _fingerprint(
+        {key: value for key, value in result.items() if key != "fingerprint_sha256"}
+    )
+    return result
