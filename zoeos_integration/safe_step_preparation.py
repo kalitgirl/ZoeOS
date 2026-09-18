@@ -56,6 +56,34 @@ def _validate(snapshot: Mapping[str, Any], label: str) -> None:
         raise SafeStepPreparationError(f"{label}_invalid:{exc}") from exc
 
 
+def _require_expected_fingerprint(
+    snapshot: Mapping[str, Any],
+    label: str,
+    expected_fingerprint: str,
+) -> None:
+    if (
+        type(expected_fingerprint) is not str
+        or len(expected_fingerprint) != 64
+        or any(char not in "0123456789abcdef" for char in expected_fingerprint)
+    ):
+        raise SafeStepPreparationError(f"{label}_expected_fingerprint_invalid")
+    if snapshot.get("fingerprint_sha256") != expected_fingerprint:
+        raise SafeStepPreparationError(f"{label}_retained_fingerprint_mismatch")
+
+
+def _packet_fingerprint_payload(packet: Mapping[str, Any]) -> dict[str, Any]:
+    payload = {key: value for key, value in packet.items() if key != "fingerprint_sha256"}
+    template = dict(payload.get("outcome_record_template", {}))
+    template.pop("preparation_fingerprint_sha256", None)
+    payload["outcome_record_template"] = template
+    return payload
+
+
+def recompute_preparation_fingerprint(packet: Mapping[str, Any]) -> str:
+    """Recompute the canonical packet fingerprint used by future receipts."""
+    return _fingerprint(_packet_fingerprint_payload(packet))
+
+
 def _raw_delta(previous: Mapping[str, Any], current: Mapping[str, Any]) -> dict[str, Any]:
     before = {item["path"]: item for item in previous["files"]}
     after = {item["path"]: item for item in current["files"]}
@@ -120,6 +148,8 @@ def _required_validation(categories: Mapping[str, list[str]]) -> list[str]:
         "all tests/smoke_test_v*.py with repository root on PYTHONPATH",
         "exact-candidate GitHub runtime validation and source snapshot before promotion",
     ]
+    for path in categories["tests"]:
+        checks.append(f"execute changed test with repository-declared runner: {path}")
     if categories["skills"]:
         checks.append("python tests/smoke_test_skill_package_layout.py")
     if categories["ui"]:
@@ -134,6 +164,9 @@ def _required_validation(categories: Mapping[str, list[str]]) -> list[str]:
 def prepare_safe_step(
     previous_snapshot: Mapping[str, Any],
     current_snapshot: Mapping[str, Any],
+    *,
+    expected_previous_fingerprint: str,
+    expected_current_fingerprint: str,
 ) -> dict[str, Any]:
     """Prepare a deterministic, non-executable next-step review packet.
 
@@ -144,6 +177,12 @@ def prepare_safe_step(
     """
     _validate(previous_snapshot, "previous_snapshot")
     _validate(current_snapshot, "current_snapshot")
+    _require_expected_fingerprint(
+        previous_snapshot, "previous_snapshot", expected_previous_fingerprint
+    )
+    _require_expected_fingerprint(
+        current_snapshot, "current_snapshot", expected_current_fingerprint
+    )
 
     previous_identity = (
         previous_snapshot["stable_repository"],
@@ -187,7 +226,15 @@ def prepare_safe_step(
     categories = _categorize(changed_paths)
 
     stable_prefix = _stable_release_prefix(current_snapshot)
-    protected = sorted(path for path in changed_paths if path.startswith(stable_prefix))
+    stable_controls = {
+        current_snapshot["stable_artifact"],
+        current_snapshot["stable_checksum"],
+    }
+    protected = sorted(
+        path
+        for path in changed_paths
+        if path.startswith(stable_prefix) or path in stable_controls
+    )
     stable_digest_changed = not same_stable_digest
     blocked = bool(protected or stable_digest_changed)
 
@@ -244,23 +291,17 @@ def prepare_safe_step(
             "changed_categories": [name for name, paths in categories.items() if paths],
             "reusable_rules": [
                 "immutable_stable_history_must_not_be_rewritten",
+                "independently_retained_anchor_fingerprints_must_match",
                 "validation_outcome_required_before_success_learning",
                 "bind_next_step_to_exact_project_state_fingerprint",
                 "derive_validation_from_changed_surfaces_and_keep_full_regression_gate",
+                "changed_test_paths_require_focused_execution",
             ],
             "persistence_authority": False,
         },
         "authority": _authority(),
     }
-    result["fingerprint_sha256"] = _fingerprint(result)
-    result["outcome_record_template"]["preparation_fingerprint_sha256"] = result["fingerprint_sha256"]
-    # Rebind the packet after inserting the template reference to avoid a
-    # self-referential fingerprint. The template carries the evidence that a
-    # future receipt must reference; it is not itself part of the packet hash.
-    result["outcome_record_template"]["preparation_fingerprint_sha256"] = _fingerprint(
-        {key: value for key, value in result.items() if key not in {"fingerprint_sha256", "outcome_record_template"}}
-    )
-    result["fingerprint_sha256"] = _fingerprint(
-        {key: value for key, value in result.items() if key != "fingerprint_sha256"}
-    )
+    packet_fingerprint = recompute_preparation_fingerprint(result)
+    result["outcome_record_template"]["preparation_fingerprint_sha256"] = packet_fingerprint
+    result["fingerprint_sha256"] = packet_fingerprint
     return result

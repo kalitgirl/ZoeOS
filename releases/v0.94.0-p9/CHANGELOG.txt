@@ -1,9 +1,11 @@
 ZoeOS 0.94.0-p9: state-bound safe-step preparation
 
-- Add SafeStepPreparation, a deterministic review-only bridge from two verified ProjectStateAnchor envelopes to the next bounded maintenance step.
+- Add SafeStepPreparation, a deterministic review-only bridge from two ProjectStateAnchor envelopes to the next bounded maintenance step.
+- Require independently retained fingerprints for both anchors before trusting their contents; coherently rehashed transferred envelopes now fail closed when they no longer match retained evidence.
 - Recompute project drift internally instead of trusting a transferred change list, then bind the packet to both exact state fingerprints and the current repository commit reference.
-- Classify changed integration, test, skill, UI, workflow, release, documentation and other-source paths and declare the focused validation needed for those surfaces while retaining the full smoke gate.
-- Treat any change inside the checksum-bound stable release directory as a hard blocker rather than allowing historical evidence to be silently rewritten.
+- Classify changed integration, test, skill, UI, workflow, release, documentation and other-source paths. Every changed test path is explicitly declared for focused execution while the full smoke gate remains mandatory.
+- Treat changes inside the stable artifact directory or to the exact stable checksum path, even when that checksum lives elsewhere, as hard blockers rather than allowing historical evidence to be silently rewritten.
+- Use one canonical preparation fingerprint for both the packet and pending outcome-receipt template so future validation evidence has one unambiguous binding target.
 - Emit a candidate-only learning hook and pending outcome-record template; success/failure learning still requires a validation receipt bound to the exact candidate state.
 - Add manifest, policy, reusable learning rules, operator instructions and focused regression tests. No command execution, editing, memory persistence, staging/push, merge, deployment or promotion authority is added.
 - Stable base: checksum-verified v0.94.0-p8 artifact SHA-256 d056e5bcda26877113ba597f5799b25af61a158554722f303ac93ee2e8e9510c, validated by runtime #719 and source snapshot #67.

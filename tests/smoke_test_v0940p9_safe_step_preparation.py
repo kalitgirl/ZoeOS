@@ -7,10 +7,11 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from zoeos_integration.project_state_anchor import snapshot_project_state
+from zoeos_integration.project_state_anchor import _fingerprint as anchor_fingerprint, snapshot_project_state
 from zoeos_integration.safe_step_preparation import (
     SafeStepPreparationError,
     prepare_safe_step,
+    recompute_preparation_fingerprint,
 )
 
 
@@ -52,11 +53,19 @@ class SafeStepPreparationTests(unittest.TestCase):
             max_total_bytes=5_000_000,
         )
 
+    def prepare(self, previous, current):
+        return prepare_safe_step(
+            previous,
+            current,
+            expected_previous_fingerprint=previous["fingerprint_sha256"],
+            expected_current_fingerprint=current["fingerprint_sha256"],
+        )
+
     def test_unchanged_state_prepares_one_bounded_review_only_step(self):
         temp, root, artifact, checksum = self.make_root()
         self.addCleanup(temp.cleanup)
         before = self.snap(root, artifact, checksum, "a" * 40)
-        packet = prepare_safe_step(before, before)
+        packet = self.prepare(before, before)
         self.assertEqual(packet["status"], "ready_for_review_only_preparation")
         self.assertEqual(packet["delta"]["change_count"], 0)
         self.assertEqual(packet["next_safe_action"], "select_one_bounded_improvement")
@@ -70,7 +79,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         before = self.snap(root, artifact, checksum, "a" * 40)
         (root / "zoeos_integration" / "core.py").write_text("VALUE = 2\n", encoding="utf-8")
         after = self.snap(root, artifact, checksum, "b" * 40)
-        packet = prepare_safe_step(before, after)
+        packet = self.prepare(before, after)
         self.assertEqual(packet["delta"]["modified"], ["zoeos_integration/core.py"])
         self.assertEqual(packet["change_categories"]["integration"], ["zoeos_integration/core.py"])
         self.assertIn("python -m compileall -q zoeos_integration tests", packet["required_validation"])
@@ -83,7 +92,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         before = self.snap(root, artifact, checksum, "a" * 40)
         (root / "zoeos_ui" / "app.js").write_text("console.log('changed');\n", encoding="utf-8")
         after = self.snap(root, artifact, checksum, "b" * 40)
-        packet = prepare_safe_step(before, after)
+        packet = self.prepare(before, after)
         self.assertIn("zoeos_ui/app.js", packet["change_categories"]["ui"])
         self.assertIn("browser/runtime acceptance appropriate to changed UI surfaces", packet["required_validation"])
 
@@ -95,7 +104,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         before = self.snap(root, artifact, checksum, "a" * 40)
         (workflow / "ci.yml").write_text("name: ci\n", encoding="utf-8")
         after = self.snap(root, artifact, checksum, "b" * 40)
-        packet = prepare_safe_step(before, after)
+        packet = self.prepare(before, after)
         self.assertEqual(packet["change_categories"]["workflow"], [".github/workflows/ci.yml"])
         self.assertIn("manual review of changed .github/workflows entries", packet["required_validation"])
         self.assertIn("exact-candidate GitHub runtime validation and source snapshot before promotion", packet["required_validation"])
@@ -108,7 +117,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         before = self.snap(root, artifact, checksum, "a" * 40)
         (skills / "manifest.json").write_text("{}\n", encoding="utf-8")
         after = self.snap(root, artifact, checksum, "b" * 40)
-        packet = prepare_safe_step(before, after)
+        packet = self.prepare(before, after)
         self.assertEqual(packet["change_categories"]["skills"], ["skills/demo/manifest.json"])
         self.assertIn("python tests/smoke_test_skill_package_layout.py", packet["required_validation"])
 
@@ -120,7 +129,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         new_release.mkdir()
         (new_release / "candidate.json").write_text("{}\n", encoding="utf-8")
         after = self.snap(root, artifact, checksum, "b" * 40)
-        packet = prepare_safe_step(before, after)
+        packet = self.prepare(before, after)
         self.assertEqual(packet["status"], "ready_for_review_only_preparation")
         self.assertEqual(packet["change_categories"]["release_evidence"], ["releases/v0.94.0-p9/candidate.json"])
         self.assertIn("release integrity checks for affected release directories", packet["required_validation"])
@@ -135,7 +144,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         artifact.write_bytes(data)
         checksum.write_text(f"{hashlib.sha256(data).hexdigest()}  {artifact.name}\n", encoding="utf-8")
         after = self.snap(root, artifact, checksum, "b" * 40)
-        packet = prepare_safe_step(before, after)
+        packet = self.prepare(before, after)
         self.assertEqual(packet["status"], "blocked")
         self.assertEqual(packet["block_reason"], "immutable_stable_history_changed")
         self.assertIn("releases/v0.94.0-p8/SHA256SUMS.txt", packet["protected_history_changes"])
@@ -157,7 +166,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         after = copy.deepcopy(before)
         after["file_count"] += 1
         with self.assertRaises(SafeStepPreparationError):
-            prepare_safe_step(before, after)
+            self.prepare(before, after)
 
     def test_different_stable_baselines_are_rejected(self):
         temp, root, artifact, checksum = self.make_root()
@@ -173,7 +182,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         checksum2.write_text(f"{hashlib.sha256(data).hexdigest()}  {artifact2.name}\n", encoding="utf-8")
         after = self.snap(root, artifact2, checksum2, "b" * 40)
         with self.assertRaises(SafeStepPreparationError):
-            prepare_safe_step(before, after)
+            self.prepare(before, after)
 
     def test_output_is_deterministic(self):
         temp, root, artifact, checksum = self.make_root()
@@ -181,7 +190,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         before = self.snap(root, artifact, checksum, "a" * 40)
         (root / "zoeos_integration" / "core.py").write_text("VALUE = 3\n", encoding="utf-8")
         after = self.snap(root, artifact, checksum, "b" * 40)
-        self.assertEqual(prepare_safe_step(before, after), prepare_safe_step(before, after))
+        self.assertEqual(self.prepare(before, after), self.prepare(before, after))
 
     def test_changed_paths_are_sorted_unique(self):
         temp, root, artifact, checksum = self.make_root()
@@ -190,7 +199,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         (root / "zoeos_integration" / "z.py").write_text("z=1\n", encoding="utf-8")
         (root / "zoeos_integration" / "a.py").write_text("a=1\n", encoding="utf-8")
         after = self.snap(root, artifact, checksum, "b" * 40)
-        packet = prepare_safe_step(before, after)
+        packet = self.prepare(before, after)
         changed = packet["changed_paths"]
         self.assertEqual(changed, sorted(set(changed)))
 
@@ -200,7 +209,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         before = self.snap(root, artifact, checksum, "a" * 40)
         (root / "tests" / "smoke.py").write_text("assert 1 == 1\n", encoding="utf-8")
         after = self.snap(root, artifact, checksum, "c" * 40)
-        packet = prepare_safe_step(before, after)
+        packet = self.prepare(before, after)
         self.assertEqual(packet["from_project_state_fingerprint"], before["fingerprint_sha256"])
         self.assertEqual(packet["to_project_state_fingerprint"], after["fingerprint_sha256"])
         self.assertEqual(packet["current_repository_commit_sha"], "c" * 40)
@@ -210,7 +219,7 @@ class SafeStepPreparationTests(unittest.TestCase):
         temp, root, artifact, checksum = self.make_root()
         self.addCleanup(temp.cleanup)
         snap = self.snap(root, artifact, checksum, "a" * 40)
-        packet = prepare_safe_step(snap, snap)
+        packet = self.prepare(snap, snap)
         hook = packet["learning_hook"]
         self.assertEqual(hook["evidence_kind"], "safe_step_preparation")
         self.assertFalse(hook["persistence_authority"])
@@ -221,11 +230,70 @@ class SafeStepPreparationTests(unittest.TestCase):
         temp, root, artifact, checksum = self.make_root()
         self.addCleanup(temp.cleanup)
         snap = self.snap(root, artifact, checksum, "a" * 40)
-        packet = prepare_safe_step(snap, snap)
+        packet = self.prepare(snap, snap)
         template = packet["outcome_record_template"]
         self.assertEqual(template["result"], "pending_validation")
         self.assertFalse(template["persistence_authority"])
         self.assertEqual(template["required_evidence"], ["validation_receipt", "exact_candidate_state_fingerprint"])
+
+    def test_coherently_rehashed_snapshot_is_rejected_against_retained_fingerprint(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        before = self.snap(root, artifact, checksum, "a" * 40)
+        forged = copy.deepcopy(before)
+        retained = forged["fingerprint_sha256"]
+        forged["current_repository_commit_sha"] = "c" * 40
+        forged["fingerprint_sha256"] = anchor_fingerprint(
+            {key: value for key, value in forged.items() if key != "fingerprint_sha256"}
+        )
+        with self.assertRaisesRegex(SafeStepPreparationError, "current_snapshot_retained_fingerprint_mismatch"):
+            prepare_safe_step(
+                before,
+                forged,
+                expected_previous_fingerprint=before["fingerprint_sha256"],
+                expected_current_fingerprint=retained,
+            )
+
+    def test_checksum_path_outside_artifact_directory_is_protected(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        external = root / "attestations" / "p8.sha256"
+        external.parent.mkdir()
+        external.write_text(checksum.read_text(encoding="utf-8"), encoding="utf-8")
+        checksum.unlink()
+        before = self.snap(root, artifact, external, "a" * 40)
+        external.write_text(
+            external.read_text(encoding="utf-8") + "# retained evidence metadata\n",
+            encoding="utf-8",
+        )
+        after = self.snap(root, artifact, external, "b" * 40)
+        packet = self.prepare(before, after)
+        self.assertEqual(packet["status"], "blocked")
+        self.assertIn("attestations/p8.sha256", packet["protected_history_changes"])
+
+    def test_changed_test_path_gets_explicit_focused_validation(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        before = self.snap(root, artifact, checksum, "a" * 40)
+        (root / "tests" / "test_new.py").write_text("def test_ok(): assert True\n", encoding="utf-8")
+        after = self.snap(root, artifact, checksum, "b" * 40)
+        packet = self.prepare(before, after)
+        self.assertIn(
+            "execute changed test with repository-declared runner: tests/test_new.py",
+            packet["required_validation"],
+        )
+
+    def test_receipt_template_uses_the_packet_canonical_fingerprint(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        snap = self.snap(root, artifact, checksum, "a" * 40)
+        packet = self.prepare(snap, snap)
+        expected = recompute_preparation_fingerprint(packet)
+        self.assertEqual(packet["fingerprint_sha256"], expected)
+        self.assertEqual(
+            packet["outcome_record_template"]["preparation_fingerprint_sha256"],
+            expected,
+        )
 
     def test_module_contains_no_execution_network_or_dynamic_import_authority(self):
         module = Path(__file__).resolve().parents[1] / "zoeos_integration" / "safe_step_preparation.py"
