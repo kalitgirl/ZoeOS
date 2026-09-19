@@ -283,6 +283,58 @@ class SafeStepPreparationTests(unittest.TestCase):
             packet["required_validation"],
         )
 
+    def test_nested_test_directory_is_classified_and_requires_focused_execution(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        nested = root / "modules" / "demo" / "tests"
+        nested.mkdir(parents=True)
+        before = self.snap(root, artifact, checksum, "a" * 40)
+        test_path = nested / "test_nested.py"
+        test_path.write_text("def test_ok(): assert True\n", encoding="utf-8")
+        after = self.snap(root, artifact, checksum, "b" * 40)
+        packet = self.prepare(before, after)
+        relative = "modules/demo/tests/test_nested.py"
+        self.assertIn(relative, packet["change_categories"]["tests"])
+        self.assertIn(
+            f"execute changed test with repository-declared runner: {relative}",
+            packet["required_validation"],
+        )
+
+    def test_test_support_file_uses_owning_suite_not_direct_execution(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        support_dir = root / "tests" / "browser"
+        support_dir.mkdir(parents=True)
+        before = self.snap(root, artifact, checksum, "a" * 40)
+        support = support_dir / "README.md"
+        support.write_text("browser test notes\n", encoding="utf-8")
+        after = self.snap(root, artifact, checksum, "b" * 40)
+        packet = self.prepare(before, after)
+        relative = "tests/browser/README.md"
+        self.assertIn(relative, packet["change_categories"]["tests"])
+        self.assertIn(
+            f"run owning test suite for changed test support file: {relative}",
+            packet["required_validation"],
+        )
+        self.assertNotIn(
+            f"execute changed test with repository-declared runner: {relative}",
+            packet["required_validation"],
+        )
+
+    def test_release_source_baseline_test_copy_stays_release_evidence(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        archived = root / "releases" / "source-baselines" / "v0.94.0-p8" / "tests"
+        archived.mkdir(parents=True)
+        before = self.snap(root, artifact, checksum, "a" * 40)
+        archived_path = archived / "test_archived.py.txt"
+        archived_path.write_text("archived source bytes\n", encoding="utf-8")
+        after = self.snap(root, artifact, checksum, "b" * 40)
+        packet = self.prepare(before, after)
+        relative = "releases/source-baselines/v0.94.0-p8/tests/test_archived.py.txt"
+        self.assertIn(relative, packet["change_categories"]["release_evidence"])
+        self.assertNotIn(relative, packet["change_categories"]["tests"])
+
     def test_receipt_template_uses_the_packet_canonical_fingerprint(self):
         temp, root, artifact, checksum = self.make_root()
         self.addCleanup(temp.cleanup)

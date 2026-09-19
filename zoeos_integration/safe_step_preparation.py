@@ -98,19 +98,38 @@ def _raw_delta(previous: Mapping[str, Any], current: Mapping[str, Any]) -> dict[
     }
 
 
+def _is_test_path(path: str) -> bool:
+    return "tests" in PurePosixPath(path).parts
+
+
+def _is_runnable_test_path(path: str) -> bool:
+    candidate = PurePosixPath(path)
+    name = candidate.name.lower()
+    suffix = candidate.suffix.lower()
+    if suffix == ".py":
+        return name.startswith("test_") or name.startswith("smoke_test_")
+    if suffix == ".swift":
+        return True
+    return any(
+        marker in name
+        for marker in (".test.js", ".test.cjs", ".test.mjs", ".test.ts", ".test.tsx",
+                       ".spec.js", ".spec.cjs", ".spec.mjs", ".spec.ts", ".spec.tsx")
+    )
+
+
 def _category(path: str) -> str:
     if path.startswith(".github/workflows/"):
         return "workflow"
+    if path.startswith("releases/"):
+        return "release_evidence"
+    if _is_test_path(path):
+        return "tests"
     if path.startswith("zoeos_integration/"):
         return "integration"
-    if path.startswith("tests/"):
-        return "tests"
     if path.startswith("skills/"):
         return "skills"
     if path.startswith("zoeos_ui/") or path.startswith("macOS/") or path.startswith("iOS/"):
         return "ui"
-    if path.startswith("releases/"):
-        return "release_evidence"
     if path.startswith("docs/") or path.lower().startswith("readme") or "changelog" in path.lower():
         return "docs"
     return "other_source"
@@ -154,8 +173,10 @@ def _required_validation(categories: Mapping[str, list[str]], delta: Mapping[str
             checks.append(
                 f"review removed test and confirm replacement or retained coverage: {path}"
             )
-        else:
+        elif _is_runnable_test_path(path):
             checks.append(f"execute changed test with repository-declared runner: {path}")
+        else:
+            checks.append(f"run owning test suite for changed test support file: {path}")
     if categories["skills"]:
         checks.append("python tests/smoke_test_skill_package_layout.py")
     if categories["ui"]:
@@ -301,7 +322,9 @@ def prepare_safe_step(
                 "validation_outcome_required_before_success_learning",
                 "bind_next_step_to_exact_project_state_fingerprint",
                 "derive_validation_from_changed_surfaces_and_keep_full_regression_gate",
-                "added_or_modified_test_paths_require_focused_execution",
+                "nested_test_directories_are_test_surfaces",
+                "runnable_tests_require_focused_execution_but_test_support_files_require_owning_suite_validation",
+                "release_evidence_precedes_test_path_heuristics",
                 "removed_test_paths_require_replacement_or_retained_coverage_review",
             ],
             "persistence_authority": False,
