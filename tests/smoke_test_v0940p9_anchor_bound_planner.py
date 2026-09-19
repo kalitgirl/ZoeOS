@@ -1,0 +1,262 @@
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from zoeos_integration.project_state_anchor import snapshot_project_state
+from zoeos_integration.anchor_bound_planner import (
+    AnchorBoundPlannerError,
+    prepare_anchor_bound_plan,
+    revalidate_anchor_bound_plan,
+    inspect_and_prepare_anchor_bound_plan,
+)
+
+
+def canonical(value) -> bytes:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+
+def seal(value: dict) -> dict:
+    result = copy.deepcopy(value)
+    result["fingerprint_sha256"] = hashlib.sha256(canonical(result)).hexdigest()
+    return result
+
+
+def advisory_plan(status: str = "ready_for_review_only_preparation") -> dict:
+    return seal({
+        "schema": "zoeos.safe-step-plan.v1",
+        "status": status,
+        "candidate": {
+            "version": "0.95.0",
+            "kind": "numeric_stable_candidate",
+            "base_maintenance_version": "0.94.0-p8",
+            "base_maintenance_sha256": "d056e5bcda26877113ba597f5799b25af61a158554722f303ac93ee2e8e9510c",
+        },
+        "required_gates": ["run_focused_smoke_and_integrity_tests", "run_full_repository_ci_on_exact_packaged_head"],
+        "authority": {
+            "may_edit_files": False,
+            "may_execute_commands": False,
+            "may_merge": False,
+            "may_promote": False,
+            "may_stage_or_push": False,
+        },
+        "learning_hook": {
+            "observed_state": "verified_history_and_bounded_learning_ready",
+            "reusable_rules": ["Preserve verified failures as failures."],
+            "next_safe_action": "prepare_numeric_successor_manifest_for_review",
+        },
+    })
+
+
+class AnchorBoundPlannerTests(unittest.TestCase):
+    def make_root(self):
+        temp = tempfile.TemporaryDirectory()
+        root = Path(temp.name)
+        (root / "zoeos_integration").mkdir()
+        (root / "tests").mkdir()
+        (root / "zoeos_integration" / "component.py").write_text("VALUE = 1\n", encoding="utf-8")
+        (root / "tests" / "smoke.py").write_text("assert True\n", encoding="utf-8")
+        release = root / "releases" / "v0.94.0-p8"
+        release.mkdir(parents=True)
+        artifact = release / "ZoeOS_v0.94.0-p8_stable_step.json"
+        source_release = Path(__file__).resolve().parents[1] / "releases" / "v0.94.0-p8"
+        artifact.write_bytes((source_release / artifact.name).read_bytes())
+        checksum = release / "SHA256SUMS.txt"
+        checksum.write_bytes((source_release / "SHA256SUMS.txt").read_bytes())
+        return temp, root, artifact, checksum
+
+    def anchor(self, root, artifact, checksum, commit="a" * 40):
+        return snapshot_project_state(
+            root,
+            stable_artifact=artifact.relative_to(root).as_posix(),
+            stable_checksum=checksum.relative_to(root).as_posix(),
+            current_repository_commit_sha=commit,
+        )
+
+    def test_unchanged_verified_anchor_binds_plan_for_review(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        current = self.anchor(root, artifact, checksum)
+        result = prepare_anchor_bound_plan(advisory_plan(), retained, current)
+        self.assertEqual(result["status"], "ready_for_explicit_review")
+        self.assertEqual(result["stable_version"], "0.94.0-p8")
+        self.assertEqual(result["project_state_fingerprint_sha256"], current["fingerprint_sha256"])
+        self.assertEqual(result["plan_fingerprint_sha256"], advisory_plan()["fingerprint_sha256"])
+        self.assertFalse(result["authority"]["may_execute_commands"])
+        self.assertFalse(result["authority"]["may_persist_memory"])
+        self.assertEqual(result["learning_hook"]["outcome"], "success")
+        self.assertFalse(result["learning_hook"]["persistence_authority"])
+
+    def test_same_inputs_are_deterministic(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        current = self.anchor(root, artifact, checksum)
+        first = prepare_anchor_bound_plan(advisory_plan(), retained, current)
+        second = prepare_anchor_bound_plan(advisory_plan(), retained, current)
+        self.assertEqual(first, second)
+
+    def test_project_drift_blocks_and_exposes_review_delta(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        (root / "zoeos_integration" / "component.py").write_text("VALUE = 2\n", encoding="utf-8")
+        current = self.anchor(root, artifact, checksum, commit="b" * 40)
+        result = prepare_anchor_bound_plan(advisory_plan(), retained, current)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["reason"], "project_state_delta_requires_review")
+        self.assertEqual(result["delta"]["modified"], ["zoeos_integration/component.py"])
+        self.assertEqual(result["learning_hook"]["outcome"], "failure")
+        self.assertEqual(result["learning_hook"]["next_safe_action"], "review_project_state_delta_before_next_step")
+
+    def test_upstream_blocked_plan_stays_blocked(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        result = prepare_anchor_bound_plan(advisory_plan("blocked"), retained, retained)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["reason"], "upstream_plan_not_ready_for_review_only_preparation")
+
+    def test_plan_fingerprint_tamper_is_rejected(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        plan = advisory_plan()
+        plan["candidate"]["version"] = "9.9.9"
+        with self.assertRaisesRegex(AnchorBoundPlannerError, "plan_fingerprint_mismatch"):
+            prepare_anchor_bound_plan(plan, retained, retained)
+
+    def test_plan_authority_escalation_is_rejected_even_with_valid_fingerprint(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        plan = advisory_plan()
+        plan["authority"]["may_execute_commands"] = True
+        plan.pop("fingerprint_sha256")
+        plan = seal(plan)
+        with self.assertRaisesRegex(AnchorBoundPlannerError, "plan_authority_escalation"):
+            prepare_anchor_bound_plan(plan, retained, retained)
+
+    def test_plan_stable_base_digest_must_match_current_anchor(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        plan = advisory_plan()
+        plan["candidate"]["base_maintenance_sha256"] = "0" * 64
+        plan.pop("fingerprint_sha256")
+        plan = seal(plan)
+        with self.assertRaisesRegex(AnchorBoundPlannerError, "plan_stable_base_digest_mismatch"):
+            prepare_anchor_bound_plan(plan, retained, retained)
+
+    def test_missing_required_gates_is_rejected(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        plan = advisory_plan()
+        plan["required_gates"] = []
+        plan.pop("fingerprint_sha256")
+        plan = seal(plan)
+        with self.assertRaisesRegex(AnchorBoundPlannerError, "plan_required_gates_missing"):
+            prepare_anchor_bound_plan(plan, retained, retained)
+
+    def test_tampered_anchor_is_rejected(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        current = copy.deepcopy(retained)
+        current["file_count"] += 1
+        with self.assertRaisesRegex(Exception, "snapshot_fingerprint_mismatch"):
+            prepare_anchor_bound_plan(advisory_plan(), retained, current)
+
+    def test_stable_baseline_mismatch_is_rejected(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        other_release = root / "releases" / "v0.94.0-p7"
+        other_release.mkdir()
+        other_artifact = other_release / "ZoeOS_v0.94.0-p7_stable_step.json"
+        data = canonical({"schema":"zoeos.stable-maintenance-step.v1","version":"0.94.0-p7","repository":"kalitgirl/ZoeOS"}) + b"\n"
+        other_artifact.write_bytes(data)
+        other_checksum = other_release / "SHA256SUMS.txt"
+        other_checksum.write_text(f"{hashlib.sha256(data).hexdigest()}  {other_artifact.name}\n", encoding="utf-8")
+        current = self.anchor(root, other_artifact, other_checksum)
+        with self.assertRaisesRegex(Exception, "snapshot_stable_baseline_mismatch"):
+            prepare_anchor_bound_plan(advisory_plan(), retained, current)
+
+    def test_revalidation_accepts_exact_bundle(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        bundle = prepare_anchor_bound_plan(advisory_plan(), retained, retained)
+        verification = revalidate_anchor_bound_plan(bundle, advisory_plan(), retained, retained)
+        self.assertTrue(verification["verified"])
+        self.assertEqual(verification["bundle_fingerprint_sha256"], bundle["fingerprint_sha256"])
+        self.assertFalse(verification["authority"]["may_execute_commands"])
+
+    def test_revalidation_rejects_tampered_bundle(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        bundle = prepare_anchor_bound_plan(advisory_plan(), retained, retained)
+        tampered = copy.deepcopy(bundle)
+        tampered["stable_version"] = "0.94.0-p999"
+        with self.assertRaisesRegex(AnchorBoundPlannerError, "bundle_fingerprint_mismatch"):
+            revalidate_anchor_bound_plan(tampered, advisory_plan(), retained, retained)
+
+    def test_inspect_and_prepare_rescans_workspace_and_catches_drift(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        (root / "new.py").write_text("NEW = True\n", encoding="utf-8")
+        result = inspect_and_prepare_anchor_bound_plan(
+            root,
+            plan=advisory_plan(),
+            retained_anchor=retained,
+            stable_artifact=artifact.relative_to(root).as_posix(),
+            stable_checksum=checksum.relative_to(root).as_posix(),
+            current_repository_commit_sha="b" * 40,
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["delta"]["added"], ["new.py"])
+
+    def test_inspect_and_prepare_unchanged_workspace_is_ready(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        result = inspect_and_prepare_anchor_bound_plan(
+            root,
+            plan=advisory_plan(),
+            retained_anchor=retained,
+            stable_artifact=artifact.relative_to(root).as_posix(),
+            stable_checksum=checksum.relative_to(root).as_posix(),
+            current_repository_commit_sha="a" * 40,
+        )
+        self.assertEqual(result["status"], "ready_for_explicit_review")
+
+    def test_commit_reference_change_without_byte_drift_is_retained_not_claimed_verified(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum, commit="a" * 40)
+        current = self.anchor(root, artifact, checksum, commit="b" * 40)
+        result = prepare_anchor_bound_plan(advisory_plan(), retained, current)
+        self.assertEqual(result["status"], "ready_for_explicit_review")
+        self.assertEqual(result["current_repository_commit_sha"], "b" * 40)
+        self.assertFalse(result["repository_commit_matches_tree_verified"])
+        self.assertEqual(result["repository_commit_role"], "external_reference_only")
+
+    def test_module_has_no_write_command_network_or_dynamic_import_authority(self):
+        source = (Path(__file__).resolve().parents[1] / "zoeos_integration" / "anchor_bound_planner.py").read_text(encoding="utf-8")
+        for forbidden in (
+            "subprocess", "socket", "requests", "urllib", "os.system", "exec(", "eval(", "__import__(",
+            ".write_text(", ".write_bytes(", "open(", "Path.write_text", "Path.write_bytes",
+        ):
+            self.assertNotIn(forbidden, source)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
