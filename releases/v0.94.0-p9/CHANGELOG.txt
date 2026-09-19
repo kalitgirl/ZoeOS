@@ -1,0 +1,7 @@
+ZoeOS v0.94.0-p9 — Anchor-bound next-step preparation
+
+- Add a read-only AnchorBoundSafeStepPlanner that binds an existing advisory SafeStep plan to the checksum-verified v0.94.0-p8 stable artifact and exact ProjectStateAnchor fingerprint.
+- Re-scan project bytes before handoff; added, removed, or modified paths block preparation and are emitted as bounded failure evidence for review instead of silently refreshing the baseline.
+- Reconstruct and verify the sealed preparation bundle before later use, preserving external commit references without claiming commit/tree equivalence.
+- Reject plan fingerprint tampering, authority escalation, missing validation gates, stable-base mismatch, anchor tampering, and cross-stable-baseline comparisons.
+- Add reusable policy, manifest, instructions, learning rules, focused tests, and release-integrity validation. No edit, command, persistence, staging, merge, deployment, or promotion authority is added.
