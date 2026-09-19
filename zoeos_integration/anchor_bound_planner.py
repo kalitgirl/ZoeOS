@@ -79,6 +79,8 @@ def _validate_plan(plan: Mapping[str, Any]) -> None:
     for field in ("may_edit_files", "may_execute_commands", "may_merge", "may_promote", "may_stage_or_push"):
         if authority.get(field) is not False:
             raise AnchorBoundPlannerError("plan_authority_escalation")
+    if authority.get("may_persist_memory", False) is not False:
+        raise AnchorBoundPlannerError("plan_authority_escalation")
 
     gates = plan.get("required_gates")
     if type(gates) is not list or not gates or len(gates) > 32:
