@@ -142,6 +142,17 @@ class AnchorBoundPlannerTests(unittest.TestCase):
         with self.assertRaisesRegex(AnchorBoundPlannerError, "plan_authority_escalation"):
             prepare_anchor_bound_plan(plan, retained, retained)
 
+    def test_plan_memory_persistence_authority_escalation_is_rejected(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        retained = self.anchor(root, artifact, checksum)
+        plan = advisory_plan()
+        plan["authority"]["may_persist_memory"] = True
+        plan.pop("fingerprint_sha256")
+        plan = seal(plan)
+        with self.assertRaisesRegex(AnchorBoundPlannerError, "plan_authority_escalation"):
+            prepare_anchor_bound_plan(plan, retained, retained)
+
     def test_plan_stable_base_digest_must_match_current_anchor(self):
         temp, root, artifact, checksum = self.make_root()
         self.addCleanup(temp.cleanup)
