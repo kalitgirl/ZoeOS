@@ -107,7 +107,12 @@ def _is_runnable_test_path(path: str) -> bool:
     name = candidate.name.lower()
     suffix = candidate.suffix.lower()
     if suffix == ".py":
-        return name.startswith("test_") or name.startswith("smoke_test_")
+        return (
+            name.startswith("test_")
+            or name.startswith("smoke_test_")
+            or "_test_" in name
+            or name.endswith("_test.py")
+        )
     if suffix == ".swift":
         return True
     return any(
@@ -169,11 +174,12 @@ def _required_validation(categories: Mapping[str, list[str]], delta: Mapping[str
     ]
     removed_tests = set(delta["removed"])
     for path in categories["tests"]:
-        if path in removed_tests:
+        runnable = _is_runnable_test_path(path)
+        if path in removed_tests and runnable:
             checks.append(
                 f"review removed test and confirm replacement or retained coverage: {path}"
             )
-        elif _is_runnable_test_path(path):
+        elif runnable:
             checks.append(f"execute changed test with repository-declared runner: {path}")
         else:
             checks.append(f"run owning test suite for changed test support file: {path}")
@@ -185,6 +191,8 @@ def _required_validation(categories: Mapping[str, list[str]], delta: Mapping[str
         checks.append("manual review of changed .github/workflows entries")
     if categories["release_evidence"]:
         checks.append("release integrity checks for affected release directories")
+    for path in categories["other_source"]:
+        checks.append(f"run owning compile/test suite for changed source path: {path}")
     return checks
 
 

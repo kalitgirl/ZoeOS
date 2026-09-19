@@ -53,6 +53,7 @@ assert payload["validation"]["remote_ci"] == "required_on_exact_repaired_candida
 manifest = json.loads((ROOT / "zoeos_integration/SAFE_STEP_PREPARATION_MANIFEST_V0940P9.json").read_text(encoding="utf-8"))
 assert manifest["stable_base"]["sha256"] == P8_SHA
 assert manifest["removed_test_validation_test"] == "tests/smoke_test_v0940p9_removed_test_validation.py"
+assert manifest["validation_routing_regression_test"] == "tests/smoke_test_v0940p9_validation_routing_regressions.py"
 policy = json.loads((ROOT / "zoeos_integration/SAFE_STEP_PREPARATION_POLICY_V0940P9.json").read_text(encoding="utf-8"))
 assert policy["requirements"]["recompute_delta_internally"] is True
 assert policy["requirements"]["require_independently_retained_anchor_fingerprints"] is True
@@ -62,6 +63,9 @@ assert policy["requirements"]["recognize_nested_test_directories"] is True
 assert policy["requirements"]["distinguish_runnable_tests_from_test_support_files"] is True
 assert policy["requirements"]["require_owning_suite_validation_for_test_support_files"] is True
 assert policy["requirements"]["release_evidence_precedes_nested_test_classification"] is True
+assert policy["requirements"]["distinguish_removed_runnable_tests_from_removed_support_files"] is True
+assert policy["requirements"]["recognize_repository_declared_python_test_naming_forms"] is True
+assert policy["requirements"]["require_owning_compile_or_test_validation_for_other_source"] is True
 assert policy["requirements"]["require_coverage_review_for_removed_tests"] is True
 assert policy["requirements"]["bind_receipt_template_to_packet_fingerprint"] is True
 assert policy["requirements"]["require_validation_receipt_before_success_learning"] is True
@@ -71,6 +75,9 @@ assert len(rules["rules"]) >= 10 and rules["persistence_authority"] is False
 assert any(rule["id"] == "test-delta-kind-determines-validation" for rule in rules["rules"])
 assert any(rule["id"] == "nested-tests-and-support-files-need-distinct-validation" for rule in rules["rules"])
 assert any(rule["id"] == "release-evidence-precedes-test-heuristics" for rule in rules["rules"])
+assert any(rule["id"] == "removed-test-support-still-needs-owning-suite" for rule in rules["rules"])
+assert any(rule["id"] == "repository-test-runners-outrank-narrow-name-heuristics" for rule in rules["rules"])
+assert any(rule["id"] == "other-source-never-gets-silent-validation-gap" for rule in rules["rules"])
 source = (ROOT / "zoeos_integration/safe_step_preparation.py").read_text(encoding="utf-8")
 assert "prepare_safe_step" in source
 assert "pending_validation" in source

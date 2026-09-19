@@ -1,20 +1,21 @@
 {
   "authority_added": false,
   "implementation_files_sha256": {
-    "releases/v0.94.0-p9/CHANGELOG.txt": "3b48bd5cf8da1accedbe6aa20b4cccfec72d0794272e1addbb690e9046db5d5c",
-    "tests/smoke_test_v0940p9_release_integrity.py": "8fd255e5639d668e45bb1bfde3fa53f6fa8ddf029e8cd7c34d784412ae21b89a",
+    "releases/v0.94.0-p9/CHANGELOG.txt": "c55057a5041693d83a511736ce1f564b0e85cd5e6394cb772c599f66c81e3ce4",
+    "tests/smoke_test_v0940p9_release_integrity.py": "2b72330bfc001f5bf31327e47f58c1910a51c8ac1cb2cd27268a71e0d01de0d1",
     "tests/smoke_test_v0940p9_removed_test_validation.py": "062db6e8b926819267957dfe8abf798ca75268b651491ac4abf85d47303ac666",
     "tests/smoke_test_v0940p9_safe_step_preparation.py": "0ee57e84de5ae5dab02042d01a44fcbd1e4d997a3aa7a4837ddb290a8a81a8b5",
-    "zoeos_integration/SAFE_STEP_PREPARATION_LEARNING_RULES_V0940P9.json": "476d52b7fd2540c2742b39b275eea5cdd3f707b13601ffc82638eff58ee057ad",
-    "zoeos_integration/SAFE_STEP_PREPARATION_MANIFEST_V0940P9.json": "c44561f3bb2522c760c6e3f920fa2b30d48e8031de8e7d049601cef36919025e",
-    "zoeos_integration/SAFE_STEP_PREPARATION_POLICY_V0940P9.json": "7427c46e15e3dbdfc998c61d3f932f63f817a67420e1f332233a606331c0e142",
-    "zoeos_integration/SAFE_STEP_PREPARATION_README_V0940P9.md": "43410478804f45db8cc1a185a9de9a8404347cf1891199dbe299c31320a77950",
-    "zoeos_integration/safe_step_preparation.py": "eba773896410530d302bdc41fb06091ea002386e9cb9186ced159c3121b79987"
+    "tests/smoke_test_v0940p9_validation_routing_regressions.py": "8834c6718c99a04a2aa0a696dd21c9545df0679ca27ef70b2087d737b6efb933",
+    "zoeos_integration/SAFE_STEP_PREPARATION_LEARNING_RULES_V0940P9.json": "e909fcb6fa28940e2204be1411f086278b3aa80041be55dc839b249f957a0ed6",
+    "zoeos_integration/SAFE_STEP_PREPARATION_MANIFEST_V0940P9.json": "d94e4daa41c691f4b2b2230e65b647ac4c678afa04558687bbeb8424c1651962",
+    "zoeos_integration/SAFE_STEP_PREPARATION_POLICY_V0940P9.json": "c17df76c7f8b0625a2cf2aece3fc69a6de6a9045a3aa9a3f026109a608aaef1c",
+    "zoeos_integration/SAFE_STEP_PREPARATION_README_V0940P9.md": "18a89b7e63dc751d75c847d5db2591776d65dc03fdebcf869b18759edbd644ac",
+    "zoeos_integration/safe_step_preparation.py": "76edc24df11e0f391586c1cb7b848f9c61335fa8c6ead35fd07cad48863f6d80"
   },
   "improvement": {
     "component": "SafeStepPreparation",
-    "scope": "independently_pinned_anchor_delta_classification_nested_test_and_support_validation_preparation_removed_test_coverage_review_and_receipt_bindable_candidate_learning_hook",
-    "summary": "Require independently retained anchor fingerprints, recompute drift, protect immutable artifact/checksum evidence, recognize live nested test trees, execute only runnable changed tests, route test support files to owning suites, preserve release-evidence precedence, route removed tests to coverage review, and bind pending outcome receipts to one canonical preparation fingerprint without executing or persisting anything."
+    "scope": "independently_pinned_anchor_delta_classification_nested_test_support_and_other_source_validation_preparation_removed_runnable_test_coverage_review_and_receipt_bindable_candidate_learning_hook",
+    "summary": "Require independently retained anchor fingerprints, recompute drift, protect immutable artifact/checksum evidence, recognize live nested test trees and repository runnable-test naming forms, distinguish removed runnable tests from removed support files, route other-source modules to owning validation, and bind pending outcome receipts to one canonical preparation fingerprint without executing or persisting anything."
   },
   "name": "State-bound safe-step preparation",
   "next_safe_step_preparation": {
@@ -50,6 +51,7 @@
   "required_validation": [
     "python -m compileall -q zoeos_integration tests",
     "python tests/smoke_test_v0940p9_safe_step_preparation.py",
+    "python tests/smoke_test_v0940p9_validation_routing_regressions.py",
     "python tests/smoke_test_v0940p9_removed_test_validation.py",
     "python tests/smoke_test_v0940p9_release_integrity.py",
     "python tests/smoke_test_v0940p8_project_state_anchor.py",
@@ -68,7 +70,10 @@
     "Route removed test paths to replacement/retained-coverage review and retain the full regression gate.",
     "Use one canonical preparation fingerprint for both the packet and pending outcome receipt reference.",
     "Treat preparation output as candidate evidence only until a validation receipt is bound to the exact candidate state and preparation fingerprint.",
-    "Keep local preparation separate from repository CI and promotion authority."
+    "Keep local preparation separate from repository CI and promotion authority.",
+    "Removed runnable tests require replacement/retained-coverage review; removed test support, dependency, fixture, configuration, and documentation files still require the owning suite.",
+    "Recognize repository-declared runnable Python test naming forms beyond test_ and smoke_test_, including names containing _test_ such as tests/http_test_painted_room.py.",
+    "Route changed other-source modules outside known component roots to their owning compile/test suite so root-only compile and smoke globs cannot silently miss them."
   ],
   "review_findings_repaired": [
     "Bind both anchor payloads to independently retained fingerprints before delta calculation.",
@@ -77,7 +82,10 @@
     "Use one canonical preparation fingerprint for packet and pending receipt binding.",
     "Do not schedule removed test paths for execution; require replacement or retained coverage review instead.",
     "Recognize tests in nested module test directories rather than only repository-root tests/.",
-    "Do not execute test support/configuration/documentation files directly; require the owning suite instead."
+    "Do not execute test support/configuration/documentation files directly; require the owning suite instead.",
+    "Route removed test support files to the owning suite while reserving deletion-specific coverage review for removed runnable tests.",
+    "Recognize repository-declared runnable Python tests such as tests/http_test_painted_room.py instead of misclassifying them as support.",
+    "Require explicit owning compile/test validation for changed other-source modules outside known roots."
   ],
   "schema": "zoeos.stable-maintenance-step.v1",
   "stable_base": {
@@ -116,6 +124,11 @@
       "result": "pass"
     },
     "full_local_smoke_suite": "attempted_in_bounded_batches_54_scripts_passed_then_local_timeout_in_v0320_validation_execution_no_failure_claim",
+    "latest_review_regressions": {
+      "cases_passed": 3,
+      "red_observed_before_fix": true,
+      "result": "pass"
+    },
     "local_python_compile": "pass",
     "p6_learning_admission_regression": {
       "cases_passed": 18,
@@ -131,7 +144,7 @@
       "cases_passed": 1,
       "result": "pass"
     },
-    "review_repair_red": "7 Codex review regressions are recorded across the p9 repair history; this final run freshly reproduced the two unresolved failures (nested test directories misclassified and test support files scheduled for direct execution) before repair.",
+    "review_repair_red": "10 Codex review findings are recorded across the p9 repair history; this final pass freshly reproduced the three remaining failures (removed support files misrouted as deleted runnable tests, repository-declared http_test Python misclassified as support, and other-source modules lacking explicit owning validation) before repair.",
     "safe_step_orchestrator_regression": {
       "cases_passed": 21,
       "result": "pass"
