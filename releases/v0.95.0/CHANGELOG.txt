@@ -1,9 +1,0 @@
-ZoeOS v0.95.0 — Persistent Verified Evolution Journal
-
-- Adds a bounded, atomic runtime journal for verified Evolution Core outcomes.
-- Hash-chains records and fingerprints the whole journal; corruption blocks new learning writes.
-- Calibrates per-candidate advisory confidence: +0.05 for validated success, -0.10 for failure, clamped to 0..1.
-- Makes exact event replays idempotent so retries cannot inflate learning history.
-- Rejects unvalidated success claims and secret-labelled evidence fields.
-- Integrates journal status/append actions through the Evolution skill while preserving proposal-only source/repository authority.
-- Preserves the v0.94.0-p8 stable artifact and later verified repository functionality; no source-edit, Git, push, merge, deployment, or promotion authority is added to Evolution Core.
