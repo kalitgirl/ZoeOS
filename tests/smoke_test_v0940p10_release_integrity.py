@@ -3,10 +3,14 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from zoeos_integration.stable_baseline import resolve_verified_stable_baseline
 
-ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "releases" / "v0.94.0-p10"
 NAME = "ZoeOS_v0.94.0-p10_stable_step.json"
 P9 = ROOT / "releases" / "v0.94.0-p9" / "ZoeOS_v0.94.0-p9_stable_step.json"
