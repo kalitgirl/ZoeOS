@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -10,6 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from skills.evolution.evolution_journal import EvolutionJournal, EvolutionJournalError
+from skills.evolution.runner import main as evolution_main
 
 
 PROPOSAL_A = "a" * 64
@@ -25,6 +27,8 @@ def run():
         assert empty["verification"]["ok"] is True
         assert empty["record_count"] == 0
         assert empty["candidate_confidence"] == {}
+        assert empty["repository_actions_allowed"] is False
+        assert empty["source_modification_allowed"] is False
 
         first = journal.append(
             candidate_id="journal_candidate",
@@ -64,6 +68,19 @@ def run():
         assert status["next_sequence"] == 3
 
         same_bytes = path.read_bytes()
+        replay = journal.append(
+            candidate_id="journal_candidate",
+            proposal_fingerprint=PROPOSAL_B,
+            outcome="failure",
+            validation_passed=False,
+            rollback_performed=True,
+            starting_confidence=0.2,
+            evidence={"reason": "regression caught"},
+        )
+        assert replay["record_fingerprint"] == second["record_fingerprint"]
+        assert path.read_bytes() == same_bytes
+        assert journal.status()["record_count"] == 2
+
         reread = EvolutionJournal(path).status()
         assert reread == status
         assert path.read_bytes() == same_bytes
@@ -105,6 +122,70 @@ def run():
             rejected = "proposal_fingerprint" in str(exc)
         assert rejected is True
 
+        unvalidated_success_rejected = False
+        try:
+            invalid.append(
+                candidate_id="bad_success",
+                proposal_fingerprint="d" * 64,
+                outcome="success",
+                validation_passed=False,
+                rollback_performed=False,
+                starting_confidence=0.5,
+            )
+        except EvolutionJournalError as exc:
+            unvalidated_success_rejected = "success_requires_validation" in str(exc)
+        assert unvalidated_success_rejected is True
+
+        sensitive_evidence_rejected = False
+        try:
+            invalid.append(
+                candidate_id="bad_evidence",
+                proposal_fingerprint="e" * 64,
+                outcome="failure",
+                validation_passed=False,
+                rollback_performed=False,
+                starting_confidence=0.5,
+                evidence={"api_key": "do-not-store"},
+            )
+        except EvolutionJournalError as exc:
+            sensitive_evidence_rejected = "sensitive_evidence_key_rejected" in str(exc)
+        assert sensitive_evidence_rejected is True
+
+    with tempfile.TemporaryDirectory() as td:
+        previous_cwd = os.getcwd()
+        try:
+            os.chdir(td)
+            health = evolution_main({"action": "health"})
+            assert health["component_version"] == "0.2.0"
+            assert health["persistent_runtime_learning"] is True
+            assert health["repository_actions_allowed"] is False
+            assert health["source_modification_allowed"] is False
+            assert health["journal_path"] == ".zoeos_runtime/evolution/evolution-journal.json"
+
+            appended = evolution_main({
+                "action": "journal_append",
+                "candidate_id": "runner_candidate",
+                "proposal_fingerprint": "f" * 64,
+                "outcome": "success",
+                "validation_passed": True,
+                "rollback_performed": False,
+                "starting_confidence": 0.4,
+                "evidence": {"validation": "smoke"},
+            })
+            assert appended["ok"] is True
+            assert appended["record"]["confidence_after"] == 0.45
+            assert appended["repository_actions_allowed"] is False
+            assert appended["source_modification_allowed"] is False
+            runtime_path = Path(".zoeos_runtime/evolution/evolution-journal.json")
+            assert runtime_path.is_file()
+
+            runner_status = evolution_main({"action": "journal_status"})
+            assert runner_status["verification"]["ok"] is True
+            assert runner_status["record_count"] == 1
+            assert runner_status["candidate_confidence"]["runner_candidate"] == 0.45
+        finally:
+            os.chdir(previous_cwd)
+
     print(json.dumps({
         "evolution_journal_empty_state": "pass",
         "atomic_persistent_append": "pass",
@@ -112,10 +193,15 @@ def run():
         "success_confidence_calibration": "pass",
         "failure_confidence_calibration": "pass",
         "rollback_learning": "pass",
+        "exact_replay_idempotence": "pass",
         "deterministic_reread": "pass",
         "tamper_detection": "pass",
         "corrupt_journal_append_blocked": "pass",
         "invalid_proposal_fingerprint_rejected": "pass",
+        "unvalidated_success_rejected": "pass",
+        "sensitive_evidence_rejected": "pass",
+        "runner_runtime_scope": "pass",
+        "no_repository_or_source_authority": "pass"
     }, sort_keys=True))
 
 
