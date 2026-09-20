@@ -15,6 +15,9 @@ from threading import RLock
 from typing import Any, Mapping
 from urllib import error, parse, request
 
+from zoeos_integration.evolution_executor import EvolutionExecutorBridge
+from skills.evolution.safe_evolution_proposal_engine import fingerprint
+
 
 MAX_MODEL_RESPONSE_BYTES = 2_000_000
 
@@ -193,6 +196,7 @@ class ZoeCodeHost:
         self.ledger = coding.CodingReceiptLedger(
             self.project_root / ".zoeos_runtime" / "zoecode_receipts.jsonl"
         )
+        self.evolution = EvolutionExecutorBridge(self.project_root)
         self._lock = RLock()
 
     def health(self, *, probe_model: bool = True) -> dict[str, Any]:
@@ -223,14 +227,58 @@ class ZoeCodeHost:
             raise ZoeCodeHostError("explicit_confirmation_required")
         with self._lock:
             preview = self.store.claim(request_id)
-            approval = self.executor.issue_approval(preview)
-            result = self.executor.apply(preview, approval)
-            receipt = self.ledger.append(result)
-            result["receipt"] = {
-                "sequence": receipt["sequence"],
-                "record_hash": receipt["record_hash"],
-            }
+            binding = preview.get("evolution_binding")
+            if binding is not None:
+                with self.evolution.lock():
+                    self.evolution.preflight(request_id, binding)
+                    expected_tree = self.evolution.validate_preview(binding, preview)
+                    return self._apply(preview, binding=binding, expected_tree=expected_tree)
+            return self._apply(preview)
+
+    def preview_evolution(self, proposal: dict, *, repository: str, declared_paths: list[str] | None = None) -> dict[str, Any]:
+        """Trusted-host entry only; the usual owner must still review/approve the diff.
+
+        No HTTP/chat route accepts this binding. The retained proposal supplies
+        planning context, never execution permission or a claim of completed tests.
+        """
+        with self._lock:
+            binding = self.evolution.prepare(proposal, repository)
+            selected = binding["proposal"]["selected_candidate"]
+            prompt = (selected["title"] + "\n" + selected["summary"] + "\nRequired tests:\n" +
+                      "\n".join(selected["required_tests"]) + "\nRollback: " + selected["rollback_plan"])
+            result = self.coordinator.preview(prompt, declared_paths=declared_paths)
+            self.evolution.validate_preview(binding, result)
+            result["request_id"] = "zoecode_" + fingerprint({"request": result["request_id"], "binding": binding})[:24]
+            result["evolution_binding"] = binding
+            result["apply_supported"] = True
+            result["host_apply"] = self.store.put(result)
             return result
+
+    def register_evolution_change(self, request_id: str, *, candidate_head_sha: str) -> dict[str, Any]:
+        """Trusted post-commit hook. Verifies an existing commit; never creates one."""
+        with self._lock:
+            return self.evolution.register(request_id, candidate_head_sha)
+
+    def _apply(self, preview, *, binding=None, expected_tree=None):
+        # Approval issuance and the executor remain the existing authority path.
+        approval = self.executor.issue_approval(preview)
+        result = self.executor.apply(preview, approval)
+        receipt = self.ledger.append(result)
+        result["receipt"] = {
+            "sequence": receipt["sequence"],
+            "record_hash": receipt["record_hash"],
+        }
+        if binding is not None:
+            result["evolution_registration"] = {"state": "not_applied"}
+            if result.get("ok") is True and result.get("applied") is True:
+                try:
+                    self.evolution.retain(preview, binding, expected_tree, approval, result, receipt)
+                    result["evolution_registration"] = {"state": "awaiting_candidate_commit"}
+                except (ValueError, OSError) as exc:
+                    # Files were applied. Do not imply rollback or invite an
+                    # apply replay when only handoff retention has failed.
+                    result["evolution_registration"] = {"state": "retention_failed", "error_class": type(exc).__name__}
+        return result
 
 
 class OwnerSessionGate:
@@ -287,4 +335,3 @@ class OwnerSessionGate:
             if parsed.scheme != "http" or not self._host_is_loopback(parsed.netloc, server_port):
                 return False
         return True
-

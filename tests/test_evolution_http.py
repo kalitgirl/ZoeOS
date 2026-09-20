@@ -116,6 +116,14 @@ class EvolutionHTTPTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["execution_receipt"]["status"], "failed")
 
+    def test_executor_registration_has_no_http_or_chat_route(self):
+        with patch.object(self.server.ZOECODE, "register_evolution_change") as register:
+            for path in ("/api/evolution/register_change", "/api/coding/register_evolution_change", "/api/coding/preview_evolution"):
+                self.assertEqual(self.request(path, "register", authorized=True)[0], 404)
+            _, result = self.request("/api/chat", '/skill evolution register_change ' + 'a' * 40, authorized=True)
+            self.assertFalse(result["ok"])
+            register.assert_not_called()
+
     def test_corrupt_journal_is_not_reported_as_a_successful_proposal(self):
         original = self.runner.execution_path.read_bytes()
         try:

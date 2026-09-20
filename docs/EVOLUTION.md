@@ -113,9 +113,79 @@ Registration writes `.zoeos_runtime/evolution/ci-tracked-changes.json`. It binds
 selected candidate, proposal fingerprint, initial confidence, baseline, candidate
 head and authorization decision. Re-registering an identical binding is harmless;
 changing the binding for the same candidate commit is rejected. Up to 32 revisions
-may be tracked. Connecting the approved development executor to this registration
-hook remains the next integration step; tracking is not inferred from chat text,
-branch names, commits, or arbitrary successful workflows.
+may be tracked. The approved ZoeCode host now connects to this hook through the
+bounded executor handoff below. Tracking is not inferred from chat text, branch
+names, commits, or arbitrary successful workflows. The direct trusted-host API
+above retains its existing contract, including rejected development outcomes.
+
+### Approved executor handoff
+
+`ZoeCodeHost.preview_evolution` retains a schema-2 proposal alongside the normal
+ZoeCode preview. It replays the proposal, compares its scoped source snapshot with
+the current source, verifies the configured repository against Git's `origin`,
+and retains the full baseline commit. The working tree and index must match that
+baseline; untracked, non-ignored source, symlinks, submodules and partial clones
+are rejected. Git inspection is local and read-only, with bounded output/time and
+ambient Git directory/index overrides removed.
+
+```python
+# Trusted development host only; these are not HTTP or ChatBox actions.
+preview = zoecode_host.preview_evolution(
+    retained_proposal, repository="kalitgirl/ZoeOS", declared_paths=reviewed_paths,
+)
+# Display this preview's diff and tests, then obtain the existing owner approval.
+result = zoecode_host.apply(preview["request_id"], confirmed=owner_confirmed)
+# Require result["evolution_registration"]["state"] == "awaiting_candidate_commit".
+
+# The separately authorized host Git operation creates the candidate commit.
+# Pass its retained full SHA; the registration method performs no Git writes.
+target = zoecode_host.register_evolution_change(
+    preview["request_id"], candidate_head_sha=retained_candidate_sha,
+)
+```
+
+`apply` uses the existing short-lived, signed, single-use approval and staged
+executor. It checks the baseline and source again before mutation. Registration
+requires a successful persisted ZoeCode receipt, every declared staged test to
+have passed, and the actual applied bytes to match the reviewed edits. The host
+derives `allow` from this completed approval path; callers cannot supply a decision
+or receipt to `register_evolution_change`. Rejected, expired, failed, incomplete
+and ordinary unbound coding executions cannot register through this adapter.
+The staged tests are those in the trusted execution registry; their success is
+not a claim that every proposal requirement or release gate has been satisfied.
+
+The handoff at `.zoeos_runtime/evolution/executor-handoffs.json` retains the
+proposal, repository, baseline, expected whole-tree digest, approval digest and
+existing execution receipt. It stores no edit content, raw edit paths, prompts,
+approval credentials or test output, and is not another learning journal.
+It permits at most 32 handoffs, 4 MiB total and 256 KiB per proposal. Source
+inspection permits at most 5,000 files / 100 MB; Git reads have a 10-second timeout
+and a 4-MiB response limit. Writes use the existing process lock and atomic store.
+Corrupt, oversized or symlinked state fails closed. The host owns this state;
+fingerprints do not authenticate arbitrary caller-created evidence.
+
+The supplied candidate must be an existing full 40-hex commit, with exactly one
+parent equal to the retained baseline and a complete tree matching the approved
+edits, including file modes. Extra changes, different contents and merge commits
+are rejected. The original execution receipt must still be present in its valid
+bounded ledger. The current branch tip is not used as the candidate identity.
+Git commits, pushes, merges, deployment and promotion remain separately authorized.
+For PR CI learning, the retained baseline must also match the run's recorded PR
+base, as required by the existing importer. This bridge does not relax that check
+for a branch containing additional commits or a changed PR base.
+
+The host reserves the exact candidate before calling `register_change`. A restart
+or interrupted tracking write can retry that same request ID and SHA without
+executing again; a different commit cannot replace the reservation, even if its
+tree is identical. Identical registration also works at capacity. Archiving is a
+trusted-host operation. No HTTP endpoint, ChatBox action, background Git writer or
+automatic self-approval has been added.
+
+If handoff persistence fails after a successful apply, the result remains truthful:
+`applied` is true and `evolution_registration.state` is `retention_failed`. Do not
+repeat the apply or assume rollback. Such a run has no registrable handoff and
+requires host investigation. A crash before durable handoff completion similarly
+grants no registration authority. Pending, unapproved previews remain ephemeral.
 
 For private repositories, configure the host with `ZOEOS_GITHUB_TOKEN` (or its
 existing `GITHUB_TOKEN`) with read access to Actions. The app does not receive this
@@ -186,10 +256,11 @@ source boundary. The recorded source snapshot covers the listed Evolution inputs
 and shared modules, not the complete repository HEAD. Historical development
 records retain their own baseline and resulting commit identities.
 
-Every proposal remains advisory. The new host importer reads GitHub and writes
-runtime state only. No code edits, process execution, Git operations, merges or
-release promotion are performed. A future executor must independently
-revalidate source identity, current state, tests and owner authorization. This
+Every proposal remains advisory. The host importer reads GitHub and writes
+runtime state only. Evolution's ChatBox binding performs no code edits, process
+execution, Git operations, merges or release promotion. The separate approved
+ZoeCode executor retains its existing owner approval and staged test requirements;
+its new registration bridge additionally verifies source and commit identity. This
 release does not provide background self-modification, training of model weights,
 or deployment to an already-installed iPhone/iPad app.
 
@@ -214,3 +285,10 @@ reruns, neutral conclusions, duplicate and conflicting imports, concurrent journ
 writers, capacity replay, network errors, HTTP bounds and background lifecycle.
 Transport fixtures are isolated; checking an actual private GitHub host connection
 requires that host's read credential and is a separate deployment check.
+
+`tests/test_evolution_executor.py` uses the real approved executor and temporary
+Git repositories to cover successful apply/commit/restart/CI learning, withheld
+and invalid approval, failed/incomplete tests, stale source and baselines, index
+changes, extra files, exact parent/tree/mode checks, receipt integrity, bounded
+storage, interrupted registration and replay. HTTP tests also confirm that the
+trusted executor entry points are not exposed as routes or chat actions.

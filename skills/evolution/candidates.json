@@ -1,21 +1,5 @@
 [
   {
-    "candidate_id": "evolution_executor_ci_registration",
-    "title": "Register approved development changes for CI learning",
-    "summary": "Connect the approved development executor to the trusted-host CI tracking API after a candidate commit is retained, so later validation results are associated automatically.",
-    "benefit": 0.8,
-    "confidence": 0.65,
-    "testability": 0.9,
-    "reversibility": 0.95,
-    "risk": 0.15,
-    "required_tests": [
-      "tests/test_evolution_ci.py",
-      "Regression proving rejected or incomplete development cannot register a candidate."
-    ],
-    "rollback_plan": "Revert the executor registration hook while retaining the CI journal and existing tracked changes.",
-    "touches_invariants": []
-  },
-  {
     "candidate_id": "evolution_proposal_history",
     "title": "Keep a reviewable history of Evolution proposals",
     "summary": "Persist proposal fingerprints and review decisions so a previous suggestion can be inspected after restarting ZoeOS.",

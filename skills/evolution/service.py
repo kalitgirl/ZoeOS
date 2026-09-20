@@ -19,6 +19,7 @@ CONTEXT_PATHS = (
     "skills/evolution/service.py", "zoeos_integration/verified_outcome_learning.py",
     "skills/evolution/evolution_journal.py", "skills/evolution/ci_learning.py", "skills/evolution/runtime_store.py",
     "zoeos_integration/execution_learning.py", "zoeos_integration/cognitive_session.py", "zoeos_ui/server.py",
+    "zoeos_integration/evolution_executor.py", "zoeos_integration/zoecode_host.py",
 )
 NATURAL_PATTERNS = (
     r"\bwhat should (?:we|you|zoe) improve next\b",
