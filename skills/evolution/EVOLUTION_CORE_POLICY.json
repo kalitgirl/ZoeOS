@@ -1,5 +1,5 @@
 {
-  "component_version": "0.1.0",
+  "component_version": "0.2.0",
   "purpose": "Let ZoeOS learn from verified outcomes and choose the next bounded improvement without directly modifying itself.",
   "rules": [
     "Evolution proposals are evidence-only and cannot execute themselves.",
@@ -7,7 +7,12 @@
     "Protected Zoe identity and safety invariants cannot be changed by the evolution engine.",
     "Selection favors benefit, confidence, testability and reversibility while penalizing risk.",
     "Successful and failed changes are both retained as learning evidence.",
-    "Any later executor must independently validate the proposal before acting."
+    "Any later executor must independently validate the proposal before acting.",
+    "Read bounded snapshots of existing host journals; validate the exact bytes consumed.",
+    "Deduplicate outcome attempt IDs and execution IDs; conflicting repeats block the proposal.",
+    "Use runtime failures to prioritize investigation; use matching development results to adjust candidate scores.",
+    "Hashes provide integrity, not source authentication or execution authorization.",
+    "Never learn from Evolution proposal receipts as if they were development successes."
   ],
-  "next_safe_step": "Add a persistent Evolution Journal that records proposal, execution result, validation result, rollback result, and confidence adjustment so Zoe can learn across sessions."
+  "next_safe_step": "Connect completed host validation receipts to the existing development-outcome journal without accepting evidence from chat text."
 }

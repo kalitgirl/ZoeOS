@@ -1,0 +1,29 @@
+[
+  {
+    "candidate_id": "evolution_validation_receipt_ingestion",
+    "title": "Connect validation results to Evolution's learning history",
+    "summary": "Add a narrow host adapter that admits completed validation receipts into the existing development-outcome journal, with repository identity and duplicate-attempt checks.",
+    "benefit": 0.8, "confidence": 0.65, "testability": 0.9, "reversibility": 0.95, "risk": 0.15,
+    "required_tests": ["tests/test_evolution.py", "tests/smoke_test_v0147_verified_outcome_learning.py", "New adapter regression: valid receipt accepted once; changed or unrelated receipt rejected."],
+    "rollback_plan": "Revert only the new ingestion adapter and its host binding; retain the existing journal and receipts.",
+    "touches_invariants": []
+  },
+  {
+    "candidate_id": "evolution_proposal_history",
+    "title": "Keep a reviewable history of Evolution proposals",
+    "summary": "Persist proposal fingerprints and review decisions so a previous suggestion can be inspected after restarting ZoeOS.",
+    "benefit": 0.65, "confidence": 0.7, "testability": 0.9, "reversibility": 0.95, "risk": 0.15,
+    "required_tests": ["tests/test_evolution.py", "New history regression: restart preserves the reviewed proposal and rejects changed evidence."],
+    "rollback_plan": "Disable the new history writer while retaining saved proposal records for review.",
+    "touches_invariants": []
+  },
+  {
+    "candidate_id": "evolution_progress_view",
+    "title": "Show Evolution's evidence beside the conversation",
+    "summary": "Add a compact view of the existing proposal result, its supporting outcomes and required tests in Zoe's current workspace.",
+    "benefit": 0.55, "confidence": 0.65, "testability": 0.85, "reversibility": 1.0, "risk": 0.1,
+    "required_tests": ["tests/test_evolution.py", "New UI regression: evidence details remain readable on a phone and Zoe stays visible."],
+    "rollback_plan": "Remove the additional evidence view and retain the existing text response and proposal receipt.",
+    "touches_invariants": []
+  }
+]

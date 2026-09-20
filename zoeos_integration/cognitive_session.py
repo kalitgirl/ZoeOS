@@ -4,6 +4,8 @@ from dataclasses import asdict, dataclass, field
 import re
 from typing import Callable
 
+from skills.evolution.service import NATURAL_PATTERNS as EVOLUTION_PATTERNS
+
 from .cognitive_transport import CognitiveTransport, default_transport
 from .identity import agent_role_reply, correct_creator_attribution, creator_reply, identity_instructions
 
@@ -57,6 +59,7 @@ class ZoeCognitiveSession:
     """
 
     SKILL_PATTERNS = {
+        "evolution": (r"\bzoe\s+evolution\b", *EVOLUTION_PATTERNS),
         "surfacecorrect": (
             r"\bzoe\s*surface\s*correct\b",
             r"\b(?:verify|check|correct|repair|refine)\b.{0,30}\btattoos?\b",

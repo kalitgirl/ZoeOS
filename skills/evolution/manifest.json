@@ -3,18 +3,35 @@
   "skill_id": "evolution",
   "name": "Zoe Evolution",
   "family": "ZoeOS Evolution Core",
-  "description": "Proposal-only evolution skill that learns from verified outcomes and ranks bounded, testable ZoeOS improvements without executing repository changes.",
+  "description": "Local, proposal-only improvement planning from integrity-checked ZoeOS journals, with explained ranking and real ChatBox receipts.",
   "user_surface": "single_chatbox",
   "status": "registered",
   "independent_app": false,
-  "inputs": ["verified_outcomes", "improvement_candidates", "component_version", "proposal_for_verification"],
-  "outputs": ["evolution_proposal", "proposal_verification"],
+  "inputs": [
+    "action",
+    "observations",
+    "candidates",
+    "component_version",
+    "proposal"
+  ],
+  "outputs": [
+    "evolution_proposal",
+    "proposal_verification",
+    "evolution_status"
+  ],
   "requires_internet": false,
-  "permissions": [],
-  "tests": ["tests/smoke_test_evolution_skill_v001.py", "tests/test_skill_package_layout.py"],
+  "permissions": [
+    "files.read"
+  ],
+  "tests": [
+    "tests/smoke_test_evolution_skill_v001.py",
+    "tests/test_evolution.py",
+    "tests/test_evolution_http.py",
+    "tests/test_skill_package_layout.py"
+  ],
   "entrypoint": "skills.evolution.runner:main",
   "metadata": {
-    "component_version": "0.1.0",
+    "component_version": "0.2.0",
     "source_artifact_sha256": "585ea25ab36b18b3910c0d5b62a7d7ad05ec533cebc3cbfb84903c8d35c534d0",
     "proposal_only": true,
     "self_modification_allowed": false,
@@ -25,6 +42,13 @@
       "owner_authorization_boundary",
       "stable_validation_gate",
       "no_destructive_unreviewed_changes"
-    ]
+    ],
+    "chat_entrypoint": "skills.evolution.service:EvolutionRunner.execute",
+    "input_aliases": {
+      "verified_outcomes": "observations",
+      "improvement_candidates": "candidates",
+      "proposal_for_verification": "proposal"
+    },
+    "learning_source": "host_owned_journal_snapshots"
   }
 }

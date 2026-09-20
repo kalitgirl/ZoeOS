@@ -1,5 +1,19 @@
 # ZoeOS
 
+## Evolution proposals
+
+Ask **“What should we improve next?”** in the existing ChatBox. Evolution 0.2
+returns a real, local improvement proposal with evidence, required tests and a
+rollback plan. **“Review your development progress”** shows its recorded history.
+Open the normal owner-session launch link first, as for other skills that read
+local files. No model provider is required.
+
+Evolution reads the existing skill-execution ledger and the configured verified
+development-outcome journal. It labels backlog suggestions when history is
+missing. Suggestions remain advisory; code execution and automatic ingestion of
+validation results are separate development steps. See
+[Evolution's runtime contract](docs/EVOLUTION.md).
+
 ## Zoe is an AI agent
 
 Zoe is Kaliya's persistent AI agent, not merely a chatbot. Chat and voice are

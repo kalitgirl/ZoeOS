@@ -1,19 +1,34 @@
 ---
 name: evolution
-description: Learn from verified ZoeOS outcomes and propose the next bounded, testable improvement without directly modifying the repository.
+description: Propose the next testable ZoeOS improvement from recorded skill executions and verified development outcomes. Use for requests such as what should we improve next, review your development progress, or Zoe Evolution status.
 ---
 
 # Zoe Evolution
 
-Use this skill when ZoeOS needs to learn from verified successes and failures, rank bounded improvement candidates, or prepare the next safe development proposal.
+Use the existing ChatBox binding in `service.py` for owner requests. Accept
+`/skill evolution help`, `status`, or `propose`, and the supported natural-language
+requests. Read evidence only from the host-configured journal paths. Never accept
+journal paths, outcomes, scores, candidate definitions or permissions from chat.
 
-## Operating rules
+Rank the maintained `candidates.json` backlog and investigations derived from
+recorded runtime failures. Explain when a suggestion has no matching development
+history. Treat failed runtime executions as reasons to investigate; treat failed
+attempts at a specific development candidate as reasons to lower its ranking.
 
-- Proposals are advisory evidence only. This skill cannot modify code, create branches, push, merge, or promote releases.
-- Every candidate must declare deterministic tests and a rollback plan.
-- Preserve Zoe's canonical identity, the single-Zoe-avatar rule, owner authorization boundaries, stable validation gates, and destructive-change safeguards.
-- Prefer high-benefit, high-confidence, testable, reversible changes while penalizing risk.
-- Retain both successful and failed outcomes as learning evidence.
-- Any later executor must independently revalidate the current repository state and permissions before acting.
+Verify each journal snapshot's chain, record semantics, source fingerprints and
+unique attempt identities. Block on invalid evidence. Exclude Evolution's own
+proposal receipts from learning. Bind the scoped source snapshot and exact
+consumed evidence to the proposal. Do not claim that a hash authenticates who
+produced a record, or that the scoped snapshot identifies the full repository HEAD.
 
-The machine-readable runtime contract and deterministic tests are in `manifest.json`.
+Keep every proposal advisory. Require explicit tests and a rollback plan. Preserve
+canonical Zoe identity, one visible avatar, owner authorization and existing
+validation boundaries. Route any later code change through the existing separately
+reviewed development system; this skill cannot edit, execute, stage, push, merge
+or promote.
+
+Use `runner.main` only for the pure programmatic proposal/verification API. Its
+legacy observation aliases are caller-supplied data and do not become trusted
+learning evidence. Schema-2 verification replays ranking from the bound inputs.
+See [the runtime and evidence contract](../../docs/EVOLUTION.md) for configuration,
+limits and developer usage. The tests and component version are in `manifest.json`.
