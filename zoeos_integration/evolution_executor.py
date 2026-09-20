@@ -77,6 +77,9 @@ class EvolutionExecutorBridge:
     def lock(self):
         return write_lock(self.path)
 
+    def receipts(self):
+        return _snapshot(check_path(self.root / ".zoeos_runtime/zoecode_receipts.jsonl"), 1)
+
     def _git(self, *args):
         # No shell, hooks, replacement objects, lazy object fetches or ambient Git
         # directory/index overrides. Output and time are bounded, errors omit data.
@@ -231,7 +234,7 @@ class EvolutionExecutorBridge:
 
     def preflight(self, request_id, binding):
         state = self._read()
-        _snapshot(check_path(self.root / ".zoeos_runtime/zoecode_receipts.jsonl"), 1)
+        self.receipts()
         require(request_id not in state["records"], "evolution_execution_already_retained")
         require(len(state["records"]) < MAX_HANDOFFS, "evolution_handoff_limit")
         # Reserve room for the bounded receipt and hashes before any code is applied.
@@ -263,7 +266,7 @@ class EvolutionExecutorBridge:
             require([line[7:].decode() for line in header if line.startswith(b"parent ")] == [binding["baseline_commit_sha"]],
                     "evolution_candidate_parent_mismatch")
             require(_tree_id(self._tree(candidate_head_sha)) == row["expected_tree"], "evolution_candidate_tree_mismatch")
-            receipts = _snapshot(check_path(self.root / ".zoeos_runtime/zoecode_receipts.jsonl"), 1)
+            receipts = self.receipts()
             require(sum(r == row["receipt"] for r in receipts) == 1, "evolution_retained_receipt_missing")
             require(row["candidate_head_sha"] in (None, candidate_head_sha), "evolution_candidate_already_bound")
             # Reserve the exact commit before tracking. A crash/error after either

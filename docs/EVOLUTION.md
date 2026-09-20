@@ -153,6 +153,12 @@ or receipt to `register_evolution_change`. Rejected, expired, failed, incomplete
 and ordinary unbound coding executions cannot register through this adapter.
 The staged tests are those in the trusted execution registry; their success is
 not a claim that every proposal requirement or release gate has been satisfied.
+The host fingerprints the loaded ZoeCode source, version pointer and trusted test
+registry. Changes require a process restart before another preview or apply;
+health reports the stale runtime explicitly. Loaded modules are isolated by project
+path, so one project's cached executor cannot silently run for another project.
+Ordinary and Evolution-bound host applies share the same OS file lock across host processes for
+workspace execution and receipt persistence, including registration's receipt reads.
 
 The handoff at `.zoeos_runtime/evolution/executor-handoffs.json` retains the
 proposal, repository, baseline, expected whole-tree digest, approval digest and
@@ -186,6 +192,11 @@ If handoff persistence fails after a successful apply, the result remains truthf
 repeat the apply or assume rollback. Such a run has no registrable handoff and
 requires host investigation. A crash before durable handoff completion similarly
 grants no registration authority. Pending, unapproved previews remain ephemeral.
+Receipt-write failures also preserve the actual execution result and report
+`receipt.state = "retention_failed"`; no handoff is created without a receipt.
+The coding UI warns that files were applied but the record could not be saved and
+disables replay. Failed staged tests continue to report no applied changes even
+if saving their failure receipt also fails.
 
 For private repositories, configure the host with `ZOEOS_GITHUB_TOKEN` (or its
 existing `GITHUB_TOKEN`) with read access to Actions. The app does not receive this

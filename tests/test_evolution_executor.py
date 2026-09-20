@@ -1,5 +1,6 @@
 """Real approved executor + local Git objects + durable CI registration."""
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from threading import Event
 import unittest
 from unittest.mock import patch
 
@@ -54,7 +56,6 @@ class ExecutorRegistrationTests(unittest.TestCase):
         self.git("config", "user.email", "fixture@example.invalid")
         self.git("remote", "add", "origin", "https://github.com/" + REPO + ".git")
         self.base = self.commit()
-        sys.modules.pop("_zoeos_versioned_zoecode", None)
         self.model = Model()
         self.host = ZoeCodeHost(self.root, model=self.model)
         self.proposal = EvolutionRunner(self.root).execute()["proposal"]
@@ -353,6 +354,84 @@ class ExecutorRegistrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "journal_invalid"):
             self.host.apply(preview["request_id"], confirmed=True)
         self.assertIn('"old"', (self.root / "app.py").read_text())
+
+    def test_receipt_write_failure_reports_already_applied_files(self):
+        preview = self.preview()
+        with patch.object(self.host.ledger, "append", side_effect=OSError("disk full")):
+            result = self.host.apply(preview["request_id"], confirmed=True)
+        self.assertTrue(result["ok"] and result["applied"] and result["workspace_mutated"])
+        self.assertEqual(result["receipt"]["state"], "retention_failed")
+        self.assertEqual(result["evolution_registration"]["state"], "retention_failed")
+        self.assertIn('"new"', (self.root / "app.py").read_text())
+        with self.assertRaisesRegex(ValueError, "applied_handoff_required"):
+            self.register(preview["request_id"], self.commit())
+
+    def test_changed_test_registry_requires_host_reload(self):
+        path = self.root / "modules/ZoeCode/v1.0.0/TRUSTED_EXECUTION_TEST_REGISTRY.json"
+        registry = json.loads(path.read_text())
+        registry["tests"]["python_compile"]["argv"] = [sys.executable, "-c", "raise SystemExit(9)"]
+        path.write_text(json.dumps(registry))
+        self.commit()
+        self.proposal = EvolutionRunner(self.root).execute()["proposal"]
+        with self.assertRaisesRegex(ZoeCodeHostError, "coding_runtime_changed"):
+            self.preview()
+        self.assertFalse(self.host.health(probe_model=False)["ok"])
+
+    def test_changed_registry_after_preview_blocks_ordinary_apply(self):
+        preview = self.host.preview("Improve greeting", ["app.py"])
+        path = self.root / "modules/ZoeCode/v1.0.0/TRUSTED_EXECUTION_TEST_REGISTRY.json"
+        path.write_text(path.read_text() + "\n")
+        with self.assertRaisesRegex(ZoeCodeHostError, "coding_runtime_changed"):
+            self.host.apply(preview["request_id"], confirmed=True)
+        self.assertIn('"old"', (self.root / "app.py").read_text())
+        self.assertFalse(self.host.ledger.path.exists())
+
+    def test_different_project_roots_do_not_share_loaded_code(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            other_root = Path(tmp)
+            shutil.copytree(self.root / "modules", other_root / "modules", ignore=shutil.ignore_patterns("__pycache__"))
+            path = other_root / "modules/ZoeCode/v1.0.0/zoeos_integration/coding/execution.py"
+            path.write_text(path.read_text().replace('component_version = "1.0.0"', 'component_version = "other-project"'))
+            other = ZoeCodeHost(other_root, model=self.model)
+            self.assertEqual(other.executor.health()["component_version"], "other-project")
+            self.assertEqual(self.host.executor.health()["component_version"], "1.0.0")
+
+    def test_failed_execution_and_failed_receipt_do_not_claim_applied(self):
+        self.model.content = "def broken(:\n"
+        preview = self.preview()
+        with patch.object(self.host.ledger, "append", side_effect=OSError("disk full")):
+            result = self.host.apply(preview["request_id"], confirmed=True)
+        self.assertFalse(result["ok"] or result["applied"] or result["workspace_mutated"])
+        self.assertEqual(result["error"], "staged_validation_failed")
+        self.assertEqual(result["receipt"]["state"], "retention_failed")
+
+    def test_new_host_refuses_stale_cached_module_until_process_restart(self):
+        path = self.root / "modules/ZoeCode/v1.0.0/zoeos_integration/coding/execution.py"
+        path.write_text(path.read_text().replace('component_version = "1.0.0"', 'component_version = "fixture-new"'))
+        with self.assertRaisesRegex(ZoeCodeHostError, "coding_runtime_changed"):
+            ZoeCodeHost(self.root, model=self.model)
+
+    def test_ordinary_apply_uses_same_cross_host_lock_as_evolution(self):
+        preview = self.host.preview("Improve greeting", ["app.py"])
+        attempted, entered = Event(), Event()
+        original = self.host.executor.apply
+
+        def execute(*args, **kwargs):
+            entered.set()
+            return original(*args, **kwargs)
+
+        def apply():
+            attempted.set()
+            return self.host.apply(preview["request_id"], confirmed=True)
+
+        with ThreadPoolExecutor(max_workers=1) as pool, patch.object(self.host.executor, "apply", side_effect=execute):
+            with self.host.evolution.lock():
+                future = pool.submit(apply)
+                self.assertTrue(attempted.wait(5))
+                blocked = not entered.wait(.15)
+            result = future.result(timeout=10)
+        self.assertTrue(blocked, "An ordinary apply bypassed the shared execution/receipt lock")
+        self.assertTrue(result["applied"])
 
 
 if __name__ == "__main__":

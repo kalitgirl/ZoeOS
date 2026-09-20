@@ -71,6 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           for script in zoeos_ui/web/*.js; do node --check "$script"; done
+          node --test tests/zoecode_ui.test.cjs
 
       - name: Check painted avatar integration
         run: |
