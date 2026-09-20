@@ -2,16 +2,18 @@
 
 ## Evolution proposals
 
-Ask **“What should we improve next?”** in the existing ChatBox. Evolution 0.2
+Ask **“What should we improve next?”** in the existing ChatBox. Evolution 0.3
 returns a real, local improvement proposal with evidence, required tests and a
 rollback plan. **“Review your development progress”** shows its recorded history.
 Open the normal owner-session launch link first, as for other skills that read
 local files. No model provider is required.
 
-Evolution reads the existing skill-execution ledger and the configured verified
-development-outcome journal. It labels backlog suggestions when history is
-missing. Suggestions remain advisory; code execution and automatic ingestion of
-validation results are separate development steps. See
+Evolution reads recorded skill executions and development outcomes. A background
+host synchronizer imports completed GitHub CI results for explicitly tracked
+changes into the persistent Evolution Journal, retaining failures and deduplicating
+reruns. Private repositories require the host's read credential; connecting the
+development executor to change registration is the next step. Suggestions remain
+advisory and identify when history is missing. See
 [Evolution's runtime contract](docs/EVOLUTION.md).
 
 ## Zoe is an AI agent

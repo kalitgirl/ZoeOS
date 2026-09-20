@@ -3,7 +3,7 @@
   "skill_id": "evolution",
   "name": "Zoe Evolution",
   "family": "ZoeOS Evolution Core",
-  "description": "Local, proposal-only improvement planning from integrity-checked ZoeOS journals, with explained ranking and real ChatBox receipts.",
+  "description": "Local improvement proposals from recorded executions and CI outcomes, with persistent journal learning and ChatBox explanations.",
   "user_surface": "single_chatbox",
   "status": "registered",
   "independent_app": false,
@@ -12,12 +12,22 @@
     "observations",
     "candidates",
     "component_version",
-    "proposal"
+    "proposal",
+    "candidate_id",
+    "proposal_fingerprint",
+    "outcome",
+    "validation_passed",
+    "rollback_performed",
+    "starting_confidence",
+    "evidence"
   ],
   "outputs": [
     "evolution_proposal",
     "proposal_verification",
-    "evolution_status"
+    "evolution_status",
+    "evolution_journal_status",
+    "evolution_journal_record",
+    "ci_learning_status"
   ],
   "requires_internet": false,
   "permissions": [
@@ -27,15 +37,30 @@
     "tests/smoke_test_evolution_skill_v001.py",
     "tests/test_evolution.py",
     "tests/test_evolution_http.py",
-    "tests/test_skill_package_layout.py"
+    "tests/test_skill_package_layout.py",
+    "tests/smoke_test_v0950_evolution_journal.py",
+    "tests/test_evolution_ci.py"
   ],
   "entrypoint": "skills.evolution.runner:main",
   "metadata": {
-    "component_version": "0.2.0",
-    "source_artifact_sha256": "585ea25ab36b18b3910c0d5b62a7d7ad05ec533cebc3cbfb84903c8d35c534d0",
+    "component_version": "0.3.0",
+    "predecessor_component_version": "0.2.0",
+    "predecessor_source_artifact_sha256": "585ea25ab36b18b3910c0d5b62a7d7ad05ec533cebc3cbfb84903c8d35c534d0",
     "proposal_only": true,
     "self_modification_allowed": false,
     "repository_actions_allowed": false,
+    "persistent_runtime_learning": true,
+    "runtime_state_write_scope": ".zoeos_runtime/evolution/evolution-journal.json",
+    "journal_schema_version": 1,
+    "journal_max_records": 256,
+    "confidence_calibration": {
+      "verified_success_delta": 0.05,
+      "failure_delta": -0.1,
+      "bounds": [
+        0.0,
+        1.0
+      ]
+    },
     "protected_invariants": [
       "canonical_zoe_identity",
       "single_zoe_avatar",
@@ -49,6 +74,18 @@
       "improvement_candidates": "candidates",
       "proposal_for_verification": "proposal"
     },
-    "learning_source": "host_owned_journal_snapshots"
+    "learning_source": "host_owned_journal_snapshots",
+    "ci_learning_source": "authenticated_github_actions_results",
+    "ci_tracking_registration": "trusted_host_api_only",
+    "host_ci_state_write_scope": [
+      ".zoeos_runtime/evolution/ci-tracked-changes.json",
+      ".zoeos_runtime/evolution/evolution-journal.json",
+      "adjacent advisory lock files"
+    ],
+    "trusted_host_actions": [
+      "journal_append",
+      "journal_status",
+      "ci_learning.register_change"
+    ]
   }
 }

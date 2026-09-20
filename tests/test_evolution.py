@@ -207,7 +207,7 @@ class HostTests(unittest.TestCase):
         self.journal.append_verified(outcome(key=self.catalogue[0]["candidate_id"], success=False))
         result = self.runner.execute(chat_payload("What have you learned from recent development?"))
         self.assertEqual(result["action"], "status")
-        self.assertIn("validation receipt ingestion", result["message"])
+        self.assertIn("executor ci registration", result["message"])
         self.assertIn("ranking adjustment -0.06", result["message"])
         self.assertEqual(result["development_learning"][0]["failures"], 1)
 

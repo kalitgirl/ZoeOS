@@ -9,6 +9,8 @@ import stat
 
 from zoeos_integration.verified_outcome_learning import EVIDENCE_SCHEMA, JOURNAL_SCHEMA
 from .safe_evolution_proposal_engine import canonical, development_outcomes, fingerprint
+from .evolution_journal import EvolutionJournal
+from .ci_learning import record_outcome
 
 MAX_JOURNAL_BYTES = 4 * 1024 * 1024
 MAX_RECORDS = 4096
@@ -103,6 +105,30 @@ def outcome_snapshot(path):
         unique[key] = (checked, record)
     selected = list(unique.values())[-WINDOW:]
     return [item[0] for item in selected], _summary(records, [item[1] for item in selected], duplicates)
+
+
+def evolution_snapshot(path):
+    """Read the persistent Evolution Journal once; only CI-bound records become outcomes.
+
+    Older metadata-only entries remain visible with their original confidence
+    calibration. They do not invent missing revision/authorization bindings.
+    """
+    payload = EvolutionJournal(path).read_verified()
+    outcomes = []
+    hashes = []
+    confidence = {}
+    for record in payload["records"]:
+        confidence[record["candidate_id"]] = record["confidence_after"]
+        outcome = record_outcome(record)
+        if outcome is not None:
+            outcomes.append(outcome)
+            hashes.append(record["record_fingerprint"])
+    return development_outcomes(outcomes), {
+        "records_scanned": len(payload["records"]), "records_used": len(outcomes),
+        "metadata_only_records": len(payload["records"]) - len(outcomes),
+        "record_hashes": hashes, "journal_fingerprint": payload["journal_fingerprint"],
+        "candidate_confidence": confidence,
+    }
 
 
 def execution_snapshot(path):

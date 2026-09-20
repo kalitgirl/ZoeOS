@@ -9,7 +9,7 @@ import re
 
 from zoeos_integration.verified_outcome_learning import validate_outcome_evidence
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 MAX_ITEMS = 2048
 MAX_BYTES = 2 * 1024 * 1024
 PROTECTED = frozenset({

@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from skills.evolution.service import EvolutionRunner, PERMISSIONS, chat_payload
+from skills.evolution.safe_evolution_proposal_engine import VERSION
 from zoeos_integration.cognitive_session import CognitiveTransport, SkillBinding, ZoeCognitiveSession
 from zoeos_integration.execution_learning import ExecutionLearningLedger
 from zoeos_ui.runtime import ZoeVisualRuntime
@@ -25,6 +26,7 @@ class EvolutionHTTPTests(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory()
         path = Path(cls.temp.name)
         cls.runner = EvolutionRunner(server.PROJECT_ROOT, execution_path=path / "execution.jsonl", outcome_path=path / "outcomes.jsonl")
+        cls.runner.evolution_path = path / "isolated-evolution.json"
         cls.ledger = ExecutionLearningLedger(cls.runner.execution_path)
         cls.ledger.append_receipt(receipt())
         cls.session = ZoeCognitiveSession(server.SKILL_REGISTRY, server.ORCHESTRATOR, transport=CognitiveTransport(),
@@ -65,9 +67,27 @@ class EvolutionHTTPTests(unittest.TestCase):
     def test_host_registers_real_binding(self):
         result = self.production_binding.executor(self.production_binding.payload_builder("/skill evolution help"))
         self.assertEqual(result["skill_id"], "evolution")
-        self.assertEqual(result["component_version"], "0.2.0")
+        self.assertEqual(result["component_version"], VERSION)
         self.assertIn("files.read", self.production_binding.permissions)
         self.assertTrue(self.session.health()["executor_bindings"]["evolution"]["healthy"])
+
+    def test_imported_ci_failure_is_visible_through_owner_chat_and_real_receipt(self):
+        from skills.evolution.ci_learning import CILearningSync, register_change
+        from test_evolution_ci import FixtureGitHub, api_run, BASE, HEAD, REPO
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            proposal = self.runner.execute()["proposal"]
+            register_change(root, proposal, repository=REPO, baseline_commit_sha=BASE,
+                            candidate_head_sha=HEAD, autonomy_decision="allow")
+            sync = CILearningSync(root, client=FixtureGitHub([api_run(conclusion="failure")]))
+            self.assertEqual(sync.sync_once()["imported"], 1)
+            with patch.object(self.runner, "evolution_path", sync.journal.path), patch.object(self.runner, "ci_sync", sync):
+                status, result = self.request("/api/chat", "Review your development progress", authorized=True)
+                self.assertEqual(status, 200)
+                self.assertTrue(result["ok"])
+                self.assertEqual(result["execution_receipt"]["status"], "succeeded")
+                self.assertIn("1 CI outcomes", result["message"])
+                self.assertIn("1 failed; ranking adjustment -0.06", result["message"])
 
     def test_owner_and_origin_gate_covers_explicit_and_natural_requests(self):
         for message in ("What should we improve next?", "/skill evolution propose", "Review your development progress"):

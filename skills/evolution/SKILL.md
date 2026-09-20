@@ -1,6 +1,6 @@
 ---
 name: evolution
-description: Propose the next testable ZoeOS improvement from recorded skill executions and verified development outcomes. Use for requests such as what should we improve next, review your development progress, or Zoe Evolution status.
+description: Propose the next testable ZoeOS improvement from recorded skill executions and CI outcomes, preserving persistent learning. Use for requests such as what should we improve next, review your development progress, or Zoe Evolution status.
 ---
 
 # Zoe Evolution
@@ -27,8 +27,24 @@ validation boundaries. Route any later code change through the existing separate
 reviewed development system; this skill cannot edit, execute, stage, push, merge
 or promote.
 
-Use `runner.main` only for the pure programmatic proposal/verification API. Its
-legacy observation aliases are caller-supplied data and do not become trusted
-learning evidence. Schema-2 verification replays ranking from the bound inputs.
+Keep the ChatBox binding read-only. Use `ci_learning.register_change` only from a
+trusted development host that retains the proposal, baseline, candidate commit
+and development authorization decision. Let the separate host synchronizer read
+completed GitHub runtime validations into the existing Evolution Journal. Bind
+repository, workflow, revision and run attempt; retain earlier failed reruns.
+Treat incomplete, cancelled and skipped validations as neutral. Report sync errors
+and use only previously verified history while GitHub is unavailable.
+
+Preserve the existing `runner.main` journal actions for trusted host compatibility;
+never route them from chat. Persist CI imports only in the existing bounded
+`.zoeos_runtime/evolution/evolution-journal.json`. Serialize writers and preserve
+idempotence even at capacity. Keep the original journal confidence calibration
+visible, but use each CI outcome once in ranking. Retain older metadata-only
+records without inventing missing commit or authorization bindings.
+
+Use `runner.main` proposal/verification actions for caller-supplied inputs. Its
+legacy observation aliases do not become trusted learning evidence. Schema-2
+verification replays ranking from the bound inputs. Treat fingerprints as integrity
+checks, not authentication, test execution proof, or permission to act.
 See [the runtime and evidence contract](../../docs/EVOLUTION.md) for configuration,
 limits and developer usage. The tests and component version are in `manifest.json`.

@@ -1,4 +1,4 @@
-# Evolution 0.2: working local proposals
+# Evolution 0.3: proposals and automatic CI learning
 
 Evolution is connected to the existing Cognitive Core and ChatBox. It works
 without a model provider or API key. The same Zoe avatar remains in the interface.
@@ -24,20 +24,21 @@ observations, scores, candidate definitions, approval tokens or execution author
 
 ## Evidence and ranking
 
-`service.EvolutionRunner` reads two existing journal formats, without creating a
+`service.EvolutionRunner` reads three existing journal formats, without creating a
 second learning store:
 
 | Source | Host default | Use |
 | --- | --- | --- |
 | `ExecutionLearningLedger` | `.zoeos_runtime/execution_learning.jsonl`, or the existing `ZOEOS_EXECUTION_LEDGER` setting | Recorded failed/blocked skill executions produce bounded investigation candidates. |
 | `VerifiedOutcomeJournal` | `.zoeos_runtime/verified_development_outcomes.jsonl`, or `ZOEOS_EVOLUTION_OUTCOMES` | Matching development successes/failures adjust a candidate's score. |
+| `EvolutionJournal` | `.zoeos_runtime/evolution/evolution-journal.json` | CI outcomes imported by the host synchronizer adjust ranking; earlier journal entries retain their confidence history. |
 
-The existing runtime already records connected skill executions. Development
-outcomes must be supplied by a trusted host producer through
-`make_outcome_evidence` and `VerifiedOutcomeJournal.append_verified`. There is no
-chat endpoint for writing outcomes, and this release does not automatically turn
-CI results into development outcomes. That ingestion adapter is a declared backlog
-candidate rather than a claimed capability.
+The existing runtime records connected skill executions. The host also imports
+completed GitHub runtime validations for explicitly tracked development changes.
+The earlier `make_outcome_evidence` / `VerifiedOutcomeJournal.append_verified`
+producer remains supported. CI imports use the persistent Evolution Journal
+introduced on main by PR #332; they are not copied into the older journal.
+There is no chat endpoint for writing outcomes or registering tracked changes.
 
 Every journal is read once into a bounded snapshot. Evolution verifies its hash
 chain, sequence and schema before consuming records. Development records are also
@@ -48,12 +49,25 @@ flags. Identical attempt/execution IDs count once; conflicting repeats block the
 request. Evolution's own suggestion receipts do not count as development success
 or create further investigation candidates.
 
-Current limits: 4 MiB and 4,096 records per journal. The last 256 unique relevant
+For the two JSONL journals, limits are 4 MiB and 4,096 records. The last 256 unique relevant
 records are used from each source, with scanned/used counts returned explicitly.
 The complete bounded chain is checked before applying this window. Exceeding a
 limit blocks the request; archive/rotate journals through a trusted host process.
 Records outside the window remain on disk. Corrupt history never silently falls
 back to an apparently evidence-based proposal.
+
+The persistent Evolution Journal retains its existing 256-record / 512-KiB limits
+and confidence calibration (+0.05 for validated success, -0.10 for failure).
+Those confidence values remain visible in structured status. Proposal ranking
+uses each CI outcome once through the bounded adjustment below; journal confidence
+is not applied again. Older metadata-only entries remain readable and writable
+through the trusted-host compatibility API, but lack the revision/authorization
+bindings required for CI-backed ranking. No missing provenance is invented.
+
+Journal updates are serialized across writers on Linux/macOS and atomically replace
+the runtime file. Identical replays still succeed at capacity; new records require
+host-managed archiving. Invalid JSON, duplicate keys, symlinks and nonregular files
+are rejected. Adjacent `.lock` files coordinate writers and contain no learning data.
 
 The maintained `skills/evolution/candidates.json` supplies at most 32 backlog
 candidates; up to 32 skill investigations can be added. Without matching history,
@@ -71,14 +85,92 @@ candidate key receives that adjustment. A failed runtime task increases the
 priority of **investigating** its problem; a failed development attempt reduces
 the score of **repeating that candidate**. These are distinct signals.
 
+## Automatic CI learning
+
+The server starts a separate background synchronizer at launch and checks every
+five minutes. With no tracking configuration, it performs no network requests or
+writes. Chat requests read persisted evidence and never wait for a GitHub request.
+`Review your development progress` and the owner-gated health endpoint report
+whether sync is configured, ready or failing. A failed fetch retains prior verified
+history and reports the failure rather than claiming the evidence is up to date.
+
+A trusted development host registers a retained, replay-verifiable proposal after
+it knows the exact candidate commit and the development authorization decision:
+
+```python
+from skills.evolution.ci_learning import register_change
+
+register_change(
+    project_root, retained_proposal,
+    repository="kalitgirl/ZoeOS",
+    baseline_commit_sha=retained_baseline_sha,
+    candidate_head_sha=retained_candidate_sha,
+    autonomy_decision=retained_authorization_decision,  # "allow" or "reject"
+)
+```
+
+Registration writes `.zoeos_runtime/evolution/ci-tracked-changes.json`. It binds the
+selected candidate, proposal fingerprint, initial confidence, baseline, candidate
+head and authorization decision. Re-registering an identical binding is harmless;
+changing the binding for the same candidate commit is rejected. Up to 32 revisions
+may be tracked. Connecting the approved development executor to this registration
+hook remains the next integration step; tracking is not inferred from chat text,
+branch names, commits, or arbitrary successful workflows.
+
+For private repositories, configure the host with `ZOEOS_GITHUB_TOKEN` (or its
+existing `GITHUB_TOKEN`) with read access to Actions. The app does not receive this
+chat's GitHub connection automatically. No token is written to tracking files,
+outcome records or messages. Public repositories may work without a token.
+
+The importer performs bounded HTTPS GET requests to `api.github.com`, rejects
+redirects, and consumes only the `ZoeOS runtime validation` workflow at
+`.github/workflows/zoeos-v081-avatar.yml`. It checks repository and head-repository
+identity, exact candidate head, run ID/attempt and supported event. Pull-request
+runs additionally require their recorded base/head binding to match the retained
+baseline/candidate commits. Push runs bind the candidate head; their baseline is
+the separately retained host binding. Fork runs and `pull_request_target` are not
+accepted. Other workflow results do not affect ranking.
+
+Each sync reads at most 100 listed runs per tracked revision, at most 10 attempts
+per runtime run, and 2 MiB per API response. Exceeding a bound reports an error;
+the importer does not silently truncate history. Each HTTP request has a 10-second
+timeout. A sync cycle has a 64-request budget and stops
+starting requests after 60 seconds (an in-flight request can take its remaining
+timeout). If those bounds are exceeded, reduce/archive tracked revisions rather
+than assuming a partial scan is complete. Historical rerun attempts are fetched
+explicitly, so a later pass does not erase an earlier failure. Completed success,
+failure and timeout are learning
+events. Cancelled, skipped, neutral, action-required, stale and unfinished runs
+are neutral. A successful validation with retained authorization `reject` remains
+a failed development outcome. A CI result grants no execution authority.
+
+CI entries retain run identity, conclusion, repository, workflow, proposal and
+commit bindings. An exact `(repository, run ID, attempt)` replay counts once;
+a contradictory result blocks ingestion. A capacity or storage error can leave an
+already-imported valid prefix; retry is safe because each record is idempotent.
+The importer records no rollback or deployment action. The resulting commit field
+identifies the tested candidate, not a merged or deployed version.
+
+GitHub results establish what that workflow reported. Pull-request CI commonly
+tests a synthetic merge with its recorded base; this is not a claim of standalone
+candidate checkout, source attestation, test completeness, or package-release
+verification. Those gates remain separate. Network and persistence belong to the
+host synchronizer, outside the read-only Evolution ChatBox binding.
+
 ## Proposal contract
 
-The pure `skills.evolution.runner:main` entrypoint accepts `action`, `observations`,
+The proposal actions of `skills.evolution.runner:main` accept `action`, `observations`,
 `candidates`, `component_version`, and `proposal`. The historical aliases
 `verified_outcomes`, `improvement_candidates`, and `proposal_for_verification`
 remain accepted; contradictory aliases fail. Caller-supplied observations are
 bound to the proposal but do not become trusted learning evidence, regardless of
 the legacy alias's name.
+
+The `journal_status` and `journal_append` actions from main remain available to
+trusted programmatic hosts at the original fixed runtime path. They are not
+ChatBox actions and do not authenticate arbitrary outcome claims. Their documented
+arguments appear in the manifest; callers must supply independently retained
+evidence. Automated CI ingestion uses the stricter adapter described above.
 
 Schema-2 proposals retain the normalized candidate inputs, exact observations,
 validated development outcomes, ranked candidates, scoped source hashes and
@@ -94,8 +186,9 @@ source boundary. The recorded source snapshot covers the listed Evolution inputs
 and shared modules, not the complete repository HEAD. Historical development
 records retain their own baseline and resulting commit identities.
 
-Every proposal remains advisory. No code edits, process execution, Git operations,
-merges or release promotion are performed. A future executor must independently
+Every proposal remains advisory. The new host importer reads GitHub and writes
+runtime state only. No code edits, process execution, Git operations, merges or
+release promotion are performed. A future executor must independently
 revalidate source identity, current state, tests and owner authorization. This
 release does not provide background self-modification, training of model weights,
 or deployment to an already-installed iPhone/iPad app.
@@ -115,3 +208,9 @@ duplicate/conflicting evidence, corruption, journal bounds, provenance changes,
 restart continuity, input aliases, rehashed semantic tampering and absence of
 repository/network actions. Fixtures use the existing journal writers; no model
 backend or external service is needed.
+
+CI tests additionally cover registration, exact commit/workflow/repository binding,
+reruns, neutral conclusions, duplicate and conflicting imports, concurrent journal
+writers, capacity replay, network errors, HTTP bounds and background lifecycle.
+Transport fixtures are isolated; checking an actual private GitHub host connection
+requires that host's read credential and is a separate deployment check.

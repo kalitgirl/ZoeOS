@@ -1,5 +1,5 @@
 {
-  "component_version": "0.2.0",
+  "component_version": "0.3.0",
   "purpose": "Let ZoeOS learn from verified outcomes and choose the next bounded improvement without directly modifying itself.",
   "rules": [
     "Evolution proposals are evidence-only and cannot execute themselves.",
@@ -12,7 +12,29 @@
     "Deduplicate outcome attempt IDs and execution IDs; conflicting repeats block the proposal.",
     "Use runtime failures to prioritize investigation; use matching development results to adjust candidate scores.",
     "Hashes provide integrity, not source authentication or execution authorization.",
-    "Never learn from Evolution proposal receipts as if they were development successes."
+    "Never learn from Evolution proposal receipts as if they were development successes.",
+    "Persistent learning is restricted to the runtime Evolution Journal and cannot modify source or perform repository actions.",
+    "A success record requires explicit validation success; failures lower confidence and remain factual failures.",
+    "The journal is bounded, hash-chained, fingerprinted, replay-idempotent and fail-closed on corruption.",
+    "Stored evidence is metadata-only and rejects secret-labelled fields.",
+    "Journal confidence cannot grant execution authority or bypass owner approval, tests, rollback planning or stable validation.",
+    "Any later executor must independently validate the proposal and current repository state before acting.",
+    "Only a trusted host may register a proposal and exact baseline/candidate commits for automatic CI learning.",
+    "Fetch completed runtime validation runs through the fixed GitHub API origin; bind repository, workflow, revision and run attempt.",
+    "Cancelled, skipped and unfinished validations are neutral; preserve failed attempts when a rerun succeeds.",
+    "Keep CI outcome imports in the existing Evolution Journal; never count its confidence calibration a second time in proposal scores.",
+    "Chat proposal/status actions remain read-only; the background importer writes only runtime learning state."
   ],
-  "next_safe_step": "Connect completed host validation receipts to the existing development-outcome journal without accepting evidence from chat text."
+  "next_safe_step": "Connect the approved development executor to trusted-host change registration, then add owner-visible proposal review history.",
+  "journal": {
+    "schema_version": 1,
+    "path": ".zoeos_runtime/evolution/evolution-journal.json",
+    "max_records": 256,
+    "verified_success_confidence_delta": 0.05,
+    "failure_confidence_delta": -0.1,
+    "confidence_bounds": [
+      0.0,
+      1.0
+    ]
+  }
 }

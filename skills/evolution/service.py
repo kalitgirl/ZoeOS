@@ -8,14 +8,16 @@ from pathlib import Path
 import re
 
 from zoeos_integration.project_state_snapshot import ProjectStateSnapshot
-from .evidence import execution_snapshot, outcome_snapshot
-from .safe_evolution_proposal_engine import SafeEvolutionProposalEngine, VERSION, learning_adjustment
+from .evidence import evolution_snapshot, execution_snapshot, outcome_snapshot
+from .ci_learning import JOURNAL_PATH
+from .safe_evolution_proposal_engine import SafeEvolutionProposalEngine, VERSION, development_outcomes, learning_adjustment
 
 PERMISSIONS = frozenset({"files.read"})
 CONTEXT_PATHS = (
     "ZOEOS_SYSTEM_MANIFEST.json", "skills/evolution/manifest.json", "skills/evolution/candidates.json",
     "skills/evolution/safe_evolution_proposal_engine.py", "skills/evolution/evidence.py",
     "skills/evolution/service.py", "zoeos_integration/verified_outcome_learning.py",
+    "skills/evolution/evolution_journal.py", "skills/evolution/ci_learning.py", "skills/evolution/runtime_store.py",
     "zoeos_integration/execution_learning.py", "zoeos_integration/cognitive_session.py", "zoeos_ui/server.py",
 )
 NATURAL_PATTERNS = (
@@ -40,22 +42,26 @@ def chat_payload(message):
 
 
 class EvolutionRunner:
-    def __init__(self, project_root, *, execution_path=None, outcome_path=None):
+    def __init__(self, project_root, *, execution_path=None, outcome_path=None, ci_sync=None):
         self.root = Path(project_root).resolve()
         runtime = self.root / ".zoeos_runtime"
         self.execution_path = Path(execution_path) if execution_path is not None else runtime / "execution_learning.jsonl"
         self.outcome_path = Path(outcome_path) if outcome_path is not None else runtime / "verified_development_outcomes.jsonl"
+        self.evolution_path = self.root / JOURNAL_PATH
+        self.ci_sync = ci_sync
 
     def health(self):
         return {"ok": True, "skill_id": "evolution", "component_version": VERSION,
                 "proposal_only": True, "repository_actions_allowed": False,
+                "ci_learning": self.ci_sync.status() if self.ci_sync is not None else {"state": "not_configured"},
                 "message": "Evolution is connected and can prepare local improvement proposals."}
 
     def _sources(self):
         try:
             outcomes, development = outcome_snapshot(self.outcome_path)
+            ci_outcomes, ci_evidence = evolution_snapshot(self.evolution_path)
             executions, execution = execution_snapshot(self.execution_path)
-            return outcomes, executions, {"development": development, "execution": execution}
+            return development_outcomes(outcomes + ci_outcomes), executions, {"development": development, "execution": execution, "ci": ci_evidence}
         except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
             raise ValueError("Evolution cannot use the recorded history because its validation failed: " + str(exc)) from exc
 
@@ -114,6 +120,11 @@ class EvolutionRunner:
             ) if learned else "\n\nThere are no verified development outcomes yet."
             if len(learned) > 5:
                 details += f"\n{len(learned) - 5} further candidates have recorded development outcomes."
+            details += f"\n\nEvolution Journal: {evidence['ci']['records_used']} CI outcomes and {evidence['ci']['metadata_only_records']} earlier metadata-only records."
+            sync = self.health()["ci_learning"]
+            details += "\nAutomatic CI learning: " + sync["state"].replace("_", " ") + "."
+            if sync["state"] == "error":
+                details += " The last sync failed; these results use previously verified history."
             return {**self.health(), "action": "status", "evidence": evidence,
                     "development_learning": learned,
                     "message": f"Evolution is connected. I can use {len(outcomes)} unique development outcomes and {len(executions)} skill executions in the current history window ({counts['succeeded']} succeeded, {counts['failed']} failed, {counts['blocked']} blocked)." + details + "\n\nAsk me what we should improve next."}
@@ -139,6 +150,7 @@ class EvolutionRunner:
         # These are scoped source hashes, not a claim about the repository HEAD.
         context = {"evidence_source": "host_journal_snapshots", "source_snapshot": snapshot,
                    "snapshot_scope": "evolution_runtime_and_inputs", "development_evidence": evidence["development"],
+                   "ci_evidence": evidence["ci"],
                    "execution_record_hashes": evidence["execution"]["record_hashes"],
                    "history_window_limit": evidence["execution"]["window_limit"]}
         proposal = SafeEvolutionProposalEngine().propose(observations, candidates, component_version=VERSION,
@@ -164,6 +176,8 @@ class EvolutionRunner:
                 f"• {row['title']}: {row['learning']['successes']} successful, {row['learning']['failures']} failed; ranking adjustment {row['learning_adjustment']:+.2f}."
                 for row in alternatives[:3]
             )
+        if self.health()["ci_learning"]["state"] == "error":
+            reason += "\n\nThe last CI sync failed. This recommendation uses previously verified history and may not include newer validation results."
         message = ("My suggested next step: " + selected["title"] + ".\n\n" + reason +
                    "\n\nPlan: " + selected["summary"] + "\n\nRequired tests:\n" +
                    "\n".join("• " + name for name in selected["required_tests"]) +
