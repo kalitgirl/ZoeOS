@@ -3,22 +3,47 @@
   "skill_id": "evolution",
   "name": "Zoe Evolution",
   "family": "ZoeOS Evolution Core",
-  "description": "Proposal-only evolution skill that learns from verified outcomes and ranks bounded, testable ZoeOS improvements without executing repository changes.",
+  "description": "Proposal-only evolution skill that ranks bounded ZoeOS improvements and maintains a tamper-evident runtime journal of verified outcomes for confidence calibration.",
   "user_surface": "single_chatbox",
   "status": "registered",
   "independent_app": false,
-  "inputs": ["verified_outcomes", "improvement_candidates", "component_version", "proposal_for_verification"],
-  "outputs": ["evolution_proposal", "proposal_verification"],
+  "inputs": [
+    "verified_outcomes",
+    "improvement_candidates",
+    "component_version",
+    "proposal_for_verification",
+    "journal_operation"
+  ],
+  "outputs": [
+    "evolution_proposal",
+    "proposal_verification",
+    "evolution_journal_status",
+    "evolution_journal_record"
+  ],
   "requires_internet": false,
   "permissions": [],
-  "tests": ["tests/smoke_test_evolution_skill_v001.py", "tests/test_skill_package_layout.py"],
+  "tests": [
+    "tests/smoke_test_evolution_skill_v001.py",
+    "tests/smoke_test_v0950_evolution_journal.py",
+    "tests/test_skill_package_layout.py"
+  ],
   "entrypoint": "skills.evolution.runner:main",
   "metadata": {
-    "component_version": "0.1.0",
-    "source_artifact_sha256": "585ea25ab36b18b3910c0d5b62a7d7ad05ec533cebc3cbfb84903c8d35c534d0",
+    "component_version": "0.2.0",
+    "predecessor_component_version": "0.1.0",
+    "predecessor_source_artifact_sha256": "585ea25ab36b18b3910c0d5b62a7d7ad05ec533cebc3cbfb84903c8d35c534d0",
     "proposal_only": true,
     "self_modification_allowed": false,
     "repository_actions_allowed": false,
+    "persistent_runtime_learning": true,
+    "runtime_state_write_scope": ".zoeos_runtime/evolution/evolution-journal.json",
+    "journal_schema_version": 1,
+    "journal_max_records": 256,
+    "confidence_calibration": {
+      "verified_success_delta": 0.05,
+      "failure_delta": -0.1,
+      "bounds": [0.0, 1.0]
+    },
     "protected_invariants": [
       "canonical_zoe_identity",
       "single_zoe_avatar",

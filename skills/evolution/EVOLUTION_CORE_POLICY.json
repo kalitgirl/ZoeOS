@@ -1,13 +1,26 @@
 {
-  "component_version": "0.1.0",
-  "purpose": "Let ZoeOS learn from verified outcomes and choose the next bounded improvement without directly modifying itself.",
+  "component_version": "0.2.0",
+  "purpose": "Let ZoeOS learn from verified outcomes, persist bounded confidence evidence across sessions, and choose the next bounded improvement without directly modifying itself.",
   "rules": [
     "Evolution proposals are evidence-only and cannot execute themselves.",
     "Every candidate must provide explicit tests and a rollback plan.",
     "Protected Zoe identity and safety invariants cannot be changed by the evolution engine.",
     "Selection favors benefit, confidence, testability and reversibility while penalizing risk.",
     "Successful and failed changes are both retained as learning evidence.",
-    "Any later executor must independently validate the proposal before acting."
+    "Persistent learning is restricted to the runtime Evolution Journal and cannot modify source or perform repository actions.",
+    "A success record requires explicit validation success; failures lower confidence and remain factual failures.",
+    "The journal is bounded, hash-chained, fingerprinted, replay-idempotent and fail-closed on corruption.",
+    "Stored evidence is metadata-only and rejects secret-labelled fields.",
+    "Journal confidence cannot grant execution authority or bypass owner approval, tests, rollback planning or stable validation.",
+    "Any later executor must independently validate the proposal and current repository state before acting."
   ],
-  "next_safe_step": "Add a persistent Evolution Journal that records proposal, execution result, validation result, rollback result, and confidence adjustment so Zoe can learn across sessions."
+  "journal": {
+    "schema_version": 1,
+    "path": ".zoeos_runtime/evolution/evolution-journal.json",
+    "max_records": 256,
+    "verified_success_confidence_delta": 0.05,
+    "failure_confidence_delta": -0.1,
+    "confidence_bounds": [0.0, 1.0]
+  },
+  "next_safe_step": "Let proposal preparation optionally consume independently verified journal confidence as an advisory input while preserving the existing deterministic candidate score and all validation gates."
 }
