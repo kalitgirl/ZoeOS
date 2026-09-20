@@ -4,6 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 
+from zoeos_integration.stable_baseline import resolve_verified_stable_baseline
+
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "releases" / "v0.94.0-p9"
 NAME = "ZoeOS_v0.94.0-p9_stable_step.json"
@@ -17,7 +19,9 @@ def digest(path: Path) -> str:
 
 
 artifact_path = RELEASE / NAME
+artifact_sha = digest(artifact_path)
 payload = json.loads(artifact_path.read_text(encoding="utf-8"))
+assert (RELEASE / "SHA256SUMS.txt").read_text(encoding="utf-8") == f"{artifact_sha}  {NAME}\n"
 assert payload["schema"] == "zoeos.stable-maintenance-step.v1"
 assert payload["version"] == "0.94.0-p9"
 assert payload["repository"] == "kalitgirl/ZoeOS"
@@ -26,32 +30,58 @@ assert payload["stable_base"] == {
     "artifact": "releases/v0.94.0-p8/ZoeOS_v0.94.0-p8_stable_step.json",
     "artifact_sha256": P8_SHA,
     "immutable": True,
-    "verified_candidate_commit": "75344828314fcfafaa645a064910abbc3f4ad85c",
-    "verified_merge_commit": "ae67a0f5b3874b3ad54ab90be3b074458e2373e7",
 }
 assert digest(P8) == P8_SHA
-assert (RELEASE / "SHA256SUMS.txt").read_text(encoding="utf-8") == f"{digest(artifact_path)}  {NAME}\n"
-for relative, expected in payload["implementation_files_sha256"].items():
-    rel = Path(relative)
-    assert not rel.is_absolute() and ".." not in rel.parts
-    assert digest(ROOT / rel) == expected, relative
 assert payload["authority_added"] is False
-assert payload["validation"]["remote_ci"] == "required_on_exact_packaged_candidate_before_promotion"
-manifest = json.loads((ROOT / "zoeos_integration/ANCHOR_BOUND_PLANNER_MANIFEST.json").read_text(encoding="utf-8"))
-assert manifest["stable_base"]["sha256"] == P8_SHA
-policy = json.loads((ROOT / "zoeos_integration/ANCHOR_BOUND_PLANNER_POLICY.json").read_text(encoding="utf-8"))
-assert policy["requirements"]["require_unchanged_project_state_before_ready_handoff"] is True
-assert policy["requirements"]["do_not_claim_commit_tree_equivalence"] is True
-assert all(value is False for value in policy["authority"].values())
-rules = json.loads((ROOT / "zoeos_integration/ANCHOR_BOUND_PLANNER_LEARNING_RULES_V0940P9.json").read_text(encoding="utf-8"))
-assert len(rules["rules"]) >= 6 and rules["persistence_authority"] is False
-source = (ROOT / "zoeos_integration/anchor_bound_planner.py").read_text(encoding="utf-8")
-assert '"repository_commit_matches_tree_verified": False' in source
-assert '"project_state_delta_requires_review"' in source
+assert all(value is False for value in payload["authority"].values())
+assert payload["implementation"]["component_version"] == "0.2.0"
+assert payload["implementation"]["runtime_validation_run"] == 742
+assert payload["implementation"]["source_snapshot_run"] == 87
+assert payload["implementation"]["red_commit"] == "59a6bb84e6b7d081697f3af69c50ee8c8a1e8d6e"
+assert payload["implementation"]["implementation_commit"] == "1a09640ac4cfa8bc7de286cc0b79f87abf937939"
+assert payload["implementation"]["implementation_tree"] == "906f5490e1e5649e06f88574db3bf3c3924f60f7"
+assert payload["packaging_learning"]["failed_runtime_run"] == 747
+assert payload["packaging_learning"]["resolution"].startswith("Package this bounded Evolution Core improvement as v0.94.0-p9")
+
+manifest = json.loads((ROOT / "skills/evolution/manifest.json").read_text(encoding="utf-8"))
+assert manifest["metadata"]["component_version"] == "0.2.0"
+assert manifest["metadata"]["persistent_runtime_learning"] is True
+assert manifest["metadata"]["repository_actions_allowed"] is False
+assert manifest["metadata"]["self_modification_allowed"] is False
+assert manifest["metadata"]["runtime_state_write_scope"] == ".zoeos_runtime/evolution/evolution-journal.json"
+assert "tests/smoke_test_v0950_evolution_journal.py" in manifest["tests"]
+
+policy = json.loads((ROOT / "skills/evolution/EVOLUTION_CORE_POLICY.json").read_text(encoding="utf-8"))
+assert policy["component_version"] == "0.2.0"
+assert policy["journal"]["max_records"] == 256
+assert policy["journal"]["verified_success_confidence_delta"] == 0.05
+assert policy["journal"]["failure_confidence_delta"] == -0.1
+
+source = (ROOT / "skills/evolution/evolution_journal.py").read_text(encoding="utf-8")
+assert "MAX_RECORDS = 256" in source
+assert "journal_integrity_failed" in source
+assert "sensitive_evidence_key_rejected" in source
+for forbidden in ("import subprocess", "import socket", "from urllib", "import requests"):
+    assert forbidden not in source, forbidden
+
+runner = (ROOT / "skills/evolution/runner.py").read_text(encoding="utf-8")
+assert 'COMPONENT_VERSION = "0.2.0"' in runner
+assert 'action == "journal_status"' in runner
+assert 'action == "journal_append"' in runner
+assert '"repository_actions_allowed": False' in runner
+assert '"source_modification_allowed": False' in runner
+
+resolution = resolve_verified_stable_baseline(ROOT)
+assert resolution["latest_stable_version"] == "0.94.0"
+assert resolution["stable_lineage"]["continuity_verified"] is True
+assert not (ROOT / "releases" / "v0.95.0").exists()
+
 print(json.dumps({
     "v0940p9_artifact_checksum": "pass",
-    "v0940p9_p8_lineage": "pass",
-    "v0940p9_implementation_binding": "pass",
-    "v0940p9_policy_manifest_learning_rules": "pass",
-    "v0940p9_no_added_authority": "pass",
+    "v0940p9_p8_maintenance_lineage": "pass",
+    "v0940p9_numeric_stable_lineage_preserved": "pass",
+    "v0940p9_implementation_validation_binding": "pass",
+    "v0940p9_packaging_failure_learned": "pass",
+    "v0940p9_evolution_manifest_policy_binding": "pass",
+    "v0940p9_no_added_repository_authority": "pass"
 }, sort_keys=True))

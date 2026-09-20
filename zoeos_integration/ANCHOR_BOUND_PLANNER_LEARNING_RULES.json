@@ -1,6 +1,5 @@
 {
   "schema": "zoeos.anchor-bound-planner-learning-rules.v1",
-  "version": "0.94.0-p9",
   "persistence_authority": false,
   "rules": [
     "Treat project-state drift before a safe-step handoff as a failed preparation outcome that requires review, not as permission to silently refresh the baseline.",
@@ -9,5 +8,6 @@
     "Keep repository commit references separate from inspected-tree verification unless a dedicated VCS/tree verifier proves equivalence.",
     "Reject advisory plans that grant edit, execution, staging, merge, or promotion authority even when their fingerprints are internally valid.",
     "Keep successful and failed preparation evidence review-only until an independently verified learning admission boundary explicitly approves persistence."
-  ]
+  ],
+  "component_version": "0.1.0"
 }

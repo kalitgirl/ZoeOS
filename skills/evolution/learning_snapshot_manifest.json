@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "component_id": "evolution_learning_snapshot",
+  "component_version": "0.1.0",
+  "family": "ZoeOS Evolution Core",
+  "description": "Deterministic read-only snapshot of independently verified Evolution Journal learning for later safe proposal preparation.",
+  "depends_on": {
+    "evolution_core_minimum": "0.2.0",
+    "evolution_journal_schema": 1
+  },
+  "inputs": [
+    "verified_evolution_journal_status"
+  ],
+  "outputs": [
+    "fingerprinted_learning_snapshot",
+    "current_snapshot_verification"
+  ],
+  "permissions": [],
+  "requires_internet": false,
+  "writes_state": false,
+  "advisory_only": true,
+  "repository_actions_allowed": false,
+  "source_modification_allowed": false,
+  "execution_authority_granted": false,
+  "freshness_anchor": "journal_fingerprint",
+  "tests": [
+    "tests/smoke_test_v0940p10_evolution_learning_snapshot.py"
+  ]
+}

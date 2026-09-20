@@ -1,6 +1,5 @@
 {
   "schema": "zoeos.anchor-bound-planner-policy.v1",
-  "version": "0.94.0-p9",
   "mode": "read_only_review_preparation",
   "requirements": {
     "require_valid_safe_step_plan_fingerprint": true,
@@ -11,7 +10,12 @@
     "revalidate_project_state_before_handoff": true,
     "do_not_claim_commit_tree_equivalence": true,
     "record_drift_as_failure_evidence": true,
-    "persistence_requires_external_review": true
+    "persistence_requires_external_review": true,
+    "require_exact_upstream_authority_fields": true,
+    "require_valid_numeric_successor_candidate": true,
+    "include_anchor_gate_in_limit": true,
+    "require_fresh_scan_for_verification": true,
+    "reject_blocked_bundle_verification": true
   },
   "authority": {
     "may_edit_files": false,
@@ -25,5 +29,6 @@
     "maximum_required_gates": 32,
     "maximum_project_files": 10000,
     "maximum_project_bytes": 100000000
-  }
+  },
+  "component_version": "0.1.0"
 }

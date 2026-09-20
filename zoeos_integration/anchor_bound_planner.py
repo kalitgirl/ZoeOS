@@ -15,12 +15,25 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .project_state_anchor import diff_project_states, snapshot_project_state
+from .safe_step_planner import inspect_and_plan
 
 SCHEMA = "zoeos.anchor-bound-safe-step-plan.v1"
 VERIFICATION_SCHEMA = "zoeos.anchor-bound-safe-step-plan-verification.v1"
 PLAN_SCHEMA = "zoeos.safe-step-plan.v1"
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _READY_STATUS = "ready_for_review_only_preparation"
+_NUMERIC_VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+_PLAN_AUTHORITY_FIELDS = frozenset({
+    "may_edit_files", "may_execute_commands", "may_merge", "may_promote", "may_stage_or_push",
+})
+_CANDIDATE_FIELDS = frozenset({
+    "version", "kind", "base_numeric_stable_version", "base_maintenance_version", "base_maintenance_sha256",
+})
+_MAX_REQUIRED_GATES = 32
+_ANCHOR_GATE = "revalidate_project_state_anchor_before_safe_step_handoff"
+_P8_CONTRACT = "zoeos_integration/STABLE_PUBLICATION_CONTRACT_ANCHOR_BOUND_P8.json"
+_P8_ARTIFACT = "releases/v0.94.0-p8/ZoeOS_v0.94.0-p8_stable_step.json"
+_P8_CHECKSUM = "releases/v0.94.0-p8/SHA256SUMS.txt"
 
 
 class AnchorBoundPlannerError(ValueError):
@@ -76,14 +89,16 @@ def _validate_plan(plan: Mapping[str, Any]) -> None:
     authority = plan.get("authority")
     if not isinstance(authority, Mapping):
         raise AnchorBoundPlannerError("plan_authority_missing")
-    for field in ("may_edit_files", "may_execute_commands", "may_merge", "may_promote", "may_stage_or_push"):
-        if authority.get(field) is not False:
-            raise AnchorBoundPlannerError("plan_authority_escalation")
-    if authority.get("may_persist_memory", False) is not False:
+    if set(authority) != _PLAN_AUTHORITY_FIELDS or any(value is not False for value in authority.values()):
         raise AnchorBoundPlannerError("plan_authority_escalation")
 
+    # Genuine SafeStepPlanner failures deliberately omit candidates and gates.
+    # Fingerprint and authority checks still apply before retaining the failure.
+    if plan.get("status") != _READY_STATUS:
+        return
+
     gates = plan.get("required_gates")
-    if type(gates) is not list or not gates or len(gates) > 32:
+    if type(gates) is not list or not gates or len(gates) > _MAX_REQUIRED_GATES:
         raise AnchorBoundPlannerError("plan_required_gates_missing")
     if not all(type(item) is str and item and item == item.strip() and len(item) <= 160 for item in gates):
         raise AnchorBoundPlannerError("plan_required_gate_invalid")
@@ -95,6 +110,21 @@ def _base_matches_anchor(plan: Mapping[str, Any], current_anchor: Mapping[str, A
     candidate = plan.get("candidate")
     if not isinstance(candidate, Mapping):
         raise AnchorBoundPlannerError("plan_candidate_missing")
+    if set(candidate) != _CANDIDATE_FIELDS or not all(
+        type(value) is str and 0 < len(value) <= 160 for value in candidate.values()
+    ):
+        raise AnchorBoundPlannerError("plan_candidate_shape_invalid")
+    if candidate["kind"] != "numeric_stable_candidate":
+        raise AnchorBoundPlannerError("plan_candidate_kind_invalid")
+    numeric = _NUMERIC_VERSION.fullmatch(candidate["base_numeric_stable_version"])
+    if numeric is None:
+        raise AnchorBoundPlannerError("plan_candidate_numeric_base_invalid")
+    major, minor, _patch = (int(part) for part in numeric.groups())
+    if candidate["version"] != f"{major}.{minor + 1}.0":
+        raise AnchorBoundPlannerError("plan_candidate_successor_invalid")
+    if re.fullmatch(re.escape(candidate["base_numeric_stable_version"]) + r"-p[1-9][0-9]*",
+                    candidate["base_maintenance_version"]) is None:
+        raise AnchorBoundPlannerError("plan_candidate_lineage_invalid")
     if candidate.get("base_maintenance_version") != current_anchor.get("stable_version"):
         raise AnchorBoundPlannerError("plan_stable_base_version_mismatch")
     if candidate.get("base_maintenance_sha256") != current_anchor.get("stable_artifact_sha256"):
@@ -155,7 +185,7 @@ def prepare_anchor_bound_plan(
     retained_anchor: Mapping[str, Any],
     current_anchor: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Bind a ready advisory plan to an unchanged, verified project-state anchor."""
+    """Bind supplied snapshots for review; only revalidation proves fresh state."""
     _validate_plan(plan)
     delta = diff_project_states(retained_anchor, current_anchor)
 
@@ -177,9 +207,10 @@ def prepare_anchor_bound_plan(
         )
 
     required_gates = list(plan["required_gates"])
-    anchor_gate = "revalidate_project_state_anchor_before_safe_step_handoff"
-    if anchor_gate not in required_gates:
-        required_gates.append(anchor_gate)
+    if _ANCHOR_GATE not in required_gates:
+        required_gates.append(_ANCHOR_GATE)
+    if len(required_gates) > _MAX_REQUIRED_GATES:
+        raise AnchorBoundPlannerError("plan_required_gates_exceed_bound_with_anchor")
 
     return _seal(
         {
@@ -230,17 +261,40 @@ def revalidate_anchor_bound_plan(
     bundle: Mapping[str, Any],
     plan: Mapping[str, Any],
     retained_anchor: Mapping[str, Any],
-    current_anchor: Mapping[str, Any],
+    project_root: str | Path,
+    *,
+    stable_artifact: str,
+    stable_checksum: str,
+    current_repository_commit_sha: str,
+    max_files: int = 10_000,
+    max_total_bytes: int = 100_000_000,
 ) -> dict[str, Any]:
-    """Reconstruct the preparation bundle exactly before a later handoff."""
+    """Re-scan workspace bytes and reconstruct a ready bundle before handoff.
+
+    Caller-supplied snapshots cannot substitute for the fresh filesystem scan.
+    Verification is point-in-time review evidence, never execution permission.
+    """
     _validate_bundle_fingerprint(bundle)
+    if bundle.get("status") != "ready_for_explicit_review" or "reason" in bundle:
+        raise AnchorBoundPlannerError("bundle_not_ready")
+    current_anchor = snapshot_project_state(
+        project_root,
+        stable_artifact=stable_artifact,
+        stable_checksum=stable_checksum,
+        current_repository_commit_sha=current_repository_commit_sha,
+        max_files=max_files,
+        max_total_bytes=max_total_bytes,
+    )
     reconstructed = prepare_anchor_bound_plan(plan, retained_anchor, current_anchor)
+    if reconstructed.get("status") != "ready_for_explicit_review" or "reason" in reconstructed:
+        raise AnchorBoundPlannerError(reconstructed.get("reason", "bundle_not_ready"))
     if _canonical(bundle) != _canonical(reconstructed):
         raise AnchorBoundPlannerError("bundle_reconstruction_mismatch")
     return _seal(
         {
             "schema": VERIFICATION_SCHEMA,
             "verified": True,
+            "workspace_rescanned": True,
             "bundle_fingerprint_sha256": bundle["fingerprint_sha256"],
             "plan_fingerprint_sha256": plan["fingerprint_sha256"],
             "project_state_fingerprint_sha256": current_anchor["fingerprint_sha256"],
@@ -270,3 +324,18 @@ def inspect_and_prepare_anchor_bound_plan(
         max_total_bytes=max_total_bytes,
     )
     return prepare_anchor_bound_plan(plan, retained_anchor, current_anchor)
+
+
+def inspect_and_plan_from_verified_p8(
+    project_root: str | Path,
+    *,
+    memory_path: str = "zoeos_integration/SAFE_STEP_LEARNING_MEMORY_V0940P3.json",
+) -> dict[str, Any]:
+    """Use the existing verifier/planner with explicit immutable p8 inputs.
+
+    This pinned history is a planning base, not a claim that p8 is the latest
+    repository release. Historical planner defaults and release bytes stay intact.
+    """
+    return inspect_and_plan(
+        project_root, _P8_CONTRACT, _P8_ARTIFACT, _P8_CHECKSUM, memory_path,
+    )
