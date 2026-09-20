@@ -1,0 +1,9 @@
+ZoeOS v0.94.0-p10 — Verified Evolution Learning Snapshot
+
+- Starts from verified v0.94.0-p9 artifact SHA-256 832cd9c2ab2377febc804444cadb95ab533715581cc048387c7686535d46e170.
+- Adds a deterministic, read-only EvolutionLearningSnapshot handoff over the verified persistent Evolution Journal.
+- Binds planner-facing learning to the exact journal fingerprint and exposes only bounded outcome counts, rollback count, and calibrated candidate confidence.
+- Detects stale snapshots after journal changes, snapshot tampering, malformed confidence data, and corrupt journals; failures stop the handoff rather than falling back to unverified learning.
+- Adds reusable instructions and a standalone component manifest for later safe proposal orchestration.
+- Grants no source-editing, command-execution, repository, push, merge, deployment, or promotion authority.
+- Keeps the improvement additive so broader Evolution/ChatBox work can continue independently.
