@@ -9,6 +9,8 @@ RELEASE = ROOT / "releases" / "v0.95.0"
 NAME = "ZoeOS_v0.95.0_stable_step.json"
 P8 = ROOT / "releases" / "v0.94.0-p8" / "ZoeOS_v0.94.0-p8_stable_step.json"
 P8_SHA = "d056e5bcda26877113ba597f5799b25af61a158554722f303ac93ee2e8e9510c"
+P094 = ROOT / "releases" / "v0.94.0" / "ZoeOS_v0.94.0_stable_step.json"
+P094_SHA = "32665bd5cdea9f4c7a696edb1fe343fb30f33d4083299320050be3528a8b1fe0"
 
 
 def digest(path: Path) -> str:
@@ -21,14 +23,16 @@ artifact_sha = digest(artifact_path)
 print(f"V0950_ARTIFACT_SHA256={artifact_sha}")
 
 payload = json.loads(artifact_path.read_text(encoding="utf-8"))
-assert payload["schema"] == "zoeos.stable-maintenance-step.v1"
+assert payload["schema"] == "zoeos.stable-step.v1"
 assert payload["version"] == "0.95.0"
 assert payload["repository"] == "kalitgirl/ZoeOS"
-assert payload["stable_base"] == {
+assert payload["stable_lineage_predecessor"] == "0.94.0"
+assert payload["stable_lineage_predecessor_artifact_sha256"] == P094_SHA
+assert digest(P094) == P094_SHA
+assert payload["newest_verified_artifact_at_start"] == {
     "version": "0.94.0-p8",
     "artifact": "releases/v0.94.0-p8/ZoeOS_v0.94.0-p8_stable_step.json",
     "artifact_sha256": P8_SHA,
-    "immutable": True,
 }
 assert digest(P8) == P8_SHA
 assert (RELEASE / "SHA256SUMS.txt").read_text(encoding="utf-8") == f"{artifact_sha}  {NAME}\n"
@@ -71,8 +75,9 @@ assert '"source_modification_allowed": False' in runner
 
 print(json.dumps({
     "v0950_artifact_checksum": "pass",
-    "v0950_p8_lineage": "pass",
+    "v0950_numeric_stable_lineage": "pass",
+    "v0950_p8_newest_verified_artifact_preserved": "pass",
     "v0950_implementation_validation_binding": "pass",
     "v0950_evolution_manifest_policy_binding": "pass",
-    "v0950_no_added_repository_authority": "pass",
+    "v0950_no_added_repository_authority": "pass"
 }, sort_keys=True))
