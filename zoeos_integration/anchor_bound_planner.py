@@ -30,6 +30,8 @@ _CANDIDATE_FIELDS = frozenset({
     "version", "kind", "base_numeric_stable_version", "base_maintenance_version", "base_maintenance_sha256",
 })
 _MAX_REQUIRED_GATES = 32
+_MAX_PROJECT_FILES = 10_000
+_MAX_PROJECT_BYTES = 100_000_000
 _ANCHOR_GATE = "revalidate_project_state_anchor_before_safe_step_handoff"
 _P8_CONTRACT = "zoeos_integration/STABLE_PUBLICATION_CONTRACT_ANCHOR_BOUND_P8.json"
 _P8_ARTIFACT = "releases/v0.94.0-p8/ZoeOS_v0.94.0-p8_stable_step.json"
@@ -77,6 +79,15 @@ def _seal(value: dict[str, Any]) -> dict[str, Any]:
     return value
 
 
+def _validate_scan_limits(max_files: int, max_total_bytes: int) -> None:
+    for name, value, ceiling in (
+        ("max_files", max_files, _MAX_PROJECT_FILES),
+        ("max_total_bytes", max_total_bytes, _MAX_PROJECT_BYTES),
+    ):
+        if type(value) is not int or not 1 <= value <= ceiling:
+            raise AnchorBoundPlannerError(f"scan_{name}_out_of_bounds")
+
+
 def _validate_plan(plan: Mapping[str, Any]) -> None:
     if not isinstance(plan, Mapping) or plan.get("schema") != PLAN_SCHEMA:
         raise AnchorBoundPlannerError("plan_schema_mismatch")
@@ -96,6 +107,8 @@ def _validate_plan(plan: Mapping[str, Any]) -> None:
     # Fingerprint and authority checks still apply before retaining the failure.
     if plan.get("status") != _READY_STATUS:
         return
+    if "reason" in plan:
+        raise AnchorBoundPlannerError("plan_ready_with_blocking_reason")
 
     gates = plan.get("required_gates")
     if type(gates) is not list or not gates or len(gates) > _MAX_REQUIRED_GATES:
@@ -266,17 +279,19 @@ def revalidate_anchor_bound_plan(
     stable_artifact: str,
     stable_checksum: str,
     current_repository_commit_sha: str,
-    max_files: int = 10_000,
-    max_total_bytes: int = 100_000_000,
+    max_files: int = _MAX_PROJECT_FILES,
+    max_total_bytes: int = _MAX_PROJECT_BYTES,
 ) -> dict[str, Any]:
     """Re-scan workspace bytes and reconstruct a ready bundle before handoff.
 
     Caller-supplied snapshots cannot substitute for the fresh filesystem scan.
     Verification is point-in-time review evidence, never execution permission.
     """
+    _validate_scan_limits(max_files, max_total_bytes)
     _validate_bundle_fingerprint(bundle)
     if bundle.get("status") != "ready_for_explicit_review" or "reason" in bundle:
         raise AnchorBoundPlannerError("bundle_not_ready")
+    _validate_plan(plan)
     current_anchor = snapshot_project_state(
         project_root,
         stable_artifact=stable_artifact,
@@ -311,10 +326,12 @@ def inspect_and_prepare_anchor_bound_plan(
     stable_artifact: str,
     stable_checksum: str,
     current_repository_commit_sha: str,
-    max_files: int = 10_000,
-    max_total_bytes: int = 100_000_000,
+    max_files: int = _MAX_PROJECT_FILES,
+    max_total_bytes: int = _MAX_PROJECT_BYTES,
 ) -> dict[str, Any]:
     """Re-scan the local project read-only, then bind or block the advisory plan."""
+    _validate_scan_limits(max_files, max_total_bytes)
+    _validate_plan(plan)
     current_anchor = snapshot_project_state(
         project_root,
         stable_artifact=stable_artifact,

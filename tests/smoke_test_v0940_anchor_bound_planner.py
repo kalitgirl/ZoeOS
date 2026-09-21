@@ -7,12 +7,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from zoeos_integration.project_state_anchor import snapshot_project_state
+from zoeos_integration.project_state_anchor import ProjectStateAnchorError, snapshot_project_state
 from zoeos_integration.anchor_bound_planner import (
     AnchorBoundPlannerError,
     prepare_anchor_bound_plan,
@@ -264,6 +265,107 @@ class AnchorBoundPlannerTests(unittest.TestCase):
             current_repository_commit_sha="a" * 40,
         )
         self.assertEqual(result["status"], "ready_for_explicit_review")
+
+    def test_scan_limits_rejected_before_filesystem_scan(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        anchor = self.anchor(root, artifact, checksum)
+        plan = advisory_plan()
+        bundle = prepare_anchor_bound_plan(plan, anchor, anchor)
+        inputs = dict(stable_artifact=artifact.relative_to(root).as_posix(),
+                      stable_checksum=checksum.relative_to(root).as_posix(),
+                      current_repository_commit_sha="a" * 40)
+        calls = {
+            "inspect": lambda **limits: inspect_and_prepare_anchor_bound_plan(
+                root, plan=plan, retained_anchor=anchor, **inputs, **limits),
+            "revalidate": lambda **limits: revalidate_anchor_bound_plan(
+                bundle, plan, anchor, root, **inputs, **limits),
+        }
+        for name, call in calls.items():
+            for field, maximum in (("max_files", 10_000), ("max_total_bytes", 100_000_000)):
+                for value in (maximum + 1, 0, -1, True, False, None, "100", 1.5, float(maximum)):
+                    with self.subTest(entrypoint=name, field=field, value=value):
+                        with patch("zoeos_integration.anchor_bound_planner.snapshot_project_state",
+                                   return_value=anchor) as scanner:
+                            with self.assertRaisesRegex(AnchorBoundPlannerError,
+                                                        f"scan_{field}_out_of_bounds"):
+                                call(**{field: value})
+                            scanner.assert_not_called()
+
+    def test_scan_ceiling_and_exact_smaller_budgets_accept_real_workspace(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        anchor = self.anchor(root, artifact, checksum)
+        plan = advisory_plan()
+        inputs = dict(stable_artifact=artifact.relative_to(root).as_posix(),
+                      stable_checksum=checksum.relative_to(root).as_posix(),
+                      current_repository_commit_sha="a" * 40)
+        for limits in ({"max_files": 10_000, "max_total_bytes": 100_000_000},
+                       {"max_files": anchor["file_count"], "max_total_bytes": anchor["total_bytes"]}):
+            with self.subTest(limits=limits):
+                bundle = inspect_and_prepare_anchor_bound_plan(
+                    root, plan=plan, retained_anchor=anchor, **inputs, **limits)
+                self.assertEqual(bundle["status"], "ready_for_explicit_review")
+                result = revalidate_anchor_bound_plan(
+                    bundle, plan, anchor, root, **inputs, **limits)
+                self.assertTrue(result["verified"])
+                self.assertTrue(result["workspace_rescanned"])
+
+    def test_lower_scan_budgets_are_enforced_by_real_scanner(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        anchor = self.anchor(root, artifact, checksum)
+        plan = advisory_plan()
+        bundle = prepare_anchor_bound_plan(plan, anchor, anchor)
+        inputs = dict(stable_artifact=artifact.relative_to(root).as_posix(),
+                      stable_checksum=checksum.relative_to(root).as_posix(),
+                      current_repository_commit_sha="a" * 40)
+        calls = {
+            "inspect": lambda **limits: inspect_and_prepare_anchor_bound_plan(
+                root, plan=plan, retained_anchor=anchor, **inputs, **limits),
+            "revalidate": lambda **limits: revalidate_anchor_bound_plan(
+                bundle, plan, anchor, root, **inputs, **limits),
+        }
+        for name, call in calls.items():
+            for field, budget, reason in (
+                ("max_files", anchor["file_count"] - 1, "project_file_limit_exceeded"),
+                ("max_total_bytes", anchor["total_bytes"] - 1, "project_total_bytes_limit_exceeded"),
+            ):
+                with self.subTest(entrypoint=name, field=field):
+                    with self.assertRaisesRegex(ProjectStateAnchorError, reason):
+                        call(**{field: budget})
+
+    def test_ready_plan_with_reason_cannot_prepare_or_verify(self):
+        temp, root, artifact, checksum = self.make_root()
+        self.addCleanup(temp.cleanup)
+        anchor = self.anchor(root, artifact, checksum)
+        original = prepare_anchor_bound_plan(advisory_plan(), anchor, anchor)
+        inputs = dict(stable_artifact=artifact.relative_to(root).as_posix(),
+                      stable_checksum=checksum.relative_to(root).as_posix(),
+                      current_repository_commit_sha="a" * 40)
+        for reason in ("blocked_by_review", "", None, False):
+            plan = advisory_plan()
+            plan.pop("fingerprint_sha256")
+            plan["reason"] = reason
+            plan = seal(plan)
+            # Match the resealed plan so reconstruction cannot reject solely
+            # because of an unrelated fingerprint mismatch.
+            bundle = copy.deepcopy(original)
+            bundle.pop("fingerprint_sha256")
+            bundle["plan_fingerprint_sha256"] = plan["fingerprint_sha256"]
+            bundle = seal(bundle)
+            calls = {
+                "prepare": lambda: prepare_anchor_bound_plan(plan, anchor, anchor),
+                "inspect": lambda: inspect_and_prepare_anchor_bound_plan(
+                    root, plan=plan, retained_anchor=anchor, **inputs),
+                "revalidate": lambda: revalidate_anchor_bound_plan(
+                    bundle, plan, anchor, root, **inputs),
+            }
+            for name, call in calls.items():
+                with self.subTest(entrypoint=name, reason=reason):
+                    with self.assertRaisesRegex(AnchorBoundPlannerError,
+                                                "plan_ready_with_blocking_reason"):
+                        call()
 
     def test_commit_reference_change_without_byte_drift_is_retained_not_claimed_verified(self):
         temp, root, artifact, checksum = self.make_root()
