@@ -1,0 +1,32 @@
+{
+  "component_id": "evolution_snapshot_bound_proposal_preparer",
+  "component_version": "0.1.0",
+  "description": "Deterministic advisory bridge from a current verified Evolution learning snapshot into SafeEvolutionProposalEngine ranking.",
+  "inputs": [
+    "trusted EvolutionJournal",
+    "current verified EvolutionLearningSnapshot",
+    "observations",
+    "bounded candidate set",
+    "component version",
+    "optional non-reserved context"
+  ],
+  "outputs": [
+    "fingerprinted snapshot-bound proposal preparation",
+    "verified confidence bindings",
+    "snapshot and journal provenance fingerprints"
+  ],
+  "freshness_requirement": "EvolutionLearningSnapshot.verify_current must pass at preparation and before downstream consumption",
+  "learning_rule": "Only candidate confidence values from the exact current verified snapshot may alter candidate confidence; raw learned outcomes are not re-trusted by this component.",
+  "writes_state": false,
+  "advisory_only": true,
+  "source_modification_allowed": false,
+  "repository_actions_allowed": false,
+  "execution_authority_granted": false,
+  "memory_persistence_allowed": false,
+  "network_required": false,
+  "tests": [
+    "tests/smoke_test_v0940p11_snapshot_bound_proposal.py",
+    "tests/smoke_test_v0940p10_evolution_learning_snapshot.py",
+    "tests/smoke_test_v0940p10_release_integrity.py"
+  ]
+}
