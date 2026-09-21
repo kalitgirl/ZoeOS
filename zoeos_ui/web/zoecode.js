@@ -98,8 +98,12 @@
         confirmed: true,
       });
       const paths = (result.committed_paths || []).join(', ') || 'no files';
-      setStatus(`Applied and verified: ${paths}`, 'success');
       activeRequestId = null;
+      if (result.receipt?.state === 'retention_failed' || result.evolution_registration?.state === 'retention_failed') {
+        setStatus(`Files applied: ${paths}. The execution record could not be saved. Do not apply again; check the host's storage.`, 'warning');
+      } else {
+        setStatus(`Applied and verified: ${paths}`, 'success');
+      }
     } catch (error) {
       setStatus(`Apply stopped safely: ${error.message}`, 'failed');
     }
@@ -109,4 +113,3 @@
   closeButton.addEventListener('click', () => { panel.hidden = true; });
   window.ZoeCodeUI = { previewPrompt };
 })();
-

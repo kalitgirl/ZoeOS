@@ -7,8 +7,9 @@ import math
 import os
 from pathlib import Path
 import re
-import tempfile
 from typing import Any
+
+from .runtime_store import atomic_write, read_json, write_lock
 
 
 class EvolutionJournalError(ValueError):
@@ -127,38 +128,27 @@ class EvolutionJournal:
             raise EvolutionJournalError("evidence_too_large")
         return normalized
 
-    def _check_path_safety(self) -> None:
-        if self.path.name in {"", ".", ".."}:
-            raise EvolutionJournalError("journal_path_invalid")
-        if self.path.exists() and self.path.is_symlink():
-            raise EvolutionJournalError("journal_path_symlink_rejected")
-        parent = self.path.parent
-        while parent != parent.parent:
-            if parent.exists() and parent.is_symlink():
-                raise EvolutionJournalError("journal_parent_symlink_rejected")
-            parent = parent.parent
-
     def _read_payload(self) -> tuple[dict[str, Any] | None, tuple[str, ...]]:
         try:
-            self._check_path_safety()
-        except EvolutionJournalError as exc:
-            return None, (str(exc),)
-        if not self.path.exists():
-            return self._empty_payload(), ()
+            payload = read_json(self.path, self.MAX_JOURNAL_BYTES, missing=self._empty_payload())
+            if not isinstance(payload, dict):
+                raise ValueError("journal_root_must_be_object")
+            return payload, ()
+        except (OSError, ValueError, UnicodeError, RecursionError) as exc:
+            return None, ("journal_unreadable:" + str(exc),)
+
+    def read_verified(self) -> dict[str, Any]:
+        """Return one fully verified snapshot, including its journal fingerprint."""
+        payload, reasons = self._read_payload()
+        if payload is None or reasons:
+            raise EvolutionJournalError("journal_integrity_failed:" + "|".join(reasons))
         try:
-            size = self.path.stat().st_size
-        except OSError:
-            return None, ("journal_stat_failed",)
-        if size > self.MAX_JOURNAL_BYTES:
-            return None, ("journal_too_large",)
-        try:
-            raw = self.path.read_bytes()
-            payload = json.loads(raw.decode("utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
-            return None, ("journal_json_invalid",)
-        if not isinstance(payload, dict):
-            return None, ("journal_root_must_be_object",)
-        return payload, ()
+            verification = self._verify_payload(payload)
+        except (ValueError, TypeError, OverflowError, RecursionError) as exc:
+            raise EvolutionJournalError("journal_integrity_failed:invalid_value") from exc
+        if not verification.ok:
+            raise EvolutionJournalError("journal_integrity_failed:" + "|".join(verification.reasons))
+        return payload
 
     @classmethod
     def _verify_payload(cls, payload: dict[str, Any]) -> JournalVerification:
@@ -166,7 +156,7 @@ class EvolutionJournal:
         expected_top_keys = {"schema_version", "record_kind", "records", "journal_fingerprint"}
         if set(payload) != expected_top_keys:
             reasons.append("journal_shape_invalid")
-        if payload.get("schema_version") != cls.SCHEMA_VERSION:
+        if type(payload.get("schema_version")) is not int or payload.get("schema_version") != cls.SCHEMA_VERSION:
             reasons.append("schema_version")
         if payload.get("record_kind") != cls.RECORD_KIND:
             reasons.append("record_kind")
@@ -190,6 +180,8 @@ class EvolutionJournal:
         expected_previous = _ZERO_FINGERPRINT
         candidate_confidence: dict[str, float] = {}
         seen_record_fingerprints: set[str] = set()
+        seen_event_identities: set[str] = set()
+        seen_ci_attempts: set[tuple] = set()
         expected_record_keys = {
             "sequence",
             "candidate_id",
@@ -287,6 +279,14 @@ class EvolutionJournal:
                 expected_previous = supplied_record_fingerprint
 
             if isinstance(event_identity, str) and _SHA256_RE.fullmatch(event_identity):
+                if event_identity in seen_event_identities:
+                    reasons.append("duplicate_event_identity")
+                seen_event_identities.add(event_identity)
+                if evidence.get("source") == "github_actions_v1":
+                    ci_key = (evidence.get("repository"), evidence.get("run_id"), evidence.get("run_attempt"))
+                    if ci_key in seen_ci_attempts:
+                        reasons.append("duplicate_ci_attempt")
+                    seen_ci_attempts.add(ci_key)
                 identity_payload = {
                     "candidate_id": candidate_id,
                     "proposal_fingerprint": proposal_fingerprint,
@@ -317,7 +317,10 @@ class EvolutionJournal:
                 "source_modification_allowed": False,
             }
 
-        verification = self._verify_payload(payload)
+        try:
+            verification = self._verify_payload(payload)
+        except (ValueError, TypeError, OverflowError, RecursionError):
+            verification = JournalVerification(False, ("journal_invalid_value",))
         if not verification.ok:
             return {
                 "verification": verification.to_dict(),
@@ -350,34 +353,24 @@ class EvolutionJournal:
         }
 
     def _atomic_write(self, payload: dict[str, Any], *, expected_previous_journal_fingerprint: str) -> None:
-        self._check_path_safety()
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        if self.path.exists():
-            current, reasons = self._read_payload()
-            if reasons or current is None:
-                raise EvolutionJournalError("journal_integrity_failed_before_write")
-            if current.get("journal_fingerprint") != expected_previous_journal_fingerprint:
-                raise EvolutionJournalError("journal_changed_during_append")
-
+        current = self.read_verified()
+        if current["journal_fingerprint"] != expected_previous_journal_fingerprint:
+            raise EvolutionJournalError("journal_changed_during_append")
         encoded = _canonical(payload) + b"\n"
         if len(encoded) > self.MAX_JOURNAL_BYTES:
             raise EvolutionJournalError("journal_too_large")
+        atomic_write(self.path, encoded)
 
-        fd, temp_name = tempfile.mkstemp(prefix=self.path.name + ".", suffix=".tmp", dir=str(self.path.parent))
-        try:
-            with os.fdopen(fd, "wb") as handle:
-                handle.write(encoded)
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.replace(temp_name, self.path)
-        finally:
-            try:
-                if os.path.exists(temp_name):
-                    os.unlink(temp_name)
-            except OSError:
-                pass
+    def append(self, **kwargs) -> dict[str, Any]:
+        return self.append_with_status(**kwargs)["record"]
 
-    def append(
+    def append_with_status(self, **kwargs) -> dict[str, Any]:
+        with write_lock(self.path):
+            count = len(self.read_verified()["records"])
+            record = self._append_locked(**kwargs)
+            return {"record": record, "appended": record["sequence"] > count}
+
+    def _append_locked(
         self,
         *,
         candidate_id: str,
@@ -412,9 +405,6 @@ class EvolutionJournal:
             raise EvolutionJournalError("journal_integrity_failed:" + "|".join(verification.reasons))
 
         records = list(payload["records"])
-        if len(records) >= self.MAX_RECORDS:
-            raise EvolutionJournalError("journal_capacity_exceeded")
-
         identity_payload = {
             "candidate_id": candidate_id,
             "proposal_fingerprint": proposal_fingerprint,
@@ -427,6 +417,13 @@ class EvolutionJournal:
         for existing in records:
             if existing.get("event_identity") == event_identity:
                 return dict(existing)
+            other = existing["evidence"]
+            if evidence.get("source") == other.get("source") == "github_actions_v1" and all(
+                evidence.get(key) == other.get(key) for key in ("repository", "run_id", "run_attempt")
+            ):
+                raise EvolutionJournalError("conflicting_ci_attempt")
+        if len(records) >= self.MAX_RECORDS:
+            raise EvolutionJournalError("journal_capacity_exceeded")
 
         prior = [record for record in records if record["candidate_id"] == candidate_id]
         confidence_before = prior[-1]["confidence_after"] if prior else starting_confidence

@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 
 from zoeos_integration.stable_baseline import resolve_verified_stable_baseline
+from skills.evolution.safe_evolution_proposal_engine import VERSION as EVOLUTION_VERSION
+from skills.evolution.runner import COMPONENT_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "releases" / "v0.94.0-p9"
@@ -44,7 +46,7 @@ assert payload["packaging_learning"]["failed_runtime_run"] == 747
 assert payload["packaging_learning"]["resolution"].startswith("Package this bounded Evolution Core improvement as v0.94.0-p9")
 
 manifest = json.loads((ROOT / "skills/evolution/manifest.json").read_text(encoding="utf-8"))
-assert manifest["metadata"]["component_version"] == "0.2.0"
+assert manifest["metadata"]["component_version"] == EVOLUTION_VERSION
 assert manifest["metadata"]["persistent_runtime_learning"] is True
 assert manifest["metadata"]["repository_actions_allowed"] is False
 assert manifest["metadata"]["self_modification_allowed"] is False
@@ -52,7 +54,7 @@ assert manifest["metadata"]["runtime_state_write_scope"] == ".zoeos_runtime/evol
 assert "tests/smoke_test_v0950_evolution_journal.py" in manifest["tests"]
 
 policy = json.loads((ROOT / "skills/evolution/EVOLUTION_CORE_POLICY.json").read_text(encoding="utf-8"))
-assert policy["component_version"] == "0.2.0"
+assert policy["component_version"] == EVOLUTION_VERSION
 assert policy["journal"]["max_records"] == 256
 assert policy["journal"]["verified_success_confidence_delta"] == 0.05
 assert policy["journal"]["failure_confidence_delta"] == -0.1
@@ -65,7 +67,8 @@ for forbidden in ("import subprocess", "import socket", "from urllib", "import r
     assert forbidden not in source, forbidden
 
 runner = (ROOT / "skills/evolution/runner.py").read_text(encoding="utf-8")
-assert 'COMPONENT_VERSION = "0.2.0"' in runner
+assert COMPONENT_VERSION == EVOLUTION_VERSION
+assert tuple(map(int, EVOLUTION_VERSION.split("."))) >= (0, 2, 0)
 assert 'action == "journal_status"' in runner
 assert 'action == "journal_append"' in runner
 assert '"repository_actions_allowed": False' in runner

@@ -11,6 +11,8 @@ from urllib.parse import parse_qs, urlparse
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.voicegen.studio import create_voice_studio_handler
 from skills.zoeforge.runner import ZoeForgeRunner
+from skills.evolution.service import EvolutionRunner, PERMISSIONS as EVOLUTION_PERMISSIONS, chat_payload as evolution_payload
+from skills.evolution.ci_learning import CILearningSync
 from skills.surfacecorrect.service import SurfaceCorrectRunner, PERMISSIONS as SURFACE_PERMISSIONS, chat_payload as surface_payload
 from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession, normalize_chat_text
 from zoeos_integration.connectivity import ConnectivityState
@@ -46,6 +48,11 @@ LEDGER_PATH = Path(os.getenv(
     str(PROJECT_ROOT / ".zoeos_runtime" / "execution_learning.jsonl"),
 ))
 EXECUTION_LEDGER = ExecutionLearningLedger(LEDGER_PATH)
+EVOLUTION_CI = CILearningSync(PROJECT_ROOT, token=os.getenv("ZOEOS_GITHUB_TOKEN") or os.getenv("GITHUB_TOKEN"))
+EVOLUTION = EvolutionRunner(
+    PROJECT_ROOT, execution_path=LEDGER_PATH, ci_sync=EVOLUTION_CI,
+    outcome_path=os.getenv("ZOEOS_EVOLUTION_OUTCOMES") or None,
+)
 ZOECODE = ZoeCodeHost(PROJECT_ROOT)
 OWNER_SESSION = OwnerSessionGate()
 
@@ -166,6 +173,11 @@ COGNITIVE = ZoeCognitiveSession(
     SKILL_REGISTRY,
     ORCHESTRATOR,
     bindings={
+        "evolution": SkillBinding(
+            executor=EVOLUTION.execute,
+            permissions=EVOLUTION_PERMISSIONS,
+            payload_builder=evolution_payload,
+        ),
         "surfacecorrect": SkillBinding(
             executor=SURFACECORRECT.execute,
             permissions=SURFACE_PERMISSIONS,
@@ -230,6 +242,10 @@ class ZoeHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         query = parse_qs(parsed.query)
+        if parsed.path == "/api/evolution/health":
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            return _json(self, 200, EVOLUTION.health())
         if parsed.path.startswith("/api/surfacecorrect/") and not self._coding_authorized():
             return _json(self, 401, {"ok": False, "error": "owner_session_required"})
         if parsed.path == "/api/surfacecorrect/health":
@@ -355,6 +371,8 @@ class ZoeHandler(BaseHTTPRequestHandler):
                 return _json(self, 400, {"ok": False, "error": str(exc)})
         if parsed.path == "/api/chat":
             message = str(body.get("message", ""))
+            if COGNITIVE._detect_skill(normalize_chat_text(message)) == "evolution" and not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to access Evolution's recorded history."})
             if COGNITIVE._detect_skill(normalize_chat_text(message)) == "surfacecorrect" and not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to access local images with ZoeSurfaceCorrect."})
             result = RUNTIME.chat(message)
@@ -523,11 +541,13 @@ def main(argv=None):
     port = httpd.server_port
     print(f"ZoeOS visual shell: http://{args.host}:{port}")
     print(f"ZoeCode owner session: http://127.0.0.1:{port}/session/{OWNER_SESSION.token}")
+    EVOLUTION_CI.start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        EVOLUTION_CI.close()
         httpd.server_close()
         voice_studio.close()
 

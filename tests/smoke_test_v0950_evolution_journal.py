@@ -12,6 +12,7 @@ if str(ROOT) not in sys.path:
 
 from skills.evolution.evolution_journal import EvolutionJournal, EvolutionJournalError
 from skills.evolution.runner import main as evolution_main
+from skills.evolution.safe_evolution_proposal_engine import VERSION as EVOLUTION_VERSION
 
 
 PROPOSAL_A = "a" * 64
@@ -156,7 +157,7 @@ def run():
         try:
             os.chdir(td)
             health = evolution_main({"action": "health"})
-            assert health["component_version"] == "0.2.0"
+            assert health["component_version"] == EVOLUTION_VERSION
             assert health["persistent_runtime_learning"] is True
             assert health["repository_actions_allowed"] is False
             assert health["source_modification_allowed"] is False

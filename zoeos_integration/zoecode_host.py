@@ -15,8 +15,14 @@ from threading import RLock
 from typing import Any, Mapping
 from urllib import error, parse, request
 
+from zoeos_integration.evolution_executor import EvolutionExecutorBridge
+from skills.evolution.safe_evolution_proposal_engine import fingerprint
+from skills.evolution.runtime_store import check_path
+from zoeos_integration.project_state_snapshot import ProjectStateSnapshot
+
 
 MAX_MODEL_RESPONSE_BYTES = 2_000_000
+_CODING_LOAD_LOCK = RLock()
 
 
 class ZoeCodeHostError(RuntimeError):
@@ -140,7 +146,21 @@ class LocalStructuredModel:
         return result
 
 
+def _coding_snapshot(project_root, module_root):
+    paths = [project_root / "modules/ZoeCode/CURRENT.json",
+             module_root / "TRUSTED_EXECUTION_TEST_REGISTRY.json"]
+    paths += sorted((module_root / "zoeos_integration/coding").rglob("*.py"))
+    for path in paths:
+        check_path(path)
+    return ProjectStateSnapshot(project_root).capture([p.relative_to(project_root).as_posix() for p in paths])
+
+
 def _load_coding_module(project_root: Path):
+    with _CODING_LOAD_LOCK:
+        return _load_coding_module_locked(project_root)
+
+
+def _load_coding_module_locked(project_root: Path):
     pointer_path = project_root / "modules" / "ZoeCode" / "CURRENT.json"
     try:
         pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
@@ -154,10 +174,13 @@ def _load_coding_module(project_root: Path):
     init_path = package_dir / "__init__.py"
     if not init_path.is_file():
         raise ZoeCodeHostError("zoecode_version_package_missing")
-    name = "_zoeos_versioned_zoecode"
+    source_snapshot = _coding_snapshot(project_root, package_dir.parents[1])
+    name = "_zoeos_versioned_zoecode_" + fingerprint(str(package_dir.resolve()))
     cached = sys.modules.get(name)
     if cached is not None:
-        return cached, package_dir.parents[1]
+        if cached.__zoeos_source_snapshot__ != source_snapshot:
+            raise ZoeCodeHostError("coding_runtime_changed_restart_required")
+        return cached, package_dir.parents[1], source_snapshot
     spec = importlib.util.spec_from_file_location(name, init_path, submodule_search_locations=[str(package_dir)])
     if spec is None or spec.loader is None:
         raise ZoeCodeHostError("zoecode_version_package_unloadable")
@@ -165,10 +188,15 @@ def _load_coding_module(project_root: Path):
     sys.modules[name] = module
     try:
         spec.loader.exec_module(module)
+        if _coding_snapshot(project_root, package_dir.parents[1]) != source_snapshot:
+            raise ZoeCodeHostError("coding_runtime_changed_restart_required")
+        module.__zoeos_source_snapshot__ = source_snapshot
     except Exception:
-        sys.modules.pop(name, None)
+        for loaded in list(sys.modules):
+            if loaded == name or loaded.startswith(name + "."):
+                sys.modules.pop(loaded, None)
         raise
-    return module, package_dir.parents[1]
+    return module, package_dir.parents[1], source_snapshot
 
 
 class ZoeCodeHost:
@@ -176,7 +204,8 @@ class ZoeCodeHost:
 
     def __init__(self, project_root: str | os.PathLike[str], model: LocalStructuredModel | None = None):
         self.project_root = Path(project_root).resolve()
-        coding, module_root = _load_coding_module(self.project_root)
+        coding, module_root, self._coding_source = _load_coding_module(self.project_root)
+        self._coding_module_root = module_root
         execution_registry = json.loads(
             (module_root / "TRUSTED_EXECUTION_TEST_REGISTRY.json").read_text(encoding="utf-8")
         )
@@ -193,17 +222,29 @@ class ZoeCodeHost:
         self.ledger = coding.CodingReceiptLedger(
             self.project_root / ".zoeos_runtime" / "zoecode_receipts.jsonl"
         )
+        self.evolution = EvolutionExecutorBridge(self.project_root)
         self._lock = RLock()
+        self._check_coding_runtime()
+
+    def _check_coding_runtime(self):
+        if _coding_snapshot(self.project_root, self._coding_module_root) != self._coding_source:
+            raise ZoeCodeHostError("coding_runtime_changed_restart_required")
 
     def health(self, *, probe_model: bool = True) -> dict[str, Any]:
+        try:
+            self._check_coding_runtime()
+            runtime_source = {"ok": True}
+        except (ValueError, OSError, ZoeCodeHostError):
+            runtime_source = {"ok": False, "error": "coding_runtime_changed_restart_required"}
         return {
-            "ok": True,
+            "ok": runtime_source["ok"],
             "component": "zoecode_host",
             "component_version": "1.0.0",
             "mode": "local_preview_then_owner_approval",
             "api_keys_required": False,
             "cloud_fallback": False,
             "pending_proposals": self.store.count(),
+            "runtime_source": runtime_source,
             "model": self.model.health() if probe_model else {"endpoint": self.model.endpoint, "probed": False},
             "preview": self.coordinator.health(),
             "executor": self.executor.health(),
@@ -212,6 +253,7 @@ class ZoeCodeHost:
 
     def preview(self, prompt: str, declared_paths: list[str] | None = None) -> dict[str, Any]:
         with self._lock:
+            self._check_coding_runtime()
             result = self.coordinator.preview(prompt, declared_paths=declared_paths)
             result["apply_supported"] = True
             pending = self.store.put(result)
@@ -221,16 +263,70 @@ class ZoeCodeHost:
     def apply(self, request_id: str, *, confirmed: bool) -> dict[str, Any]:
         if confirmed is not True:
             raise ZoeCodeHostError("explicit_confirmation_required")
-        with self._lock:
+        with self._lock, self.evolution.lock():
+            self._check_coding_runtime()
+            self.evolution.receipts()
             preview = self.store.claim(request_id)
-            approval = self.executor.issue_approval(preview)
-            result = self.executor.apply(preview, approval)
-            receipt = self.ledger.append(result)
-            result["receipt"] = {
-                "sequence": receipt["sequence"],
-                "record_hash": receipt["record_hash"],
-            }
+            binding = preview.get("evolution_binding")
+            if binding is not None:
+                self.evolution.preflight(request_id, binding)
+                expected_tree = self.evolution.validate_preview(binding, preview)
+                return self._apply(preview, binding=binding, expected_tree=expected_tree)
+            return self._apply(preview)
+
+    def preview_evolution(self, proposal: dict, *, repository: str, declared_paths: list[str] | None = None) -> dict[str, Any]:
+        """Trusted-host entry only; the usual owner must still review/approve the diff.
+
+        No HTTP/chat route accepts this binding. The retained proposal supplies
+        planning context, never execution permission or a claim of completed tests.
+        """
+        with self._lock:
+            self._check_coding_runtime()
+            binding = self.evolution.prepare(proposal, repository)
+            selected = binding["proposal"]["selected_candidate"]
+            prompt = (selected["title"] + "\n" + selected["summary"] + "\nRequired tests:\n" +
+                      "\n".join(selected["required_tests"]) + "\nRollback: " + selected["rollback_plan"])
+            result = self.coordinator.preview(prompt, declared_paths=declared_paths)
+            self.evolution.validate_preview(binding, result)
+            result["request_id"] = "zoecode_" + fingerprint({"request": result["request_id"], "binding": binding})[:24]
+            result["evolution_binding"] = binding
+            result["apply_supported"] = True
+            result["host_apply"] = self.store.put(result)
             return result
+
+    def register_evolution_change(self, request_id: str, *, candidate_head_sha: str) -> dict[str, Any]:
+        """Trusted post-commit hook. Verifies an existing commit; never creates one."""
+        with self._lock:
+            return self.evolution.register(request_id, candidate_head_sha)
+
+    def _apply(self, preview, *, binding=None, expected_tree=None):
+        # Approval issuance and the executor remain the existing authority path.
+        approval = self.executor.issue_approval(preview)
+        result = self.executor.apply(preview, approval)
+        try:
+            receipt = self.ledger.append(result)
+        except (ValueError, OSError) as exc:
+            # Execution already finished. Preserve the actual mutation/test
+            # result, but grant no registration without its durable receipt.
+            result["receipt"] = {"state": "retention_failed", "error_class": type(exc).__name__}
+            if binding is not None:
+                result["evolution_registration"] = {"state": "retention_failed", "error_class": type(exc).__name__}
+            return result
+        result["receipt"] = {
+            "sequence": receipt["sequence"],
+            "record_hash": receipt["record_hash"],
+        }
+        if binding is not None:
+            result["evolution_registration"] = {"state": "not_applied"}
+            if result.get("ok") is True and result.get("applied") is True:
+                try:
+                    self.evolution.retain(preview, binding, expected_tree, approval, result, receipt)
+                    result["evolution_registration"] = {"state": "awaiting_candidate_commit"}
+                except (ValueError, OSError) as exc:
+                    # Files were applied. Do not imply rollback or invite an
+                    # apply replay when only handoff retention has failed.
+                    result["evolution_registration"] = {"state": "retention_failed", "error_class": type(exc).__name__}
+        return result
 
 
 class OwnerSessionGate:
@@ -287,4 +383,3 @@ class OwnerSessionGate:
             if parsed.scheme != "http" or not self._host_is_loopback(parsed.netloc, server_port):
                 return False
         return True
-

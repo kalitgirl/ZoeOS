@@ -1,24 +1,50 @@
 ---
 name: evolution
-description: Learn from verified ZoeOS outcomes, retain bounded confidence evidence, and propose the next testable improvement without directly modifying the repository.
+description: Propose the next testable ZoeOS improvement from recorded skill executions and CI outcomes, preserving persistent learning. Use for requests such as what should we improve next, review your development progress, or Zoe Evolution status.
 ---
 
 # Zoe Evolution
 
-Use this skill when ZoeOS needs to learn from verified successes and failures, rank bounded improvement candidates, preserve verified outcome evidence across sessions, or prepare the next safe development proposal.
+Use the existing ChatBox binding in `service.py` for owner requests. Accept
+`/skill evolution help`, `status`, or `propose`, and the supported natural-language
+requests. Read evidence only from the host-configured journal paths. Never accept
+journal paths, outcomes, scores, candidate definitions or permissions from chat.
 
-## Operating rules
+Rank the maintained `candidates.json` backlog and investigations derived from
+recorded runtime failures. Explain when a suggestion has no matching development
+history. Treat failed runtime executions as reasons to investigate; treat failed
+attempts at a specific development candidate as reasons to lower its ranking.
 
-- Proposals remain advisory evidence only. This skill cannot modify ZoeOS source code, create branches, push, merge, deploy, or promote releases.
-- Every candidate must declare deterministic tests and a rollback plan.
-- Preserve Zoe's canonical identity, the single-Zoe-avatar rule, owner authorization boundaries, stable validation gates, and destructive-change safeguards.
-- Prefer high-benefit, high-confidence, testable, reversible changes while penalizing risk.
-- Retain both successful and failed outcomes as learning evidence.
-- Persist learning only through the bounded Evolution Journal at `.zoeos_runtime/evolution/evolution-journal.json`; journal persistence is runtime state, not a repository action.
-- Accept a success learning record only when validation is explicitly reported as passed. Failures remain failures and lower confidence rather than being rewritten as success.
-- Journal records are hash-chained, the complete journal is fingerprinted, exact event replays are idempotent, and corrupt history blocks further learning writes.
-- Store metadata-only evidence. Secret-, credential-, token-, password-, and API-key-labelled evidence is rejected.
-- Journal confidence is an advisory learning signal. It does not grant execution authority and does not bypass proposal tests, rollback requirements, readiness checks, owner approval, or release validation.
-- Any later executor must independently revalidate the current repository state and permissions before acting.
+Verify each journal snapshot's chain, record semantics, source fingerprints and
+unique attempt identities. Block on invalid evidence. Exclude Evolution's own
+proposal receipts from learning. Bind the scoped source snapshot and exact
+consumed evidence to the proposal. Do not claim that a hash authenticates who
+produced a record, or that the scoped snapshot identifies the full repository HEAD.
 
-The machine-readable runtime contract and deterministic tests are declared in `manifest.json`.
+Keep every proposal advisory. Require explicit tests and a rollback plan. Preserve
+canonical Zoe identity, one visible avatar, owner authorization and existing
+validation boundaries. Route any later code change through the existing separately
+reviewed development system; this skill cannot edit, execute, stage, push, merge
+or promote.
+
+Keep the ChatBox binding read-only. Use `ci_learning.register_change` only from a
+trusted development host that retains the proposal, baseline, candidate commit
+and development authorization decision. Let the separate host synchronizer read
+completed GitHub runtime validations into the existing Evolution Journal. Bind
+repository, workflow, revision and run attempt; retain earlier failed reruns.
+Treat incomplete, cancelled and skipped validations as neutral. Report sync errors
+and use only previously verified history while GitHub is unavailable.
+
+Preserve the existing `runner.main` journal actions for trusted host compatibility;
+never route them from chat. Persist CI imports only in the existing bounded
+`.zoeos_runtime/evolution/evolution-journal.json`. Serialize writers and preserve
+idempotence even at capacity. Keep the original journal confidence calibration
+visible, but use each CI outcome once in ranking. Retain older metadata-only
+records without inventing missing commit or authorization bindings.
+
+Use `runner.main` proposal/verification actions for caller-supplied inputs. Its
+legacy observation aliases do not become trusted learning evidence. Schema-2
+verification replays ranking from the bound inputs. Treat fingerprints as integrity
+checks, not authentication, test execution proof, or permission to act.
+See [the runtime and evidence contract](../../docs/EVOLUTION.md) for configuration,
+limits and developer usage. The tests and component version are in `manifest.json`.
