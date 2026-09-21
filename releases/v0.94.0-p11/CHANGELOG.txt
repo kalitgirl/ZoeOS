@@ -1,0 +1,11 @@
+ZoeOS v0.94.0-p11 — Snapshot-Bound Evolution Proposal Preparation
+
+- Starts from verified v0.94.0-p10 artifact SHA-256 4d994590e20d71a817524e6cb5d4db8327b29807e61aebe04f0d4c5a6cb4d307.
+- Adds SnapshotBoundProposalPreparer as an additive bridge between the verified Evolution learning snapshot and the existing Safe Evolution Proposal Engine.
+- Requires EvolutionLearningSnapshot.verify_current before any snapshot confidence can influence proposal ranking.
+- Binds the exact snapshot and journal fingerprints into proposal provenance and rejects stale or tampered learning.
+- Uses verified snapshot confidence only for matching candidate IDs; candidates absent from the snapshot retain their declared confidence.
+- Does not re-trust raw learned outcomes in this handoff and replays the resulting proposal deterministically.
+- Adds reusable instructions and a component manifest for later host orchestration.
+- Grants no source-editing, command-execution, memory-persistence, repository, push, merge, deployment, or promotion authority.
+- TDD RED was observed on commit 2f8d1c67a0e21fcca4039c2638d163d800e45590 in runtime validation #773; implementation commit 28467eeb354a3e565524edd9c6b2514b04e42f02 passed runtime validation #776 and source snapshot #114.
