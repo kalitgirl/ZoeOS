@@ -165,13 +165,12 @@ def _blocked(
             "current_repository_commit_sha": current_anchor["current_repository_commit_sha"],
             "repository_commit_role": "external_reference_only",
             "repository_commit_matches_tree_verified": False,
-            "delta": {
-                "fingerprint_sha256": delta["fingerprint_sha256"],
+            "delta": _seal({
                 "change_count": delta["change_count"],
                 "added": list(delta["added"]),
                 "removed": list(delta["removed"]),
                 "modified": list(delta["modified"]),
-            },
+            }),
             "authority": _authority(),
             "learning_hook": {
                 "evidence_kind": "anchor_bound_safe_step_preparation",
