@@ -1,0 +1,29 @@
+{
+  "schema": "zoeos.anchor-bound-planner-manifest.v1",
+  "component": "AnchorBoundSafeStepPlanner",
+  "entrypoint": "zoeos_integration/anchor_bound_planner.py",
+  "policy": "zoeos_integration/ANCHOR_BOUND_PLANNER_POLICY.json",
+  "instructions": "zoeos_integration/ANCHOR_BOUND_PLANNER_README.md",
+  "learning_rules": "zoeos_integration/ANCHOR_BOUND_PLANNER_LEARNING_RULES.json",
+  "focused_test": "tests/smoke_test_v0940_anchor_bound_planner.py",
+  "stable_base": {
+    "version": "0.94.0-p8",
+    "artifact": "releases/v0.94.0-p8/ZoeOS_v0.94.0-p8_stable_step.json",
+    "sha256": "d056e5bcda26877113ba597f5799b25af61a158554722f303ac93ee2e8e9510c",
+    "verified_candidate_commit": "75344828314fcfafaa645a064910abbc3f4ad85c",
+    "verified_merge_commit": "ae67a0f5b3874b3ad54ab90be3b074458e2373e7",
+    "checksum": "releases/v0.94.0-p8/SHA256SUMS.txt"
+  },
+  "purpose": "Bind a previously verified advisory next-step plan to the exact checksum-verified stable artifact and an unchanged ProjectStateAnchor, blocking and surfacing byte drift before any implementation handoff.",
+  "component_version": "0.1.0",
+  "release_status": "unpublished_component",
+  "contract_test": "tests/smoke_test_v0940_anchor_bound_planner_contract.py",
+  "planner_entrypoint": "zoeos_integration.anchor_bound_planner.inspect_and_plan_from_verified_p8",
+  "publication_contract": "zoeos_integration/STABLE_PUBLICATION_CONTRACT_ANCHOR_BOUND_P8.json",
+  "historical_verified_repository_base": {
+    "commit": "7c7c62eaf27878cffa767e6e9de004c72420e482",
+    "runtime_validation_run": 35224356068,
+    "integration_run": 35224355857
+  },
+  "integration_base_commit": "27743e60a383b695bfd4061260828ba18b5738be"
+}

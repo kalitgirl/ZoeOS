@@ -1,0 +1,66 @@
+{
+  "contract_id": "anchor-bound-planner-verified-p8",
+  "maintenance_chain": [
+    {
+      "artifact": "releases/v0.94.0-p1/ZoeOS_v0.94.0-p1_stable_step.json",
+      "artifact_sha256": "ad6553e9ed8d2ad684e055310fa828b1c53e87ddae1cced90a077666b45229fa",
+      "kind": "maintenance",
+      "version": "0.94.0-p1"
+    },
+    {
+      "artifact": "releases/v0.94.0-p2/ZoeOS_v0.94.0-p2_stable_step.json",
+      "artifact_sha256": "d55adbde346e09e67795b1cec3c87584d74e74073bfb053f1668c476c8880e34",
+      "kind": "maintenance",
+      "version": "0.94.0-p2"
+    },
+    {
+      "artifact": "releases/v0.94.0-p3/ZoeOS_v0.94.0-p3_stable_step.json",
+      "artifact_sha256": "6efc787c22e9c442dd760ceac73a628fadc39260409ca89a105513cfee9f6374",
+      "kind": "maintenance",
+      "version": "0.94.0-p3"
+    },
+    {
+      "artifact": "releases/v0.94.0-p4/ZoeOS_v0.94.0-p4_stable_step.json",
+      "artifact_sha256": "d89ed9a21c7e78d607cf471d0e711602148e8f59137ada057d958f9609d560d1",
+      "kind": "maintenance",
+      "version": "0.94.0-p4"
+    },
+    {
+      "artifact": "releases/v0.94.0-p5/ZoeOS_v0.94.0-p5_stable_step.json",
+      "artifact_sha256": "778d329dfa8f772acecd67adb1e4717f24e6e06b7562f3004e4a92cc6cf3d690",
+      "kind": "maintenance",
+      "version": "0.94.0-p5"
+    },
+    {
+      "artifact": "releases/v0.94.0-p6/ZoeOS_v0.94.0-p6_stable_step.json",
+      "artifact_sha256": "d7e92f6b8614dd252749686236f166fc1264148e3aa4302909f6737a5cfc0b65",
+      "kind": "maintenance",
+      "version": "0.94.0-p6"
+    },
+    {
+      "artifact": "releases/v0.94.0-p7/ZoeOS_v0.94.0-p7_stable_step.json",
+      "artifact_sha256": "5470229ea743355adbd46150ab3ac9c4e59cd161cf133e6b5d70a96cc7e2a48a",
+      "kind": "maintenance",
+      "version": "0.94.0-p7"
+    },
+    {
+      "artifact": "releases/v0.94.0-p8/ZoeOS_v0.94.0-p8_stable_step.json",
+      "artifact_sha256": "d056e5bcda26877113ba597f5799b25af61a158554722f303ac93ee2e8e9510c",
+      "kind": "maintenance",
+      "version": "0.94.0-p8"
+    }
+  ],
+  "numeric_stable": {
+    "artifact": "releases/v0.94.0/ZoeOS_v0.94.0_stable_step.json",
+    "artifact_sha256": "32665bd5cdea9f4c7a696edb1fe343fb30f33d4083299320050be3528a8b1fe0",
+    "kind": "numeric_stable",
+    "version": "0.94.0"
+  },
+  "publication_policy": {
+    "authority": "advisory_only",
+    "history_mode": "append_only",
+    "numeric_successor_gate": "explicit_review_after_contract_validation",
+    "snapshot_mode": "immutable_per_step"
+  },
+  "schema": "zoeos.stable-publication-contract.v1"
+}
