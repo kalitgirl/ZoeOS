@@ -49,10 +49,17 @@ verification = revalidate_anchor_bound_plan(bundle, plan, retained, root, **inpu
   missing capabilities and values such as `0` are rejected.
 - Genuine upstream failures do not need a candidate or gates. They produce
   deterministic blocked review evidence and can never yield `verified: true`.
+- A ready upstream plan containing `reason` is contradictory and is rejected,
+  even when that value is empty, null or false. Blocking evidence is never dropped
+  to manufacture a ready handoff.
 - Ready candidates must contain exactly the five SafeStepPlanner candidate
   fields, with `numeric_stable_candidate` kind, canonical numeric base, the
   planner's next-minor successor, and the anchor's exact maintenance version/digest.
 - The mandatory anchor gate counts toward the maximum of 32 unique gates.
+- Both filesystem entry points enforce positive integer scan budgets of at most
+  10,000 files and 100,000,000 bytes before reading the workspace. Callers may
+  lower these budgets, but cannot increase the policy ceilings. Booleans,
+  fractional values and out-of-range budgets are rejected rather than clamped.
 - `prepare_anchor_bound_plan` only binds supplied historical snapshots for review.
   Use `inspect_and_prepare_anchor_bound_plan` to inspect current bytes.
 - `revalidate_anchor_bound_plan` now requires the project root, stable artifact,

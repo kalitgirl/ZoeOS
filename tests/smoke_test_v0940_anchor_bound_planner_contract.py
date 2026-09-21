@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from zoeos_integration.stable_publication_contract import verify_publication_contract
+from zoeos_integration import anchor_bound_planner
 
 manifest = json.loads((ROOT / "zoeos_integration/ANCHOR_BOUND_PLANNER_MANIFEST.json").read_text())
 assert manifest["release_status"] == "unpublished_component"
@@ -16,6 +17,8 @@ for key in ("entrypoint", "policy", "instructions", "learning_rules", "focused_t
     assert (ROOT / manifest[key]).is_file(), key
 policy = json.loads((ROOT / manifest["policy"]).read_text())
 assert policy["limits"]["maximum_required_gates"] == 32
+assert policy["limits"]["maximum_project_files"] == anchor_bound_planner._MAX_PROJECT_FILES == 10_000
+assert policy["limits"]["maximum_project_bytes"] == anchor_bound_planner._MAX_PROJECT_BYTES == 100_000_000
 assert all(value is False for value in policy["authority"].values())
 rules = json.loads((ROOT / manifest["learning_rules"]).read_text())
 assert rules["persistence_authority"] is False
