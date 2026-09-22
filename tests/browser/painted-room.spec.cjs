@@ -230,6 +230,27 @@ test('missing turnaround atlas retains decoded fallback through workspace change
     await page.locator(`.nav-item[data-view="${view}"]`).click();
     await expectFallbackPresence(page);
   }
+  const fallback = page.locator('#zoeAvatar');
+  await page.getByRole('button', {name: 'Wave', exact: true}).click();
+  await expect(fallback).toHaveCSS('animation-name', 'waveBody');
+  const firstTransform = await fallback.evaluate(node => getComputedStyle(node).transform);
+  await expect.poll(() => fallback.evaluate(node => getComputedStyle(node).transform)).not.toBe(firstTransform);
+  await expectFallbackPresence(page);
+  // Exercise the speech class cue without requesting native audio, and the
+  // shipped gesture entry point for a fidget without a dedicated UI button.
+  await page.evaluate(() => {
+    window.gesture('idle', 0, false);
+    document.getElementById('zoeAvatar').classList.add('speaking');
+  });
+  await expect(fallback).toHaveCSS('animation-name', 'talkBob');
+  await page.evaluate(() => {
+    document.getElementById('zoeAvatar').classList.remove('speaking');
+    window.gesture('hair_play', 1800, false);
+  });
+  await expect(fallback).toHaveCSS('animation-name', 'fallbackTilt');
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await expect(fallback).toHaveCSS('animation-name', 'none');
+  await expectFallbackPresence(page);
   await capture(page, testInfo, 'atlas-failure-visible-fallback');
 });
 
