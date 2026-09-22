@@ -1,0 +1,54 @@
+name: ZoeCode Docker grading
+
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/zoecode/**'
+      - 'tests/*zoecode*'
+      - 'zoeos_integration/zoecode_model.py'
+      - '.github/workflows/zoecode-docker.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'benchmarks/zoecode/**'
+      - 'tests/*zoecode*'
+      - 'zoeos_integration/zoecode_model.py'
+      - '.github/workflows/zoecode-docker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  real-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Provision trusted Python grader on disposable runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull python:3.11-slim-bookworm
+          image_id="$(docker image inspect --format '{{.Id}}' python:3.11-slim-bookworm)"
+          [[ "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "ZOECODE_GRADER_IMAGE=$image_id" >> "$GITHUB_ENV"
+
+      - name: Verify real grading and cleanup
+        run: >-
+          python tests/integration_zoecode_docker.py
+          --grader-image "$ZOECODE_GRADER_IMAGE"
+          --output "$RUNNER_TEMP/zoecode-docker-evidence.json"
+
+      - name: Retain container evidence (not model benchmark results)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zoecode-docker-evidence
+          path: ${{ runner.temp }}/zoecode-docker-evidence.json
+          if-no-files-found: warn
+          retention-days: 30

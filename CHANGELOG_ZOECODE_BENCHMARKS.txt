@@ -12,5 +12,17 @@ ZoeCode benchmark foundation — 2026-09-22
   unverified and general performance/Codex parity claims as unestablished.
 - Add offline synthetic tests and preserve published ZoeCode v1.0.0 unchanged.
 
-Validation scope: synthetic harness and existing host/module smoke tests only.
-No real local model or Docker runtime was available in the implementation session.
+Follow-up: reliable failures and real-container gate — 2026-09-22
+
+- Preserve infrastructure failures as incomplete runs with no aggregate score,
+  rather than reporting a model server outage as a zero-percent coding result.
+- Enforce absolute local HTTP deadlines across headers and body. Preserve result
+  records when the model artifact disappears before the final integrity check.
+- Reject timed-out or truncated Docker inspection/cleanup confirmations.
+- Add 12 real Docker integration checks and a read-only GitHub Actions workflow
+  recording exact image identity, source hashes, outcomes and confirmed cleanup.
+- Expand local regression coverage to 33 tests, including real HTTP drip fixtures.
+
+Validation scope: offline harness tests and a real-container CI gate. The gate's
+actual run outcome is recorded by GitHub Actions, not inferred from unit tests.
+No real local model capability score has been measured by this change.

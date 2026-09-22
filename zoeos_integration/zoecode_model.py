@@ -2,19 +2,30 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import http.client
 from ipaddress import ip_address
 import json
 import math
 import os
+import socket
+import threading
 import time
 from typing import Any, Mapping
-from urllib import error, parse, request
+from urllib import parse, request
 
 MAX_MODEL_RESPONSE_BYTES = 2_000_000
 
 
 class ZoeCodeHostError(RuntimeError):
     """A safe, user-displayable ZoeCode host failure."""
+
+
+class LocalModelUnavailable(ZoeCodeHostError):
+    """The endpoint failed, so its output cannot be scored as model ability."""
+
+
+class LocalModelResponseError(ZoeCodeHostError):
+    """The endpoint answered, but did not produce a usable structured response."""
 
 
 class _NoRedirect(request.HTTPRedirectHandler):
@@ -65,22 +76,63 @@ class LocalStructuredModel:
         self.model_name = model_name or os.getenv("ZOEOS_LOCAL_CODING_MODEL", "zoecode-local")
         self.seed, self.max_tokens, self.temperature = seed, max_tokens, temperature
         self.last_observation: dict[str, Any] = {}
-        self._opener = request.build_opener(request.ProxyHandler({}), _NoRedirect())
 
     def _open_json(self, req: request.Request) -> dict[str, Any]:
+        # Direct numeric-loopback HTTP has neither proxy lookup nor redirects.
+        # A socket inactivity timeout alone does not bound a slowly dripped body
+        # (or response headers). Close the socket at the absolute deadline too.
+        endpoint = parse.urlsplit(_loopback_url(req.full_url))
+        connection = http.client.HTTPConnection(endpoint.hostname, endpoint.port,
+                                                timeout=self.timeout_seconds)
+        expired = threading.Event()
+        active_socket = None
+        response = None
+        deadline = time.monotonic() + self.timeout_seconds
+
+        def interrupt():
+            expired.set()
+            current = active_socket or connection.sock
+            if current is not None:
+                try:
+                    current.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+                current.close()
+
+        watchdog = threading.Timer(self.timeout_seconds, interrupt)
+        watchdog.daemon = True
+        watchdog.start()
         try:
-            with self._opener.open(req, timeout=self.timeout_seconds) as response:
-                raw = response.read(MAX_MODEL_RESPONSE_BYTES + 1)
-        except (error.HTTPError, error.URLError, TimeoutError, OSError) as exc:
-            raise ZoeCodeHostError("local_model_unavailable:" + type(exc).__name__) from exc
+            connection.connect()
+            active_socket = connection.sock
+            if expired.is_set() or time.monotonic() >= deadline:
+                raise LocalModelUnavailable("local_model_request_deadline")
+            connection.request(req.get_method(), endpoint.path, body=req.data,
+                               headers=dict(req.header_items()))
+            response = connection.getresponse()
+            if not 200 <= response.status < 300:
+                raise LocalModelUnavailable("local_model_http_error:" + str(response.status))
+            raw = response.read(MAX_MODEL_RESPONSE_BYTES + 1)
+            if expired.is_set() or time.monotonic() >= deadline:
+                raise LocalModelUnavailable("local_model_request_deadline")
+        except (http.client.HTTPException, TimeoutError, OSError) as exc:
+            code = "local_model_request_deadline" if expired.is_set() else "local_model_unavailable:" + type(exc).__name__
+            raise LocalModelUnavailable(code) from exc
+        finally:
+            watchdog.cancel()
+            if response is not None:
+                response.close()
+            connection.close()
+            if active_socket is not None:
+                active_socket.close()
         if len(raw) > MAX_MODEL_RESPONSE_BYTES:
-            raise ZoeCodeHostError("local_model_response_too_large")
+            raise LocalModelResponseError("local_model_response_too_large")
         try:
             value = json.loads(raw)
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise ZoeCodeHostError("local_model_returned_invalid_json") from exc
+        except (UnicodeDecodeError, ValueError, RecursionError) as exc:
+            raise LocalModelResponseError("local_model_returned_invalid_json") from exc
         if not isinstance(value, dict):
-            raise ZoeCodeHostError("local_model_response_must_be_object")
+            raise LocalModelResponseError("local_model_response_must_be_object")
         return value
 
     def health(self) -> dict[str, Any]:
@@ -88,7 +140,7 @@ class LocalStructuredModel:
         health_url = parse.urlunsplit((endpoint.scheme, endpoint.netloc, "/health", "", ""))
         try:
             result = self._open_json(request.Request(health_url, method="GET"))
-            ready = result.get("status") in {"ok", "ready"} or result.get("ok") is True
+            ready = result.get("status") in ("ok", "ready") or result.get("ok") is True
         except ZoeCodeHostError as exc:
             return {
                 "ok": False,
@@ -156,15 +208,15 @@ class LocalStructuredModel:
             if reason in {"stop", "length", "content_filter", "tool_calls"}:
                 self.last_observation["finish_reason"] = reason
         except (KeyError, IndexError, TypeError) as exc:
-            raise ZoeCodeHostError("local_model_response_shape_invalid") from exc
+            raise LocalModelResponseError("local_model_response_shape_invalid") from exc
         if isinstance(content, Mapping):
             return deepcopy(dict(content))
         if not isinstance(content, str):
-            raise ZoeCodeHostError("local_model_content_must_be_json")
+            raise LocalModelResponseError("local_model_content_must_be_json")
         try:
             result = json.loads(content)
-        except json.JSONDecodeError as exc:
-            raise ZoeCodeHostError("local_model_content_invalid_json") from exc
+        except (ValueError, RecursionError) as exc:
+            raise LocalModelResponseError("local_model_content_invalid_json") from exc
         if not isinstance(result, dict):
-            raise ZoeCodeHostError("local_model_content_must_be_object")
+            raise LocalModelResponseError("local_model_content_must_be_object")
         return result

@@ -17,7 +17,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from zoeos_integration.zoecode_model import LocalStructuredModel
+from zoeos_integration.zoecode_model import LocalModelUnavailable, LocalStructuredModel
 from benchmarks.zoecode.sandbox import DockerGrader, SandboxUnavailable
 
 HERE = Path(__file__).resolve().parent
@@ -121,6 +121,10 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
         temperature=0, timeout_seconds=timeout_seconds)
     grader = _grader if _grader is not None else DockerGrader(image_id)
     coding, package = load_coding()
+
+    class EndpointFailure(coding.CodingPreviewError):
+        """Preserve infrastructure classification across the coordinator boundary."""
+
     suite = read_json(HERE / "tasks.json")
     source_sha = source_fingerprint(package)
     report = {
@@ -170,6 +174,8 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
                         output = model.generate(stage, payload, schema)
                         call["returned_object"] = isinstance(output, dict)
                         return output
+                    except LocalModelUnavailable as exc:
+                        raise EndpointFailure("local_model_unavailable") from exc
                     finally:
                         call["seconds"] = time.perf_counter() - call_start
                         observation = getattr(model, "last_observation", {})
@@ -198,6 +204,11 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
                         row["grading_seconds"] = time.perf_counter() - grade_start
                         row["passed"] = outcome["passed"] is True
                         row["failure_kind"] = None if row["passed"] else outcome["reason"]
+                except EndpointFailure:
+                    row["passed"] = None
+                    row["failure_kind"] = "local_model_unavailable"
+                    report["status"] = "incomplete"
+                    report["blocker"] = "local_model_unavailable"
                 except (SandboxUnavailable, OSError) as exc:
                     row["passed"] = None
                     row["failure_kind"] = type(exc).__name__
@@ -212,10 +223,13 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
                     break
             if report["status"] == "incomplete":
                 break
-        if source_fingerprint(package) != source_sha:
-            report["status"], report["blocker"] = "incomplete", "evaluation_source_changed"
-        if file_digest(weights) != profile["weights_sha256"]:
-            report["status"], report["blocker"] = "incomplete", "weights_artifact_changed"
+        try:
+            if source_fingerprint(package) != source_sha:
+                report["status"], report["blocker"] = "incomplete", "evaluation_source_changed"
+            if file_digest(weights) != profile["weights_sha256"]:
+                report["status"], report["blocker"] = "incomplete", "weights_artifact_changed"
+        except OSError:
+            report["status"], report["blocker"] = "incomplete", "evaluation_artifact_unavailable"
     report["summary"] = summarize(report["rows"], report["status"] == "complete")
     report["report_sha256"] = digest(report)
     return report

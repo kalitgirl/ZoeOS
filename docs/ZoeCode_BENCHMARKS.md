@@ -32,7 +32,9 @@ Requires Python 3.11+, a running llama.cpp-compatible local server with `/health
 and JSON-schema chat completions, and a trusted local Docker image containing
 `python`. Start/configure those separately. This command will not provision them.
 Only numeric loopback HTTP model URLs are accepted; proxies and redirects are
-disabled. Benchmarks use temperature 0, seed 0 and max_tokens 2048 by default.
+disabled. Each model request has an absolute deadline, including response headers
+and body; a server trickling bytes cannot extend that deadline. Benchmarks use
+temperature 0, seed 0 and max_tokens 2048 by default.
 The server may not honor seed deterministically; repeats are still required.
 
 Copy `benchmarks/zoecode/profile.example.json` to a private location and replace
@@ -56,6 +58,10 @@ The output path must not exist. Keep run reports outside the source tree or unde
 the already-ignored `.zoeos_runtime/` directory. A complete run exits 0; blocked
 or incomplete runs exit 2 and never receive an aggregate resolved score. Invalid
 command/configuration inputs can fail before a usable report is produced.
+Endpoint loss during generation marks the run incomplete, preserving completed
+attempts without converting the outage into a model failure score. Malformed
+generated responses still count as failed attempts. A missing or changed model
+artifact at the final integrity check also prevents an aggregate score.
 Three tasks × three repeats = nine attempts, not nine independent coding tasks.
 There is no warm-up excluded from timings; the first measured request can include
 model loading. Record equivalent starting conditions for baseline comparisons.
@@ -98,14 +104,45 @@ of Codex parity or superiority over local models can be emitted by this runner.
 ## Validate the harness without a model
 
 ```bash
-python -m unittest discover -s tests -p test_zoecode_benchmark.py -v
+python -m unittest discover -s tests -p 'test_zoecode_benchmark*.py' -v
 python tests/smoke_test_v101_zoecode_host.py
 ```
 
 These use clearly labelled synthetic responses. They are harness tests, never
 model scores. `tests/smoke_test_v101_zoecode_benchmarks.py` adds them to the
-existing runtime CI smoke loop without changing workflow permissions.
-The real Docker worker path still needs an actual sandbox run on
-the target machine. After the first real run, repeat with a second pinned local
-model under identical conditions. Only then expand to held-out public benchmark
-adapters; retain smoke and public-benchmark results as separate series.
+existing runtime CI smoke loop. These tests include actual loopback HTTP fixtures
+for endpoint loss and trickled-response deadlines; those fixtures are not models.
+
+## Real container integration gate
+
+The separate **ZoeCode Docker grading** workflow provisions the official
+`python:3.11-slim-bookworm` image on a disposable GitHub runner, resolves its
+immutable image ID, then invokes the production `DockerGrader`. The evaluator
+itself still never pulls an image. The provisioning tag may change between CI
+runs; the evidence records the exact local image ID and repository digests used.
+Use the recorded digest to provision the same image for a reproduction. Model
+comparisons continue to require identical grading image IDs.
+
+The 12 fixed checks cover all three public task solutions, wrong/missing/malformed
+answers, syntax errors, input mutation, non-root execution, read-only mounts/root,
+dropped capabilities, no-new-privileges, absence of network interfaces other than
+loopback, absence of the Docker socket, memory/output/time limits, and cleanup.
+No generated source executes on the host. The workflow has read-only repository
+permissions and fails if Docker, the image, the canary or any check is unavailable
+or incorrect. It uploads `zoecode-docker-evidence.json`, including source hashes,
+image identity, platform, individual check results and timings, for 30 days.
+
+To run the same checks with an already-provisioned trusted image:
+
+```bash
+python tests/integration_zoecode_docker.py \
+  --grader-image sha256:YOUR_64_CHARACTER_IMAGE_ID \
+  --output /path/to/zoecode-docker-evidence.json
+```
+
+The output is explicitly labelled `container_integration` with a null model
+capability score. A passing gate verifies the tested container grading path on
+that runner; it does not measure an AI model or prove universal sandbox security.
+Actual local-model runs remain necessary. Run two pinned models under identical
+conditions before comparing capability; then expand to separately reported
+held-out benchmark adapters.

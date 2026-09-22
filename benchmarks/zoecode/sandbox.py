@@ -100,7 +100,8 @@ class DockerGrader:
         if not self.docker:
             raise SandboxUnavailable("docker_unavailable_no_host_fallback")
         result = bounded_run([self.docker, "image", "inspect", "--format", "{{.Id}}", self.image_id])
-        if result["returncode"] != 0 or result["output"].decode().strip() != self.image_id:
+        if (result["timed_out"] or result["output_limit"] or result["returncode"] != 0
+                or result["output"].decode(errors="replace").strip() != self.image_id):
             raise SandboxUnavailable("pinned_local_grader_image_unavailable")
         # A known, trusted canary tests image/worker/permissions before model calls.
         test = {"cases": [{"args": [7], "expected": {"value": 7}}]}
@@ -127,7 +128,8 @@ class DockerGrader:
             finally:
                 # Also remove a daemon-side container if the CLI was killed.
                 cleanup = bounded_run([self.docker, "rm", "-f", name], timeout=5)
-                if cleanup["returncode"] != 0 and b"No such container" not in cleanup["output"]:
+                if (cleanup["timed_out"] or cleanup["output_limit"]
+                        or cleanup["returncode"] != 0 and b"No such container" not in cleanup["output"]):
                     raise SandboxUnavailable("grader_cleanup_unconfirmed")
         if result["returncode"] in (125, 126, 127):
             raise SandboxUnavailable("grader_runtime_failure")

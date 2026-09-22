@@ -360,6 +360,29 @@ class SandboxTests(unittest.TestCase):
         self.assertTrue(large["output_limit"])
         self.assertEqual(len(large["output"]), 1024)
 
+    def test_truncated_or_timed_out_preflight_is_not_valid_evidence(self):
+        grader = DockerGrader(IMAGE)
+        grader.docker = "docker"
+        for flag in ("timed_out", "output_limit"):
+            result = {"returncode": 0, "output": IMAGE.encode(), "timed_out": False, "output_limit": False}
+            result[flag] = True
+            with self.subTest(flag=flag), patch("benchmarks.zoecode.sandbox.bounded_run", return_value=result), \
+                 patch.object(grader, "grade") as grade:
+                with self.assertRaisesRegex(SandboxUnavailable, "image_unavailable"):
+                    grader.preflight()
+                grade.assert_not_called()
+
+    def test_partial_cleanup_message_does_not_prove_container_removed(self):
+        grader = DockerGrader(IMAGE)
+        grader.docker = "docker"
+        task = {"cases": [{"args": [1], "expected": {"value": 1}}]}
+        result = {"returncode": 0, "output": b"", "timed_out": False, "output_limit": False}
+        for flag in ("timed_out", "output_limit"):
+            cleanup = {**result, "returncode": 1, "output": b"No such container", flag: True}
+            with self.subTest(flag=flag), patch("benchmarks.zoecode.sandbox.bounded_run", side_effect=[result, cleanup]):
+                with self.assertRaisesRegex(SandboxUnavailable, "cleanup_unconfirmed"):
+                    grader.grade("# fixture", task)
+
 
 if __name__ == "__main__":
     unittest.main()
