@@ -66,6 +66,10 @@ function hasPaintedRig() {
   return phase === 'loading' || phase === 'ready';
 }
 
+function hasFallbackPresence() {
+  return window.ZoeMotionRig && window.ZoeMotionRig.snapshot().phase === 'failed';
+}
+
 function setStatus({ state, gesture, emotion, anchor, speaking, prop } = {}) {
   statusRevision += 1;
   if (state) stateLabel.textContent = state;
@@ -148,6 +152,7 @@ function beginJourney(label, start, notify = false) {
 }
 
 function walkTo(name = 'center', notify = true) {
+  if (hasFallbackPresence()) { window.ZoeMotionRig.refreshLayout(); return; }
   const chosen = anchorMap[name] ? name : 'center';
   const anchor = anchorMap[chosen];
   if (hasPaintedRig()) {
@@ -376,14 +381,14 @@ function applyPersistentPresence(view = 'home', { react = true } = {}) {
   }
 
   // The painted controller owns the saved room journey across view changes.
-  if (hasPaintedRig()) window.ZoeMotionRig.refreshLayout();
+  if (hasPaintedRig() || hasFallbackPresence()) window.ZoeMotionRig.refreshLayout();
   else walkTo(chosen.anchor, false);
   if (react && chosen.gesture) gesture(chosen.gesture, 1250, false);
 }
 
 function keepZoeClearOf(element, padding = 14) {
   if (!element) return;
-  if (hasPaintedRig()) return window.ZoeMotionRig.avoidRect(element.getBoundingClientRect(), padding);
+  if (hasPaintedRig() || hasFallbackPresence()) return window.ZoeMotionRig.avoidRect(element.getBoundingClientRect(), padding);
   if (!stage.classList.contains('presence-overlay')) return;
   const box = element.getBoundingClientRect();
   const avatarBox = avatar.getBoundingClientRect();
@@ -423,6 +428,7 @@ $$('.nav-item').forEach((button) => button.addEventListener('click', () => {
 }));
 
 avatar.addEventListener('pointerdown', (event) => {
+  if (hasFallbackPresence()) return;
   if (drag || event.isPrimary === false || (event.button !== undefined && event.button !== 0) || event.target.closest('.speech-bubble')) return;
   const snapshot = hasPaintedRig() && window.ZoeMotionRig.snapshot();
   drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY,
@@ -432,6 +438,7 @@ avatar.addEventListener('pointerdown', (event) => {
 });
 
 avatar.addEventListener('pointermove', (event) => {
+  if (hasFallbackPresence()) { clearDrag(); return; }
   if (!drag || event.pointerId !== drag.id) return;
   if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 6) {
     drag.moved = true;
@@ -448,6 +455,7 @@ avatar.addEventListener('pointermove', (event) => {
 });
 
 avatar.addEventListener('pointerup', (event) => {
+  if (hasFallbackPresence()) { clearDrag(); return; }
   if (!drag || event.pointerId !== drag.id) return;
   const released = drag;
   clearDrag();
@@ -528,7 +536,7 @@ const presenceObserver = new MutationObserver(() => {
 presenceObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'class'] });
 window.addEventListener('resize', () => {
   // Painted placement already listens for resize; do not retarget its motion.
-  if (!hasPaintedRig()) applyPersistentPresence(document.body.dataset.zoeView || 'home', { react: false });
+  if (!hasPaintedRig() && !hasFallbackPresence()) applyPersistentPresence(document.body.dataset.zoeView || 'home', { react: false });
 });
 
 applyPersistentPresence('home', { react: false });

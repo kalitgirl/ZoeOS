@@ -15,6 +15,8 @@
   canvas.dataset.rigInitialized = 'true';
   let frame = null;
   let failed = false;
+  let disposed = false;
+  let image = null;
 
   function useStaticFallback() {
     failed = true;
@@ -24,6 +26,19 @@
     avatar.dataset.rig = 'static-fallback';
     if (window.ZoeMeshRig) window.ZoeMeshRig.supported = false;
   }
+
+  function destroy() {
+    if (disposed) return;
+    disposed = true;
+    useStaticFallback();
+    canvas.removeEventListener('webglcontextlost', useStaticFallback);
+    // A late image callback or an already-dequeued frame must not reclaim the
+    // avatar after its presence owner has disposed this renderer.
+    if (image) { image.onload = null; image.onerror = null; }
+  }
+
+  // Publish teardown even when context creation or shader startup fails.
+  window.ZoeMeshRig = {supported: false, destroy};
 
   canvas.addEventListener('webglcontextlost', useStaticFallback);
 
@@ -380,7 +395,7 @@
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.uniform1i(textureLocation, 0);
 
-  const image = new Image();
+  image = new Image();
   image.decoding = 'async';
 
   image.onload = () => {
@@ -446,12 +461,12 @@
     gl.drawArrays(gl.TRIANGLES, 0, deformed.length / 2);
   }
 
-  window.ZoeMeshRig = {
+  Object.assign(window.ZoeMeshRig, {
     supported: true,
     mesh: { columns, rows },
     texture: '/assets/zoe_body.svg',
     regions: ['head', 'torso', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'hair'],
-  };
+  });
   // Handlers and public status must be ready before a cached image can load.
   image.src = '/assets/zoe_body.svg';
   };
