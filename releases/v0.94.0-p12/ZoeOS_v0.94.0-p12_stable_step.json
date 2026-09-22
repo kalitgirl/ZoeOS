@@ -1,0 +1,70 @@
+{
+  "authority": {
+    "may_deploy": false,
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_merge": false,
+    "may_persist_memory": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_run_repository_actions": false
+  },
+  "authority_added": false,
+  "compatibility": {
+    "executor_source_kind": "host_verified_learning_snapshot",
+    "existing_propose_and_status_retained": true,
+    "learning_input": "verified_current_evolution_journal_snapshot",
+    "legacy_executor_accepts_preparation": false,
+    "metadata_only_confidence": "advisory_not_proof_of_ci_validation",
+    "p11_implementation_unchanged": true
+  },
+  "implementation": {
+    "component_version": "0.1.0",
+    "files": [
+      "skills/evolution/host_preparation.py",
+      "skills/evolution/service.py",
+      "docs/EVOLUTION.md",
+      "tests/test_evolution_preparation.py",
+      "tests/test_evolution_http.py"
+    ]
+  },
+  "improvement": {
+    "component": "EvolutionRunner prepare action",
+    "summary": "Expose p11 snapshot-bound proposal preparation through the trusted host and owner-gated ChatBox, with current journal and scoped source verification."
+  },
+  "name": "Trusted Host Snapshot-Bound Evolution Preparation",
+  "next_safe_step_preparation": {
+    "next": "Add a separately reviewed trusted executor adapter that retains the complete preparation and revalidates host journal/source evidence before preview and apply, preserving explicit owner approval, declared tests, and exact commit binding.",
+    "promotion_authority": false
+  },
+  "repository": "kalitgirl/ZoeOS",
+  "repository_base_commit": "ea25fbe600f26aaf13fc22fb3c260ded90982b2f",
+  "required_validation": [
+    "python -m compileall -q zoeos_integration zoeos_ui skills tests run_zoeos.py",
+    "python -m unittest discover -s tests -p 'test_evolution*.py' -v",
+    "python tests/smoke_test_v0940p12_release_integrity.py",
+    "all tests/smoke_test_v*.py with repository root on PYTHONPATH",
+    "exact-packaged-candidate GitHub runtime validation, source snapshot, and connected integration checks before merge"
+  ],
+  "reusable_learning_rules": [
+    "Keep the existing development-outcome scoring path compatible when introducing snapshot-calibrated confidence.",
+    "Compare the host evidence journal fingerprint to the captured snapshot, then replay and verify_current before returning the complete preparation.",
+    "Recheck the same scoped source inputs after proposal preparation; reject source drift.",
+    "Keep prepared proposals in a distinct source kind until a trusted executor supports their full envelope and current-journal revalidation.",
+    "Distinguish a current local snapshot from the latest remote CI state and disclose CI synchronization errors.",
+    "Normal chat receipts are not development outcomes; preparing a proposal must not feed its own learning."
+  ],
+  "schema": "zoeos.stable-maintenance-step.v1",
+  "stable_base": {
+    "artifact": "releases/v0.94.0-p11/ZoeOS_v0.94.0-p11_stable_step.json",
+    "artifact_sha256": "946d2666b20c5ba315170a13501f6934beca8858e58643e685254c6298dbf827",
+    "immutable": true,
+    "version": "0.94.0-p11"
+  },
+  "status": "packaged_candidate_requires_exact_repository_validation",
+  "validation": {
+    "ci_results_recorded_separately": true,
+    "packaged_head_remote_ci": "required_before_merge"
+  },
+  "version": "0.94.0-p12"
+}

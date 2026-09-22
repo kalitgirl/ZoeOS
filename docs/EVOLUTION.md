@@ -8,6 +8,8 @@ without a model provider or API key. The same Zoe avatar remains in the interfac
 Open ZoeOS through its normal owner-session launch link and ask:
 
 - **What should we improve next?** — a ranked improvement proposal.
+- **Prepare my next Evolution step** — a proposal bound to the current verified
+  Evolution learning snapshot, also available as `/skill evolution prepare`.
 - **Review your development progress** — counts of usable recorded outcomes.
 - **Zoe evolution help** — supported requests.
 - `/skill evolution status` or `/skill evolution propose` — explicit equivalents.
@@ -40,7 +42,7 @@ producer remains supported. CI imports use the persistent Evolution Journal
 introduced on main by PR #332; they are not copied into the older journal.
 There is no chat endpoint for writing outcomes or registering tracked changes.
 
-Every journal is read once into a bounded snapshot. Evolution verifies its hash
+Each evidence read produces a bounded snapshot. Evolution verifies its hash
 chain, sequence and schema before consuming records. Development records are also
 reconstructed into their original evidence schema, checked against their evidence
 fingerprint, and checked for valid outcome/validation/authorization semantics.
@@ -58,7 +60,7 @@ back to an apparently evidence-based proposal.
 
 The persistent Evolution Journal retains its existing 256-record / 512-KiB limits
 and confidence calibration (+0.05 for validated success, -0.10 for failure).
-Those confidence values remain visible in structured status. Proposal ranking
+Those confidence values remain visible in structured status. The `propose` action's ranking
 uses each CI outcome once through the bounded adjustment below; journal confidence
 is not applied again. Older metadata-only entries remain readable and writable
 through the trusted-host compatibility API, but lack the revision/authorization
@@ -84,6 +86,41 @@ Ties resolve deterministically by confidence then candidate ID. Only the exact
 candidate key receives that adjustment. A failed runtime task increases the
 priority of **investigating** its problem; a failed development attempt reduces
 the score of **repeating that candidate**. These are distinct signals.
+
+## Snapshot-bound preparation
+
+The additive `prepare` action connects the p11 `SnapshotBoundProposalPreparer` to
+the trusted host and owner-gated ChatBox. The existing `propose` and `status`
+actions retain their outcome-scoring behaviour above.
+
+Preparation uses the same bounded backlog and execution-diagnostic candidates,
+but calibrates matching candidate confidence solely from a current, verified
+`EvolutionLearningSnapshot`. It supplies no raw learned outcomes to the p11
+preparer. Older metadata-only journal entries may influence that confidence;
+the reply identifies them as advisory history, not proof of a passed CI run.
+Legacy development outcomes remain available through `propose` and `status`.
+
+The host checks that its evidence summary matches the captured journal
+fingerprint, invokes p11's freshness check, rechecks the scoped source files, and
+calls `verify_current()` on the completed preparation before returning it.
+Corruption, a changed journal, altered preparation, or source drift blocks the
+request and requires fresh preparation. Repeated requests create ordinary skill
+receipts but never append learning outcomes or apply source changes. A failed CI
+sync is reported; current local history does not imply that GitHub is up to date.
+
+The receipt carries both `proposal` and its complete `preparation`, including
+snapshot, journal and preparation fingerprints and `preparation_verification`.
+These are integrity checks, not authentication of arbitrary caller-created data.
+Chat accepts only the action; it cannot provide evidence or paths. Source
+provenance now also covers the snapshot implementation, p11 preparer and host
+adapter. It describes those files, not an assertion that the working tree is HEAD.
+
+Preparation uses the distinct `host_verified_learning_snapshot` source kind.
+The existing approved executor rejects both the full preparation and a nested
+proposal separated from it. A later trusted executor adapter must retain the
+envelope, revalidate it against current host history, and preserve owner approval,
+tests and exact source/commit binding. This step adds no execution, source-edit,
+memory-write, Git, merge, deployment or promotion authority.
 
 ## Automatic CI learning
 

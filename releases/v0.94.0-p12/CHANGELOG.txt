@@ -1,0 +1,7 @@
+ZoeOS v0.94.0-p12 — Trusted Host Snapshot-Bound Evolution Preparation
+
+Adds “Prepare my next Evolution step” and /skill evolution prepare to the owner-gated ChatBox. The host reads its own bounded inputs, captures the Evolution learning snapshot, invokes the unchanged p11 preparer, rechecks scoped source inputs, and verifies the completed preparation against the current journal.
+
+Preserves existing propose/status scoring and all published predecessor release bytes. The returned envelope is advisory; the existing executor rejects its distinct source kind. Preparation performs no source edits, journal writes, commands or repository actions. Normal host invocation receipts remain enabled and are excluded from learning.
+
+Regression coverage includes stale/corrupt/resealed evidence, source drift, confidence ranking, legacy compatibility, input injection, owner/origin/permission gates, HTTP envelope integrity, duplicate requests, and executor rejection. Exact packaged GitHub validation is required before merge; outcomes are recorded separately from this immutable candidate artifact.

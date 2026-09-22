@@ -10,6 +10,7 @@ import re
 from zoeos_integration.project_state_snapshot import ProjectStateSnapshot
 from .evidence import evolution_snapshot, execution_snapshot, outcome_snapshot
 from .ci_learning import JOURNAL_PATH
+from .host_preparation import prepare_host_proposal
 from .safe_evolution_proposal_engine import SafeEvolutionProposalEngine, VERSION, development_outcomes, learning_adjustment
 
 PERMISSIONS = frozenset({"files.read"})
@@ -20,11 +21,14 @@ CONTEXT_PATHS = (
     "skills/evolution/evolution_journal.py", "skills/evolution/ci_learning.py", "skills/evolution/runtime_store.py",
     "zoeos_integration/execution_learning.py", "zoeos_integration/cognitive_session.py", "zoeos_ui/server.py",
     "zoeos_integration/evolution_executor.py", "zoeos_integration/zoecode_host.py",
+    "skills/evolution/learning_snapshot.py", "skills/evolution/snapshot_bound_proposal.py",
+    "skills/evolution/host_preparation.py",
 )
 NATURAL_PATTERNS = (
     r"\bwhat should (?:we|you|zoe) improve next\b",
     r"\b(?:review|show|check) (?:your|zoe'?s|zoeos) (?:evolution|development progress|learning progress)\b",
     r"\bwhat have you learned from (?:recent )?(?:changes|development|skill executions)\b",
+    r"\bprepare (?:my |our |your |the )?next evolution step\b",
 )
 
 
@@ -33,13 +37,15 @@ def chat_payload(message):
     clean = re.sub(r"^(?:/skill\s+evolution\b|zoe\s+evolution\b)\s*:?\s*", "", raw, flags=re.I).strip().lower()
     if clean in {"", "propose", "next", "recommend"}:
         return {"action": "propose"}
+    if clean == "prepare" or re.search(NATURAL_PATTERNS[3], raw, re.I):
+        return {"action": "prepare"}
     if clean in {"help", "status", "health"}:
         return {"action": "status" if clean == "health" else clean}
     if re.search(NATURAL_PATTERNS[0], raw, re.I):
         return {"action": "propose"}
     if any(re.search(pattern, raw, re.I) for pattern in NATURAL_PATTERNS[1:]):
         return {"action": "status"}
-    return {"_input_error": "Ask Evolution for help, status, or a proposal. Evidence is read from ZoeOS's own records."}
+    return {"_input_error": "Ask Evolution for help, status, a proposal, or to prepare the next Evolution step. Evidence is read from ZoeOS's own records."}
 
 
 class EvolutionRunner:
@@ -102,9 +108,10 @@ class EvolutionRunner:
             return {**self.health(), "action": "help", "message": (
                 "Ask me 'What should we improve next?' or 'Review your development progress'. "
                 "I use recorded skill outcomes and verified development history to explain a testable next step. "
+                "Say 'Prepare my next Evolution step' to use a current verified learning snapshot. "
                 "A proposal does not change code."
             )}
-        if action not in {"status", "propose"}:
+        if action not in {"status", "propose", "prepare"}:
             raise ValueError("Unsupported Evolution action.")
         outcomes, executions, evidence = self._sources()
         counts = Counter(row["status"] for row in executions)
@@ -154,6 +161,14 @@ class EvolutionRunner:
                    "ci_evidence": evidence["ci"],
                    "execution_record_hashes": evidence["execution"]["record_hashes"],
                    "history_window_limit": evidence["execution"]["window_limit"]}
+        if action == "prepare":
+            prepared = prepare_host_proposal(
+                self.root, self.evolution_path, observations, candidates, context, VERSION,
+            )
+            health = self.health()
+            if health["ci_learning"]["state"] == "error":
+                prepared["message"] += "\n\nThe last CI sync failed. This preparation uses previously verified local history and may not include newer validation results."
+            return {**health, "action": "prepare", "evidence": evidence, **prepared}
         proposal = SafeEvolutionProposalEngine().propose(observations, candidates, component_version=VERSION,
                                                        learned_outcomes=outcomes, context=context)
         verification = SafeEvolutionProposalEngine.verify(proposal)
