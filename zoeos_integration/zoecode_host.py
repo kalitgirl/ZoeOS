@@ -12,7 +12,7 @@ from pathlib import Path
 import secrets
 import sys
 from threading import RLock
-from typing import Any
+from typing import Any, Mapping
 from urllib import parse
 
 from zoeos_integration.evolution_executor import EvolutionExecutorBridge
