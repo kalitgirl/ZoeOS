@@ -117,7 +117,7 @@ function createRuntime(options = {}) {
   const cancelAnimationFrame = id => frames.delete(id);
   const context = vm.createContext({
     document: { getElementById: id => ({ zoeAvatar: avatar, zoeCanvas: canvas })[id] },
-    window: { matchMedia: () => ({ matches: true }), requestAnimationFrame, cancelAnimationFrame },
+    window: { matchMedia: () => ({ matches: false }), requestAnimationFrame, cancelAnimationFrame },
     Image: MockImage,
     requestAnimationFrame,
     cancelAnimationFrame,

@@ -17,11 +17,39 @@
   let failed = false;
   let disposed = false;
   let image = null;
+  let loaded = false, clock = 0, lastFrame = null;
+  const ownerState = window.ZoeMotionRig?.snapshot();
+  let paused = ownerState?.paused === true, suspended = ownerState?.suspended === true;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function cancelFrame() {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    lastFrame = null;
+  }
+  function visible() { return !failed && !disposed && !document.hidden && !suspended; }
+  function moving() { return visible() && !paused && !reducedMotion.matches; }
+  function syncLoop() {
+    cancelFrame();
+    if (loaded && visible()) frame = requestAnimationFrame(render);
+  }
+  function detachLifecycle() {
+    document.removeEventListener?.('visibilitychange', syncLoop);
+    if (reducedMotion.removeEventListener) reducedMotion.removeEventListener('change', syncLoop);
+    else if (reducedMotion.removeListener) reducedMotion.removeListener(syncLoop);
+    window.removeEventListener?.('pagehide', onPageHide);
+    window.removeEventListener?.('pageshow', onPageShow);
+  }
+  function onPageHide(event) {
+    if (event.persisted) { suspended = true; syncLoop(); }
+    else destroy();
+  }
+  function onPageShow() { suspended = false; syncLoop(); }
 
   function useStaticFallback() {
     failed = true;
-    if (frame !== null) cancelAnimationFrame(frame);
-    frame = null;
+    cancelFrame();
+    detachLifecycle();
     avatar.classList.remove('rig-ready');
     avatar.dataset.rig = 'static-fallback';
     if (window.ZoeMeshRig) window.ZoeMeshRig.supported = false;
@@ -38,7 +66,11 @@
   }
 
   // Publish teardown even when context creation or shader startup fails.
-  window.ZoeMeshRig = {supported: false, destroy};
+  window.ZoeMeshRig = {
+    supported: false, destroy,
+    setPaused(value) { if (!failed && !disposed && paused !== (value === true)) { paused = value === true; syncLoop(); } },
+    setSuspended(value) { if (!failed && !disposed && suspended !== (value === true)) { suspended = value === true; syncLoop(); } },
+  };
 
   canvas.addEventListener('webglcontextlost', useStaticFallback);
 
@@ -136,7 +168,6 @@
   const textureVertices = new Float32Array(texcoords);
   const deformed = new Float32Array(baseVertices.length);
   const aspect = 125 / 230;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function smoothstep(edge0, edge1, value) {
     const x = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0 || 1)));
@@ -182,11 +213,12 @@
       rightArm: 0,
       leftLeg: 0,
       rightLeg: 0,
-      hair: Math.sin(time * 1.55) * 0.0025,
+      hair: 0,
     };
 
     if (reducedMotion.matches) return state;
 
+    state.hair = Math.sin(time * 1.55) * 0.0025;
     state.bodyY -= Math.sin(time * 1.6) * 0.0018;
     state.chestScale = Math.sin(time * 1.6) * 0.0022;
     state.bodyTilt = Math.sin(time * 0.72) * 0.0028;
@@ -408,7 +440,8 @@
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
       if (gl.getError() !== gl.NO_ERROR) throw new Error('avatar_texture_upload_failed');
-      frame = requestAnimationFrame(render);
+      loaded = true;
+      syncLoop();
     } catch (error) {
       console.warn('Zoe mesh texture unavailable:', error);
       useStaticFallback();
@@ -419,14 +452,18 @@
 
   function render(milliseconds) {
     frame = null;
-    if (failed) return;
+    if (!visible()) return;
     try {
-      draw(milliseconds);
+      // The clock only advances while active; background time never becomes a
+      // jump in the next pose. Reduced motion paints one neutral frame.
+      if (moving() && lastFrame !== null) clock += Math.min(.05, Math.max(0, (milliseconds - lastFrame) / 1000));
+      lastFrame = moving() ? milliseconds : null;
+      draw(clock * 1000);
       if (gl.getError() !== gl.NO_ERROR) throw new Error('avatar_draw_failed');
       // Keep the static image visible until the first frame really draws.
       avatar.classList.add('rig-ready');
       avatar.dataset.rig = 'mesh';
-      frame = requestAnimationFrame(render);
+      if (moving()) frame = requestAnimationFrame(render);
     } catch (error) {
       console.warn('Zoe mesh drawing unavailable:', error);
       useStaticFallback();
@@ -467,6 +504,11 @@
     texture: '/assets/zoe_body.svg',
     regions: ['head', 'torso', 'left_arm', 'right_arm', 'left_leg', 'right_leg', 'hair'],
   });
+  document.addEventListener?.('visibilitychange', syncLoop);
+  if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', syncLoop);
+  else if (reducedMotion.addListener) reducedMotion.addListener(syncLoop);
+  window.addEventListener?.('pagehide', onPageHide);
+  window.addEventListener?.('pageshow', onPageShow);
   // Handlers and public status must be ready before a cached image can load.
   image.src = '/assets/zoe_body.svg';
   };

@@ -251,7 +251,105 @@ test('missing turnaround atlas retains decoded fallback through workspace change
   await page.emulateMedia({reducedMotion: 'reduce'});
   await expect(fallback).toHaveCSS('animation-name', 'none');
   await expectFallbackPresence(page);
+  await page.evaluate(() => window.ZoeMotionRig.setPaused(true));
+  await expect.poll(async () => (await snapshot(page)).paused).toBe(true);
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await page.evaluate(() => {
+    window.gesture('idle', 0, false);
+    document.getElementById('zoeAvatar').classList.add('speaking');
+  });
+  // Pausing through the public API must also hold the CSS-only fallback,
+  // including when reduced motion is subsequently turned off.
+  const heldTransform = await fallback.evaluate(node => getComputedStyle(node).transform);
+  await page.waitForTimeout(250);
+  expect(await fallback.evaluate(node => getComputedStyle(node).transform)).toBe(heldTransform);
+  await expectFallbackPresence(page);
+  await page.evaluate(() => window.ZoeMotionRig.setPaused(false));
+  await expect.poll(async () => (await snapshot(page)).paused).toBe(false);
+  await expect(fallback).toHaveCSS('animation-name', 'talkBob');
+  await expect.poll(() => fallback.evaluate(node => getComputedStyle(node).transform)).not.toBe(heldTransform);
   await capture(page, testInfo, 'atlas-failure-visible-fallback');
+});
+
+test('WebGL fallback holds visible artwork for reduced motion and explicit pause', async ({page}, testInfo) => {
+  const webglAvailable = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    try {
+      const gl = canvas.getContext('webgl');
+      if (!gl) return false;
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return true;
+    } catch (_) { return false; }
+  });
+  test.skip(!webglAvailable, 'This browser has no WebGL context; the separate static fallback test remains active.');
+  await page.addInitScript(() => {
+    window.__zoeMeshProbe = {draws: 0, colouredPixels: 0, fingerprint: null, sampleNext: true};
+    const drawArrays = WebGLRenderingContext.prototype.drawArrays;
+    WebGLRenderingContext.prototype.drawArrays = function(...args) {
+      const result = drawArrays.apply(this, args);
+      if (this.canvas.id !== 'zoeCanvas') return result;
+      const probe = window.__zoeMeshProbe;
+      probe.draws++;
+      if (!probe.sampleNext) return result;
+      probe.sampleNext = false;
+      // Read the actual framebuffer immediately after the native draw. Reading
+      // in a later task can see a cleared buffer with preserveDrawingBuffer=false.
+      const rgba = new Uint8Array(this.drawingBufferWidth * this.drawingBufferHeight * 4);
+      this.readPixels(0, 0, this.drawingBufferWidth, this.drawingBufferHeight,
+        this.RGBA, this.UNSIGNED_BYTE, rgba);
+      let colouredPixels = 0, fingerprint = 2166136261;
+      for (let i = 0; i < rgba.length; i += 4) {
+        if (rgba[i + 3] > 100 && Math.max(rgba[i], rgba[i + 1], rgba[i + 2]) > 60) colouredPixels++;
+        fingerprint = Math.imul(fingerprint ^ (rgba[i] | rgba[i + 1] << 8 | rgba[i + 2] << 16 | rgba[i + 3] << 24), 16777619);
+      }
+      probe.colouredPixels = colouredPixels;
+      probe.fingerprint = fingerprint >>> 0;
+      return result;
+    };
+  });
+  await page.route('**/assets/zoe-turnaround.png', route => route.abort('failed'));
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.reload();
+  await expect.poll(async () => (await snapshot(page)).phase).toBe('failed');
+  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'mesh');
+  const canvas = page.locator('#zoeCanvas');
+  await expect(canvas).toBeVisible();
+  await expect(page.locator('#zoePresence')).toHaveAttribute('data-mode', 'compact');
+  await expect.poll(() => page.evaluate(() => window.__zoeMeshProbe.colouredPixels)).toBeGreaterThan(100);
+  const draws = () => page.evaluate(() => window.__zoeMeshProbe.draws);
+  async function expectHeldFrame() {
+    // Let one final preference/resize repaint finish, then require both an idle
+    // render loop and unchanged browser-composited pixels over real time.
+    await page.waitForTimeout(150);
+    const count = await draws();
+    const image = await canvas.screenshot();
+    await page.waitForTimeout(300);
+    expect(await draws()).toBe(count);
+    expect((await canvas.screenshot()).equals(image)).toBe(true);
+    await expect(canvas).toBeVisible();
+  }
+  await expectHeldFrame();
+  const reducedDraws = await draws();
+  const reducedFingerprint = await page.evaluate(() => window.__zoeMeshProbe.fingerprint);
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await expect.poll(draws).toBeGreaterThan(reducedDraws + 1);
+  // The first resumed frame deliberately resets its timing baseline and can
+  // still be neutral. Sample only after subsequent frames advance the pose.
+  await page.evaluate(() => { window.__zoeMeshProbe.sampleNext = true; });
+  await expect.poll(() => page.evaluate(() => window.__zoeMeshProbe.fingerprint)).not.toBe(reducedFingerprint);
+  await page.evaluate(() => window.ZoeMotionRig.setPaused(true));
+  await expect.poll(async () => (await snapshot(page)).paused).toBe(true);
+  await expectHeldFrame();
+  // Neither preference transition should accidentally release the explicit pause.
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await expectHeldFrame();
+  const pausedDraws = await draws();
+  await page.evaluate(() => window.ZoeMotionRig.setPaused(false));
+  await expect.poll(async () => (await snapshot(page)).paused).toBe(false);
+  await expect.poll(draws).toBeGreaterThan(pausedDraws + 1);
+  await expect(canvas).toBeVisible();
+  await capture(page, testInfo, 'mesh-fallback-resumed');
 });
 
 test('a draw failure after scrolling retains fallback through viewport changes', async ({page}, testInfo) => {

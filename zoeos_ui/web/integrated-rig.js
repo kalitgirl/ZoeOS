@@ -165,6 +165,7 @@
     canvas.hidden = true;
     avatar.classList.add('fallback-presence');
     host.hidden = false;
+    syncFallbackMotion();
     resize();
     window.addEventListener('resize', resize);
     document.addEventListener('scroll', resize, {capture: true, passive: true});
@@ -179,6 +180,12 @@
     }
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('pageshow', onPageShow);
+    document.addEventListener('visibilitychange', syncLoop);
+  }
+  function syncFallbackMotion() {
+    avatar.classList.toggle('motion-paused', paused || suspended || document.hidden);
+    window.ZoeMeshRig?.setPaused?.(paused);
+    window.ZoeMeshRig?.setSuspended?.(suspended);
   }
   function chooseGait(destination, requested) {
     if (requested && Object.hasOwn(window.ZoeRoomMotion.SPEEDS, requested)) return requested;
@@ -280,6 +287,7 @@
   }
   function syncLoop() {
     cancelFrame();
+    if (phase === 'failed') syncFallbackMotion();
     if (active()) { dispatchPending(); scheduleFrame(); }
     publishLocomotion();
   }
@@ -318,7 +326,7 @@
     renderer = null;
     for (const {node, parent, next} of originalParents) if (parent) parent.insertBefore(node, next && next.parentNode === parent ? next : null);
     host.hidden = true;
-    avatar.classList.remove('integrated-rig-ready', 'rig-ready', 'walking', 'fallback-presence');
+    avatar.classList.remove('integrated-rig-ready', 'rig-ready', 'walking', 'fallback-presence', 'motion-paused');
     for (const key of ['--x', '--y', '--zoe-hit-height', '--zoe-hit-width']) avatar.style.removeProperty(key);
     for (const key of ['x', 'y', 'width', 'height']) avatar.style.removeProperty(`--zoe-fallback-${key}`);
     attention.clear();
@@ -331,6 +339,7 @@
     startFallbackPresence();
     console.warn('Integrated Zoe rig unavailable; using legacy renderer.', error);
     if (window.ZoeStartLegacyRig) window.ZoeStartLegacyRig();
+    syncFallbackMotion();
   }
   function onAtlasError() { fail(new Error('Painted artwork could not be loaded.')); }
   function destroy() {
@@ -380,7 +389,7 @@
   window.ZoeMotionRig = {
     moveTo, moveToPoint, walkTo: moveToPoint, stopWalking,
     lookAtViewer() { setFaceViewer(true); }, setFaceViewer,
-    setPaused(value) { if (alive()) { paused = value === true; syncLoop(); } },
+    setPaused(value) { if (alive() || phase === 'failed') { paused = value === true; syncLoop(); } },
     setActivity(value) { if (alive()) activity = value === 'phone' ? 'phone' : 'none'; },
     setAffect(value) { if (alive() && value && Object.hasOwn(moodSignals, value.emotion)) mood = value.emotion; },
     setGesture,
