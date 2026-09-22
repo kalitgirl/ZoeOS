@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 import re
 import shutil
@@ -13,6 +14,19 @@ import uuid
 
 class SandboxUnavailable(RuntimeError):
     pass
+
+
+def equivalent(actual, expected):
+    """JSON structural equality, numeric equivalence, but never True == 1."""
+    if type(expected) in (int, float):
+        return (type(actual) is int or type(actual) is float and math.isfinite(actual)) and actual == expected
+    if type(actual) is not type(expected):
+        return False
+    if isinstance(expected, dict):
+        return actual.keys() == expected.keys() and all(equivalent(actual[k], v) for k, v in expected.items())
+    if isinstance(expected, list):
+        return len(actual) == len(expected) and all(equivalent(a, e) for a, e in zip(actual, expected))
+    return actual == expected
 
 
 def bounded_run(argv, *, data=b"", timeout=15, max_output=65536):
@@ -126,10 +140,9 @@ class DockerGrader:
         elif result["returncode"] == 0:
             try:
                 observed = json.loads(result["output"])
-            except (ValueError, UnicodeDecodeError):
+            except (ValueError, UnicodeDecodeError, RecursionError):
                 reason = "invalid_worker_output"
         expected = [{"outcome": case["expected"], "inputs_unchanged": True} for case in task["cases"]]
-        # JSON comparison avoids Python's True == 1 equality accidentally passing.
-        passed = json.dumps(observed, sort_keys=True) == json.dumps(expected, sort_keys=True)
+        passed = equivalent(observed, expected)
         return {"passed": passed, "reason": "passed" if passed else reason,
                 "case_count": len(task["cases"])}

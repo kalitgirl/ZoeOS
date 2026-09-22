@@ -13,6 +13,7 @@ def main():
     cases = json.loads(sys.stdin.read(32768))
     spec = importlib.util.spec_from_file_location("candidate", "/candidate/solution.py")
     module = importlib.util.module_from_spec(spec)
+    sys.modules["candidate"] = module
     spec.loader.exec_module(module)
     results = []
     for case in cases:

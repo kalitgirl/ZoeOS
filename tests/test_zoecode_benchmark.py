@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from benchmarks.zoecode import evaluate as bench
-from benchmarks.zoecode.sandbox import DockerGrader, SandboxUnavailable, bounded_run
+from benchmarks.zoecode.sandbox import DockerGrader, SandboxUnavailable, bounded_run, equivalent
 from benchmarks.zoecode import worker
 from zoeos_integration.zoecode_model import LocalStructuredModel, ZoeCodeHostError
 
@@ -278,6 +278,13 @@ class TransportTests(unittest.TestCase):
 
 
 class SandboxTests(unittest.TestCase):
+    def test_numeric_equivalence_without_boolean_or_nan_confusion(self):
+        self.assertTrue(equivalent({"value": 5.0}, {"value": 5}))
+        self.assertFalse(equivalent({"value": True}, {"value": 1}))
+        self.assertFalse(equivalent({"value": float("nan")}, {"value": 1}))
+        self.assertFalse(equivalent({"value": 10 ** 1000}, {"value": 1}))
+        self.assertFalse(equivalent({"value": [1, 2]}, {"value": [2, 1]}))
+
     def test_worker_observation_protocol_with_trusted_functions(self):
         # Stub the loader; do not import generated code into the host interpreter.
         def identity(value):
