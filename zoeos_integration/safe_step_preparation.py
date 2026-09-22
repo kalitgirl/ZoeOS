@@ -80,14 +80,31 @@ def _packet_fingerprint_payload(packet: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def recompute_preparation_fingerprint(packet: Mapping[str, Any]) -> str:
-    """Recompute and validate the canonical packet fingerprint used by future receipts."""
+    """Check a complete sealed packet and return its canonical fingerprint.
+
+    Internal consistency is not authenticity or execution approval. Callers
+    must separately compare independently retained evidence before trusting it.
+    """
+    if not isinstance(packet, Mapping):
+        raise SafeStepPreparationError("preparation_packet_not_mapping")
     top_level = packet.get("fingerprint_sha256")
     template = packet.get("outcome_record_template")
-    if isinstance(template, Mapping) and "preparation_fingerprint_sha256" in template:
-        nested = template["preparation_fingerprint_sha256"]
-        if top_level is not None and nested != top_level:
-            raise SafeStepPreparationError("preparation_fingerprint_reference_mismatch")
-    return _fingerprint(_packet_fingerprint_payload(packet))
+    if not isinstance(template, Mapping):
+        raise SafeStepPreparationError("preparation_receipt_template_invalid")
+    nested = template.get("preparation_fingerprint_sha256")
+    for label, value in (("packet", top_level), ("receipt", nested)):
+        if (
+            type(value) is not str
+            or len(value) != 64
+            or any(char not in "0123456789abcdef" for char in value)
+        ):
+            raise SafeStepPreparationError(f"preparation_{label}_fingerprint_invalid")
+    if nested != top_level:
+        raise SafeStepPreparationError("preparation_fingerprint_reference_mismatch")
+    actual = _fingerprint(_packet_fingerprint_payload(packet))
+    if actual != top_level:
+        raise SafeStepPreparationError("preparation_fingerprint_mismatch")
+    return actual
 
 
 def _raw_delta(previous: Mapping[str, Any], current: Mapping[str, Any]) -> dict[str, Any]:
@@ -142,7 +159,15 @@ def _category(path: str) -> str:
         return "ui"
     candidate = PurePosixPath(path)
     doc_name = candidate.name.lower()
-    if path.startswith("docs/") or doc_name.startswith("readme") or doc_name.startswith("changelog"):
+    doc_suffix = candidate.suffix.lower()
+    if (
+        doc_suffix in {".md", ".markdown", ".rst", ".adoc"}
+        or doc_name in {"readme", "changelog"}
+        or (
+            doc_suffix == ".txt"
+            and candidate.stem.lower().startswith(("readme", "changelog"))
+        )
+    ):
         return "docs"
     return "other_source"
 
@@ -347,7 +372,8 @@ def prepare_safe_step(
         },
         "authority": _authority(),
     }
-    packet_fingerprint = recompute_preparation_fingerprint(result)
+    # Construction omits self-references; public checking requires both.
+    packet_fingerprint = _fingerprint(_packet_fingerprint_payload(result))
     result["outcome_record_template"]["preparation_fingerprint_sha256"] = packet_fingerprint
     result["fingerprint_sha256"] = packet_fingerprint
     return result

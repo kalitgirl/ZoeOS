@@ -51,6 +51,9 @@ jobs:
       - name: Test native shell server bootstrap without external providers
         run: python -m unittest discover -s tests -p 'test_native_server_bootstrap.py' -v
 
+      - name: Test safe-step retirement and packet integrity
+        run: python tests/smoke_test_pr330_retirement_regressions.py
+
       - name: Run ZoeOS regression smoke tests
         shell: bash
         run: |
