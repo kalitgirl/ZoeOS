@@ -84,6 +84,9 @@ function createRuntime(options = {}) {
       callbacks.push(callback);
       listeners.set(name, callbacks);
     },
+    removeEventListener(name, callback) {
+      listeners.set(name, (listeners.get(name) || []).filter(item => item !== callback));
+    },
   };
   class MockImage {
     constructor() {
@@ -123,6 +126,9 @@ function createRuntime(options = {}) {
   });
   const runtime = {
     avatar, images, frames, events, failures,
+    destroy: () => context.window.ZoeMeshRig.destroy(),
+    start: () => context.window.ZoeStartLegacyRig(),
+    listenerCount: name => (listeners.get(name) || []).length,
     get uploads() { return uploads; },
     get draws() { return draws; },
     ready: () => classes.has('rig-ready'),
@@ -244,4 +250,30 @@ test('an image arriving after context loss cannot restart rendering', () => {
   runtime.tick();
   expectFallback(runtime);
   assert.equal(runtime.draws, 0);
+});
+
+test('destroy cancels an active mesh loop and removes its listener exactly once', () => {
+  const runtime = createRuntime();
+  runtime.images[0].load(); runtime.tick();
+  assert.equal(runtime.ready(), true); assert.equal(runtime.frames.size, 1);
+  const lateFrame = [...runtime.frames.values()][0], draws = runtime.draws;
+  runtime.destroy(); runtime.destroy();
+  expectFallback(runtime);
+  assert.equal(runtime.listenerCount('webglcontextlost'), 0);
+  assert.equal(runtime.images[0].onload, null); assert.equal(runtime.images[0].onerror, null);
+  lateFrame(32); runtime.tick(); runtime.start(); runtime.run();
+  expectFallback(runtime);
+  assert.equal(runtime.draws, draws); assert.equal(runtime.images.length, 1);
+});
+
+test('destroy before image completion prevents late callbacks or startup from reviving the mesh', () => {
+  const runtime = createRuntime(), image = runtime.images[0];
+  const lateLoad = image.onload;
+  runtime.destroy();
+  assert.equal(image.onload, null); assert.equal(image.onerror, null);
+  image.load(); lateLoad(); runtime.start(); runtime.run(); runtime.tick();
+  expectFallback(runtime);
+  assert.equal(runtime.listenerCount('webglcontextlost'), 0);
+  assert.equal(runtime.uploads, 0); assert.equal(runtime.draws, 0);
+  assert.equal(runtime.images.length, 1);
 });

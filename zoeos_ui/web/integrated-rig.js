@@ -120,7 +120,7 @@
     updateAvatarHitTarget();
   }
   function resize() {
-    if (!renderer || phase !== 'ready') return;
+    if (phase !== 'ready' && phase !== 'failed') return;
     try {
       const viewport = window.visualViewport;
       const width = Math.max(1, window.innerWidth), height = Math.max(1, window.innerHeight);
@@ -134,10 +134,51 @@
         obstacles: [document.getElementById('chatForm'), document.querySelector('.sidebar')].filter(Boolean).map(node => node.getBoundingClientRect()),
         secondary: (!!home && home.classList.contains('secondary-mode'))
           || (!!document.body.dataset.zoeView && document.body.dataset.zoeView !== 'home')};
+      if (phase === 'failed') { placeFallback(); return; }
       const size = `${width}:${height}:${window.devicePixelRatio || 1}`;
       if (size !== surfaceSize) { renderer.resize(width, height, window.devicePixelRatio || 1); surfaceSize = size; }
       draw();
     } catch (error) { fail(error); }
+  }
+  function placeFallback() {
+    // Failure ends painted simulation, not ownership of on-screen placement.
+    // Use independent coordinates: legacy app gestures may still write --x/--y.
+    presence = window.ZoePresenceLayout.compute({...layoutInput, position: anchors.center,
+      secondary: true, previousMode: 'compact', side: dockSide});
+    host.dataset.mode = 'compact';
+    const {frame, safe} = presence;
+    const height = Math.min(frame.height, frame.width * 230 / 125);
+    const width = height * 125 / 230;
+    const x = frame.left + frame.width / 2, y = frame.bottom;
+    for (const [key, value] of Object.entries({x, y, width, height}))
+      avatar.style.setProperty(`--zoe-fallback-${key}`, `${value}px`);
+    const bubbleWidth = Math.min(250, safe.width), bubbleHeight = Math.min(150, safe.height * .38);
+    const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+    host.style.setProperty('--zoe-bubble-x', `${clamp(x - bubbleWidth - width / 2, safe.left, safe.right - bubbleWidth)}px`);
+    host.style.setProperty('--zoe-bubble-y', `${clamp(y - height - bubbleHeight - 12, safe.top, safe.bottom - bubbleHeight)}px`);
+    host.style.setProperty('--zoe-bubble-width', `${bubbleWidth}px`);
+    host.style.setProperty('--zoe-bubble-height', `${bubbleHeight}px`);
+  }
+  function startFallbackPresence() {
+    host.appendChild(avatar);
+    if (bubble) host.appendChild(bubble);
+    canvas.hidden = true;
+    avatar.classList.add('fallback-presence');
+    host.hidden = false;
+    resize();
+    window.addEventListener('resize', resize);
+    document.addEventListener('scroll', resize, {capture: true, passive: true});
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', resize);
+      window.visualViewport.addEventListener('scroll', resize);
+    }
+    resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+    if (resizeObserver) {
+      const chat = document.getElementById('chatForm');
+      if (chat) resizeObserver.observe(chat);
+    }
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
   }
   function chooseGait(destination, requested) {
     if (requested && Object.hasOwn(window.ZoeRoomMotion.SPEEDS, requested)) return requested;
@@ -251,7 +292,7 @@
     if (event.persisted) { suspended = true; syncLoop(); }
     else destroy();
   }
-  function onPageShow() { if (alive()) { suspended = false; resize(); syncLoop(); } }
+  function onPageShow() { if (alive() || phase === 'failed') { suspended = false; resize(); syncLoop(); } }
   function clearLoad() {
     clearTimeout(loadTimer);
     atlas.removeEventListener('load', start);
@@ -277,8 +318,9 @@
     renderer = null;
     for (const {node, parent, next} of originalParents) if (parent) parent.insertBefore(node, next && next.parentNode === parent ? next : null);
     host.hidden = true;
-    avatar.classList.remove('integrated-rig-ready', 'rig-ready', 'walking');
+    avatar.classList.remove('integrated-rig-ready', 'rig-ready', 'walking', 'fallback-presence');
     for (const key of ['--x', '--y', '--zoe-hit-height', '--zoe-hit-width']) avatar.style.removeProperty(key);
+    for (const key of ['x', 'y', 'width', 'height']) avatar.style.removeProperty(`--zoe-fallback-${key}`);
     attention.clear();
     window.ZoeIntegratedRigActive = false;
   }
@@ -286,12 +328,14 @@
     if (!alive()) return;
     phase = 'failed'; cleanup();
     avatar.dataset.rig = 'legacy-fallback';
+    startFallbackPresence();
     console.warn('Integrated Zoe rig unavailable; using legacy renderer.', error);
     if (window.ZoeStartLegacyRig) window.ZoeStartLegacyRig();
   }
   function onAtlasError() { fail(new Error('Painted artwork could not be loaded.')); }
   function destroy() {
-    if (!alive()) return;
+    if (!alive() && phase !== 'failed') return;
+    if (window.ZoeMeshRig && typeof window.ZoeMeshRig.destroy === 'function') window.ZoeMeshRig.destroy();
     phase = 'disposed'; cleanup();
     avatar.dataset.rig = 'static-fallback';
   }
@@ -343,7 +387,7 @@
     refreshLayout: resize,
     isMoving: () => !!isMoving(),
     avoidRect(box, padding = 14) {
-      if (phase !== 'ready' || !presence || presence.mode !== 'compact' || !box
+      if ((phase !== 'ready' && phase !== 'failed') || !presence || presence.mode !== 'compact' || !box
           || !['left', 'top', 'width', 'height'].every(key => Number.isFinite(box[key]))
           || box.width <= 0 || box.height <= 0) return false;
       padding = Number.isFinite(padding) ? Math.max(0, padding) : 14;
@@ -353,8 +397,8 @@
           * Math.max(0, Math.min(f.bottom + padding, box.top + box.height) - Math.max(f.top - padding, box.top));
       };
       const otherSide = dockSide === 'left' ? 'right' : 'left';
-      const other = window.ZoePresenceLayout.compute({...layoutInput, position: motionState.position,
-        previousMode: presence.mode, side: otherSide});
+      const other = window.ZoePresenceLayout.compute({...layoutInput, position: phase === 'failed' ? anchors.center : motionState.position,
+        secondary: phase === 'failed' || layoutInput.secondary, previousMode: presence.mode, side: otherSide});
       // Compare both fixed docking positions so repeated observer notifications
       // cannot bounce Zoe between sides when a large overlay covers both.
       if (overlap(other) >= overlap(presence)) return false;

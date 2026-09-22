@@ -33,6 +33,48 @@ async function expectPaintedPresence(page) {
   })).toBe(true);
 }
 
+async function useStaticLegacyFallback(page) {
+  // Keep the shipped legacy fallback path, but make WebGL unavailable so these
+  // regressions can inspect the actual decoded image rather than a GPU surface.
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+      if (this.id === 'zoeCanvas' && /^(webgl|experimental-webgl|webgl2)$/.test(type)) return null;
+      return getContext.call(this, type, ...args);
+    };
+  });
+}
+
+async function expectFallbackPresence(page) {
+  await expect.poll(async () => (await snapshot(page)).phase).toBe('failed');
+  await expect(page.locator('#zoePresence')).toBeVisible();
+  await expect(page.locator('#zoePresence')).toHaveAttribute('data-mode', 'compact');
+  await expect(page.locator('#zoePresence > #zoeAvatar')).toHaveClass(/fallback-presence/);
+  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'static-fallback');
+  await expect(page.locator('#zoePresence > #zoeWorldCanvas')).toHaveCount(0);
+  await expect(page.locator('#zoeWorldCanvas')).toBeHidden();
+  await expect.poll(() => page.evaluate(async () => {
+    const host = document.getElementById('zoePresence');
+    const avatar = document.getElementById('zoeAvatar');
+    const image = avatar.querySelector('.zoe-body');
+    try { await image.decode(); } catch (_) { return false; }
+    const imageStyle = getComputedStyle(image), hostStyle = getComputedStyle(host);
+    const box = image.getBoundingClientRect(), avatarBox = avatar.getBoundingClientRect();
+    const chat = document.getElementById('chatForm').getBoundingClientRect();
+    const view = window.visualViewport;
+    const left = view ? view.offsetLeft : 0, top = view ? view.offsetTop : 0;
+    const right = left + (view ? view.width : innerWidth);
+    const bottom = top + (view ? view.height : innerHeight);
+    const inside = rect => rect.width > 0 && rect.height > 0 && rect.left >= left - 1
+      && rect.top >= top - 1 && rect.right <= right + 1 && rect.bottom <= bottom + 1;
+    return hostStyle.position === 'fixed' && image.complete && image.naturalWidth > 0
+      && image.naturalHeight > 0 && imageStyle.display !== 'none'
+      && imageStyle.visibility === 'visible' && Number(imageStyle.opacity) > .99
+      && inside(box) && inside(avatarBox) && box.bottom < chat.top && avatarBox.bottom < chat.top;
+  })).toBe(true);
+  await expectNoManualPresenceControls(page);
+}
+
 async function enterRoom(page) {
   await page.locator('#zoeStage').scrollIntoViewIfNeeded();
   await expect.poll(async () => (await snapshot(page)).presence.mode).toBe('room');
@@ -172,6 +214,82 @@ test('portrait and landscape keep Zoe in the viewport without compact controls',
     await expectPaintedPresence(page);
     await capture(page, testInfo, `viewport-${viewport.width}x${viewport.height}`);
   }
+});
+
+test('missing turnaround atlas retains decoded fallback through workspace changes', async ({page}, testInfo) => {
+  await useStaticLegacyFallback(page);
+  let failedAtlasRequests = 0;
+  await page.route('**/assets/zoe-turnaround.png', route => {
+    failedAtlasRequests++;
+    return route.abort('failed');
+  });
+  await page.reload();
+  await expectFallbackPresence(page);
+  expect(failedAtlasRequests).toBeGreaterThan(0);
+  for (const view of ['projects', 'settings', 'home']) {
+    await page.locator(`.nav-item[data-view="${view}"]`).click();
+    await expectFallbackPresence(page);
+  }
+  const fallback = page.locator('#zoeAvatar');
+  await page.getByRole('button', {name: 'Wave', exact: true}).click();
+  await expect(fallback).toHaveCSS('animation-name', 'waveBody');
+  const firstTransform = await fallback.evaluate(node => getComputedStyle(node).transform);
+  await expect.poll(() => fallback.evaluate(node => getComputedStyle(node).transform)).not.toBe(firstTransform);
+  await expectFallbackPresence(page);
+  // Exercise the speech class cue without requesting native audio, and the
+  // shipped gesture entry point for a fidget without a dedicated UI button.
+  await page.evaluate(() => {
+    window.gesture('idle', 0, false);
+    document.getElementById('zoeAvatar').classList.add('speaking');
+  });
+  await expect(fallback).toHaveCSS('animation-name', 'talkBob');
+  await page.evaluate(() => {
+    document.getElementById('zoeAvatar').classList.remove('speaking');
+    window.gesture('hair_play', 1800, false);
+  });
+  await expect(fallback).toHaveCSS('animation-name', 'fallbackTilt');
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await expect(fallback).toHaveCSS('animation-name', 'none');
+  await expectFallbackPresence(page);
+  await capture(page, testInfo, 'atlas-failure-visible-fallback');
+});
+
+test('a draw failure after scrolling retains fallback through viewport changes', async ({page}, testInfo) => {
+  await useStaticLegacyFallback(page);
+  await page.reload();
+  await expect.poll(async () => (await snapshot(page)).phase).toBe('ready');
+  // The desktop shell intentionally locks body scrolling. Exercise the
+  // scrollable narrow layout in every engine before triggering the draw error.
+  await page.setViewportSize({width: 390, height: 844});
+  await page.locator('.runtime-panels').scrollIntoViewIfNeeded();
+  const room = await page.locator('#zoeStage').boundingBox();
+  expect(room.y + room.height).toBeLessThan(0);
+  await expect(page.locator('#zoePresence')).toHaveAttribute('data-mode', 'compact');
+  await expectPaintedPresence(page);
+  await page.evaluate(() => {
+    const clearRect = CanvasRenderingContext2D.prototype.clearRect;
+    // Throw once from the actual renderer draw path. Restore the native method
+    // before throwing so cleanup and the fallback are not themselves sabotaged.
+    CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+      if (this.canvas.id === 'zoeWorldCanvas') {
+        CanvasRenderingContext2D.prototype.clearRect = clearRect;
+        window.__zoeInjectedDrawFailure = true;
+        throw new Error('Browser regression: painted draw failure');
+      }
+      return clearRect.apply(this, args);
+    };
+  });
+  await expectFallbackPresence(page);
+  expect(await page.evaluate(() => window.__zoeInjectedDrawFailure)).toBe(true);
+  // Real viewport changes also dispatch visualViewport resize notifications.
+  // This verifies browser layout, but does not claim a physical iOS keyboard run.
+  for (const viewport of [{width: 844, height: 390}, {width: 390, height: 844}, {width: 320, height: 568}]) {
+    await page.setViewportSize(viewport);
+    await expectFallbackPresence(page);
+  }
+  await page.locator('.nav-item[data-view="memory"]').click();
+  await expectFallbackPresence(page);
+  await capture(page, testInfo, 'draw-failure-resized-fallback');
 });
 
 test('six gait modes draw during real movement and settle at their destinations', async ({page}, testInfo) => {

@@ -63,6 +63,12 @@ visible room to continue it. Compact positioning automatically avoids supported
 dialogs and panels, with no floating movement-control bar.
 Speech bubbles stay within the available viewport and long text can be scrolled.
 
+If the painted artwork fails to load or its renderer fails, Zoe's existing
+canonical image/legacy rig stays in the fixed presence host above the ChatBox.
+Its compact placement follows scrolling, keyboard viewport changes and workspace
+switches, without claiming painted locomotion. Speech and phone cues are retained;
+final page teardown releases the fallback placement listeners.
+
 Added checks:
 
 ```bash
