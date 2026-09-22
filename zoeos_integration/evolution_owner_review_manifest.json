@@ -1,0 +1,45 @@
+{
+  "schema": "zoeos.evolution-owner-review-manifest.v1",
+  "component": "EvolutionOwnerReviewCoordinator",
+  "component_version": "0.1.0",
+  "purpose": "Present a deterministic, content-minimized owner review packet for one snapshot-bound prepared Evolution change and require confirmation of its exact fingerprint before delegating to the existing trusted ZoeCode apply path.",
+  "inputs": [
+    "host-validated snapshot-bound preparation",
+    "host-retained ZoeCode preview",
+    "host-owned requirement-to-trusted-test mapping",
+    "owner confirmation of the exact review fingerprint"
+  ],
+  "outputs": [
+    "fingerprinted read-only review packet",
+    "bounded pending review fingerprint record",
+    "delegation to the existing owner-approved apply path only after exact confirmation"
+  ],
+  "validation_rules": [
+    "Bind the packet to the stored preview SHA-256 and expiry returned by the existing proposal store.",
+    "Bind the packet to preparation, proposal, journal, source-snapshot and trusted-test-registry fingerprints.",
+    "Expose edit paths, operations, sizes and hashes, never generated edit content.",
+    "Expose trusted-test coverage as declared and not executed; never describe preview tests as passed.",
+    "Reject duplicate preview test IDs, incomplete required-test coverage, malformed lineage and tampered packets.",
+    "Require an explicit exact review fingerprint and confirmed=true before delegating to ZoeCodeHost.apply.",
+    "Expire pending owner-review evidence with the underlying host preview.",
+    "Do not write Evolution learning from preview or owner review."
+  ],
+  "authority": {
+    "may_autonomously_edit_source": false,
+    "may_autonomously_execute_commands": false,
+    "may_approve": false,
+    "may_commit": false,
+    "may_push": false,
+    "may_merge": false,
+    "may_deploy": false,
+    "may_promote": false,
+    "may_write_learning": false
+  },
+  "required_tests": [
+    "python -m unittest tests.test_evolution_owner_review -v",
+    "python -m unittest discover -s tests -p 'test_evolution*.py' -v",
+    "python tests/smoke_test_v0940p14_release_integrity.py",
+    "all tests/smoke_test_v*.py with repository root on PYTHONPATH"
+  ],
+  "next_safe_step": "Wire this coordinator into an owner-session-only workspace preview/review route, preserving the same host replay, explicit confirmation and existing apply authority boundaries."
+}

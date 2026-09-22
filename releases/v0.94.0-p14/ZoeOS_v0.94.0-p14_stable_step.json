@@ -1,0 +1,77 @@
+{
+  "authority": {
+    "may_autonomously_edit_source": false,
+    "may_autonomously_execute_commands": false,
+    "may_approve": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning_from_review": false
+  },
+  "authority_added": false,
+  "compatibility": {
+    "existing_zoecode_apply_path_unchanged": true,
+    "new_http_or_chat_apply_route": false,
+    "p10_p11_p12_p13_release_bytes_preserved": true,
+    "review_packet_contains_generated_edit_content": false,
+    "review_tests_are_described_as_executed": false,
+    "versioned_zoecode_module_unchanged": true
+  },
+  "guarantees": [
+    "Bind owner review to the exact host-retained preview SHA-256 and expiry.",
+    "Bind review evidence to preparation, proposal, journal, source-snapshot and trusted-test-registry fingerprints.",
+    "Expose edit paths, operations, sizes and hashes without generated edit content.",
+    "Expose requirement-to-trusted-test coverage truthfully as declared and not yet executed.",
+    "Require explicit confirmation of the exact review fingerprint before delegating to the existing trusted ZoeCode apply path.",
+    "Reject tampered packets, false execution claims, incomplete coverage, wrong fingerprints and expired reviews.",
+    "Retain only bounded in-memory review fingerprints; write no learning from preview or review."
+  ],
+  "implementation": {
+    "component": "EvolutionOwnerReviewCoordinator",
+    "component_version": "0.1.0",
+    "files": [
+      "zoeos_integration/evolution_review.py",
+      "zoeos_integration/evolution_owner_review_manifest.json",
+      "zoeos_integration/EVOLUTION_OWNER_REVIEW.md",
+      "tests/test_evolution_owner_review.py"
+    ]
+  },
+  "name": "Fingerprint-Bound Evolution Owner Review",
+  "next_safe_step_preparation": {
+    "next": "Wire the owner-review coordinator into an owner-session-only workspace preview/review route that displays the packet and existing diff, then requires the exact review fingerprint before delegating to the unchanged apply path.",
+    "promotion_authority": false
+  },
+  "product": "Zoeevolution",
+  "repository": "kalitgirl/ZoeOS",
+  "repository_base_commit": "95d652acb325d23d525a6b61f21c39d5a399a9c7",
+  "required_validation": [
+    "python -m unittest tests.test_evolution_owner_review -v",
+    "python -m unittest discover -s tests -p 'test_evolution*.py' -v",
+    "python tests/smoke_test_v0940p14_release_integrity.py",
+    "all tests/smoke_test_v*.py with repository root on PYTHONPATH",
+    "exact-packaged-candidate GitHub runtime validation, source snapshot and integration checks before merge"
+  ],
+  "review_contract": {
+    "packet_schema": "zoeos.evolution-owner-review.v1",
+    "stored_preview_digest_bound": true,
+    "trusted_test_coverage_state": "declared_trusted_not_executed",
+    "owner_confirmation_requires_exact_review_fingerprint": true,
+    "learning_write": false
+  },
+  "schema": "zoeos.stable-maintenance-step.v1",
+  "stable_base": {
+    "artifact": "releases/v0.94.0-p13/ZoeOS_v0.94.0-p13_stable_step.json",
+    "artifact_sha256": "80ca4bbb3a07bfe49a87d131d982cb759e3e4f3e57c073bdc1f674dd5cbaf0d0",
+    "immutable": true,
+    "version": "0.94.0-p13"
+  },
+  "status": "packaged_candidate_requires_exact_repository_validation",
+  "validation": {
+    "local_results_recorded_separately": true,
+    "packaged_head_remote_ci": "required_before_merge"
+  },
+  "version": "0.94.0-p14"
+}

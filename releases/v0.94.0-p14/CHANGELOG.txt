@@ -1,0 +1,12 @@
+ZoeOS v0.94.0-p14 — Fingerprint-Bound Evolution Owner Review
+
+- Starts from the verified v0.94.0-p13 artifact SHA-256 80ca4bbb3a07bfe49a87d131d982cb759e3e4f3e57c073bdc1f674dd5cbaf0d0.
+- Adds a deterministic owner-review packet for snapshot-bound prepared Evolution changes.
+- Binds review evidence to the exact stored preview SHA-256, expiry, preparation/proposal/journal/source/test-registry lineage and hashed edit summary.
+- Shows requirement-to-trusted-test coverage truthfully as declared but not yet executed.
+- Adds a bounded in-memory coordinator that requires the exact review fingerprint plus explicit owner confirmation before delegating to the existing ZoeCode apply path.
+- Rejects tampered packets, false execution claims, missing required coverage, wrong fingerprints and expired review evidence.
+- Adds no autonomous source editing, execution, approval, Git, push, merge, deployment, promotion or learning authority.
+- Adds no new HTTP/chat apply route and leaves the versioned ZoeCode module and p10-p13 release bytes unchanged.
+
+Next safe step: wire the review coordinator into an owner-session-only workspace preview/review route while preserving the unchanged apply authority path.
