@@ -1,1 +1,1 @@
-PENDING  ZoeOS_v0.94.0-p14_stable_step.json
+5c5dba61645be030e527aace19578baacb5a4c3f9fe4db6d48d8736deb760fa6  ZoeOS_v0.94.0-p14_stable_step.json
