@@ -165,6 +165,7 @@ def _blocked(
             "current_repository_commit_sha": current_anchor["current_repository_commit_sha"],
             "repository_commit_role": "external_reference_only",
             "repository_commit_matches_tree_verified": False,
+            "source_delta_fingerprint_sha256": delta["fingerprint_sha256"],
             "delta": _seal({
                 "change_count": delta["change_count"],
                 "added": list(delta["added"]),
