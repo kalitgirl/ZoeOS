@@ -16,11 +16,14 @@ import subprocess
 import tempfile
 
 from skills.evolution import ci_learning
+from skills.evolution.evolution_journal import EvolutionJournal
+from skills.evolution.snapshot_bound_proposal import SnapshotBoundProposalPreparer
 from skills.evolution.evidence import _snapshot
 from skills.evolution.runtime_store import atomic_write, check_path, read_json, write_lock
 from skills.evolution.safe_evolution_proposal_engine import SafeEvolutionProposalEngine, canonical, fingerprint
-from skills.evolution.service import CONTEXT_PATHS
+from skills.evolution.service import CONTEXT_PATHS, EvolutionRunner
 from zoeos_integration.project_state_snapshot import ProjectStateSnapshot
+from zoeos_integration.evolution_locks import journal_lock
 
 HANDOFF_PATH = Path(".zoeos_runtime/evolution/executor-handoffs.json")
 SCHEMA = "zoeos.evolution-executor-handoffs.v1"
@@ -28,6 +31,10 @@ MAX_HANDOFFS = 32
 MAX_BYTES = 4 * 1024 * 1024
 MAX_FILES = 5000
 MAX_SOURCE_BYTES = 100_000_000
+PREPARED_SCHEMA = "zoeos.evolution-prepared-executor-binding.v1"
+MAX_PREPARATION_BYTES = 512 * 1024
+JOURNAL_LOCK_TIMEOUT_SECONDS = 2.0
+MAX_PREPARED_TEST_SECONDS = 600
 
 
 class EvolutionExecutorError(ValueError):
@@ -76,6 +83,107 @@ class EvolutionExecutorBridge:
 
     def lock(self):
         return write_lock(self.path)
+
+    def journal_lock(self):
+        return journal_lock(self.root / ci_learning.JOURNAL_PATH,
+                            timeout_seconds=JOURNAL_LOCK_TIMEOUT_SECONDS)
+
+    @staticmethod
+    def is_prepared(binding):
+        return isinstance(binding, dict) and binding.get("schema") == PREPARED_SCHEMA
+
+    @staticmethod
+    def _preparation(value):
+        try:
+            raw = canonical(value)
+            require(len(raw) <= MAX_PREPARATION_BYTES, "evolution_preparation_byte_limit")
+            require(SnapshotBoundProposalPreparer.verify(value).ok, "evolution_preparation_invalid")
+            return deepcopy(value)
+        except (TypeError, RecursionError, OverflowError) as exc:
+            raise EvolutionExecutorError("evolution_preparation_invalid") from exc
+
+    @staticmethod
+    def _required_tests(proposal, mapping):
+        requirements = proposal["selected_candidate"]["required_tests"]
+        require(isinstance(mapping, dict) and set(mapping) == set(requirements),
+                "evolution_required_test_mapping_incomplete")
+        normalized = {}
+        for requirement in requirements:
+            ids = mapping[requirement]
+            require(isinstance(ids, list) and 1 <= len(ids) <= 32 and all(
+                isinstance(item, str) and 1 <= len(item) <= 80 for item in ids),
+                "evolution_required_test_mapping_invalid")
+            require(len(set(ids)) == len(ids), "evolution_required_test_mapping_invalid")
+            normalized[requirement] = sorted(ids)
+        require(len({item for ids in normalized.values() for item in ids}) <= 32,
+                "evolution_required_test_limit")
+        return normalized
+
+    @classmethod
+    def validate_binding(cls, binding):
+        """Validate retained historical evidence, without demanding current files.
+
+        Registration happens after the approved edits and possibly CI learning.
+        Freshness is checked separately, only before preview/approved execution.
+        """
+        require(isinstance(binding, dict), "evolution_handoff_binding")
+        legacy_keys = {"proposal", "repository", "baseline_commit_sha"}
+        if cls.is_prepared(binding):
+            require(set(binding) == legacy_keys | {"schema", "preparation", "required_test_bindings",
+                                                   "test_registry_fingerprint"}, "evolution_handoff_binding")
+            preparation = cls._preparation(binding["preparation"])
+            require(binding["proposal"] == preparation["proposal"], "evolution_preparation_proposal_mismatch")
+            context = binding["proposal"].get("context", {})
+            ci_evidence = context.get("ci_evidence")
+            require(context.get("evidence_source") == "host_verified_learning_snapshot" and
+                    context.get("snapshot_scope") == "evolution_runtime_and_inputs" and
+                    isinstance(ci_evidence, dict) and
+                    ci_evidence.get("journal_fingerprint") == preparation["journal_fingerprint"],
+                    "evolution_preparation_source_invalid")
+            cls._required_tests(binding["proposal"], binding["required_test_bindings"])
+            digest = binding["test_registry_fingerprint"]
+            require(isinstance(digest, str) and ci_learning.SHA64.fullmatch(digest), "evolution_test_registry_invalid")
+        else:
+            require(set(binding) == legacy_keys, "evolution_handoff_binding")
+        require(SafeEvolutionProposalEngine.verify(binding["proposal"]).ok and binding["proposal"].get("schema_version") == 2,
+                "evolution_handoff_proposal")
+        require(isinstance(binding["repository"], str) and ci_learning.REPOSITORY.fullmatch(binding["repository"]) and
+                isinstance(binding["baseline_commit_sha"], str) and ci_learning.SHA40.fullmatch(binding["baseline_commit_sha"]),
+                "evolution_handoff_identity")
+
+    def prepare_prepared(self, preparation, repository, required_test_bindings, trusted_tests):
+        preparation = self._preparation(preparation)
+        proposal = preparation["proposal"]
+        requirements = proposal["selected_candidate"]["required_tests"]
+        mapping = self._required_tests(proposal, {name: required_test_bindings[name] for name in requirements
+                                                if name in required_test_bindings})
+        ids = {item for row in mapping.values() for item in row}
+        require(ids <= set(trusted_tests), "evolution_required_test_untrusted")
+        require(sum(trusted_tests[item]["timeout_seconds"] for item in ids) <= MAX_PREPARED_TEST_SECONDS,
+                "evolution_required_test_time_limit")
+        self._repository(repository)
+        baseline = self._git("rev-parse", "HEAD").decode().strip()
+        binding = {"schema": PREPARED_SCHEMA, "preparation": preparation, "proposal": proposal,
+                   "repository": repository, "baseline_commit_sha": baseline,
+                   "required_test_bindings": mapping, "test_registry_fingerprint": fingerprint(trusted_tests)}
+        self.validate_current(binding)
+        return binding
+
+    def validate_current(self, binding):
+        self.validate_binding(binding)
+        require(self.is_prepared(binding), "evolution_prepared_binding_required")
+        require(SnapshotBoundProposalPreparer.verify_current(
+            binding["preparation"], EvolutionJournal(self.root / ci_learning.JOURNAL_PATH)).ok,
+            "evolution_preparation_not_current")
+        require(binding["proposal"]["context"].get("source_snapshot") ==
+                ProjectStateSnapshot(self.root).capture(CONTEXT_PATHS), "evolution_preparation_source_changed")
+        # A current journal hash authenticates neither arbitrary candidate inputs
+        # nor claimed host observations. Replay with the host's catalogue and
+        # evidence paths as well, before granting this handoff any apply route.
+        require(EvolutionRunner(self.root).execute({"action": "prepare"})["preparation"] == binding["preparation"],
+                "evolution_preparation_host_inputs_changed")
+        self._repository(binding["repository"])
+        self._workspace(self._tree(binding["baseline_commit_sha"]), binding["baseline_commit_sha"])
 
     def receipts(self):
         return _snapshot(check_path(self.root / ".zoeos_runtime/zoecode_receipts.jsonl"), 1)
@@ -177,11 +285,17 @@ class EvolutionExecutorBridge:
         return {"proposal": proposal, "repository": repository, "baseline_commit_sha": baseline}
 
     def validate_preview(self, binding, preview):
-        current = self.prepare(binding["proposal"], binding["repository"])
-        require(current == binding, "evolution_baseline_changed")
+        if self.is_prepared(binding):
+            self.validate_current(binding)
+        else:
+            current = self.prepare(binding["proposal"], binding["repository"])
+            require(current == binding, "evolution_baseline_changed")
         tests = preview.get("test_preview")
-        require(isinstance(tests, list) and tests and all(t.get("execution_performed") is False for t in tests),
+        require(isinstance(tests, list) and tests and all(isinstance(t, dict) and t.get("execution_performed") is False for t in tests),
                 "evolution_declared_tests_required")
+        if self.is_prepared(binding):
+            required = {item for ids in binding["required_test_bindings"].values() for item in ids}
+            require(required <= {t.get("test_id") for t in tests}, "evolution_required_tests_missing")
         tree = self._tree(binding["baseline_commit_sha"])
         for edit in preview["proposed_edits"]:
             path = edit["path"]
@@ -201,16 +315,13 @@ class EvolutionExecutorBridge:
             require(isinstance(request_id, str) and re.fullmatch(r"zoecode_[0-9a-f]{24}", request_id), "evolution_handoff_request")
             require(isinstance(row, dict) and set(row) == {"binding", "expected_tree", "approval_digest", "receipt", "candidate_head_sha"}, "evolution_handoff_record")
             binding = row["binding"]
-            require(isinstance(binding, dict) and set(binding) == {"proposal", "repository", "baseline_commit_sha"}, "evolution_handoff_binding")
-            require(SafeEvolutionProposalEngine.verify(binding["proposal"]).ok and binding["proposal"].get("schema_version") == 2,
-                    "evolution_handoff_proposal")
-            require(isinstance(binding["repository"], str) and ci_learning.REPOSITORY.fullmatch(binding["repository"]) and
-                    isinstance(binding["baseline_commit_sha"], str) and ci_learning.SHA40.fullmatch(binding["baseline_commit_sha"]), "evolution_handoff_identity")
+            self.validate_binding(binding)
             for key, pattern in (("expected_tree", ci_learning.SHA40), ("approval_digest", ci_learning.SHA64)):
                 require(isinstance(row[key], str) and pattern.fullmatch(row[key]), "evolution_handoff_digest")
             head = row["candidate_head_sha"]
             require(head is None or isinstance(head, str) and ci_learning.SHA40.fullmatch(head), "evolution_handoff_commit")
             self._verify_receipt(request_id, row["receipt"])
+            self._verify_required_receipt(binding, row["receipt"])
         return state
 
     def _write(self, state):
@@ -233,6 +344,7 @@ class EvolutionExecutorBridge:
                 "evolution_passed_tests_required")
 
     def preflight(self, request_id, binding):
+        self.validate_binding(binding)
         state = self._read()
         self.receipts()
         require(request_id not in state["records"], "evolution_execution_already_retained")
@@ -243,6 +355,7 @@ class EvolutionExecutorBridge:
     def retain(self, preview, binding, expected_tree, approval, result, receipt):
         request_id = preview["request_id"]
         self._verify_receipt(request_id, receipt)
+        self._verify_required_receipt(binding, receipt)
         require(result.get("safety", {}).get("explicit_approval_verified") is True, "evolution_executor_approval_required")
         expected_tests = sorted(t["test_id"] for t in preview["test_preview"])
         require(sorted(t["test_id"] for t in receipt["tests"]) == expected_tests, "evolution_execution_tests_incomplete")
@@ -254,6 +367,13 @@ class EvolutionExecutorBridge:
         state["records"][request_id] = {"binding": deepcopy(binding), "expected_tree": _tree_id(expected_tree),
                                        "approval_digest": fingerprint(approval), "receipt": deepcopy(receipt), "candidate_head_sha": None}
         self._write(state)
+
+    @classmethod
+    def _verify_required_receipt(cls, binding, receipt):
+        if cls.is_prepared(binding):
+            required = {item for ids in binding["required_test_bindings"].values() for item in ids}
+            require(required <= {row.get("test_id") for row in receipt["tests"]},
+                    "evolution_required_tests_incomplete")
 
     def register(self, request_id, candidate_head_sha):
         with self.lock():

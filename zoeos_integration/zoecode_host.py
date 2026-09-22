@@ -15,7 +15,7 @@ from threading import RLock
 from typing import Any, Mapping
 from urllib import error, parse, request
 
-from zoeos_integration.evolution_executor import EvolutionExecutorBridge
+from zoeos_integration.evolution_executor import EvolutionExecutorBridge, MAX_PREPARED_TEST_SECONDS, require
 from skills.evolution.safe_evolution_proposal_engine import fingerprint
 from skills.evolution.runtime_store import check_path
 from zoeos_integration.project_state_snapshot import ProjectStateSnapshot
@@ -199,10 +199,47 @@ def _load_coding_module_locked(project_root: Path):
     return module, package_dir.parents[1], source_snapshot
 
 
+def _prepared_executor_type(coding):
+    class PreparedEvolutionExecutor(coding.ApprovedCodingExecutor):
+        """Extend approval material without changing the published coding module.
+
+        The parent signs this material with its existing short-lived HMAC and
+        compares it again before execution. Request identity alone is not the
+        evidence binding: every byte of the preparation is included as well.
+        """
+        def _approved_material(self, preview):
+            material = super()._approved_material(preview)
+            binding = preview.get("evolution_binding")
+            if EvolutionExecutorBridge.is_prepared(binding):
+                EvolutionExecutorBridge.validate_binding(binding)
+                original = preview.get("evolution_preview_request_id")
+                require(isinstance(original, str) and original.startswith("zoecode_"),
+                        "evolution_preview_identity_invalid")
+                require(preview["request_id"] == "zoecode_" + fingerprint({"request": original, "binding": binding})[:24],
+                        "evolution_preview_binding_changed")
+                material["evolution_binding"] = deepcopy(binding)
+            return material
+
+        def _run_tests(self, stage, test_ids):
+            result = super()._run_tests(stage, test_ids)
+            check = getattr(self, "_prepared_after_tests", None)
+            if check is not None:
+                # Recheck the full original tree/scope after potentially slow
+                # staged tests and before the parent can write live files.
+                check()
+                require(sorted(row.get("test_id") for row in result) == sorted(test_ids)
+                        or any(row.get("passed") is not True for row in result),
+                        "evolution_execution_tests_incomplete")
+            return result
+
+    return PreparedEvolutionExecutor
+
+
 class ZoeCodeHost:
     """Own preview storage, approval issuance, staged execution, and receipts."""
 
-    def __init__(self, project_root: str | os.PathLike[str], model: LocalStructuredModel | None = None):
+    def __init__(self, project_root: str | os.PathLike[str], model: LocalStructuredModel | None = None,
+                 *, required_test_bindings: Mapping[str, list[str]] | None = None):
         self.project_root = Path(project_root).resolve()
         coding, module_root, self._coding_source = _load_coding_module(self.project_root)
         self._coding_module_root = module_root
@@ -215,7 +252,7 @@ class ZoeCodeHost:
         self.coordinator = coding.CodingPreviewCoordinator(
             self.project_root, self.model.generate, trusted_tests=preview_registry
         )
-        self.executor = coding.ApprovedCodingExecutor(
+        self.executor = _prepared_executor_type(coding)(
             self.project_root, secrets.token_bytes(32), execution_registry
         )
         self.store = coding.CodingProposalStore(ttl_seconds=600, max_pending=8)
@@ -223,6 +260,11 @@ class ZoeCodeHost:
             self.project_root / ".zoeos_runtime" / "zoecode_receipts.jsonl"
         )
         self.evolution = EvolutionExecutorBridge(self.project_root)
+        # Trusted host configuration, never a model/chat supplied mapping. Unknown
+        # natural-language requirements have no implicit compile-test fallback.
+        if required_test_bindings is not None and not isinstance(required_test_bindings, Mapping):
+            raise ZoeCodeHostError("evolution_required_test_mapping_invalid")
+        self._required_test_bindings = deepcopy(dict(required_test_bindings or {}))
         self._lock = RLock()
         self._check_coding_runtime()
 
@@ -269,9 +311,22 @@ class ZoeCodeHost:
             preview = self.store.claim(request_id)
             binding = preview.get("evolution_binding")
             if binding is not None:
-                self.evolution.preflight(request_id, binding)
-                expected_tree = self.evolution.validate_preview(binding, preview)
-                return self._apply(preview, binding=binding, expected_tree=expected_tree)
+                if self.evolution.is_prepared(binding):
+                    # Fixed order: host -> executor handoff -> journal. The
+                    # same journal lock excludes CI writers through application.
+                    with self.evolution.journal_lock():
+                        self._check_prepared_policy(binding, preview)
+                        self.evolution.preflight(request_id, binding)
+                        expected_tree = self.evolution.validate_preview(binding, preview)
+                        self.executor._prepared_after_tests = lambda: self._recheck_prepared(binding, preview)
+                        try:
+                            return self._apply(preview, binding=binding, expected_tree=expected_tree)
+                        finally:
+                            self.executor._prepared_after_tests = None
+                else:
+                    self.evolution.preflight(request_id, binding)
+                    expected_tree = self.evolution.validate_preview(binding, preview)
+                    return self._apply(preview, binding=binding, expected_tree=expected_tree)
             return self._apply(preview)
 
     def preview_evolution(self, proposal: dict, *, repository: str, declared_paths: list[str] | None = None) -> dict[str, Any]:
@@ -288,6 +343,50 @@ class ZoeCodeHost:
                       "\n".join(selected["required_tests"]) + "\nRollback: " + selected["rollback_plan"])
             result = self.coordinator.preview(prompt, declared_paths=declared_paths)
             self.evolution.validate_preview(binding, result)
+            result["request_id"] = "zoecode_" + fingerprint({"request": result["request_id"], "binding": binding})[:24]
+            result["evolution_binding"] = binding
+            result["apply_supported"] = True
+            result["host_apply"] = self.store.put(result)
+            return result
+
+    def _check_prepared_policy(self, binding, preview):
+        require(binding["test_registry_fingerprint"] == fingerprint(self.executor._tests),
+                "evolution_test_registry_changed")
+        requirements = binding["proposal"]["selected_candidate"]["required_tests"]
+        mapping = self.evolution._required_tests(binding["proposal"], {
+            name: self._required_test_bindings[name] for name in requirements if name in self._required_test_bindings
+        })
+        require(mapping == binding["required_test_bindings"], "evolution_required_test_mapping_changed")
+        ids = [row.get("test_id") for row in preview.get("test_preview", [])]
+        require(all(isinstance(item, str) and item in self.executor._tests for item in ids),
+                "evolution_required_test_untrusted")
+        require(sum(self.executor._tests[item]["timeout_seconds"] for item in ids) <= MAX_PREPARED_TEST_SECONDS,
+                "evolution_required_test_time_limit")
+
+    def _recheck_prepared(self, binding, preview):
+        self._check_coding_runtime()
+        self._check_prepared_policy(binding, preview)
+        self.evolution.validate_preview(binding, preview)
+
+    def preview_prepared_evolution(self, preparation: dict, *, repository: str,
+                                   declared_paths: list[str] | None = None) -> dict[str, Any]:
+        """Trusted host-only full-envelope preview; owner confirmation is separate.
+
+        The journal path and full source scope are host constants. Requirements
+        must have explicit trusted test mappings configured when creating host.
+        """
+        with self._lock:
+            self._check_coding_runtime()
+            binding = self.evolution.prepare_prepared(
+                preparation, repository, self._required_test_bindings, self.executor._tests)
+            selected = binding["proposal"]["selected_candidate"]
+            required_ids = sorted({item for ids in binding["required_test_bindings"].values() for item in ids})
+            prompt = (selected["title"] + "\n" + selected["summary"] + "\nRequired tests:\n" +
+                      "\n".join(selected["required_tests"]) + "\nRequired trusted test IDs:\n" +
+                      "\n".join(required_ids) + "\nRollback: " + selected["rollback_plan"])
+            result = self.coordinator.preview(prompt, declared_paths=declared_paths)
+            self._recheck_prepared(binding, result)
+            result["evolution_preview_request_id"] = result["request_id"]
             result["request_id"] = "zoecode_" + fingerprint({"request": result["request_id"], "binding": binding})[:24]
             result["evolution_binding"] = binding
             result["apply_supported"] = True
