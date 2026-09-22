@@ -13,6 +13,10 @@
 .avatar.rig-ready .zoe-body { opacity: 0; }
 .avatar[data-rig="static-fallback"] .zoe-body { opacity: 1; }
 
+/* Pause both the mesh and CSS-only fallback without hiding the character. */
+.avatar.motion-paused,
+.avatar.motion-paused * { animation-play-state: paused !important; }
+
 /* Mesh-supported motions happen inside the texture deformation renderer. */
 .avatar.rig-ready.g-wave,
 .avatar.rig-ready.g-point,
