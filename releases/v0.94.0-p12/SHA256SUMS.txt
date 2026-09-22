@@ -1,0 +1,1 @@
+b60f996f17ec5cb3716bd803b6dbbc34e7af412f25c073319d32a3cddd8fcec6  ZoeOS_v0.94.0-p12_stable_step.json

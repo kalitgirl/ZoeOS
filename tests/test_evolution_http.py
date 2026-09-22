@@ -9,8 +9,11 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
+from skills.evolution.evolution_journal import EvolutionJournal
+from skills.evolution.learning_snapshot import EvolutionLearningSnapshot
 from skills.evolution.service import EvolutionRunner, PERMISSIONS, chat_payload
 from skills.evolution.safe_evolution_proposal_engine import VERSION
+from skills.evolution.snapshot_bound_proposal import SnapshotBoundProposalPreparer
 from zoeos_integration.cognitive_session import CognitiveTransport, SkillBinding, ZoeCognitiveSession
 from zoeos_integration.execution_learning import ExecutionLearningLedger
 from zoeos_ui.runtime import ZoeVisualRuntime
@@ -90,7 +93,8 @@ class EvolutionHTTPTests(unittest.TestCase):
                 self.assertIn("1 failed; ranking adjustment -0.06", result["message"])
 
     def test_owner_and_origin_gate_covers_explicit_and_natural_requests(self):
-        for message in ("What should we improve next?", "/skill evolution propose", "Review your development progress"):
+        for message in ("What should we improve next?", "/skill evolution propose", "Review your development progress",
+                        "/skill evolution prepare", "Prepare my next Evolution step"):
             self.assertEqual(self.request("/api/chat", message)[0], 401)
             self.assertEqual(self.request("/api/chat", message, authorized=True, origin="https://example.invalid")[0], 401)
         self.assertEqual(self.request("/api/evolution/health")[0], 401)
@@ -111,6 +115,46 @@ class EvolutionHTTPTests(unittest.TestCase):
         _, second = self.request("/api/chat", "What should we improve next?", authorized=True)
         self.assertEqual(proposal, second["execution_receipt"]["result_summary"]["proposal"])
 
+    def test_preparation_receipt_preserves_verified_learning_across_repeated_requests(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            journal = EvolutionJournal(Path(temporary) / "evolution.json")
+            journal.append(candidate_id="diagnose_voice", proposal_fingerprint="a" * 64,
+                           outcome="success", validation_passed=True, rollback_performed=False,
+                           starting_confidence=.75)
+            original_journal = journal.path.read_bytes()
+            with patch.object(self.runner, "evolution_path", journal.path):
+                status, first = self.request("/api/chat", "Prepare my next Evolution step", authorized=True)
+                self.assertEqual(status, 200)
+                self.assertTrue(first["ok"], first)
+                self.assertEqual(first["skill_id"], "evolution")
+                execution_receipt = first["execution_receipt"]
+                self.assertEqual(execution_receipt["status"], "succeeded")
+                summary = execution_receipt["result_summary"]
+                self.assertEqual(summary["action"], "prepare")
+                self.assertTrue(summary["preparation_verification"]["ok"], summary)
+                self.assertTrue(summary["verification"]["ok"], summary)
+                preparation = summary["preparation"]
+                self.assertTrue(SnapshotBoundProposalPreparer.verify_current(preparation, journal).ok)
+                snapshot = preparation["learning_snapshot"]
+                self.assertTrue(EvolutionLearningSnapshot(journal).verify_current(snapshot).ok)
+                self.assertEqual(preparation["proposal"], summary["proposal"])
+                self.assertEqual(preparation["learning_snapshot_fingerprint"], snapshot["snapshot_fingerprint"])
+                self.assertEqual(preparation["journal_fingerprint"], snapshot["journal_fingerprint"])
+                self.assertEqual(summary["proposal"]["context"]["evidence_source"],
+                                 "host_verified_learning_snapshot")
+                self.assertEqual(summary["proposal"]["selected_candidate"]["candidate_id"], "diagnose_voice")
+                self.assertTrue(preparation["advisory_only"])
+                self.assertFalse(preparation["execution_authority_granted"])
+                self.assertFalse(preparation["source_modification_allowed"])
+                self.assertIn("Rollback:", first["message"])
+                self.assertIn("avatar", first)
+
+                _, second = self.request("/api/chat", "/skill evolution prepare", authorized=True)
+                self.assertTrue(second["ok"], second)
+                self.assertNotEqual(execution_receipt["execution_id"], second["execution_receipt"]["execution_id"])
+                self.assertEqual(preparation, second["execution_receipt"]["result_summary"]["preparation"])
+                self.assertEqual(journal.path.read_bytes(), original_journal)
+
     def test_chat_evidence_injection_returns_failed_receipt(self):
         _, result = self.request("/api/chat", '/skill evolution {"verified_outcomes":[{"outcome":"success"}]}', authorized=True)
         self.assertFalse(result["ok"])
@@ -128,12 +172,26 @@ class EvolutionHTTPTests(unittest.TestCase):
         original = self.runner.execution_path.read_bytes()
         try:
             self.runner.execution_path.write_text('{"invalid":true}\n')
-            _, result = self.request("/api/chat", "What should we improve next?", authorized=True)
-            self.assertFalse(result["ok"])
-            self.assertEqual(result["execution_receipt"]["status"], "failed")
-            self.assertNotIn("proposal", result["execution_receipt"]["result_summary"])
+            for message in ("What should we improve next?", "/skill evolution prepare"):
+                with self.subTest(message=message):
+                    _, result = self.request("/api/chat", message, authorized=True)
+                    self.assertFalse(result["ok"])
+                    self.assertEqual(result["execution_receipt"]["status"], "failed")
+                    self.assertNotIn("proposal", result["execution_receipt"]["result_summary"])
+                    self.assertNotIn("preparation", result["execution_receipt"]["result_summary"])
         finally:
             self.runner.execution_path.write_bytes(original)
+
+    def test_corrupt_evolution_journal_returns_failed_preparation_receipt(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "evolution.json"
+            path.write_text('{"invalid":true}\n')
+            with patch.object(self.runner, "evolution_path", path):
+                _, result = self.request("/api/chat", "Prepare my next Evolution step", authorized=True)
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["execution_receipt"]["status"], "failed")
+                self.assertNotIn("proposal", result["execution_receipt"]["result_summary"])
+                self.assertNotIn("preparation", result["execution_receipt"]["result_summary"])
 
 
 if __name__ == "__main__":
