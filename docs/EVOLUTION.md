@@ -165,8 +165,11 @@ Apply acquires locks in host, executor-handoff, then journal order. The journal
 lock uses the same sibling lock file as existing journal writers and has a
 two-second acquisition timeout. The host holds it through final freshness checks,
 staged validation and application, so CI learning cannot change the journal in
-that interval. Selected tests have a combined timeout budget of 600 seconds. A
-busy journal blocks the attempt rather than waiting indefinitely. No journal
+that interval. Provenance is checked again after staging cleanup, at the live
+repository's unchanged-source check before the commit/rollback block. A rejected
+check cannot write approved edits or compensating rollback bytes. Selected tests
+have a combined timeout budget of 600 seconds. A busy journal blocks the attempt
+rather than waiting indefinitely. No journal
 append is called from inside that critical section.
 
 The full preparation is bounded to 512 KiB. Prepared bindings use the explicit

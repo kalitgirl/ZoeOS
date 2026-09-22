@@ -5,6 +5,7 @@ approval checks and durable handoff validation are the production components.
 """
 from copy import deepcopy
 import json
+from pathlib import Path
 import select
 import subprocess
 import sys
@@ -347,6 +348,45 @@ class PreparedExecutorTests(unittest.TestCase):
             return results
         with patch.object(executor_parent, "_run_tests", run_tests), self.assertRaises(ValueError):
             self.host.apply(preview["request_id"], confirmed=True)
+        self.assert_unapplied()
+
+    def test_source_drift_during_staging_cleanup_blocks_before_live_mutation(self):
+        preview = self.preview()
+        executor_parent = type(self.host.executor).__mro__[1]
+        execution_module = sys.modules[executor_parent.__module__]
+        original_directory = execution_module.tempfile.TemporaryDirectory
+        cleanup_ran = Event()
+        source = self.root / "skills/evolution/candidates.json"
+        target = self.root / "app.py"
+        target_writes = []
+        original_write_text, original_write_bytes = Path.write_text, Path.write_bytes
+
+        def write_text(path, *args, **kwargs):
+            if path == target:
+                target_writes.append("write_text")
+            return original_write_text(path, *args, **kwargs)
+
+        def write_bytes(path, *args, **kwargs):
+            if path == target:
+                target_writes.append("write_bytes")
+            return original_write_bytes(path, *args, **kwargs)
+
+        class DriftAfterCleanup(original_directory):
+            def __exit__(temporary, *args):
+                result = super().__exit__(*args)
+                # This runs after the prepared after-tests callback. The edit
+                # target stays unchanged, so its own snapshot check cannot
+                # detect this independently changed Evolution input.
+                source.write_text(source.read_text() + "\n")
+                cleanup_ran.set()
+                return result
+
+        with patch.object(execution_module.tempfile, "TemporaryDirectory", DriftAfterCleanup), \
+             patch.object(Path, "write_text", write_text), patch.object(Path, "write_bytes", write_bytes):
+            with self.assertRaises(ValueError):
+                self.host.apply(preview["request_id"], confirmed=True)
+        self.assertTrue(cleanup_ran.is_set(), "Regression never reached staging cleanup")
+        self.assertEqual(target_writes, [], "Rejection wrote or restored the live edit target")
         self.assert_unapplied()
 
     def test_capacity_accounts_for_preparation_bytes_before_apply(self):

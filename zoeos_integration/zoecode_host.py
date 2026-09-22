@@ -207,6 +207,22 @@ def _prepared_executor_type(coding):
         compares it again before execution. Request identity alone is not the
         evidence binding: every byte of the preparation is included as well.
         """
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            executor = self
+
+            class PreparedRepository(type(self._repository)):
+                def assert_unchanged(self, snapshots):
+                    super().assert_unchanged(snapshots)
+                    check = getattr(executor, "_prepared_provenance_check", None)
+                    if check is not None:
+                        # The published executor calls this after staging
+                        # cleanup, before its backup/rollback/write block.
+                        # Reject here so denial cannot even rewrite backups.
+                        check()
+
+            self._repository = PreparedRepository(self._repository.root, self._runtime_policy)
+
         def _approved_material(self, preview):
             material = super()._approved_material(preview)
             binding = preview.get("evolution_binding")
@@ -222,10 +238,10 @@ def _prepared_executor_type(coding):
 
         def _run_tests(self, stage, test_ids):
             result = super()._run_tests(stage, test_ids)
-            check = getattr(self, "_prepared_after_tests", None)
+            check = getattr(self, "_prepared_provenance_check", None)
             if check is not None:
                 # Recheck the full original tree/scope after potentially slow
-                # staged tests and before the parent can write live files.
+                # staged tests. The repository hook repeats this after cleanup.
                 check()
                 require(sorted(row.get("test_id") for row in result) == sorted(test_ids)
                         or any(row.get("passed") is not True for row in result),
@@ -318,11 +334,11 @@ class ZoeCodeHost:
                         self._check_prepared_policy(binding, preview)
                         self.evolution.preflight(request_id, binding)
                         expected_tree = self.evolution.validate_preview(binding, preview)
-                        self.executor._prepared_after_tests = lambda: self._recheck_prepared(binding, preview)
+                        self.executor._prepared_provenance_check = lambda: self._recheck_prepared(binding, preview)
                         try:
                             return self._apply(preview, binding=binding, expected_tree=expected_tree)
                         finally:
-                            self.executor._prepared_after_tests = None
+                            self.executor._prepared_provenance_check = None
                 else:
                     self.evolution.preflight(request_id, binding)
                     expected_tree = self.evolution.validate_preview(binding, preview)
