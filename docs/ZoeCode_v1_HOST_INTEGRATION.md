@@ -40,3 +40,10 @@ Coding endpoints reject non-loopback clients, incorrect Host/Origin values, and
 requests without the process-local owner token. The local model never receives
 filesystem write or process execution authority.
 
+# Benchmark development
+
+The opt-in [local-model evaluation runner](ZoeCode_BENCHMARKS.md) reuses this
+host's structured transport and the versioned preview coordinator. It only
+evaluates disposable fixtures, never issues production approvals, and does not
+change the active v1.0 release or claim benchmark parity.
+

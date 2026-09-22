@@ -1,0 +1,16 @@
+ZoeCode benchmark foundation — 2026-09-22
+
+- Add an opt-in three-task functional smoke evaluation runner using the existing
+  v1.0 proposal coordinator and local structured-model transport.
+- Extract the shared transport while preserving host imports and default requests;
+  add explicit seed/token controls and bounded server-reported usage observations.
+- Gate generated-code evaluation on a pinned, pre-installed Docker image and
+  trusted canary. No host execution fallback, auto-download, or production apply.
+- Hash model artifacts before/after runs; record suite and source fingerprints,
+  generation/grading timings, failures, unknown metrics, and paired regressions.
+- Refuse synthetic or incompatible comparisons. Mark loaded model identity as
+  unverified and general performance/Codex parity claims as unestablished.
+- Add offline synthetic tests and preserve published ZoeCode v1.0.0 unchanged.
+
+Validation scope: synthetic harness and existing host/module smoke tests only.
+No real local model or Docker runtime was available in the implementation session.

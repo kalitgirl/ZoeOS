@@ -12,138 +12,18 @@ from pathlib import Path
 import secrets
 import sys
 from threading import RLock
-from typing import Any, Mapping
-from urllib import error, parse, request
+from typing import Any
+from urllib import parse
 
 from zoeos_integration.evolution_executor import EvolutionExecutorBridge
 from skills.evolution.safe_evolution_proposal_engine import fingerprint
 from skills.evolution.runtime_store import check_path
 from zoeos_integration.project_state_snapshot import ProjectStateSnapshot
+from zoeos_integration.zoecode_model import (
+    MAX_MODEL_RESPONSE_BYTES, LocalStructuredModel, ZoeCodeHostError, _NoRedirect, _loopback_url,
+)
 
-
-MAX_MODEL_RESPONSE_BYTES = 2_000_000
 _CODING_LOAD_LOCK = RLock()
-
-
-class ZoeCodeHostError(RuntimeError):
-    """A safe, user-displayable ZoeCode host failure."""
-
-
-class _NoRedirect(request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: N803
-        return None
-
-
-def _loopback_url(value: str) -> str:
-    parsed = parse.urlsplit(value)
-    if parsed.scheme != "http" or parsed.username or parsed.password or parsed.query or parsed.fragment:
-        raise ZoeCodeHostError("local_model_url_must_be_plain_loopback_http")
-    try:
-        address = ip_address(parsed.hostname or "")
-    except ValueError as exc:
-        raise ZoeCodeHostError("local_model_url_must_use_numeric_loopback_host") from exc
-    if not address.is_loopback:
-        raise ZoeCodeHostError("local_model_url_must_use_numeric_loopback_host")
-    if not parsed.port:
-        raise ZoeCodeHostError("local_model_url_port_required")
-    path = parsed.path.rstrip("/")
-    if not path:
-        path = "/v1/chat/completions"
-    return parse.urlunsplit((parsed.scheme, parsed.netloc, path, "", ""))
-
-
-class LocalStructuredModel:
-    """Bounded llama.cpp-compatible JSON-schema client with no API key path."""
-
-    def __init__(self, endpoint: str | None = None, *, timeout_seconds: float = 120.0):
-        self.endpoint = _loopback_url(endpoint or os.getenv(
-            "ZOEOS_LOCAL_MODEL_URL", "http://127.0.0.1:8089/v1/chat/completions"
-        ))
-        self.timeout_seconds = max(1.0, min(float(timeout_seconds), 600.0))
-        self.model_name = os.getenv("ZOEOS_LOCAL_CODING_MODEL", "zoecode-local")
-        self._opener = request.build_opener(request.ProxyHandler({}), _NoRedirect())
-
-    def _open_json(self, req: request.Request) -> dict[str, Any]:
-        try:
-            with self._opener.open(req, timeout=self.timeout_seconds) as response:
-                raw = response.read(MAX_MODEL_RESPONSE_BYTES + 1)
-        except (error.HTTPError, error.URLError, TimeoutError, OSError) as exc:
-            raise ZoeCodeHostError("local_model_unavailable:" + type(exc).__name__) from exc
-        if len(raw) > MAX_MODEL_RESPONSE_BYTES:
-            raise ZoeCodeHostError("local_model_response_too_large")
-        try:
-            value = json.loads(raw)
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise ZoeCodeHostError("local_model_returned_invalid_json") from exc
-        if not isinstance(value, dict):
-            raise ZoeCodeHostError("local_model_response_must_be_object")
-        return value
-
-    def health(self) -> dict[str, Any]:
-        endpoint = parse.urlsplit(self.endpoint)
-        health_url = parse.urlunsplit((endpoint.scheme, endpoint.netloc, "/health", "", ""))
-        try:
-            result = self._open_json(request.Request(health_url, method="GET"))
-            ready = result.get("status") in {"ok", "ready"} or result.get("ok") is True
-        except ZoeCodeHostError as exc:
-            return {
-                "ok": False,
-                "provider": "llama.cpp-compatible",
-                "endpoint": self.endpoint,
-                "api_keys_required": False,
-                "external_network_access": False,
-                "error": str(exc),
-            }
-        return {
-            "ok": bool(ready),
-            "provider": "llama.cpp-compatible",
-            "endpoint": self.endpoint,
-            "model": self.model_name,
-            "api_keys_required": False,
-            "external_network_access": False,
-        }
-
-    def generate(self, stage: str, payload: dict[str, Any], schema: dict[str, Any]) -> Mapping[str, Any]:
-        body = {
-            "model": self.model_name,
-            "temperature": 0.1,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "You are ZoeCode, an offline coding planner. Return only JSON that strictly "
-                        "matches the supplied schema. Never request shell, network, secrets, deletes, or renames."
-                    ),
-                },
-                {"role": "user", "content": json.dumps({"stage": stage, "input": payload}, ensure_ascii=False)},
-            ],
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {"name": "zoecode_" + stage, "strict": True, "schema": schema},
-            },
-        }
-        req = request.Request(
-            self.endpoint,
-            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
-            method="POST",
-        )
-        response = self._open_json(req)
-        try:
-            content = response["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError) as exc:
-            raise ZoeCodeHostError("local_model_response_shape_invalid") from exc
-        if isinstance(content, Mapping):
-            return deepcopy(dict(content))
-        if not isinstance(content, str):
-            raise ZoeCodeHostError("local_model_content_must_be_json")
-        try:
-            result = json.loads(content)
-        except json.JSONDecodeError as exc:
-            raise ZoeCodeHostError("local_model_content_invalid_json") from exc
-        if not isinstance(result, dict):
-            raise ZoeCodeHostError("local_model_content_must_be_object")
-        return result
 
 
 def _coding_snapshot(project_root, module_root):
