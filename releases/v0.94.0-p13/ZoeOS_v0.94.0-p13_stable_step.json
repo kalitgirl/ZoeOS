@@ -1,0 +1,74 @@
+{
+  "authority": {
+    "may_autonomously_edit_source": false,
+    "may_autonomously_execute_commands": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning_from_preview": false
+  },
+  "authority_added": false,
+  "compatibility": {
+    "legacy_entry_rejects_preparations": true,
+    "legacy_preview_retained": true,
+    "new_http_or_chat_apply_route": false,
+    "p10_p11_p12_release_bytes_preserved": true,
+    "prepared_binding_schema": "zoeos.evolution-prepared-executor-binding.v1",
+    "versioned_zoecode_module_unchanged": true
+  },
+  "guarantees": [
+    "Retain and sign the full verified preparation with the reviewed preview.",
+    "Revalidate host-owned journal, complete source scope and clean repository before approved application.",
+    "Require explicit host-reviewed requirement-to-trusted-test mappings; do not infer semantic coverage.",
+    "Serialize journal writers through application; bound journal lock acquisition and test timeout budget.",
+    "Replay historical prepared handoffs without demanding post-edit source or journal freshness.",
+    "Retain existing exact candidate parent, tree, modes and successful receipt checks."
+  ],
+  "implementation": {
+    "component_version": "0.1.0",
+    "files": [
+      "zoeos_integration/evolution_executor.py",
+      "zoeos_integration/zoecode_host.py",
+      "zoeos_integration/evolution_locks.py",
+      "skills/evolution/service.py",
+      "tests/test_evolution_prepared_executor.py",
+      "docs/EVOLUTION.md",
+      "Zoeevolution.md"
+    ]
+  },
+  "name": "Snapshot-Bound Approved Evolution Executor Handoff",
+  "next_safe_step_preparation": {
+    "next": "Expose retained preparations and actual test coverage for owner review in the existing workspace through a separately reviewed UI/host contract.",
+    "promotion_authority": false
+  },
+  "product": "Zoeevolution",
+  "repository": "kalitgirl/ZoeOS",
+  "repository_base_commit": "cba3ab2838139a0b5772be713eed461ace949063",
+  "required_validation": [
+    "python -m unittest discover -s tests -p 'test_evolution*.py' -v",
+    "python tests/smoke_test_v0940p13_release_integrity.py",
+    "all repository-required runtime, source snapshot and integration checks on the exact packaged candidate"
+  ],
+  "schema": "zoeos.stable-maintenance-step.v1",
+  "stable_base": {
+    "artifact": "releases/v0.94.0-p12/ZoeOS_v0.94.0-p12_stable_step.json",
+    "artifact_sha256": "b60f996f17ec5cb3716bd803b6dbbc34e7af412f25c073319d32a3cddd8fcec6",
+    "immutable": true,
+    "version": "0.94.0-p12"
+  },
+  "status": "packaged_candidate_requires_exact_repository_validation",
+  "trusted_host_effects": {
+    "apply": "existing explicit owner approval and staged executor only",
+    "journal": "read current evidence under the journal writer lock; no new learning writer",
+    "persistence": "existing execution ledger and bounded handoff store after execution",
+    "preview": "existing bounded in-memory preview store"
+  },
+  "validation": {
+    "local_results_recorded_separately": true,
+    "packaged_head_remote_ci": "required_before_merge"
+  },
+  "version": "0.94.0-p13"
+}

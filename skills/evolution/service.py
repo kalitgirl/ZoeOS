@@ -23,6 +23,7 @@ CONTEXT_PATHS = (
     "zoeos_integration/evolution_executor.py", "zoeos_integration/zoecode_host.py",
     "skills/evolution/learning_snapshot.py", "skills/evolution/snapshot_bound_proposal.py",
     "skills/evolution/host_preparation.py",
+    "zoeos_integration/evolution_locks.py",
 )
 NATURAL_PATTERNS = (
     r"\bwhat should (?:we|you|zoe) improve next\b",

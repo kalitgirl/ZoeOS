@@ -116,11 +116,75 @@ provenance now also covers the snapshot implementation, p11 preparer and host
 adapter. It describes those files, not an assertion that the working tree is HEAD.
 
 Preparation uses the distinct `host_verified_learning_snapshot` source kind.
-The existing approved executor rejects both the full preparation and a nested
-proposal separated from it. A later trusted executor adapter must retain the
-envelope, revalidate it against current host history, and preserve owner approval,
-tests and exact source/commit binding. This step adds no execution, source-edit,
-memory-write, Git, merge, deployment or promotion authority.
+The legacy proposal entry point rejects both the full preparation and a nested
+proposal separated from it. The separate Zoeevolution prepared executor adapter
+below retains the envelope, revalidates current host history, and preserves owner
+approval, tests and exact source/commit binding. Preparation itself adds no
+execution, source-edit, memory-write, Git, merge, deployment or promotion authority.
+
+### Prepared executor handoff (Zoeevolution)
+
+The trusted host can pass the complete `result["preparation"]` from `prepare` to
+`ZoeCodeHost.preview_prepared_evolution`. The host supplies a reviewed mapping
+from every selected proposal requirement to existing executable test IDs:
+
+```python
+from zoeos_integration.zoecode_host import ZoeCodeHost
+
+host = ZoeCodeHost(project_root, required_test_bindings=host_reviewed_test_bindings)
+preview = host.preview_prepared_evolution(
+    retained_preparation, repository="kalitgirl/ZoeOS", declared_paths=reviewed_paths,
+)
+# Present the retained diff, tests and provenance for the existing owner approval.
+result = host.apply(preview["request_id"], confirmed=owner_confirmed)
+# Only an awaiting_candidate_commit result can proceed to the existing
+# register_evolution_change hook after a separately authorized commit operation.
+```
+
+Each mapping value is a nonempty list of trusted test IDs. The complete selected
+mapping is retained with the preparation, repository, baseline and registry
+fingerprint. Missing requirements, unknown IDs and omitted mapped tests block the
+handoff. Extra model-selected tests must also come from the trusted registry.
+The host must review what those tests actually prove: the adapter cannot infer
+semantic test coverage. The bundled `python_compile` test alone does not satisfy
+the catalogue's promised behaviour regressions. Those candidates remain blocked
+until their real tests and host mappings are configured; mappings are never
+accepted from chat or model output.
+
+Before and after model preview, and immediately before owner-approved apply,
+the host verifies the preparation against its own current journal, reconstructs
+it from the current host catalogue and evidence, and compares the exact
+`CONTEXT_PATHS` snapshot. The existing clean repository, baseline, index,
+file-mode and runtime registry checks still apply. The preview request identity
+binds the preparation, and the host's executor extends its existing signed
+approval material with the complete prepared binding. A detached proposal cannot
+be substituted. These fingerprints provide integrity, not proof that arbitrary
+caller-created data originated from the host; this remains a trusted Python API.
+
+Apply acquires locks in host, executor-handoff, then journal order. The journal
+lock uses the same sibling lock file as existing journal writers and has a
+two-second acquisition timeout. The host holds it through final freshness checks,
+staged validation and application, so CI learning cannot change the journal in
+that interval. Provenance is checked again after staging cleanup, at the live
+repository's unchanged-source check before the commit/rollback block. A rejected
+check cannot write approved edits or compensating rollback bytes. Selected tests
+have a combined timeout budget of 600 seconds. A busy journal blocks the attempt
+rather than waiting indefinitely. No journal
+append is called from inside that critical section.
+
+The full preparation is bounded to 512 KiB. Prepared bindings use the explicit
+`zoeos.evolution-prepared-executor-binding.v1` discriminator inside the existing
+handoff store; legacy records keep their original format. The four-MiB store and
+32-record limits still apply, and capacity is checked before source mutation.
+Historical records are replay-verified when read and registered, without requiring
+the original source or journal to remain current after the approved edit. Exact
+candidate parent/tree/mode and durable execution receipt checks remain unchanged.
+
+No new ChatBox apply action, HTTP evidence endpoint, automatic Git operation,
+learning outcome or self-approval is introduced. A persistence failure after an
+actual apply retains its truthful `applied` result and blocks registration;
+do not retry the source edit. To roll back this adapter, disable the prepared
+entry point and retain its handoff evidence alongside the legacy records.
 
 ## Automatic CI learning
 

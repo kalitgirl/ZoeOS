@@ -1,0 +1,7 @@
+Zoeevolution — ZoeOS v0.94.0-p13
+
+Connects complete p12 snapshot-bound preparations to a separate trusted ZoeCode preview path. The host rechecks current learning, the complete source scope, repository state and mapped trusted tests, then uses its existing owner-approved executor. The full preparation is signed with the preview and retained for exact candidate registration.
+
+Preserves the old proposal entry point, published p10–p12 artifacts and the versioned ZoeCode module. Adds finite journal-lock acquisition, exclusion of journal writers through apply, bounded prepared handoffs, historical replay on restart and truthful persistence-failure outcomes. No automatic Git action, deployment, learning from previews or self-approval.
+
+Candidate requires focused prepared-executor and legacy Evolution regressions, release integrity, full repository checks and exact-candidate CI before merge. Validation outcomes are retained separately from these immutable package bytes.
