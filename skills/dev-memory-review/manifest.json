@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "skill_id": "dev_memory_review",
+  "name": "Review development memory",
+  "family": "DevelopmentWorkflow",
+  "description": "Review stale, duplicate, or conflicting development notes and propose evidence-based updates. Use when organizing project memory or preserving lessons from a completed task.",
+  "user_surface": "single_chatbox",
+  "status": "experimental",
+  "independent_app": false,
+  "inputs": [
+    "authorized_notes",
+    "current_project_evidence"
+  ],
+  "outputs": [
+    "memory_change_proposals",
+    "unresolved_conflicts"
+  ],
+  "requires_internet": false,
+  "permissions": [
+    "files.read"
+  ],
+  "tests": [
+    "tests/test_development_skill_adaptations.py"
+  ],
+  "entrypoint": null,
+  "dependencies": [],
+  "metadata": {
+    "component_version": "0.1.0",
+    "execution_mode": "instruction_only",
+    "chat_executor_connected": false,
+    "model_write_authority": false,
+    "model_process_authority": false,
+    "required_host_capabilities": [
+      "authorized_memory_read",
+      "approved_memory_write"
+    ],
+    "source_skill": "remember",
+    "source_path": "source/skills/bundled/remember.ts",
+    "source_commit": "9b69e6c3d740678415ab1e4a246b4d1d3fcccb63"
+  }
+}
+

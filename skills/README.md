@@ -31,3 +31,11 @@ The runtime-validation workflow runs the package check in its own **Validate sep
 The package check requires both files, a matching frontmatter name, a description, an instruction body, and a unique skill ID. It checks disabled packages too. These are repository checks; manifest-only runtime discovery remains compatible with historical callers and temporary fixtures.
 
 ZoeOS discovers valid packages automatically. `SKILL_REGISTRY.json` is a compatibility snapshot, not the source of truth, so adding a skill does not require a central registry edit. Invalid packages and duplicate `skill_id` values are rejected. Disabled skills remain packaged but are not added to the active runtime registry.
+
+## Development workflow adaptations
+
+See [the adaptation mapping](../docs/DEVELOPMENT_SKILL_ADAPTATIONS.md) for ten
+experimental instruction workflows and four disabled integration-dependent
+packages adapted from the supplied Claude Code bundle. These packages guide
+development agents; they have no executable entrypoints or ChatBox bindings.
+Registry discovery alone does not make a workflow executable.
