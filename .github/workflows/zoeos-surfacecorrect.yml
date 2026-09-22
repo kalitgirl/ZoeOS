@@ -26,4 +26,4 @@ jobs:
           PYTHONPATH: .
         run: |
           python tests/smoke_test_v_surfacecorrect_001.py
-          python -m unittest discover -s tests -p 'test_surfacecorrect.py' -v
+          python -m unittest discover -s tests -p 'test_surfacecorrect*.py' -v

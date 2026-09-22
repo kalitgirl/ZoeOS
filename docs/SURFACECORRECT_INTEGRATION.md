@@ -1,5 +1,43 @@
 # ZoeSurfaceCorrect integration verification
 
+## 0.1.1 reference snapshots
+
+The snapshot update fixes a reference-file race in the 0.1.0 host integration:
+the request hashed a reference, then correction and verification reopened its
+original path. A file replaced during inference could therefore change the
+accepted result without changing the recorded input hash.
+
+Requests now use private copies of the exact validated bytes for tattoo,
+identity, and style conditioning and verification. Reads have a hard byte cap;
+temporary copies are cleaned up on every exit. Reports retain original paths,
+include ordered identity/style hashes, and recompute nested fingerprints after
+restoring public path labels. The existing owner gate, offline model loading,
+bounded retries, final verification, and outside-region pixel protection remain
+in place.
+
+The regression suite deliberately replaces references during a substituted
+inference call. It accepts a candidate matching the captured reference and
+rejects a candidate matching only the replacement. Other cases check byte
+provenance, cleanup, public paths, fingerprints, and bounded reads. The dedicated
+CI workflow selects both SurfaceCorrect test files.
+
+This change does not validate a real model or change the similarity metric.
+
+Local validation on 22 September 2026, based on main `9ae0844`:
+
+- 25 SurfaceCorrect image, HTTP, and snapshot tests passed (11 new regressions).
+- All 13 ImageGen smoke scripts passed with `PYTHONPATH=.`.
+- SurfaceCorrect registration and skill-package smoke checks passed.
+- All 17 skill-package layout tests passed.
+- Independent review found and resolved an alias/symlink capture collision;
+  the added regression and a temporary-root alias test passed.
+
+These checks use real Pillow verification and substituted inference. This host
+has no configured model weights, Torch/Diffusers runtime, or detected NVIDIA
+runtime. GitHub CI results are tracked on the pull request separately.
+
+## Original integration baseline
+
 Integration base: GitHub `main` at
 `ae67a0f5b3874b3ad54ab90be3b074458e2373e7`.
 
