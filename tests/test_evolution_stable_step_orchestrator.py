@@ -26,14 +26,15 @@ class StableStepFixture:
 
     def release(self, number: int, *, authority_added: bool = False,
                 authority_value: bool = False) -> tuple[Path, str]:
-        version = f"v0.94.0-p{number}"
-        release = self.root / "releases" / version
+        directory_version = f"v0.94.0-p{number}"
+        artifact_version = f"0.94.0-p{number}"
+        release = self.root / "releases" / directory_version
         release.mkdir(parents=True, exist_ok=True)
-        artifact_name = f"ZoeOS_{version}_stable_step.json"
+        artifact_name = f"ZoeOS_{directory_version}_stable_step.json"
         artifact_path = release / artifact_name
         artifact = {
             "schema": "zoeos.stable-maintenance-step.v1",
-            "version": version,
+            "version": artifact_version,
             "repository": "fixture/ZoeOS",
             "authority_added": authority_added,
             "authority": {
@@ -49,11 +50,18 @@ class StableStepFixture:
             },
         }
         if number > 1:
-            previous = self.root / "releases" / f"v0.94.0-p{number - 1}" / f"ZoeOS_v0.94.0-p{number - 1}_stable_step.json"
+            previous_directory_version = f"v0.94.0-p{number - 1}"
+            previous = (
+                self.root / "releases" / previous_directory_version /
+                f"ZoeOS_{previous_directory_version}_stable_step.json"
+            )
             previous_digest = hashlib.sha256(previous.read_bytes()).hexdigest()
             artifact["stable_base"] = {
-                "version": f"v0.94.0-p{number - 1}",
-                "artifact": f"releases/v0.94.0-p{number - 1}/ZoeOS_v0.94.0-p{number - 1}_stable_step.json",
+                "version": f"0.94.0-p{number - 1}",
+                "artifact": (
+                    f"releases/{previous_directory_version}/"
+                    f"ZoeOS_{previous_directory_version}_stable_step.json"
+                ),
                 "artifact_sha256": previous_digest,
                 "immutable": True,
             }
@@ -61,7 +69,7 @@ class StableStepFixture:
         artifact_path.write_bytes(raw)
         digest = hashlib.sha256(raw).hexdigest()
         (release / "SHA256SUMS.txt").write_text(f"{digest}  {artifact_name}\n", encoding="utf-8")
-        (release / "CHANGELOG.txt").write_text(f"fixture {version}\n", encoding="utf-8")
+        (release / "CHANGELOG.txt").write_text(f"fixture {artifact_version}\n", encoding="utf-8")
         return artifact_path, digest
 
 
@@ -76,9 +84,16 @@ class StableStepOrchestratorTests(unittest.TestCase):
         return root, fixture
 
     def test_real_repository_latest_stable_state_is_verified_and_read_only(self):
+        latest_candidates = sorted((ROOT / "releases").glob("v0.94.0-p*/ZoeOS_v0.94.0-p*_stable_step.json"))
+        if latest_candidates:
+            latest = max(
+                latest_candidates,
+                key=lambda path: int(path.parent.name.rsplit("p", 1)[1]),
+            )
+            print("latest stable artifact sha256:", hashlib.sha256(latest.read_bytes()).hexdigest())
         state = StableStepOrchestrator(ROOT).inspect_latest()
         self.assertGreaterEqual(state["release_number"], 14)
-        self.assertTrue(state["version"].startswith("v0.94.0-p"))
+        self.assertTrue(state["version"].startswith("0.94.0-p"))
         self.assertEqual(len(state["artifact_sha256"]), 64)
         self.assertTrue(state["required_validation"])
         self.assertTrue(state["next_instruction"])
@@ -92,7 +107,7 @@ class StableStepOrchestratorTests(unittest.TestCase):
         first = orchestrator.prepare_next_step()
         second = orchestrator.prepare_next_step()
         self.assertEqual(first, second)
-        self.assertEqual(first["stable"]["version"], "v0.94.0-p2")
+        self.assertEqual(first["stable"]["version"], "0.94.0-p2")
         self.assertEqual(first["state"], "prepared_read_only")
         self.assertFalse(first["learning"]["available"])
         self.assertFalse(first["next_step"]["validation_executed"])
@@ -165,6 +180,7 @@ class StableStepOrchestratorTests(unittest.TestCase):
         stale = orchestrator.verify_current(packet)
         self.assertFalse(stale.ok)
         self.assertIn("stable_step_packet_not_current", stale.reasons)
+        self.assertIn("stable_step_handoff_fingerprint_stale", stale.reasons)
 
     def test_stable_base_digest_is_rechecked_not_merely_trusted(self):
         root, _ = self.fixture()
