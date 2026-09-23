@@ -1,0 +1,9 @@
+ZoeOS v0.94.0-p16 — Owner-Confirmed Bounded Stable Validation
+
+- Starts from verified v0.94.0-p15 artifact SHA-256 669202da4fd36b8023b14bcf237b60615cc0041aa39d860614c653b5edf7e7ac.
+- Adds StableStepValidationCoordinator, binding a current stable-step handoff to exact source revision, candidate artifact digest, project state, and owner-confirmed request fingerprint.
+- Delegates only direct `python tests/smoke_test_v*.py` declarations to the existing bounded trusted-test executor; unittest/full-suite/remote-CI requirements remain explicit external gates.
+- Rejects stale or tampered handoffs, plan drift, unknown validation entries, confirmation mismatch, request tampering, and unverified execution receipts.
+- Emits fingerprinted validation evidence and keeps Evolution learning ineligible until all external gates are verified; performs no journal write itself.
+- Adds reusable coordinator instructions, manifest, fail-closed validation rules, focused tests, and a bounded learning hook.
+- Grants no autonomous source-editing, arbitrary-command, self-approval, learning-write, Git, merge, deployment, or promotion authority.
