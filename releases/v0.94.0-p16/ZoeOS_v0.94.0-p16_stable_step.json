@@ -53,6 +53,13 @@
     "next": "Allow an owner-session-only trusted host to execute only trusted_python_* argv entries from a verify_current-passing validation plan through an existing bounded executor, collect evidence for every local and external step, and bind each receipt to the exact plan fingerprint before any Evolution learning or release promotion decision.",
     "promotion_authority": false
   },
+  "packaging_compatibility_repair": {
+    "failure_run": 842,
+    "file": "tests/smoke_test_v0940p15_release_integrity.py",
+    "issue": "The historical p15 integrity smoke incorrectly required p15 to remain the newest stable release, so publishing p16 made the regression sweep fail even though p15 bytes and checksum were unchanged.",
+    "repair_commit": "efafbe15b49bf00bf1bcdc75739a61ea654fcdf6",
+    "resolution": "Keep exact p14/p15 byte and checksum assertions, but require the live resolver to return p15 or a newer checksum-verified stable release with the same no-authority invariants and a replayable current handoff."
+  },
   "product": "Zoeevolution",
   "repository": "kalitgirl/ZoeOS",
   "repository_base_commit": "ca7a198fdaab62963dfdbbbce8b69d7819a2da6f",
@@ -85,5 +92,17 @@
     "shell_execution_allowed": false,
     "validation_executed_in_gate": false
   },
+  "validation_learning": [
+    {
+      "lesson": "Temporary checksum staging must stay outside the numeric stable-release resolver namespace.",
+      "outcome": "failed",
+      "run": 833
+    },
+    {
+      "lesson": "Historical release-integrity tests must verify their own immutable release while remaining forward-compatible with later stable releases.",
+      "outcome": "failed_then_repaired",
+      "run": 842
+    }
+  ],
   "version": "0.94.0-p16"
 }
