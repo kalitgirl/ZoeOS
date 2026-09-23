@@ -1,0 +1,39 @@
+{
+  "schema": "zoeos.component-manifest.v1",
+  "component": "StableStepValidationGate",
+  "component_version": "0.1.0",
+  "product": "Zoeevolution",
+  "purpose": "Convert a current verified stable-step handoff into a deterministic non-executing validation plan containing only narrow trusted Python test shapes and explicit external evidence gates.",
+  "inputs": [
+    "StableStepOrchestrator current handoff"
+  ],
+  "outputs": [
+    "zoeos.evolution-stable-step-validation-plan.v1"
+  ],
+  "validation_rules": [
+    "handoff must pass StableStepOrchestrator.verify_current",
+    "validation requirements are bounded to 64 steps",
+    "shell metacharacters, inline Python and unknown runners are rejected",
+    "direct Python smoke tests must target tests/smoke_test_*.py",
+    "unittest commands are tokenized without a shell and accept only a narrow option set",
+    "repository-wide smoke sweep remains an external evidence gate",
+    "exact packaged GitHub validation remains an external evidence gate",
+    "every step is marked pending and unexecuted",
+    "plan fingerprint must replay exactly against current stable state"
+  ],
+  "authority": {
+    "edit_source": false,
+    "execute_commands": false,
+    "write_learning": false,
+    "approve": false,
+    "commit": false,
+    "push": false,
+    "merge": false,
+    "deploy": false,
+    "promote": false
+  },
+  "tests": [
+    "python -m unittest tests.test_evolution_stable_step_validation_gate -v"
+  ],
+  "next_safe_step": "Allow the owner-session host to execute only trusted_python_* argv entries through an existing bounded executor, require evidence for all external gates, and bind every receipt to the exact plan fingerprint before any learning or promotion decision."
+}
