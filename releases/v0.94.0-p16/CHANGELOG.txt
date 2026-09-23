@@ -1,0 +1,10 @@
+ZoeOS v0.94.0-p16: Trusted Stable-Step Validation Planning Gate
+
+- Starts from checksum-verified v0.94.0-p15, SHA-256 669202da4fd36b8023b14bcf237b60615cc0041aa39d860614c653b5edf7e7ac.
+- Adds StableStepValidationGate, which consumes only a current StableStepOrchestrator handoff and emits a deterministic validation plan without executing it.
+- Rejects shell metacharacters, inline Python, unknown runners and unknown command shapes before a plan can be emitted.
+- Converts admitted Python smoke/unittest requirements into argv arrays and keeps repository-wide smoke plus packaged GitHub checks as explicit external evidence gates.
+- Fingerprints each requirement and the complete plan; all planned steps remain pending and unexecuted until separate trusted evidence exists.
+- Preserves existing Evolution owner-review, stable-step handoff and ZoeCode apply paths and adds no edit, execution, approval, learning-write, Git, merge, deploy or promotion authority.
+- Implementation validation passed ZoeOS runtime #831, source snapshot #159 and ZoeSurfaceCorrect integration #113.
+- Next bounded step: an owner-session-only trusted host may execute only verified trusted_python_* argv entries through the existing bounded executor and must bind every local/external evidence receipt to the exact plan fingerprint before learning or promotion.
