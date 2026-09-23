@@ -118,14 +118,15 @@ class StableStepOrchestrator:
 
     def _verify_artifact_contract(self, number: int, artifact_path: Path,
                                   artifact: dict[str, Any], digest: str) -> None:
-        expected_version = f"v0.94.0-p{number}"
+        directory_version = f"v0.94.0-p{number}"
+        artifact_version = f"0.94.0-p{number}"
         _require(artifact.get("schema") == "zoeos.stable-maintenance-step.v1",
                  "stable_step_schema_invalid")
-        _require(artifact.get("version") == expected_version,
+        _require(artifact.get("version") == artifact_version,
                  "stable_step_version_mismatch")
-        _require(artifact_path.parent.name == expected_version,
+        _require(artifact_path.parent.name == directory_version,
                  "stable_step_directory_version_mismatch")
-        _require(artifact_path.name == f"ZoeOS_{expected_version}_stable_step.json",
+        _require(artifact_path.name == f"ZoeOS_{directory_version}_stable_step.json",
                  "stable_step_filename_version_mismatch")
         _require(artifact.get("authority_added") is False,
                  "stable_step_authority_added")
@@ -155,9 +156,13 @@ class StableStepOrchestrator:
             base = artifact.get("stable_base")
             _require(isinstance(base, dict) and base.get("immutable") is True,
                      "stable_step_base_invalid")
-            expected_base_version = f"v0.94.0-p{number - 1}"
-            expected_base_path = f"releases/{expected_base_version}/ZoeOS_{expected_base_version}_stable_step.json"
-            _require(base.get("version") == expected_base_version,
+            base_directory_version = f"v0.94.0-p{number - 1}"
+            base_artifact_version = f"0.94.0-p{number - 1}"
+            expected_base_path = (
+                f"releases/{base_directory_version}/"
+                f"ZoeOS_{base_directory_version}_stable_step.json"
+            )
+            _require(base.get("version") == base_artifact_version,
                      "stable_step_base_version_invalid")
             _require(base.get("artifact") == expected_base_path,
                      "stable_step_base_path_invalid")
@@ -283,14 +288,30 @@ class StableStepOrchestrator:
     def verify_current(self, packet: Any) -> StableStepVerification:
         if not isinstance(packet, dict):
             return StableStepVerification(False, ("stable_step_packet_must_be_object",))
+
+        reasons: list[str] = []
+        supplied_fingerprint = packet.get("handoff_fingerprint")
+        unsigned = deepcopy(packet)
+        unsigned.pop("handoff_fingerprint", None)
+        try:
+            recomputed_fingerprint = fingerprint(unsigned)
+        except (TypeError, ValueError, RecursionError):
+            recomputed_fingerprint = None
+        if not isinstance(supplied_fingerprint, str) or supplied_fingerprint != recomputed_fingerprint:
+            reasons.append("stable_step_handoff_fingerprint_mismatch")
+
         try:
             expected = self.prepare_next_step()
         except (StableStepOrchestratorError, OSError, ValueError, TypeError, RecursionError) as exc:
-            return StableStepVerification(False, (str(exc) or exc.__class__.__name__,))
+            reasons.append(str(exc) or exc.__class__.__name__)
+            return StableStepVerification(False, tuple(dict.fromkeys(reasons)))
+
         if packet != expected:
-            reasons: list[str] = ["stable_step_packet_not_current"]
-            supplied = packet.get("handoff_fingerprint")
-            if supplied != expected.get("handoff_fingerprint"):
-                reasons.append("stable_step_handoff_fingerprint_mismatch")
-            return StableStepVerification(False, tuple(reasons))
-        return StableStepVerification(True)
+            reasons.insert(0, "stable_step_packet_not_current")
+            if (
+                supplied_fingerprint == recomputed_fingerprint
+                and supplied_fingerprint != expected.get("handoff_fingerprint")
+            ):
+                reasons.append("stable_step_handoff_fingerprint_stale")
+
+        return StableStepVerification(not reasons, tuple(dict.fromkeys(reasons)))
