@@ -180,6 +180,9 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
                         call["seconds"] = time.perf_counter() - call_start
                         observation = getattr(model, "last_observation", {})
                         call["usage_reported_by_server"] = observation.get("usage_reported_by_server")
+                        # Preserve truncation evidence without retaining generated text.
+                        reason = observation.get("finish_reason")
+                        call["finish_reason"] = reason if reason in ("stop", "length", "content_filter", "tool_calls") else None
                         row["calls"].append(call)
 
                 try:

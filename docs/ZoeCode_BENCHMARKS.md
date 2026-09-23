@@ -146,3 +146,48 @@ that runner; it does not measure an AI model or prove universal sandbox security
 Actual local-model runs remain necessary. Run two pinned models under identical
 conditions before comparing capability; then expand to separately reported
 held-out benchmark adapters.
+
+## First real CPU baselines
+
+`benchmarks/zoecode/cpu_baselines.json` pins the official Qwen2.5-Coder
+1.5B-Instruct and 7B-Instruct Q4_K_M GGUF files, the llama.cpp b11115 Linux x64
+archive, and the Python grading image. Model revision, exact byte count and
+SHA-256 are fixed before the run. Both model cards identify Apache-2.0 licensing:
+
+- [1.5B publisher revision](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/commit/2ab9f8f42af02fc212effaef7c4850c885e965f4)
+- [7B publisher revision](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/commit/13fb94bfda8c8cf22497dc57b78f391a9acb426a)
+- [Pinned llama.cpp release](https://github.com/ggml-org/llama.cpp/releases/tag/b11115)
+
+These are a same-family size comparison selected for CPU execution, not a
+comparison against the strongest current local models. Model files total about
+5.8 GB of downloads. Only one model is loaded at a time. Initial provisioning
+requires internet access; inference uses the locally launched CPU server and
+needs no external inference API or key. This does not install a model on an
+iPhone or train new ZoeCode weights.
+
+The **ZoeCode real model baselines** workflow is opt-in. On a same-repository PR,
+put `[zoecode-baseline]` in the latest commit's subject to request the run.
+Ordinary PR commits skip the model provisioning/evaluation steps. The workflow
+checks out the exact PR head, uses read-only permissions, and runs both models
+sequentially on the same GitHub runner with identical settings:
+
+- CPU only, four generation/prompt-processing threads, one server slot.
+- 8,192-token context, 1,024-token response cap, temperature 0 and seed 0.
+- Three repeats of each public task: nine attempts per model, at most 54 model
+  calls total. Repetitions are not additional independent tasks.
+- Prompt-cache RAM disabled; llama.cpp's standard startup warmup is retained.
+- Per-request deadline of 300 seconds, plus bounded session and workflow time.
+
+The launcher verifies downloaded hashes before loading, waits for its own local
+server to become ready, and shuts it down before loading the second model.
+It records startup separately from task wall time. It refuses an occupied model
+port and uses the existing Docker-only grader for generated source. It retains
+complete reports and incomplete-session evidence. A valid run can score zero;
+there is no minimum-score filter or automatic tuning based on the answers.
+
+Reports, model profiles, session metadata and any valid paired comparison are
+uploaded as `zoecode-real-model-baselines` and printed in the run log for audit.
+They contain no generated source, prompts, credentials or private project files.
+Missing infrastructure or an interrupted model run must not be called a passing
+benchmark. Resource-efficiency and general coding/tool-use claims still require
+additional measurements and larger held-out workloads.
