@@ -1,0 +1,38 @@
+{
+  "schema": "zoeos.component-manifest.v1",
+  "component": "StableStepOrchestrator",
+  "component_version": "0.1.0",
+  "product": "Zoeevolution",
+  "purpose": "Prepare a deterministic read-only next-step handoff from the newest checksum-verified stable artifact, bounded project control state, and optional current verified Evolution learning.",
+  "inputs": [
+    "project_root",
+    "optional EvolutionJournal"
+  ],
+  "outputs": [
+    "zoeos.evolution-stable-step-handoff.v1"
+  ],
+  "validation_rules": [
+    "newest stable artifact checksum must match SHA256SUMS.txt",
+    "stable artifact version, directory and filename must agree",
+    "immutable predecessor artifact digest must be rechecked",
+    "authority_added must remain false and all authority values must remain false",
+    "next instruction and required validation plan must be present and bounded",
+    "bounded control files must exist and be fingerprinted",
+    "Evolution learning must verify current before inclusion",
+    "replayed handoff must exactly match current project state"
+  ],
+  "authority": {
+    "edit_source": false,
+    "execute_commands": false,
+    "write_learning": false,
+    "approve": false,
+    "commit": false,
+    "push": false,
+    "merge": false,
+    "deploy": false,
+    "promote": false
+  },
+  "tests": [
+    "python -m unittest tests.test_evolution_stable_step_orchestrator -v"
+  ]
+}

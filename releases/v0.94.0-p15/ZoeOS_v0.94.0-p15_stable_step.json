@@ -1,0 +1,88 @@
+{
+  "authority": {
+    "may_autonomously_edit_source": false,
+    "may_autonomously_execute_commands": false,
+    "may_approve": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning": false
+  },
+  "authority_added": false,
+  "compatibility": {
+    "existing_evolution_owner_review_path_unchanged": true,
+    "existing_zoecode_apply_path_unchanged": true,
+    "p10_p11_p12_p13_p14_release_bytes_preserved": true,
+    "validation_commands_are_executed_by_orchestrator": false,
+    "versioned_zoecode_module_unchanged": true
+  },
+  "guarantees": [
+    "Discover the newest v0.94.0-p* stable artifact from local project state and verify its SHA-256 before using it.",
+    "Recheck the exact immutable predecessor artifact digest instead of trusting the stable_base declaration alone.",
+    "Bind handoff preparation to a deterministic fingerprint of bounded project control files.",
+    "Attach Evolution learning only through a current verified EvolutionLearningSnapshot and keep confidence advisory only.",
+    "Carry the stable artifact's declared next instruction and validation plan forward without inventing a wider scope.",
+    "Mark validation as unexecuted until a trusted external executor supplies evidence that it ran.",
+    "Reject stale or tampered handoffs by deterministic replay against current stable lineage, control state and learning.",
+    "Grant no editing, execution, approval, learning-write, Git, merge, deployment or promotion authority."
+  ],
+  "implementation": {
+    "component": "StableStepOrchestrator",
+    "component_version": "0.1.0",
+    "files": [
+      "skills/evolution/stable_step_orchestrator.py",
+      "skills/evolution/stable_step_orchestrator_manifest.json",
+      "skills/evolution/STABLE_STEP_ORCHESTRATOR.md",
+      "tests/test_evolution_stable_step_orchestrator.py"
+    ],
+    "implementation_head": "5b2a4fe26ab424e5725707beedb0b48d3bebcc27",
+    "implementation_validation": {
+      "runtime_validation_run": 814,
+      "runtime_validation_status": "success",
+      "source_snapshot_run": 143,
+      "source_snapshot_status": "success",
+      "surfacecorrect_integration_run": 96,
+      "surfacecorrect_integration_status": "success"
+    }
+  },
+  "name": "Verified Stable-Step Orchestration Handoff",
+  "next_safe_step_preparation": {
+    "next": "Allow a trusted owner-session orchestration route to consume only a verify_current-passing stable-step handoff, execute its declared validation plan through existing trusted executors, and record an evidence-bound success or failure outcome without granting Zoe self-approval, direct Git authority, or silent promotion rights.",
+    "promotion_authority": false
+  },
+  "orchestration_contract": {
+    "handoff_schema": "zoeos.evolution-stable-step-handoff.v1",
+    "learning_is_advisory_only": true,
+    "project_control_state_is_fingerprinted": true,
+    "stable_artifact_checksum_required": true,
+    "stable_predecessor_digest_rechecked": true,
+    "validation_executed_in_handoff": false
+  },
+  "product": "Zoeevolution",
+  "repository": "kalitgirl/ZoeOS",
+  "repository_base_commit": "81badda01e6fae335e227564658a7ce78899ec7f",
+  "required_validation": [
+    "python -m unittest tests.test_evolution_stable_step_orchestrator -v",
+    "python -m unittest discover -s tests -p 'test_evolution*.py' -v",
+    "python tests/smoke_test_v0940p15_release_integrity.py",
+    "python tests/smoke_test_v0940p14_release_integrity.py",
+    "all tests/smoke_test_v*.py with repository root on PYTHONPATH",
+    "exact-packaged-candidate GitHub runtime validation, source snapshot and integration checks before merge"
+  ],
+  "schema": "zoeos.stable-maintenance-step.v1",
+  "stable_base": {
+    "artifact": "releases/v0.94.0-p14/ZoeOS_v0.94.0-p14_stable_step.json",
+    "artifact_sha256": "5c5dba61645be030e527aace19578baacb5a4c3f9fe4db6d48d8736deb760fa6",
+    "immutable": true,
+    "version": "0.94.0-p14"
+  },
+  "status": "packaged_candidate_requires_exact_repository_validation",
+  "validation": {
+    "implementation_remote_ci": "passed",
+    "packaged_head_remote_ci": "required_before_merge"
+  },
+  "version": "0.94.0-p15"
+}
