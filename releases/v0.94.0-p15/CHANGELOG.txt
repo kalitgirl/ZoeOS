@@ -1,0 +1,11 @@
+ZoeOS v0.94.0-p15 — Verified Stable-Step Orchestration Handoff
+
+- Starts from checksum-verified v0.94.0-p14 artifact SHA-256 5c5dba61645be030e527aace19578baacb5a4c3f9fe4db6d48d8736deb760fa6.
+- Adds a read-only StableStepOrchestrator that discovers and verifies the newest stable maintenance artifact before preparing another step.
+- Rechecks the immutable predecessor artifact digest and fingerprints bounded project control files so stale or altered project state fails closed.
+- Optionally binds current verified Evolution learning through EvolutionLearningSnapshot; confidence remains advisory evidence only.
+- Emits a deterministic next-step handoff carrying the existing instruction and validation plan with validation explicitly marked unexecuted.
+- Rejects altered handoff payloads, stale learning, checksum drift, predecessor drift, missing control files and authority escalation.
+- Grants no source-editing, command-execution, approval, learning-write, Git, merge, deployment or promotion authority.
+- Focused implementation validation passed ZoeOS runtime validation #814, source snapshot #143 and ZoeSurfaceCorrect integration #96 before packaging.
+- Next bounded step: allow an owner-session-only trusted orchestration route to consume a current handoff and run its declared validation through existing trusted executors while retaining explicit owner and repository authority boundaries.
