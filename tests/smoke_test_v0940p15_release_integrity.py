@@ -14,7 +14,7 @@ from skills.evolution.stable_step_orchestrator import StableStepOrchestrator
 
 
 EXPECTED_P14_SHA256 = "5c5dba61645be030e527aace19578baacb5a4c3f9fe4db6d48d8736deb760fa6"
-EXPECTED_P15_SHA256 = "0000000000000000000000000000000000000000000000000000000000000000"
+EXPECTED_P15_SHA256 = "669202da4fd36b8023b14bcf237b60615cc0041aa39d860614c653b5edf7e7ac"
 P14 = ROOT / "releases/v0.94.0-p14/ZoeOS_v0.94.0-p14_stable_step.json"
 P15_DIR = ROOT / "releases/v0.94.0-p15"
 P15 = P15_DIR / "ZoeOS_v0.94.0-p15_stable_step.json"
