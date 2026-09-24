@@ -1,0 +1,41 @@
+{
+  "schema": "zoeos.skill-component-manifest.v1",
+  "component": "StableStepValidationCoordinator",
+  "version": "0.1.0",
+  "module": "skills.evolution.stable_validation_coordinator",
+  "purpose": "Bind a current stable-step handoff and exact owner confirmation to ZoeOS's existing bounded trusted-test executor, producing tamper-evident validation evidence while leaving broader validation gates explicit.",
+  "inputs": [
+    "verify_current-passing stable-step handoff",
+    "exact source revision",
+    "candidate artifact SHA-256",
+    "host-authenticated owner-session confirmation of the exact request fingerprint"
+  ],
+  "outputs": [
+    "deterministic validation request",
+    "verified bounded-test evidence",
+    "explicit pending external gates",
+    "learning eligibility hook"
+  ],
+  "validation_rules": [
+    "Reject stale or tampered stable-step handoffs.",
+    "Execute only direct python tests/smoke_test_v*.py declarations through the existing bounded trusted-test executor.",
+    "Treat unittest discovery, full smoke-suite validation, and exact packaged-candidate CI as external gates rather than arbitrary commands.",
+    "Reject unknown validation declarations instead of silently skipping them.",
+    "Require the exact request fingerprint plus a non-empty owner-session identifier before bounded execution.",
+    "Verify the execution receipt against the exact source revision, handoff fingerprint, candidate artifact digest, and test paths.",
+    "Never write a success to learning while external gates remain pending."
+  ],
+  "authority": {
+    "bounded_declared_test_execution_after_owner_confirmation": true,
+    "arbitrary_command_execution": false,
+    "source_editing": false,
+    "approval": false,
+    "self_approval": false,
+    "learning_write": false,
+    "commit": false,
+    "push": false,
+    "merge": false,
+    "deploy": false,
+    "promote": false
+  }
+}
