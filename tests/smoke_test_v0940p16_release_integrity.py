@@ -11,11 +11,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from skills.evolution.stable_step_orchestrator import StableStepOrchestrator
-from skills.evolution.stable_step_validation_gate import SCHEMA, StableStepValidationGate
+from skills.evolution.stable_validation_coordinator import StableStepValidationCoordinator
 
 
 EXPECTED_P15_SHA256 = "669202da4fd36b8023b14bcf237b60615cc0041aa39d860614c653b5edf7e7ac"
-EXPECTED_P16_SHA256 = "9294f8583bc996a72f9fdcb54e0a3e0e628814a32ec09e7fd95400b37cb25236"
+EXPECTED_P16_SHA256 = "bf01e7df15f96b914ed1b3a914c7559dc5559dd2b5890a2ab498d458d054a3ed"
+EXPECTED_IMPLEMENTATION_HEAD = "0e9047e4f64e151f0ee1a1abcb19b60033fda23c"
 P15 = ROOT / "releases/v0.94.0-p15/ZoeOS_v0.94.0-p15_stable_step.json"
 P16_DIR = ROOT / "releases/v0.94.0-p16"
 P16 = P16_DIR / "ZoeOS_v0.94.0-p16_stable_step.json"
@@ -39,6 +40,7 @@ def main() -> None:
     artifact = json.loads(P16.read_text(encoding="utf-8"))
     assert artifact["schema"] == "zoeos.stable-maintenance-step.v1"
     assert artifact["version"] == "0.94.0-p16"
+    assert artifact["status"] == "packaged_candidate_requires_exact_repository_validation"
     assert artifact["stable_base"] == {
         "artifact": "releases/v0.94.0-p15/ZoeOS_v0.94.0-p15_stable_step.json",
         "artifact_sha256": EXPECTED_P15_SHA256,
@@ -48,18 +50,24 @@ def main() -> None:
     assert artifact["authority_added"] is False
     assert artifact["authority"]
     assert all(value is False for value in artifact["authority"].values())
-    contract = artifact["validation_contract"]
-    assert contract["plan_schema"] == SCHEMA
-    assert contract["handoff_must_verify_current"] is True
-    assert contract["local_steps_are_argv_only"] is True
-    assert contract["shell_execution_allowed"] is False
-    assert contract["external_gates_require_evidence"] is True
-    assert contract["validation_executed_in_gate"] is False
     assert artifact["next_safe_step_preparation"]["promotion_authority"] is False
-    learning = artifact["validation_learning"]
-    assert {entry["run"] for entry in learning} == {833, 842}
+    assert artifact["orchestration_contract"]["learning_write_performed"] is False
+    assert artifact["orchestration_contract"]["unknown_validation_entries_fail_closed"] is True
+    assert artifact["required_validation"]
 
-    for relative in artifact["implementation"]["files"]:
+    implementation = artifact["implementation"]
+    assert implementation["component"] == "StableStepValidationCoordinator"
+    assert implementation["implementation_head"] == EXPECTED_IMPLEMENTATION_HEAD
+    expected_runs = {
+        "runtime_validation_run": 822,
+        "runtime_validation_status": "success",
+        "source_snapshot_run": 150,
+        "source_snapshot_status": "success",
+        "surfacecorrect_integration_run": 104,
+        "surfacecorrect_integration_status": "success",
+    }
+    assert implementation["implementation_validation"] == expected_runs
+    for relative in implementation["files"]:
         assert (ROOT / relative).is_file(), relative
 
     orchestrator = StableStepOrchestrator(ROOT)
@@ -69,31 +77,44 @@ def main() -> None:
     assert state["artifact_sha256"] == EXPECTED_P16_SHA256, state
     assert all(value is False for value in state["authority"].values())
 
-    handoff = orchestrator.prepare_next_step()
-    handoff_verification = orchestrator.verify_current(handoff)
-    assert handoff_verification.ok, handoff_verification.to_dict()
+    packet = orchestrator.prepare_next_step()
+    verification = orchestrator.verify_current(packet)
+    assert verification.ok, verification.to_dict()
+    assert packet["state"] == "prepared_read_only"
+    assert packet["stable"]["version"] == "0.94.0-p16"
+    assert packet["stable"]["artifact_sha256"] == EXPECTED_P16_SHA256
+    assert packet["next_step"]["validation_executed"] is False
+    assert packet["authority"]["may_promote"] is False
+    assert all(value is False for value in packet["authority"].values())
 
-    gate = StableStepValidationGate(orchestrator)
-    plan = gate.prepare_validation_plan()
-    plan_verification = gate.verify_current(plan)
-    assert plan_verification.ok, plan_verification.to_dict()
-    assert plan["schema"] == SCHEMA
-    assert plan["state"] == "planned_not_executed"
-    assert plan["stable"]["artifact_sha256"] == EXPECTED_P16_SHA256
-    assert plan["steps"]
-    assert all(step["status"] == "pending" for step in plan["steps"])
-    assert all(step["executed"] is False for step in plan["steps"])
-    assert all(step["execution_allowed_here"] is False for step in plan["steps"])
-    assert all(value is False for value in plan["authority"].values())
+    coordinator = StableStepValidationCoordinator(ROOT, orchestrator=orchestrator)
+    request = coordinator.prepare_request(
+        packet,
+        source_revision="a" * 40,
+        candidate_artifact_sha256="b" * 64,
+    )
+    assert request["state"] == "awaiting_owner_confirmation"
+    assert request["bounded_test_paths"] == [
+        "tests/smoke_test_v0940p15_release_integrity.py",
+        "tests/smoke_test_v0940p16_release_integrity.py",
+    ]
+    assert len(request["external_gates"]) == 4
+    assert request["learning_hook"]["eligible_now"] is False
+    assert request["learning_hook"]["journal_write_performed"] is False
+    assert request["authority"]["may_execute_bounded_declared_tests_after_confirmation"] is True
+    assert all(
+        value is False
+        for key, value in request["authority"].items()
+        if key != "may_execute_bounded_declared_tests_after_confirmation"
+    )
 
     print(json.dumps({
         "p15_base_checksum": "pass",
         "p16_artifact_checksum": "pass",
-        "p16_validation_contract": "pass",
-        "p16_validation_learning": "pass",
+        "p16_authority": "pass",
         "p16_latest_state": "pass",
-        "p16_validation_plan_replay": "pass",
-        "p16_no_added_authority": "pass",
+        "p16_handoff_verification": "pass",
+        "p16_validation_request": "pass",
     }, sort_keys=True))
 
 

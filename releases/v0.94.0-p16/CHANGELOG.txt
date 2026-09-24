@@ -1,13 +1,9 @@
-ZoeOS v0.94.0-p16: Trusted Stable-Step Validation Planning Gate
+ZoeOS v0.94.0-p16 — Owner-Confirmed Bounded Stable Validation
 
-- Starts from checksum-verified v0.94.0-p15, SHA-256 669202da4fd36b8023b14bcf237b60615cc0041aa39d860614c653b5edf7e7ac.
-- Adds StableStepValidationGate, which consumes only a current StableStepOrchestrator handoff and emits a deterministic validation plan without executing it.
-- Rejects shell metacharacters, inline Python, unknown runners and unknown command shapes before a plan can be emitted.
-- Converts admitted Python smoke/unittest requirements into argv arrays and keeps repository-wide smoke plus packaged GitHub checks as explicit external evidence gates.
-- Fingerprints each requirement and the complete plan; all planned steps remain pending and unexecuted until separate trusted evidence exists.
-- Preserves existing Evolution owner-review, stable-step handoff and ZoeCode apply paths and adds no edit, execution, approval, learning-write, Git, merge, deploy or promotion authority.
-- Core implementation validation passed ZoeOS runtime #831, source snapshot #159 and ZoeSurfaceCorrect integration #113.
-- Validation exposed two real packaging issues and retained the lessons in the stable artifact: checksum staging under releases/v0.94.0-p16-candidate confused the numeric stable resolver in runtime #833; later runtime #842 showed the historical p15 integrity smoke incorrectly required p15 to remain the newest release. Staging was moved outside the release namespace and the p15 smoke now preserves exact p14/p15 byte checks while accepting a newer checksum-verified current stable state.
-- Repaired pre-finalization validation passed ZoeOS runtime #845, source snapshot #173 and ZoeSurfaceCorrect integration #127 before the checksum-sealed artifact was installed.
-- Stable artifact SHA-256: 9294f8583bc996a72f9fdcb54e0a3e0e628814a32ec09e7fd95400b37cb25236.
-- Next bounded step: an owner-session-only trusted host may execute only verified trusted_python_* argv entries through the existing bounded executor and must bind every local/external evidence receipt to the exact plan fingerprint before learning or promotion.
+- Starts from verified v0.94.0-p15 artifact SHA-256 669202da4fd36b8023b14bcf237b60615cc0041aa39d860614c653b5edf7e7ac.
+- Adds StableStepValidationCoordinator, binding a current stable-step handoff to exact source revision, candidate artifact digest, project state, and owner-confirmed request fingerprint.
+- Delegates only direct `python tests/smoke_test_v*.py` declarations to the existing bounded trusted-test executor; unittest/full-suite/remote-CI requirements remain explicit external gates.
+- Rejects stale or tampered handoffs, plan drift, unknown validation entries, confirmation mismatch, request tampering, and unverified execution receipts.
+- Emits fingerprinted validation evidence and keeps Evolution learning ineligible until all external gates are verified; performs no journal write itself.
+- Adds reusable coordinator instructions, manifest, fail-closed validation rules, focused tests, and a bounded learning hook.
+- Grants no autonomous source-editing, arbitrary-command, self-approval, learning-write, Git, merge, deployment, or promotion authority.
