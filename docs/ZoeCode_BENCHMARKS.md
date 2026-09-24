@@ -236,3 +236,21 @@ have these details and must not have diagnoses filled in after the fact.
 This is a reliability/observability change, not a measured increase in coding
 ability. Test fixtures remain labelled synthetic; a new real-model run is required
 to diagnose actual rejections and measure any subsequent model/prompt change.
+
+## Short diagnostic run
+
+For an observed rejection, the separate **ZoeCode local model diagnostics**
+workflow runs the pinned 1.5B model once per public task. Request it explicitly
+with `[zoecode-diagnostic]` in a same-repository PR commit subject. Its separate
+concurrency group leaves an existing paired baseline run undisturbed. The
+diagnostic has a ten-minute session budget and a fifteen-minute workflow limit;
+it retains the same pinned artifacts, four threads, context, token limit and
+Docker execution boundary. No attempt or task is selected based on its answer.
+
+The runner's `--diagnostic-model ID` option accepts only a model already listed
+in the pinned manifest, selects that one model and changes repeats to one. It
+records effective settings, selected IDs and `supervised_local_cpu_diagnostic`
+in the session, without editing the manifest. A complete diagnostic still
+requires a valid complete real-endpoint report. It never emits a paired model
+comparison and cannot establish a model-performance improvement. All receipts
+are uploaded as `zoecode-local-model-diagnostic`; incomplete runs remain unscored.

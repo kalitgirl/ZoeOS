@@ -31,6 +31,7 @@ HERE = Path(__file__).resolve().parent
 PORT = 8089
 ENDPOINT = f"http://127.0.0.1:{PORT}/v1/chat/completions"
 SESSION_SECONDS = 75 * 60
+DIAGNOSTIC_SECONDS = 10 * 60
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -304,23 +305,33 @@ def verify_grader(image_id, manifest_digest):
     grader.preflight()
 
 
-def run(manifest_path, work_dir, output_dir, grader_image):
+def run(manifest_path, work_dir, output_dir, grader_image, *, diagnostic_model=None):
     manifest = validate_manifest(bench.read_json(manifest_path))
+    models = manifest["models"]
+    settings = dict(manifest["settings"])
+    session_seconds = SESSION_SECONDS
+    if diagnostic_model is not None:
+        models = [model for model in models if model["id"] == diagnostic_model]
+        if len(models) != 1:
+            raise ValueError("diagnostic_model_must_be_in_pinned_manifest")
+        settings["repeats"] = 1
+        session_seconds = DIAGNOSTIC_SECONDS
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", grader_image):
         raise ValueError("immutable_local_grader_image_id_required")
     work, output = Path(work_dir).resolve(), Path(output_dir).resolve()
     if work == output or work in output.parents or output in work.parents:
         raise ValueError("separate_work_and_output_directories_required")
     work, output = _fresh_directory(work), _fresh_directory(output)
-    started, deadline = time.monotonic(), time.monotonic() + SESSION_SECONDS
+    started, deadline = time.monotonic(), time.monotonic() + session_seconds
     hardware = hardware_info()
-    settings = manifest["settings"]
-    session = {"schema_version": 1, "evidence_kind": "supervised_local_cpu_baselines",
+    session = {"schema_version": 1,
+               "evidence_kind": "supervised_local_cpu_diagnostic" if diagnostic_model is not None else "supervised_local_cpu_baselines",
+               "selected_model_ids": [model["id"] for model in models],
                "created_at": datetime.now(timezone.utc).isoformat(), "status": "running", "blocker": None,
                "manifest_sha256": bench.file_digest(manifest_path),
                "git_commit": os.environ.get("ZOECODE_SOURCE_COMMIT") or os.environ.get("GITHUB_SHA"),
                "hardware_probed": hardware, "settings": settings, "runtime": manifest["runtime"],
-               "session_budget_seconds": SESSION_SECONDS,
+               "session_budget_seconds": session_seconds,
                "grader_manifest_digest": manifest["grader_image"], "grader_image_id": grader_image,
                "launch": {"host": "127.0.0.1", "port": PORT, "parallel": 1, "gpu_layers": 0,
                           "cache_ram_mib": 0, "threads": settings["threads"], "threads_batch": settings["threads"]},
@@ -355,7 +366,7 @@ def run(manifest_path, work_dir, output_dir, grader_image):
         profile_hardware = (f"{hardware['cpu']}; {hardware['machine']}; logical_cpus={hardware['logical_cpus']}; "
                             f"physical_ram_bytes={hardware['physical_ram_bytes']}; threads={settings['threads']}; "
                             "gpu_layers=0; parallel=1; cache_ram_mib=0")
-        for index, model in enumerate(manifest["models"]):
+        for index, model in enumerate(models):
             row = {"id": model["id"], "status": "downloading", "failure_stage": None,
                    "blocker": None, "startup_seconds": None, "report_file": None,
                    "artifact_sha256": model["sha256"], "artifact_size_bytes": model["size_bytes"]}
@@ -379,7 +390,7 @@ def run(manifest_path, work_dir, output_dir, grader_image):
 
             try:
                 # Give each remaining model a fair share; reserve cleanup/report time.
-                allowance = (deadline - time.monotonic() - 30) / (len(manifest["models"]) - index)
+                allowance = (deadline - time.monotonic() - 30) / (len(models) - index)
                 if allowance <= 0:
                     raise BudgetExpired()
                 model_deadline = time.monotonic() + allowance
@@ -431,7 +442,13 @@ def run(manifest_path, work_dir, output_dir, grader_image):
                 weights.unlink(missing_ok=True)
                 checkpoint()
             _progress(model["id"], row["status"])
-        if len(reports) == 2 and all(report["status"] == "complete" for report in reports):
+        if diagnostic_model is not None:
+            if len(reports) == 1 and reports[0]["status"] == "complete":
+                bench.validate_report(reports[0])
+                session["status"] = "complete"
+            else:
+                session["status"], session["blocker"] = "incomplete", "complete_diagnostic_report_required"
+        elif len(reports) == 2 and all(report["status"] == "complete" for report in reports):
             session["comparison"] = bench.compare(*reports)
             session["status"] = "complete"
         else:
@@ -455,9 +472,11 @@ def main(argv=None):
     parser.add_argument("--work-dir", required=True)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--grader-image", required=True)
+    parser.add_argument("--diagnostic-model", help="One pinned model, one repeat per task, ten-minute session; no comparison")
     args = parser.parse_args(argv)
     try:
-        session = run(args.manifest, args.work_dir, args.output_dir, args.grader_image)
+        session = run(args.manifest, args.work_dir, args.output_dir, args.grader_image,
+                      diagnostic_model=args.diagnostic_model)
     except (OSError, ValueError, BaselineError) as exc:
         print(json.dumps({"status": "blocked", "error": type(exc).__name__}), flush=True)
         return 2
