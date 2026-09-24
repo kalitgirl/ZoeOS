@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from contextlib import contextmanager
+from contextvars import ContextVar
 import http.client
 from ipaddress import ip_address
 import json
@@ -14,6 +16,21 @@ from typing import Any, Mapping
 from urllib import parse, request
 
 MAX_MODEL_RESPONSE_BYTES = 2_000_000
+_ORIGINAL_REQUEST: ContextVar[str | None] = ContextVar("zoecode_original_request", default=None)
+
+
+@contextmanager
+def request_context(prompt):
+    """Keep caller wording local to one preview, including nested/concurrent calls.
+
+    The coordinator still validates the prompt before invoking generation. This
+    context adds model input only; it never grants execution or file authority.
+    """
+    token = _ORIGINAL_REQUEST.set(prompt)
+    try:
+        yield
+    finally:
+        _ORIGINAL_REQUEST.reset(token)
 
 
 class ZoeCodeHostError(RuntimeError):
@@ -160,18 +177,32 @@ class LocalStructuredModel:
         }
 
     def generate(self, stage: str, payload: dict[str, Any], schema: dict[str, Any]) -> Mapping[str, Any]:
+        model_input = deepcopy(payload)
+        original = _ORIGINAL_REQUEST.get()
+        if original is not None and stage in {"change_plan", "implementation"}:
+            model_input["original_request"] = original
+        instructions = (
+            "You are ZoeCode, an offline coding planner. Return only JSON that strictly "
+            "matches the supplied schema. Never request shell, network, secrets, deletes, or renames."
+        )
+        if stage == "implementation":
+            instructions += (
+                " Implement the original request and acceptance criteria in the supplied files. "
+                "The existing file contents are a starting point and may contain bugs. "
+                "Return the full updated file contents; do not merely repeat the existing code. "
+                "Copy each file's path and operation from the plan, and its supplied "
+                "files[].sha256 to base_sha256 (null for creates); "
+                "do not calculate base_sha256 from the new code."
+            )
         body = {
             "model": self.model_name,
             "temperature": self.temperature,
             "messages": [
                 {
                     "role": "system",
-                    "content": (
-                        "You are ZoeCode, an offline coding planner. Return only JSON that strictly "
-                        "matches the supplied schema. Never request shell, network, secrets, deletes, or renames."
-                    ),
+                    "content": instructions,
                 },
-                {"role": "user", "content": json.dumps({"stage": stage, "input": payload}, ensure_ascii=False)},
+                {"role": "user", "content": json.dumps({"stage": stage, "input": model_input}, ensure_ascii=False)},
             ],
             "response_format": {
                 "type": "json_schema",

@@ -17,7 +17,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from zoeos_integration.zoecode_model import LocalModelResponseError, LocalModelUnavailable, LocalStructuredModel
+from zoeos_integration.zoecode_model import LocalModelResponseError, LocalModelUnavailable, LocalStructuredModel, request_context
 from benchmarks.zoecode.sandbox import DockerGrader, SandboxUnavailable
 
 HERE = Path(__file__).resolve().parent
@@ -122,6 +122,7 @@ def load_coding():
 def source_fingerprint(package):
     files = list(package.glob("*.py")) + list(HERE.glob("*.py")) + [
         HERE / "tasks.json", ROOT / "zoeos_integration/zoecode_model.py",
+        ROOT / "zoeos_integration/zoecode_host.py",
         ROOT / "modules/ZoeCode/CURRENT.json",
     ]
     return digest({p.relative_to(ROOT).as_posix(): file_digest(p) for p in sorted(files)})
@@ -258,7 +259,8 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
                         target = workspace / "solution.py"
                         target.write_text(task["source"], encoding="utf-8")
                         coordinator = coding.CodingPreviewCoordinator(workspace, generate, trusted_tests=REGISTRY)
-                        preview = coordinator.preview(task["prompt"], declared_paths=["solution.py"])
+                        with request_context(task["prompt"]):
+                            preview = coordinator.preview(task["prompt"], declared_paths=["solution.py"])
                         row["generation_seconds"] = time.perf_counter() - started
                         phase = "preview_validation"
                         if target.read_text(encoding="utf-8") != task["source"]:

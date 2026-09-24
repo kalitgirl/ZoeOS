@@ -1,0 +1,8 @@
+{
+  "model_name": "qwen25-coder-1p5b-q4km",
+  "weights_sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+  "quantization": "Q4_K_M",
+  "context_tokens": 8192,
+  "runtime_version": "llama.cpp b11115 sha256:16696b08b6e757e91ffc0fbb9fa77084a1152bf77883fd6a294a416200ad9beb",
+  "hardware": "AMD EPYC 7763 64-Core Processor; x86_64; logical_cpus=2; physical_ram_bytes=8323973120; threads=4; gpu_layers=0; parallel=1; cache_ram_mib=0"
+}

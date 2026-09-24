@@ -254,3 +254,27 @@ in the session, without editing the manifest. A complete diagnostic still
 requires a valid complete real-endpoint report. It never emits a paired model
 comparison and cannot establish a model-performance improvement. All receipts
 are uploaded as `zoecode-local-model-diagnostic`; incomplete runs remain unscored.
+
+## Original request propagation
+
+The [24 September diagnostic](../benchmarks/results/zoecode_diagnostics/2026-09-24-before/README.md)
+completed with one of three attempts passing. Both rejected implementations
+returned unchanged source (`no_effective_change`), after schema and base-hash
+validation. This diagnosis belongs to that run; the earlier generic rejections
+cannot be retroactively assigned a cause.
+
+The shared local-model adapter now receives the original user request during
+planning and implementation, in addition to the generated spec and plan. The
+normal host preview, both Evolution preview paths and evaluator use the same
+scoped request context. It resets after exceptions and nested calls and does not share wording
+between concurrent previews. The implementation instruction explicitly asks for
+updated full-file content, while preserving the supplied path/operation/hash.
+Generated responses are never repaired or given automatic approval.
+
+This addresses a concrete information-loss risk: later stages previously had
+only model-generated summaries. It does not establish that information loss
+caused the observed unchanged-file outputs. A subsequent real diagnostic is
+required to measure the candidate fix. No-op, schema, path and base-hash checks
+remain in effect; no published coordinator or release pointer is changed.
+The source fingerprint now includes the host adapter as well as the model
+transport and evaluator, so reports across this change form separate cohorts.
