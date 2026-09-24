@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 import importlib.util
@@ -18,7 +17,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from zoeos_integration.zoecode_model import LocalModelUnavailable, LocalStructuredModel
+from zoeos_integration.zoecode_model import LocalModelResponseError, LocalModelUnavailable, LocalStructuredModel
 from benchmarks.zoecode.sandbox import DockerGrader, SandboxUnavailable
 
 HERE = Path(__file__).resolve().parent
@@ -28,6 +27,46 @@ REGISTRY = {"execution_enabled": False, "tests": {"functional_cases": {
     "description": "Host-owned isolated function cases; no host code execution.",
     "argv": ["host_grader_only"], "timeout_seconds": 15, "working_directory": ".",
 }}}
+
+# Only fixed, host-defined categories enter receipts. Never emit a path, a model
+# field name, exception text after a colon, or an arbitrary exception class.
+SAFE_FAILURE_CODES = frozenset({
+    "structured_generation_failed", "structured_generation_result_must_be_object",
+    "duplicate_planned_path", "planned_path_not_declared", "duplicate_test_id", "untrusted_test_id",
+    "duplicate_implementation_path", "implementation_path_not_planned", "implementation_operation_mismatch",
+    "implementation_base_sha256_mismatch", "planned_files_missing_implementation",
+    "implementation_invalid_base_sha256", "implementation_invalid_operation", "plan_file_invalid_operation",
+    "plan_files_must_be_array", "plan_files_must_not_be_empty", "plan_too_many_files",
+    "implementation_edits_must_be_array", "implementation_edits_must_not_be_empty", "implementation_too_many_files",
+    "total_generated_content_too_large", "generated_diff_too_large", "no_effective_change", "no_effective_changes",
+    "path_traversal_forbidden", "absolute_path_forbidden", "blocked_directory",
+    "generated_secret_material_forbidden", "generated_file_too_large", "generated_content_has_binary_controls",
+    "generated_content_must_be_text", "generated_content_invalid_utf8", "sensitive_path_forbidden",
+    "non_text_path_forbidden", "symlink_path_forbidden", "non_normalized_path_forbidden",
+    "preview_mutated_fixture", "expected_one_edit", "unexpected_edit_target",
+    "local_model_response_too_large", "local_model_returned_invalid_json", "local_model_response_must_be_object",
+    "local_model_response_shape_invalid", "local_model_content_must_be_json", "local_model_content_invalid_json",
+    "local_model_content_must_be_object",
+} | {label + suffix for label in ("spec", "plan", "plan_file", "implementation", "implementation_edit")
+     for suffix in ("_must_be_object", "_missing_keys", "_unknown_keys")}
+  | {label + suffix for label in ("spec_title", "spec_goal", "plan_summary", "plan_file_path", "plan_file_reason",
+                                  "implementation_path", "implementation_content", "implementation_summary",
+                                  "acceptance_criteria_item", "constraints_item", "out_of_scope_item", "test_ids_item")
+     for suffix in ("_must_be_string", "_must_not_be_empty", "_too_long", "_contains_unsafe_control")}
+  | {label + suffix for label in ("acceptance_criteria", "constraints", "out_of_scope", "test_ids")
+     for suffix in ("_must_be_array", "_too_many_items")})
+
+
+class EvaluationDeadlineExceeded(BaseException):
+    """A host budget, not a model failure; bypasses coordinator exception wrapping."""
+
+
+def safe_failure_code(exc):
+    # The transport error is wrapped by the production coordinator. Its typed
+    # cause can provide a fixed category without copying model text.
+    source = exc.__cause__ if isinstance(exc.__cause__, LocalModelResponseError) else exc
+    prefix = str(source).partition(":")[0]
+    return prefix if prefix in SAFE_FAILURE_CODES else "validation_rejected"
 
 
 def digest(value):
@@ -111,6 +150,15 @@ def summarize(rows, complete):
     }
 
 
+def seal_report(report):
+    """Independent JSON snapshot; callbacks cannot mutate the active report."""
+    snapshot = json.loads(json.dumps(report, allow_nan=False))
+    snapshot.pop("report_sha256", None)
+    snapshot["summary"] = summarize(snapshot["rows"], snapshot["status"] == "complete")
+    snapshot["report_sha256"] = digest(snapshot)
+    return snapshot
+
+
 def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/chat/completions",
              repeats=3, seed=0, max_tokens=2048, timeout_seconds=120, progress=None,
              _model=None, _grader=None):
@@ -133,7 +181,7 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
         "schema_version": 1, "run_id": uuid.uuid4().hex,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "evidence_kind": "synthetic_self_test" if _model is not None or _grader is not None else "local_model_endpoint",
-        "status": "blocked", "blocker": None,
+        "status": "running", "blocker": None, "active_attempt": None,
         "suite_id": suite["suite_id"], "suite_sha256": digest(suite), "source_sha256": source_sha,
         "model_profile": profile, "weights_file_verified": False, "loaded_model_identity_verified": False,
         "grader_image_id": image_id,
@@ -154,14 +202,10 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
 
     def checkpoint():
         if progress is not None:
-            # A checkpoint is always incomplete, even after the last attempt:
-            # source/weights checks and orderly shutdown have not yet finished.
-            partial = deepcopy(report)
-            partial["status"] = "incomplete"
-            partial["blocker"] = report["blocker"] or "evaluation_in_progress"
-            partial["summary"] = summarize(partial["rows"], False)
-            partial["report_sha256"] = digest(partial)
-            progress(partial)
+            # Preserve the progress callback contract: every snapshot is
+            # incomplete, even after evaluation, until shutdown is confirmed.
+            progress(seal_report({**report, "status": "incomplete",
+                                  "blocker": report["blocker"] or "evaluation_in_progress"}))
 
     checkpoint()
     try:
@@ -172,17 +216,25 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
         if model.health().get("ok") is not True:
             raise ValueError("local_model_not_ready")
     except (OSError, ValueError, SandboxUnavailable) as exc:
+        report["status"] = "blocked"
         report["blocker"] = str(exc) if isinstance(exc, (ValueError, SandboxUnavailable)) else type(exc).__name__
+    except EvaluationDeadlineExceeded:
+        report["status"], report["blocker"] = "incomplete", "time_budget_exhausted"
     else:
-        report["status"] = "complete"
         for repeat in range(repeats):
             for task in suite["tasks"]:
                 started = time.perf_counter()
                 row = {"task_id": task["id"], "repeat": repeat, "preview_valid": False,
-                       "passed": False, "failure_kind": None, "calls": [], "proposal_sha256": None,
+                       "passed": False, "failure_kind": None, "failure_code": None, "failure_stage": None,
+                       "calls": [], "proposal_sha256": None,
                        "generation_seconds": None, "grading_seconds": None, "total_seconds": None}
+                phase = "fixture_setup"
+                report["active_attempt"] = {"task_id": task["id"], "repeat": repeat}
+                checkpoint()
 
                 def generate(stage, payload, schema):
+                    nonlocal phase
+                    phase = stage
                     call_start = time.perf_counter()
                     call = {"stage": stage, "returned_object": False}
                     try:
@@ -208,6 +260,7 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
                         coordinator = coding.CodingPreviewCoordinator(workspace, generate, trusted_tests=REGISTRY)
                         preview = coordinator.preview(task["prompt"], declared_paths=["solution.py"])
                         row["generation_seconds"] = time.perf_counter() - started
+                        phase = "preview_validation"
                         if target.read_text(encoding="utf-8") != task["source"]:
                             raise ValueError("preview_mutated_fixture")
                         if len(preview["proposed_edits"]) != 1:
@@ -218,26 +271,44 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
                         row["preview_valid"] = True
                         row["proposal_sha256"] = edit["proposed_sha256"]
                         grade_start = time.perf_counter()
+                        phase = "grading"
                         outcome = grader.grade(edit["content"], task)
                         row["grading_seconds"] = time.perf_counter() - grade_start
                         row["passed"] = outcome["passed"] is True
                         row["failure_kind"] = None if row["passed"] else outcome["reason"]
+                        row["failure_code"] = None if row["passed"] else "functional_checks_failed"
                 except EndpointFailure:
                     row["passed"] = None
-                    row["failure_kind"] = "local_model_unavailable"
+                    row["failure_kind"] = row["failure_code"] = "local_model_unavailable"
                     report["status"] = "incomplete"
                     report["blocker"] = "local_model_unavailable"
+                except EvaluationDeadlineExceeded:
+                    row["passed"] = None
+                    row["failure_kind"] = row["failure_code"] = "time_budget_exhausted"
+                    report["status"], report["blocker"] = "incomplete", "time_budget_exhausted"
                 except (SandboxUnavailable, OSError) as exc:
                     row["passed"] = None
                     row["failure_kind"] = type(exc).__name__
+                    row["failure_code"] = "grader_or_host_failure"
                     report["status"] = "incomplete"
                     report["blocker"] = "grader_or_host_failure"
                 except (coding.CodingPreviewError, ValueError) as exc:
                     # Never retain model output, prompts, raw paths or exceptions with source.
                     row["failure_kind"] = type(exc).__name__
-                row["total_seconds"] = time.perf_counter() - started
-                report["rows"].append(row)
-                checkpoint()
+                    row["failure_code"] = safe_failure_code(exc)
+                except BaseException:
+                    row["passed"] = None
+                    row["failure_kind"] = row["failure_code"] = "interrupted"
+                    report["status"], report["blocker"] = "incomplete", "interrupted"
+                    raise
+                finally:
+                    row["failure_stage"] = phase if row["passed"] is not True else None
+                    row["total_seconds"] = time.perf_counter() - started
+                    report["rows"].append(row)
+                    report["active_attempt"] = None
+                    # Outside the coordinator's model-error handler: disk errors
+                    # must stop the run, never masquerade as a model rejection.
+                    checkpoint()
                 if report["status"] == "incomplete":
                     break
             if report["status"] == "incomplete":
@@ -249,9 +320,12 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
                 report["status"], report["blocker"] = "incomplete", "weights_artifact_changed"
         except OSError:
             report["status"], report["blocker"] = "incomplete", "evaluation_artifact_unavailable"
-    report["summary"] = summarize(report["rows"], report["status"] == "complete")
-    report["report_sha256"] = digest(report)
-    return report
+        except EvaluationDeadlineExceeded:
+            report["status"], report["blocker"] = "incomplete", "time_budget_exhausted"
+        if report["status"] == "running":
+            report["status"] = "complete"
+    checkpoint()
+    return seal_report(report)
 
 
 def validate_report(report):

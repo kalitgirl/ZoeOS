@@ -25,4 +25,22 @@ Follow-up: reliable failures and real-container gate — 2026-09-22
 
 Validation scope: offline harness tests and a real-container CI gate. The gate's
 actual run outcome is recorded by GitHub Actions, not inferred from unit tests.
-No real local model capability score has been measured by this change.
+No real local model capability score was measured by the initial foundation change.
+
+Follow-up: retained CPU evidence and interruption diagnostics — 2026-09-24
+
+- Preserve the actual 2026-09-23 run receipts at benchmarks/results/zoecode_cpu/:
+  1.5B Q4_K_M completed with 3/9 public smoke attempts passed; 7B Q4_K_M hit its
+  time budget and remains unscored. No paired comparison or Codex claim.
+- Record exact source/run provenance, receipt hashes, hardware/settings, observed
+  rejection boundary, unknown metrics and the unrecoverable partial-report gap.
+- Add sealed, independent before/after-attempt checkpoints to the supervised
+  baseline runner. Handled deadlines retain completed and interrupted rows.
+- Keep running, interrupted and cleanup-unconfirmed reports out of aggregate
+  scores/comparisons. Preserve progress on interruption without hiding disk errors.
+- Record only allow-listed rejection codes and fixed stages, never model field
+  names, raw exception details or paths. Production validation is unchanged.
+- Preserve the separate update's 75-minute session/85-minute workflow budget,
+  progress callback, per-attempt logging and four additional regression tests.
+- Add 13 further regression tests (61 total); these test the harness with synthetic
+  responses, not a model-performance improvement. Published v1.0.0 is unchanged.

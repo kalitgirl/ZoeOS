@@ -105,7 +105,9 @@ class EvaluationTests(unittest.TestCase):
             partial["rows"].clear()
 
         report = self.run_eval(progress=retain)
-        self.assertEqual([p["summary"]["attempted"] for p in checkpoints], list(range(7)))
+        self.assertEqual([p["summary"]["attempted"] for p in checkpoints],
+                         [0] + [count for index in range(6) for count in (index, index + 1)] + [6])
+        self.assertTrue(any(p["active_attempt"] is not None for p in checkpoints))
         self.assertEqual(report["status"], "complete")
         self.assertEqual(len(report["rows"]), 6)
         self.assertEqual(report["evidence_kind"], "synthetic_self_test")
@@ -130,8 +132,10 @@ class EvaluationTests(unittest.TestCase):
         with self.assertRaises(Interrupted):
             self.run_eval(model=model, progress=checkpoints.append)
         partial = checkpoints[-1]
-        self.assertEqual(len(partial["rows"]), 1)
+        self.assertEqual(len(partial["rows"]), 2)
         self.assertTrue(partial["rows"][0]["passed"])
+        self.assertIsNone(partial["rows"][1]["passed"])
+        self.assertEqual(partial["rows"][1]["failure_code"], "interrupted")
         self.assertIsNone(partial["summary"]["resolved_fraction"])
         self.assertEqual(partial["status"], "incomplete")
 

@@ -1,0 +1,485 @@
+{
+  "schema_version": 1,
+  "run_id": "35f96bfe2e63420f8d877bf5abf9caf7",
+  "created_at": "2026-09-23T00:01:16.884921+00:00",
+  "evidence_kind": "local_model_endpoint",
+  "status": "complete",
+  "blocker": null,
+  "suite_id": "zoecode-functional-smoke-v1",
+  "suite_sha256": "b585081a42c1e0ba62a21b8362d237139e32cd784dc63944c938c5edab1578d7",
+  "source_sha256": "5d481acf51f762e1538cafbb5c48112585f4d615950565c4ff17419230cc207e",
+  "model_profile": {
+    "model_name": "qwen25-coder-1p5b-q4km",
+    "weights_sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+    "quantization": "Q4_K_M",
+    "context_tokens": 8192,
+    "runtime_version": "llama.cpp b11115 sha256:16696b08b6e757e91ffc0fbb9fa77084a1152bf77883fd6a294a416200ad9beb",
+    "hardware": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz; x86_64; logical_cpus=2; physical_ram_bytes=8322936832; threads=4; gpu_layers=0; parallel=1; cache_ram_mib=0"
+  },
+  "weights_file_verified": true,
+  "loaded_model_identity_verified": false,
+  "grader_image_id": "sha256:3ad37ccd1797321f4bda14f483941a4f7a2b9eca454847b22652e59f5baab8c9",
+  "settings": {
+    "repeats": 3,
+    "seed": 0,
+    "max_tokens": 1024,
+    "temperature": 0,
+    "timeout_seconds": 300.0
+  },
+  "host": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.16"
+  },
+  "expected_attempts": 9,
+  "rows": [
+    {
+      "task_id": "clamp",
+      "repeat": 0,
+      "preview_valid": true,
+      "passed": true,
+      "failure_kind": null,
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 20.975439827000002,
+          "usage_reported_by_server": {
+            "completion_tokens": 183,
+            "prompt_tokens": 139,
+            "total_tokens": 322
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 14.585987051000004,
+          "usage_reported_by_server": {
+            "completion_tokens": 88,
+            "prompt_tokens": 277,
+            "total_tokens": 365
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 29.168726652999993,
+          "usage_reported_by_server": {
+            "completion_tokens": 166,
+            "prompt_tokens": 517,
+            "total_tokens": 683
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": "a9172a5da53dbfd05bdbc2fee4346d1c17cf9091557856a42e4dd5fd1bcf5666",
+      "generation_seconds": 64.731856192,
+      "grading_seconds": 0.2812075949999837,
+      "total_seconds": 65.013172418
+    },
+    {
+      "task_id": "stable_unique",
+      "repeat": 0,
+      "preview_valid": false,
+      "passed": false,
+      "failure_kind": "CodingPreviewError",
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 16.601647362999984,
+          "usage_reported_by_server": {
+            "completion_tokens": 148,
+            "prompt_tokens": 145,
+            "total_tokens": 293
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 16.197636004000003,
+          "usage_reported_by_server": {
+            "completion_tokens": 115,
+            "prompt_tokens": 243,
+            "total_tokens": 358
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 29.403063034000013,
+          "usage_reported_by_server": {
+            "completion_tokens": 170,
+            "prompt_tokens": 514,
+            "total_tokens": 684
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": null,
+      "generation_seconds": null,
+      "grading_seconds": null,
+      "total_seconds": 62.20388895300002
+    },
+    {
+      "task_id": "merge_counts",
+      "repeat": 0,
+      "preview_valid": false,
+      "passed": false,
+      "failure_kind": "CodingPreviewError",
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 24.06907143800001,
+          "usage_reported_by_server": {
+            "completion_tokens": 226,
+            "prompt_tokens": 143,
+            "total_tokens": 369
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 19.714117451999982,
+          "usage_reported_by_server": {
+            "completion_tokens": 130,
+            "prompt_tokens": 318,
+            "total_tokens": 448
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 33.59956683400003,
+          "usage_reported_by_server": {
+            "completion_tokens": 184,
+            "prompt_tokens": 603,
+            "total_tokens": 787
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": null,
+      "generation_seconds": null,
+      "grading_seconds": null,
+      "total_seconds": 77.38416448600003
+    },
+    {
+      "task_id": "clamp",
+      "repeat": 1,
+      "preview_valid": true,
+      "passed": true,
+      "failure_kind": null,
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 19.949081726999964,
+          "usage_reported_by_server": {
+            "completion_tokens": 185,
+            "prompt_tokens": 139,
+            "total_tokens": 324
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 14.562462702000005,
+          "usage_reported_by_server": {
+            "completion_tokens": 88,
+            "prompt_tokens": 279,
+            "total_tokens": 367
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 29.286790601000007,
+          "usage_reported_by_server": {
+            "completion_tokens": 166,
+            "prompt_tokens": 519,
+            "total_tokens": 685
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": "a9172a5da53dbfd05bdbc2fee4346d1c17cf9091557856a42e4dd5fd1bcf5666",
+      "generation_seconds": 63.79977634099998,
+      "grading_seconds": 0.23095246600001929,
+      "total_seconds": 64.03083613400003
+    },
+    {
+      "task_id": "stable_unique",
+      "repeat": 1,
+      "preview_valid": false,
+      "passed": false,
+      "failure_kind": "CodingPreviewError",
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 16.203224838999972,
+          "usage_reported_by_server": {
+            "completion_tokens": 148,
+            "prompt_tokens": 145,
+            "total_tokens": 293
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 15.893686917000025,
+          "usage_reported_by_server": {
+            "completion_tokens": 115,
+            "prompt_tokens": 243,
+            "total_tokens": 358
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 28.80751569199998,
+          "usage_reported_by_server": {
+            "completion_tokens": 170,
+            "prompt_tokens": 514,
+            "total_tokens": 684
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": null,
+      "generation_seconds": null,
+      "grading_seconds": null,
+      "total_seconds": 60.90579443500002
+    },
+    {
+      "task_id": "merge_counts",
+      "repeat": 1,
+      "preview_valid": false,
+      "passed": false,
+      "failure_kind": "CodingPreviewError",
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 23.62938785399996,
+          "usage_reported_by_server": {
+            "completion_tokens": 226,
+            "prompt_tokens": 143,
+            "total_tokens": 369
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 19.60217367299998,
+          "usage_reported_by_server": {
+            "completion_tokens": 130,
+            "prompt_tokens": 318,
+            "total_tokens": 448
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 32.916061876000015,
+          "usage_reported_by_server": {
+            "completion_tokens": 184,
+            "prompt_tokens": 603,
+            "total_tokens": 787
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": null,
+      "generation_seconds": null,
+      "grading_seconds": null,
+      "total_seconds": 76.14898365899995
+    },
+    {
+      "task_id": "clamp",
+      "repeat": 2,
+      "preview_valid": true,
+      "passed": true,
+      "failure_kind": null,
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 19.582635050999954,
+          "usage_reported_by_server": {
+            "completion_tokens": 185,
+            "prompt_tokens": 139,
+            "total_tokens": 324
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 14.380752899000015,
+          "usage_reported_by_server": {
+            "completion_tokens": 88,
+            "prompt_tokens": 279,
+            "total_tokens": 367
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 28.386261809000075,
+          "usage_reported_by_server": {
+            "completion_tokens": 166,
+            "prompt_tokens": 519,
+            "total_tokens": 685
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": "a9172a5da53dbfd05bdbc2fee4346d1c17cf9091557856a42e4dd5fd1bcf5666",
+      "generation_seconds": 62.35099702499997,
+      "grading_seconds": 0.2308703339999738,
+      "total_seconds": 62.58196750399998
+    },
+    {
+      "task_id": "stable_unique",
+      "repeat": 2,
+      "preview_valid": false,
+      "passed": false,
+      "failure_kind": "CodingPreviewError",
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 16.235875524999983,
+          "usage_reported_by_server": {
+            "completion_tokens": 148,
+            "prompt_tokens": 145,
+            "total_tokens": 293
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 16.080120985000008,
+          "usage_reported_by_server": {
+            "completion_tokens": 115,
+            "prompt_tokens": 243,
+            "total_tokens": 358
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 28.936716477000004,
+          "usage_reported_by_server": {
+            "completion_tokens": 170,
+            "prompt_tokens": 514,
+            "total_tokens": 684
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": null,
+      "generation_seconds": null,
+      "grading_seconds": null,
+      "total_seconds": 61.25426953500005
+    },
+    {
+      "task_id": "merge_counts",
+      "repeat": 2,
+      "preview_valid": false,
+      "passed": false,
+      "failure_kind": "CodingPreviewError",
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 23.822121481999943,
+          "usage_reported_by_server": {
+            "completion_tokens": 226,
+            "prompt_tokens": 143,
+            "total_tokens": 369
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 19.493514347999962,
+          "usage_reported_by_server": {
+            "completion_tokens": 130,
+            "prompt_tokens": 318,
+            "total_tokens": 448
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 32.867698305999966,
+          "usage_reported_by_server": {
+            "completion_tokens": 184,
+            "prompt_tokens": 603,
+            "total_tokens": 787
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": null,
+      "generation_seconds": null,
+      "grading_seconds": null,
+      "total_seconds": 76.18474005899998
+    }
+  ],
+  "task_ids": [
+    "clamp",
+    "stable_unique",
+    "merge_counts"
+  ],
+  "limits": [
+    "Public development smoke suite, not held-out or a public benchmark score.",
+    "Local artifact hash does not attest which weights the server loaded.",
+    "Hardware/runtime/quantization/context are operator-declared, not probed.",
+    "Non-streaming requests cannot measure time to first token or decode throughput.",
+    "No production apply or general tool-use accuracy is measured.",
+    "Container limits are not measured model memory or energy use.",
+    "A report checksum detects edits, not a dishonest report author."
+  ],
+  "claims": {
+    "codex_parity_established": false,
+    "local_model_superiority_established": false
+  },
+  "summary": {
+    "attempted": 9,
+    "valid_previews": 3,
+    "tasks_resolved": 3,
+    "resolved_fraction": 0.3333333333333333,
+    "end_to_end_seconds_p50": 64.03083613400003,
+    "end_to_end_seconds_p95": 77.38416448600003,
+    "time_to_first_token_seconds": null,
+    "peak_model_ram_bytes": null,
+    "peak_model_vram_bytes": null,
+    "model_decode_tokens_per_second": null,
+    "energy_joules": null,
+    "tool_call_accuracy": null,
+    "production_apply_safety_rate": null
+  },
+  "report_sha256": "7468750fa440f18d1bd44b25371714dd5328f9528ab97c234f4d6a21910f5494"
+}

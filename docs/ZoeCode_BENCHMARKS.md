@@ -198,3 +198,41 @@ They contain no generated source, prompts, credentials or private project files.
 Missing infrastructure or an interrupted model run must not be called a passing
 benchmark. Resource-efficiency and general coding/tool-use claims still require
 additional measurements and larger held-out workloads.
+
+## Retained results and diagnostic checkpoints
+
+The [23 September 2026 run](../benchmarks/results/zoecode_cpu/2026-09-23/README.md)
+produced a complete 1.5B report (3/9 attempts passed) and an incomplete 7B run
+(`time_budget_exhausted`). The old runner lost the 7B in-flight report. Those
+original receipts remain unchanged; there is no paired comparison or regression
+trend yet. They also record a two-logical-CPU host with four requested threads.
+Do not infer the cause of the timeout or model peak memory from host capacity.
+
+The supervised launcher now writes atomic, checksum-sealed report snapshots
+before and after each attempt, as well as on return. Each snapshot is independent
+of the active evaluator state. `active_attempt` records the task/repeat in flight;
+it is not a completed or failed result. The existing `progress` callback remains
+supported: every snapshot is explicitly incomplete and unscored until all
+attempts, final integrity checks and model process cleanup finish. Only then does
+the supervisor write the final complete report.
+The direct `evaluate run` CLI still writes its report on return; these on-disk
+checkpoints are provided by the supervised `run_baselines` launcher.
+
+A handled session deadline preserves completed rows and an unscored interrupted
+row with its stage, call timings and bounded observations. An unexpected
+interruption propagates after saving available progress. A hard kill can preserve
+only the last atomic incomplete checkpoint; it cannot
+guarantee a final report or artifact upload. Comparison rejects all such receipts.
+Unconfirmed model-process cleanup also invalidates any completed report. Disk
+errors stop the run instead of becoming model-failure scores.
+
+Each failed attempt now includes `failure_stage` and `failure_code`. Codes come
+only from a fixed host-defined allow-list; unknown errors become
+`validation_rejected`. Paths, model-supplied field names, exception suffixes and
+raw source are discarded. This distinguishes, for example, malformed JSON from a
+base-hash mismatch without weakening the existing validation. Old reports do not
+have these details and must not have diagnoses filled in after the fact.
+
+This is a reliability/observability change, not a measured increase in coding
+ability. Test fixtures remain labelled synthetic; a new real-model run is required
+to diagnose actual rejections and measure any subsequent model/prompt change.

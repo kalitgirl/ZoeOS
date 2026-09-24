@@ -38,7 +38,7 @@ class BaselineError(RuntimeError):
     """A bounded setup failure, never a coding-model failure."""
 
 
-class BudgetExpired(BaseException):
+class BudgetExpired(bench.EvaluationDeadlineExceeded):
     """Not swallowed by the coordinator's model-output exception handling."""
 
 
@@ -264,6 +264,24 @@ def save_json(path, value):
     temporary.replace(path)
 
 
+def retain_incomplete_report(path, blocker):
+    """Keep the last sealed checkpoint when setup/cleanup interrupts evaluate.
+
+    Partial receipts can never enter comparison. In particular, a completed
+    evaluation is invalidated if stopping its model process was unconfirmed.
+    """
+    path = Path(path)
+    if not path.is_file():
+        return False
+    report = bench.read_json(path)
+    body = dict(report)
+    if body.pop("report_sha256", None) != bench.digest(body):
+        raise BaselineError("checkpoint_checksum_mismatch")
+    report["status"], report["blocker"] = "incomplete", blocker
+    save_json(path, bench.seal_report(report))
+    return True
+
+
 def _progress(model, status):
     print(json.dumps({"model": model, "status": status}), flush=True)
 
@@ -345,6 +363,20 @@ def run(manifest_path, work_dir, output_dir, grader_image):
             checkpoint()
             _progress(model["id"], row["status"])
             weights = work / (model["id"] + ".gguf")
+            report_path = output / (model["id"] + ".report.json")
+
+            def save_report_checkpoint(report):
+                # evaluate finishes inside the server context. Never leave a
+                # scoreable checkpoint if a hard stop happens during cleanup.
+                if report["status"] == "complete":
+                    report = bench.seal_report({**report, "status": "running", "blocker": "model_cleanup_pending"})
+                save_json(report_path, report)
+                row["report_file"] = report_path.name
+                checkpoint()
+                print(json.dumps({"model": model["id"], "status": "evaluating",
+                                  "attempted": report["summary"]["attempted"],
+                                  "expected_attempts": report["expected_attempts"]}), flush=True)
+
             try:
                 # Give each remaining model a fair share; reserve cleanup/report time.
                 allowance = (deadline - time.monotonic() - 30) / (len(manifest["models"]) - index)
@@ -364,20 +396,15 @@ def run(manifest_path, work_dir, output_dir, grader_image):
                     with budget(min(180, model_deadline - time.monotonic())):
                         row["startup_seconds"] = wait_ready(process, model["id"])
                     row["status"] = "evaluating"
-                    row["report_file"] = model["id"] + ".report.json"
                     checkpoint()
                     _progress(model["id"], row["status"])
-                    def retain_progress(partial):
-                        save_json(output / row["report_file"], partial)
-                        print(json.dumps({"model": model["id"], "status": "evaluating",
-                                          "attempted": partial["summary"]["attempted"],
-                                          "expected_attempts": partial["expected_attempts"]}), flush=True)
-
                     with budget(model_deadline - time.monotonic()):
                         report = bench.evaluate(profile, weights, grader_image, endpoint=ENDPOINT,
                                                 repeats=settings["repeats"], seed=0, max_tokens=settings["max_tokens"],
                                                 timeout_seconds=settings["timeout_seconds"],
-                                                progress=retain_progress)
+                                                progress=save_report_checkpoint)
+                if report["status"] != "complete":
+                    row["failure_stage"] = "evaluating"
                 row["status"], row["blocker"] = report["status"], report["blocker"]
                 row["report_file"] = model["id"] + ".report.json"
                 save_json(output / row["report_file"], report)
@@ -388,17 +415,18 @@ def run(manifest_path, work_dir, output_dir, grader_image):
                 row["status"] = "incomplete"
                 row["blocker"] = "time_budget_exhausted" if isinstance(exc, BudgetExpired) else (
                     str(exc) if isinstance(exc, (BaselineError, SandboxUnavailable)) else type(exc).__name__)
-                if row["report_file"] and (output / row["report_file"]).is_file():
-                    partial = bench.read_json(output / row["report_file"])
-                    partial.pop("report_sha256", None)
-                    partial["status"], partial["blocker"] = "incomplete", row["blocker"]
-                    partial["summary"] = bench.summarize(partial["rows"], False)
-                    partial["report_sha256"] = bench.digest(partial)
-                    save_json(output / row["report_file"], partial)
+                if retain_incomplete_report(report_path, row["blocker"]):
+                    row["report_file"] = report_path.name
                 print(json.dumps({"model": model["id"], "status": row["status"],
                                   "blocker": row["blocker"], "failure_stage": row["failure_stage"]}), flush=True)
                 if row["blocker"] == "model_server_cleanup_unconfirmed":
                     raise
+            except BaseException:
+                row["failure_stage"] = row["status"]
+                row["status"], row["blocker"] = "incomplete", "interrupted"
+                if retain_incomplete_report(report_path, row["blocker"]):
+                    row["report_file"] = report_path.name
+                raise
             finally:
                 weights.unlink(missing_ok=True)
                 checkpoint()
