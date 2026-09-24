@@ -84,7 +84,7 @@ def main() -> None:
     assert packet["stable"]["version"] == "0.94.0-p16"
     assert packet["stable"]["artifact_sha256"] == EXPECTED_P16_SHA256
     assert packet["next_step"]["validation_executed"] is False
-    assert packet["next_step"]["promotion_authority"] is False
+    assert packet["authority"]["may_promote"] is False
     assert all(value is False for value in packet["authority"].values())
 
     coordinator = StableStepValidationCoordinator(ROOT, orchestrator=orchestrator)

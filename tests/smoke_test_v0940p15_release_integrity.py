@@ -55,17 +55,26 @@ def main() -> None:
     for relative in artifact["implementation"]["files"]:
         assert (ROOT / relative).is_file(), relative
 
+    # Historical release integrity must remain valid after later stable releases are added.
+    # Verify p15 exactly above, then require the live resolver to return p15 or a newer
+    # checksum-verified stable release without gaining authority.
     orchestrator = StableStepOrchestrator(ROOT)
     state = orchestrator.inspect_latest()
-    assert state["release_number"] == 15, state
-    assert state["version"] == "0.94.0-p15", state
-    assert state["artifact_sha256"] == EXPECTED_P15_SHA256, state
+    assert state["release_number"] >= 15, state
+    assert state["version"] == f"0.94.0-p{state['release_number']}", state
+    latest_artifact = ROOT / state["artifact"]
+    assert latest_artifact.is_file(), state
+    assert sha256(latest_artifact) == state["artifact_sha256"], state
+    if state["release_number"] == 15:
+        assert state["artifact_sha256"] == EXPECTED_P15_SHA256, state
     assert all(value is False for value in state["authority"].values())
 
     packet = orchestrator.prepare_next_step()
     verification = orchestrator.verify_current(packet)
     assert verification.ok, verification.to_dict()
     assert packet["state"] == "prepared_read_only"
+    assert packet["stable"]["version"] == state["version"]
+    assert packet["stable"]["artifact_sha256"] == state["artifact_sha256"]
     assert packet["next_step"]["validation_executed"] is False
     assert all(value is False for value in packet["authority"].values())
 
@@ -73,8 +82,8 @@ def main() -> None:
         "p14_base_checksum": "pass",
         "p15_artifact_checksum": "pass",
         "p15_authority": "pass",
-        "p15_latest_state": "pass",
-        "p15_deterministic_handoff": "pass",
+        "p15_forward_compatible_latest_state": "pass",
+        "current_deterministic_handoff": "pass",
     }, sort_keys=True))
 
 
