@@ -1,0 +1,43 @@
+{
+  "schema_version": 2,
+  "skill_id": "dev_config",
+  "name": "Prepare validated configuration changes",
+  "family": "DevelopmentWorkflow",
+  "description": "Inspect ZoeOS configuration and prepare a minimal validated change. Use for settings updates, runtime options, and configuration troubleshooting.",
+  "user_surface": "single_chatbox",
+  "status": "experimental",
+  "independent_app": false,
+  "inputs": [
+    "requested_setting",
+    "target_surface",
+    "current_configuration"
+  ],
+  "outputs": [
+    "configuration_diff",
+    "validation_plan"
+  ],
+  "requires_internet": false,
+  "permissions": [
+    "files.read"
+  ],
+  "tests": [
+    "tests/test_development_skill_adaptations.py"
+  ],
+  "entrypoint": null,
+  "dependencies": [],
+  "metadata": {
+    "component_version": "0.1.0",
+    "execution_mode": "instruction_only",
+    "chat_executor_connected": false,
+    "model_write_authority": false,
+    "model_process_authority": false,
+    "required_host_capabilities": [
+      "configuration_read",
+      "approved_coding_preview"
+    ],
+    "source_skill": "update-config",
+    "source_path": "source/skills/bundled/updateConfig.ts",
+    "source_commit": "9b69e6c3d740678415ab1e4a246b4d1d3fcccb63"
+  }
+}
+

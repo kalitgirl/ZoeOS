@@ -1,0 +1,44 @@
+{
+  "schema_version": 2,
+  "skill_id": "dev_browser",
+  "name": "Specify browser automation",
+  "family": "DevelopmentWorkflow",
+  "description": "Prepare browser interaction steps with explicit site and action scope. Use for browser automation planning; activation requires a connected browser host.",
+  "user_surface": "single_chatbox",
+  "status": "disabled",
+  "independent_app": false,
+  "inputs": [
+    "target_site",
+    "requested_task",
+    "allowed_actions"
+  ],
+  "outputs": [
+    "browser_task_plan"
+  ],
+  "requires_internet": true,
+  "permissions": [
+    "files.read"
+  ],
+  "tests": [
+    "tests/test_development_skill_adaptations.py"
+  ],
+  "entrypoint": null,
+  "dependencies": [],
+  "metadata": {
+    "component_version": "0.1.0",
+    "execution_mode": "instruction_only",
+    "chat_executor_connected": false,
+    "model_write_authority": false,
+    "model_process_authority": false,
+    "required_host_capabilities": [
+      "trusted_browser_adapter",
+      "site_permissions",
+      "browser_evidence"
+    ],
+    "source_skill": "claude-in-chrome",
+    "source_path": "source/skills/bundled/claudeInChrome.ts",
+    "source_commit": "9b69e6c3d740678415ab1e4a246b4d1d3fcccb63",
+    "activation_blocker": "required_host_integration_not_connected"
+  }
+}
+

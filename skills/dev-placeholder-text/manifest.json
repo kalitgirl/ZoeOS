@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "skill_id": "dev_placeholder_text",
+  "name": "Create bounded placeholder text",
+  "family": "DevelopmentWorkflow",
+  "description": "Create synthetic text for layout and context-size testing. Use for filler paragraphs or repeatable text fixtures without real personal data.",
+  "user_surface": "single_chatbox",
+  "status": "experimental",
+  "independent_app": false,
+  "inputs": [
+    "target_size",
+    "size_unit",
+    "fixture_seed"
+  ],
+  "outputs": [
+    "synthetic_text",
+    "size_report"
+  ],
+  "requires_internet": false,
+  "permissions": [
+    "files.read"
+  ],
+  "tests": [
+    "tests/test_development_skill_adaptations.py"
+  ],
+  "entrypoint": null,
+  "dependencies": [],
+  "metadata": {
+    "component_version": "0.1.0",
+    "execution_mode": "instruction_only",
+    "chat_executor_connected": false,
+    "model_write_authority": false,
+    "model_process_authority": false,
+    "required_host_capabilities": [
+      "text_generation"
+    ],
+    "source_skill": "lorem-ipsum",
+    "source_path": "source/skills/bundled/loremIpsum.ts",
+    "source_commit": "9b69e6c3d740678415ab1e4a246b4d1d3fcccb63"
+  }
+}
+
