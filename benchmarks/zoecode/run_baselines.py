@@ -30,7 +30,7 @@ from zoeos_integration.zoecode_model import LocalStructuredModel
 HERE = Path(__file__).resolve().parent
 PORT = 8089
 ENDPOINT = f"http://127.0.0.1:{PORT}/v1/chat/completions"
-SESSION_SECONDS = 35 * 60
+SESSION_SECONDS = 75 * 60
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -302,6 +302,7 @@ def run(manifest_path, work_dir, output_dir, grader_image):
                "manifest_sha256": bench.file_digest(manifest_path),
                "git_commit": os.environ.get("ZOECODE_SOURCE_COMMIT") or os.environ.get("GITHUB_SHA"),
                "hardware_probed": hardware, "settings": settings, "runtime": manifest["runtime"],
+               "session_budget_seconds": SESSION_SECONDS,
                "grader_manifest_digest": manifest["grader_image"], "grader_image_id": grader_image,
                "launch": {"host": "127.0.0.1", "port": PORT, "parallel": 1, "gpu_layers": 0,
                           "cache_ram_mib": 0, "threads": settings["threads"], "threads_batch": settings["threads"]},
@@ -363,12 +364,20 @@ def run(manifest_path, work_dir, output_dir, grader_image):
                     with budget(min(180, model_deadline - time.monotonic())):
                         row["startup_seconds"] = wait_ready(process, model["id"])
                     row["status"] = "evaluating"
+                    row["report_file"] = model["id"] + ".report.json"
                     checkpoint()
                     _progress(model["id"], row["status"])
+                    def retain_progress(partial):
+                        save_json(output / row["report_file"], partial)
+                        print(json.dumps({"model": model["id"], "status": "evaluating",
+                                          "attempted": partial["summary"]["attempted"],
+                                          "expected_attempts": partial["expected_attempts"]}), flush=True)
+
                     with budget(model_deadline - time.monotonic()):
                         report = bench.evaluate(profile, weights, grader_image, endpoint=ENDPOINT,
                                                 repeats=settings["repeats"], seed=0, max_tokens=settings["max_tokens"],
-                                                timeout_seconds=settings["timeout_seconds"])
+                                                timeout_seconds=settings["timeout_seconds"],
+                                                progress=retain_progress)
                 row["status"], row["blocker"] = report["status"], report["blocker"]
                 row["report_file"] = model["id"] + ".report.json"
                 save_json(output / row["report_file"], report)
@@ -379,6 +388,13 @@ def run(manifest_path, work_dir, output_dir, grader_image):
                 row["status"] = "incomplete"
                 row["blocker"] = "time_budget_exhausted" if isinstance(exc, BudgetExpired) else (
                     str(exc) if isinstance(exc, (BaselineError, SandboxUnavailable)) else type(exc).__name__)
+                if row["report_file"] and (output / row["report_file"]).is_file():
+                    partial = bench.read_json(output / row["report_file"])
+                    partial.pop("report_sha256", None)
+                    partial["status"], partial["blocker"] = "incomplete", row["blocker"]
+                    partial["summary"] = bench.summarize(partial["rows"], False)
+                    partial["report_sha256"] = bench.digest(partial)
+                    save_json(output / row["report_file"], partial)
                 print(json.dumps({"model": model["id"], "status": row["status"],
                                   "blocker": row["blocker"], "failure_stage": row["failure_stage"]}), flush=True)
                 if row["blocker"] == "model_server_cleanup_unconfirmed":

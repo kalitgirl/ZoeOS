@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 import importlib.util
@@ -111,7 +112,8 @@ def summarize(rows, complete):
 
 
 def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/chat/completions",
-             repeats=3, seed=0, max_tokens=2048, timeout_seconds=120, _model=None, _grader=None):
+             repeats=3, seed=0, max_tokens=2048, timeout_seconds=120, progress=None,
+             _model=None, _grader=None):
     """Injected dependencies are always labelled synthetic, even if they return success."""
     profile = validate_profile(profile)
     if type(repeats) is not int or not 1 <= repeats <= 10:
@@ -149,6 +151,19 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
                    "A report checksum detects edits, not a dishonest report author."],
         "claims": {"codex_parity_established": False, "local_model_superiority_established": False},
     }
+
+    def checkpoint():
+        if progress is not None:
+            # A checkpoint is always incomplete, even after the last attempt:
+            # source/weights checks and orderly shutdown have not yet finished.
+            partial = deepcopy(report)
+            partial["status"] = "incomplete"
+            partial["blocker"] = report["blocker"] or "evaluation_in_progress"
+            partial["summary"] = summarize(partial["rows"], False)
+            partial["report_sha256"] = digest(partial)
+            progress(partial)
+
+    checkpoint()
     try:
         if not Path(weights).is_file() or file_digest(weights) != profile["weights_sha256"]:
             raise ValueError("weights_artifact_missing_or_hash_mismatch")
@@ -222,6 +237,7 @@ def evaluate(profile, weights, image_id, *, endpoint="http://127.0.0.1:8089/v1/c
                     row["failure_kind"] = type(exc).__name__
                 row["total_seconds"] = time.perf_counter() - started
                 report["rows"].append(row)
+                checkpoint()
                 if report["status"] == "incomplete":
                     break
             if report["status"] == "incomplete":

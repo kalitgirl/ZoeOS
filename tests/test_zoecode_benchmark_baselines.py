@@ -1,5 +1,6 @@
 """Pinned runner unit tests; fixtures are never model-capability measurements."""
 from copy import deepcopy
+from contextlib import contextmanager
 import hashlib
 import io
 import json
@@ -158,6 +159,54 @@ class BaselineTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 runner.run(self.manifest_path, work, output, IMAGE)
         self.assertEqual((directory / "prior-result").read_text(), "preserve me")
+
+    def test_budget_expiry_preserves_partial_reports_and_failed_session(self):
+        process = MagicMock()
+
+        @contextmanager
+        def server(*args):
+            try:
+                yield process
+            finally:
+                process.terminate()
+
+        def expire(*args, progress, **kwargs):
+            partial = {"status": "incomplete", "blocker": "evaluation_in_progress",
+                       "expected_attempts": 9, "rows": [{"preview_valid": True,
+                           "passed": True, "total_seconds": 2.0}]}
+            partial["summary"] = runner.bench.summarize(partial["rows"], False)
+            partial["report_sha256"] = runner.bench.digest(partial)
+            progress(partial)
+            raise runner.BudgetExpired()
+
+        with patch.object(runner, "hardware_info", return_value={"system": "Linux", "machine": "x86_64", "cpu": "fixture",
+                                                               "logical_cpus": 2, "physical_ram_bytes": 1024}), \
+             patch.object(runner, "verify_grader"), patch.object(runner, "download"), \
+             patch.object(runner, "extract_runtime", return_value=self.root / "llama-server"), \
+             patch.object(runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"version 11115")), \
+             patch.object(runner.bench, "file_digest", return_value="a" * 64), \
+             patch.object(runner, "supervised_server", server), patch.object(runner, "wait_ready", return_value=1), \
+             patch.object(runner.bench, "evaluate", side_effect=expire), \
+             patch.object(runner.bench, "compare") as compare:
+            session = runner.run(self.manifest_path, self.root / "work", self.root / "output", IMAGE)
+        self.assertEqual(session["status"], "incomplete")
+        self.assertIsNone(session["comparison"])
+        self.assertEqual(session["session_budget_seconds"], runner.SESSION_SECONDS)
+        self.assertEqual(process.terminate.call_count, 2)
+        compare.assert_not_called()
+        for row in session["models"]:
+            self.assertEqual(row["status"], "incomplete")
+            self.assertEqual(row["blocker"], "time_budget_exhausted")
+            self.assertEqual(row["failure_stage"], "evaluating")
+            report = json.loads((self.root / "output" / row["report_file"]).read_text())
+            self.assertEqual(report["blocker"], "time_budget_exhausted")
+            self.assertEqual(len(report["rows"]), 1)
+            self.assertIsNone(report["summary"]["resolved_fraction"])
+            self.assertEqual(report.pop("report_sha256"), runner.bench.digest(report))
+
+    def test_incomplete_session_remains_a_failing_command(self):
+        with patch.object(runner, "run", return_value={"status": "incomplete", "blocker": "time_budget_exhausted"}):
+            self.assertEqual(runner.main(["--work-dir", "work", "--output-dir", "output", "--grader-image", IMAGE]), 2)
 
 
 if __name__ == "__main__":

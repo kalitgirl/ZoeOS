@@ -90,6 +90,51 @@ class EvaluationTests(unittest.TestCase):
         self.assertFalse(report["weights_file_verified"])
         self.assertIsNone(report["summary"]["resolved_fraction"])
 
+    def test_progress_is_sealed_unscored_and_detached_from_final_report(self):
+        checkpoints = []
+
+        def retain(partial):
+            saved = deepcopy(partial)
+            body = dict(saved)
+            self.assertEqual(body.pop("report_sha256"), bench.digest(body))
+            self.assertEqual(saved["status"], "incomplete")
+            self.assertIsNone(saved["summary"]["resolved_fraction"])
+            with self.assertRaisesRegex(ValueError, "complete_v1_report_required"):
+                bench.validate_report(saved)
+            checkpoints.append(saved)
+            partial["rows"].clear()
+
+        report = self.run_eval(progress=retain)
+        self.assertEqual([p["summary"]["attempted"] for p in checkpoints], list(range(7)))
+        self.assertEqual(report["status"], "complete")
+        self.assertEqual(len(report["rows"]), 6)
+        self.assertEqual(report["evidence_kind"], "synthetic_self_test")
+
+    def test_interruption_retains_completed_attempts_without_a_score(self):
+        class Interrupted(BaseException):
+            pass
+
+        model = FakeModel()
+        original = model.generate
+        calls = 0
+
+        def generate(*args):
+            nonlocal calls
+            calls += 1
+            if calls == 4:
+                raise Interrupted()
+            return original(*args)
+
+        model.generate = generate
+        checkpoints = []
+        with self.assertRaises(Interrupted):
+            self.run_eval(model=model, progress=checkpoints.append)
+        partial = checkpoints[-1]
+        self.assertEqual(len(partial["rows"]), 1)
+        self.assertTrue(partial["rows"][0]["passed"])
+        self.assertIsNone(partial["summary"]["resolved_fraction"])
+        self.assertEqual(partial["status"], "incomplete")
+
     def test_no_sandbox_never_falls_back_to_host(self):
         grader = FakeGrader()
         with patch.object(grader, "preflight", side_effect=SandboxUnavailable("missing")), \

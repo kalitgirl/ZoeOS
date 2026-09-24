@@ -176,13 +176,20 @@ sequentially on the same GitHub runner with identical settings:
 - Three repeats of each public task: nine attempts per model, at most 54 model
   calls total. Repetitions are not additional independent tasks.
 - Prompt-cache RAM disabled; llama.cpp's standard startup warmup is retained.
-- Per-request deadline of 300 seconds, plus bounded session and workflow time.
+- Per-request deadline of 300 seconds, a 75-minute session budget and an
+  85-minute workflow limit. The original 35-minute session completed the 1.5B
+  model but expired while evaluating 7B on the two-vCPU runner; it did not
+  produce a valid paired comparison.
 
 The launcher verifies downloaded hashes before loading, waits for its own local
 server to become ready, and shuts it down before loading the second model.
 It records startup separately from task wall time. It refuses an occupied model
 port and uses the existing Docker-only grader for generated source. It retains
-complete reports and incomplete-session evidence. A valid run can score zero;
+complete reports and incomplete-session evidence. Each completed attempt also
+writes a fingerprinted, explicitly incomplete checkpoint. If a budget expires,
+completed attempts remain available with a null aggregate score, and the session
+still exits unsuccessfully. Checkpoints cannot enter a paired comparison.
+A valid run can score zero;
 there is no minimum-score filter or automatic tuning based on the answers.
 
 Reports, model profiles, session metadata and any valid paired comparison are
