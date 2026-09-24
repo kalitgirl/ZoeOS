@@ -1,0 +1,15 @@
+{
+  "schema": "zoevoicegen.research_evidence.v1",
+  "watermark_independence": {
+    "context": {
+      "detector": {"name": "hand-written-shortcut-fixture-not-a-model", "revision": "fixture-v1"},
+      "watermark": {"name": "boolean-fixture-no-audio-marking", "revision": "fixture-v1"}
+    },
+    "cases": [
+      {"pair_id": "authentic-fixture", "origin": "authentic", "marked": false, "synthetic_score": 0.0},
+      {"pair_id": "authentic-fixture", "origin": "authentic", "marked": true, "synthetic_score": 1.0},
+      {"pair_id": "synthetic-fixture", "origin": "synthetic", "marked": false, "synthetic_score": 0.0},
+      {"pair_id": "synthetic-fixture", "origin": "synthetic", "marked": true, "synthetic_score": 1.0}
+    ]
+  }
+}

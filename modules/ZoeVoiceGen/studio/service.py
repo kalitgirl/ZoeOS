@@ -15,6 +15,7 @@ import uuid
 
 from .store import Store, atomic_json, digest, identifier, resolve_engine, cleanup_prepared
 from .lifecycle import launch_worker, release_worker, wait_for_worker_release
+from .provenance import build_conversion_record
 
 ACTIVE = {"queued", "preparing", "extracting", "training", "validating"}
 
@@ -277,9 +278,15 @@ class Studio:
         engine = resolve_engine(self.module_root, self.store.root)
         import tempfile
         import shutil
+        source_sha256 = digest(source)
         with tempfile.TemporaryDirectory(dir=self.store.root, prefix="convert-") as temp:
             work = Path(temp)
-            spec = {"source": str(source), "checkpoint": str(checkpoint), "checkpoint_sha256": ck["sha256"],
+            # Hash and process a private snapshot, not a path the caller can replace.
+            staged_source = work / ("source" + source.suffix)
+            shutil.copyfile(source, staged_source)
+            if digest(staged_source) != source_sha256:
+                raise ValueError("source_changed_during_conversion")
+            spec = {"source": str(staged_source), "checkpoint": str(checkpoint), "checkpoint_sha256": ck["sha256"],
                     "backend_config": ck["backend_config"]}
             atomic_json(work / "spec.json", spec)
             completed = subprocess.run([sys.executable, str(Path(__file__).with_name("worker.py")), "--convert",
@@ -287,20 +294,22 @@ class Studio:
                                        capture_output=True, text=True, timeout=300, check=False)
             if completed.returncode:
                 raise ValueError("profile_conversion_failed")
+            if digest(source) != source_sha256 or digest(staged_source) != source_sha256:
+                raise ValueError("source_changed_during_conversion")
             output = work / "converted.wav"
             audio = self.runner._validate_output(output)
             artifact_id = "voice_" + uuid.uuid4().hex
             self.runner.audio_root.mkdir(parents=True, exist_ok=True)
             self.runner.provenance_root.mkdir(parents=True, exist_ok=True)
             destination = self.runner.audio_root / (artifact_id + ".wav")
-            shutil.copyfile(output, destination)
             try:
-                atomic_json(self.runner.provenance_root / (artifact_id + ".provenance.json"), {
-                    "project": "ZoeVoiceGen", "project_version": "1.3", "operation": "voice_conversion",
-                    "artifact_id": artifact_id, "profile_id": profile_id, "checkpoint_sha256": ck["sha256"],
-                    "source_sha256": digest(source), "output_sha256": digest(destination),
-                    "quality_tier": "engineering", "synthetic_marking_applied": False,
-                    "input_preprocessing": "voice_isolation_pipeline_cleanup_only", "audio": audio})
+                shutil.copyfile(output, destination)
+                record = build_conversion_record(
+                    artifact_id=artifact_id, profile_id=profile_id, checkpoint_sha256=ck["sha256"],
+                    source_sha256=source_sha256, output_sha256=digest(destination),
+                    backend_config=ck["backend_config"], audio=audio,
+                    authorisation_record_id=profile.get("authorisation", {}).get("record_id"))
+                atomic_json(self.runner.provenance_root / (artifact_id + ".provenance.json"), record)
             except Exception:
                 destination.unlink(missing_ok=True)
                 raise

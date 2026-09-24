@@ -48,4 +48,22 @@ Future interoperability experiment: export an additional C2PA/Content Credential
 - Zhang et al., *Expose Your Disguise: Recovering Source Speaker Identity From Voice Conversion* (2026): motivates source/target leakage and VC-family evaluation.
 - Özer et al., *Self Voice Conversion as an Attack against Neural Audio Watermarking* (2026): motivates the self-VC robustness test.
 - Müller & Debus, *The Watermark Shortcut: How Provenance Marking Sabotages Audio Deepfake Detection* (2026): motivates the balanced 2x2 marking matrix and separation of provenance from detection.
-- C2PA Technical Working Group, 2026 guidance: motivates an interoperable Content Credentials experiment in addition to ZoeVoiceGen's deterministic local sidecar.
+- C2PA Technical Specification, introduction and guiding principles: motivates an interoperable Content Credentials experiment in addition to ZoeVoiceGen's deterministic local sidecar. See the versioned primary-source reference in `research/README.md`; no unverified July 2026 release claim is needed.
+
+## Executable implementation
+
+The five measurement paths now live in `research_eval.py`; usage, evidence
+formats, limitations and primary-source links are in `research/README.md`.
+The committed shortcut fixture is deliberately failing and is not model evidence.
+`studio/provenance.py` builds/verifies versioned, explicitly unsigned records and
+is wired into selected-profile conversion without changing the v1.3 archive.
+
+Fast verification remains:
+
+```sh
+python -m unittest discover -s tests -p 'test_zoevoicegen_studio*.py' -v
+```
+
+These are executable calculations and regression contracts, not completed
+model-quality experiments. Real backend observations remain necessary. The
+proposed C2PA exporter has not been implemented.
