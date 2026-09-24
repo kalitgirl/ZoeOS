@@ -1,0 +1,9 @@
+ZoeOS v0.94.0-p17 — Verified Stable Outcome Learning
+
+- Starts from verified v0.94.0-p16 artifact SHA-256 bf01e7df15f96b914ed1b3a914c7559dc5559dd2b5890a2ab498d458d054a3ed.
+- Adds StableOutcomeRecorder, which re-verifies the current stable-step handoff and reconstructs the exact owner-confirmed validation request before any learning write.
+- Accepts only fingerprint-valid bounded-validation evidence plus one result for every pending external gate; the packaged-candidate GitHub gate also requires exact runtime-validation, source-snapshot and SurfaceCorrect integration attestations bound to the same source revision and candidate artifact digest.
+- Derives success/failure from verified gate state rather than caller intent, then performs one idempotent bounded append to the existing Evolution Journal.
+- Stores only compact scalar provenance in learning state and preserves the journal hash/confidence chain; owner-session identifiers and external evidence bodies are not copied into the journal.
+- Adds reusable instructions, a component manifest, seven focused logic tests, and a real EvolutionJournal idempotency/integrity test.
+- Grants no autonomous source-editing, arbitrary-command, self-approval, Git, merge, deployment or promotion authority; owner identity and CI authentication remain trusted-host responsibilities.

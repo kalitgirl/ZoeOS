@@ -1,0 +1,45 @@
+{
+  "schema": "zoeos.skill-component-manifest.v1",
+  "component": "StableOutcomeRecorder",
+  "version": "0.1.0",
+  "module": "skills.evolution.stable_outcome_recorder",
+  "purpose": "Convert only fully bound stable-validation evidence and exact external-gate attestations into one idempotent, bounded Evolution Journal success/failure record.",
+  "inputs": [
+    "verify_current-passing stable-step handoff",
+    "fingerprint-valid StableStepValidationCoordinator evidence",
+    "fingerprint-valid results for every pending external validation gate",
+    "exact runtime-validation, source-snapshot and SurfaceCorrect integration attestations for the same source revision and candidate artifact digest",
+    "rollback-performed boolean"
+  ],
+  "outputs": [
+    "derived success/failure outcome",
+    "idempotent Evolution Journal append result",
+    "fingerprinted bounded outcome packet",
+    "updated advisory confidence chain"
+  ],
+  "validation_rules": [
+    "Re-verify the stable-step handoff before any journal write.",
+    "Reconstruct the exact stable validation request and reject request, source, control-state, candidate or bounded-test drift.",
+    "Reject tampered validation evidence or external attestation packets.",
+    "Require exact owner-confirmation and host-authentication claims from the coordinator evidence without claiming to authenticate identity itself.",
+    "Require one result for every pending external gate and reject missing, duplicate or unknown declarations.",
+    "Bind runtime-validation, source-snapshot and SurfaceCorrect integration runs to the exact source revision and candidate artifact digest.",
+    "Derive outcome from gate evidence; never trust a caller-supplied outcome.",
+    "Verify the Evolution Journal before and after the bounded append and keep repeated identical events idempotent.",
+    "Store only bounded scalar provenance in learning state."
+  ],
+  "authority": {
+    "bounded_verified_learning_write": true,
+    "owner_identity_authentication": false,
+    "ci_authentication": false,
+    "source_editing": false,
+    "command_execution": false,
+    "approval": false,
+    "self_approval": false,
+    "commit": false,
+    "push": false,
+    "merge": false,
+    "deploy": false,
+    "promote": false
+  }
+}

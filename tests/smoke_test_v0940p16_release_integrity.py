@@ -70,19 +70,25 @@ def main() -> None:
     for relative in implementation["files"]:
         assert (ROOT / relative).is_file(), relative
 
+    # p16 is immutable historical evidence. Later verified releases must not make
+    # this integrity check fail just because the live resolver correctly advances.
     orchestrator = StableStepOrchestrator(ROOT)
     state = orchestrator.inspect_latest()
-    assert state["release_number"] == 16, state
-    assert state["version"] == "0.94.0-p16", state
-    assert state["artifact_sha256"] == EXPECTED_P16_SHA256, state
+    assert state["release_number"] >= 16, state
+    assert state["version"] == f"0.94.0-p{state['release_number']}", state
+    latest_artifact = ROOT / state["artifact"]
+    assert latest_artifact.is_file(), state
+    assert sha256(latest_artifact) == state["artifact_sha256"], state
+    if state["release_number"] == 16:
+        assert state["artifact_sha256"] == EXPECTED_P16_SHA256, state
     assert all(value is False for value in state["authority"].values())
 
     packet = orchestrator.prepare_next_step()
     verification = orchestrator.verify_current(packet)
     assert verification.ok, verification.to_dict()
     assert packet["state"] == "prepared_read_only"
-    assert packet["stable"]["version"] == "0.94.0-p16"
-    assert packet["stable"]["artifact_sha256"] == EXPECTED_P16_SHA256
+    assert packet["stable"]["version"] == state["version"]
+    assert packet["stable"]["artifact_sha256"] == state["artifact_sha256"]
     assert packet["next_step"]["validation_executed"] is False
     assert packet["authority"]["may_promote"] is False
     assert all(value is False for value in packet["authority"].values())
@@ -93,12 +99,15 @@ def main() -> None:
         source_revision="a" * 40,
         candidate_artifact_sha256="b" * 64,
     )
+    plan = state["required_validation"]
+    expected_bounded = sorted(
+        item[len("python "):]
+        for item in plan
+        if item.startswith("python tests/smoke_test_v") and item.endswith(".py")
+    )
     assert request["state"] == "awaiting_owner_confirmation"
-    assert request["bounded_test_paths"] == [
-        "tests/smoke_test_v0940p15_release_integrity.py",
-        "tests/smoke_test_v0940p16_release_integrity.py",
-    ]
-    assert len(request["external_gates"]) == 4
+    assert request["bounded_test_paths"] == expected_bounded
+    assert len(request["external_gates"]) == len(plan) - len(expected_bounded)
     assert request["learning_hook"]["eligible_now"] is False
     assert request["learning_hook"]["journal_write_performed"] is False
     assert request["authority"]["may_execute_bounded_declared_tests_after_confirmation"] is True
@@ -112,9 +121,9 @@ def main() -> None:
         "p15_base_checksum": "pass",
         "p16_artifact_checksum": "pass",
         "p16_authority": "pass",
-        "p16_latest_state": "pass",
-        "p16_handoff_verification": "pass",
-        "p16_validation_request": "pass",
+        "p16_forward_compatible_latest_state": "pass",
+        "current_handoff_verification": "pass",
+        "current_validation_request": "pass",
     }, sort_keys=True))
 
 
