@@ -273,8 +273,12 @@ Generated responses are never repaired or given automatic approval.
 
 This addresses a concrete information-loss risk: later stages previously had
 only model-generated summaries. It does not establish that information loss
-caused the observed unchanged-file outputs. A subsequent real diagnostic is
-required to measure the candidate fix. No-op, schema, path and base-hash checks
-remain in effect; no published coordinator or release pointer is changed.
+caused the observed unchanged-file outputs. The
+[follow-up diagnostic](../benchmarks/results/zoecode_diagnostics/README.md)
+completed with two of three attempts passing: `stable_unique` now passed, while
+`merge_counts` still returned unchanged source. Both runs used one attempt per
+task and different CPUs, so this is a development observation, not a paired
+performance comparison. No-op, schema, path and base-hash checks remain in effect;
+no published coordinator or release pointer is changed.
 The source fingerprint now includes the host adapter as well as the model
 transport and evaluator, so reports across this change form separate cohorts.
