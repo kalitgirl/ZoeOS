@@ -2,6 +2,7 @@ import sys,json,tempfile
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from zoeos_integration.skill_registry import SkillRegistry
+from zoeos_integration.skill_manifest import load_manifest
 from zoeos_integration.skill_readiness import SkillReadinessResolver
 from zoeos_integration.orchestrator import ZoeOrchestrator
 from zoeos_integration.connectivity import ConnectivityState
@@ -9,7 +10,10 @@ root=Path(__file__).resolve().parents[1]
 r,ids=SkillRegistry.discover(root/'skills')
 required={'animation','voice','forge','web_research','file_understanding'}
 assert required <= set(ids)
-assert set(ids) <= required|{'imagegen','evolution','zoecode_v1','surfacecorrect'}
+manifests=[load_manifest(p) for p in sorted((root/'skills').glob('*/manifest.json'))]
+expected={m.skill_id for m in manifests if m.status!='disabled'}
+assert set(ids)==expected and len(ids)==len(expected)
+assert not ({m.skill_id for m in manifests if m.status=='disabled'} & set(ids))
 if 'imagegen' in ids: assert r.get('imagegen').name=='Zoe ImageGen'
 rep=SkillReadinessResolver(r,online=False,granted_permissions={'network.read'}).check('web_research')
 assert not rep.ready and 'internet_unavailable' in rep.blockers
