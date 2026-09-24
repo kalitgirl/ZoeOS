@@ -1,0 +1,88 @@
+name: ZoeCode local model diagnostics
+
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/zoecode/**'
+      - 'zoeos_integration/zoecode_model.py'
+      - '.github/workflows/zoecode-diagnostics.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zoecode-diagnostic-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  cpu-diagnostic:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Check explicit diagnostic request
+        id: request
+        shell: bash
+        run: |
+          set -euo pipefail
+          subject="$(git log -1 --format=%s)"
+          if [[ "$subject" == *"[zoecode-diagnostic]"* ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.request.outputs.enabled == 'true'
+        with:
+          python-version: '3.11'
+
+      - name: Provision the pinned grader image
+        if: steps.request.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          image_ref="$(python -c 'import json; print(json.load(open("benchmarks/zoecode/cpu_baselines.json"))["grader_image"])')"
+          [[ "$image_ref" =~ ^python@sha256:[0-9a-f]{64}$ ]]
+          docker pull "$image_ref"
+          image_id="$(docker image inspect --format '{{.Id}}' "$image_ref")"
+          [[ "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "ZOECODE_GRADER_IMAGE=$image_id" >> "$GITHUB_ENV"
+
+      - name: Diagnose the pinned 1.5B model with one attempt per task
+        if: steps.request.outputs.enabled == 'true'
+        env:
+          ZOECODE_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          python -m benchmarks.zoecode.run_baselines
+          --manifest benchmarks/zoecode/cpu_baselines.json
+          --diagnostic-model qwen25-coder-1p5b-q4km
+          --work-dir "$RUNNER_TEMP/zoecode-diagnostic-work"
+          --output-dir "$RUNNER_TEMP/zoecode-diagnostic-results"
+          --grader-image "$ZOECODE_GRADER_IMAGE"
+
+      - name: Record diagnostic receipts in the run log
+        if: always() && steps.request.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          directory = Path(os.environ["RUNNER_TEMP"]) / "zoecode-diagnostic-results"
+          for path in sorted(directory.glob("*.json")):
+              print("ZOECODE_EVIDENCE_BEGIN " + path.name)
+              print(path.read_text())
+              print("ZOECODE_EVIDENCE_END " + path.name)
+          PY
+
+      - name: Retain diagnostic evidence
+        if: always() && steps.request.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zoecode-local-model-diagnostic
+          path: ${{ runner.temp }}/zoecode-diagnostic-results/*.json
+          if-no-files-found: warn
+          retention-days: 30

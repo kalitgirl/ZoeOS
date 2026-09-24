@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "source": "GitHub Actions receipt blocks, with log timestamp prefixes removed",
+  "run_url": "https://github.com/kalitgirl/ZoeOS/actions/runs/35800080608",
+  "job_id": 106988189184,
+  "job_conclusion": "failure",
+  "evaluated_commit": "3b6c9532127f63de7ae9e401f6502bc05078f5d8",
+  "suite_sha256": "b585081a42c1e0ba62a21b8362d237139e32cd784dc63944c938c5edab1578d7",
+  "evaluation_source_sha256": "5d481acf51f762e1538cafbb5c48112585f4d615950565c4ff17419230cc207e",
+  "manifest_sha256": "b6b7e2c5c35685685d2fde5eed93491d922d58dd5a61ae0066e137295d7e437a",
+  "files_sha256": {
+    "qwen25-coder-1p5b-q4km.profile.json": "34d5adddfcace6730c5481c2b7d6ea5f7b41cd350f4b8c89d51f0fc9ef641c4d",
+    "qwen25-coder-1p5b-q4km.report.json": "144659a07208c35c160950ebce634b66c495869f11255d9db54550e1794e5e82",
+    "qwen25-coder-7b-q4km.profile.json": "651a5c07d7020464c76e1fdd23a80b1db813cbe7a66e4de2a09c4a66793fadb3",
+    "session.json": "1950d57d0998e7a8ee4ed9edbedab4c11f68eb32f944e5fb183f87b87d6e5823"
+  },
+  "checks_performed": [
+    "Completed 1.5B report passes checksum, schema, workload and summary validation.",
+    "Before editing the harness, its local source fingerprint matched the recorded evaluation source fingerprint.",
+    "Manifest file hash and both model-profile artifact hashes match the session.",
+    "Seven-billion-parameter model has no complete report and the session has no comparison."
+  ],
+  "limitations": [
+    "Checksums are integrity checks, not signatures or independent attestation.",
+    "No missing 7B attempt results were reconstructed or assigned a score.",
+    "The recorded run predates the checkpoint and failure-code changes."
+  ]
+}

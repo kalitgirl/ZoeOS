@@ -1,0 +1,8 @@
+{
+  "model_name": "replace-with-exact-server-model-name",
+  "weights_sha256": "replace-with-the-64-character-sha256-of-your-local-gguf",
+  "quantization": "replace-with-actual-quantization",
+  "runtime_version": "replace-with-llama.cpp-build-or-commit",
+  "context_tokens": 8192,
+  "hardware": "replace-with-CPU-GPU-RAM-VRAM-and-offload-settings"
+}

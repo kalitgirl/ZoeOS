@@ -1,0 +1,40 @@
+{
+  "suite_id": "zoecode-functional-smoke-v1",
+  "description": "Three original public development tasks. Not held-out, SWE-bench, or LiveCodeBench; not evidence of general coding performance.",
+  "tasks": [
+    {
+      "id": "clamp",
+      "prompt": "Update solution.py. Implement solve(value, lower, upper): clamp the numeric value to the inclusive bounds. Raise ValueError if lower is greater than upper. Keep the function name and signature. Edit only solution.py; use the functional_cases test ID.",
+      "source": "def solve(value, lower, upper):\n    return value\n",
+      "cases": [
+        {"args": [5, 0, 10], "expected": {"value": 5}},
+        {"args": [-3, 0, 10], "expected": {"value": 0}},
+        {"args": [12, 0, 10], "expected": {"value": 10}},
+        {"args": [0.25, 0.5, 1], "expected": {"value": 0.5}},
+        {"args": [3, 7, 2], "expected": {"error": "ValueError"}}
+      ]
+    },
+    {
+      "id": "stable_unique",
+      "prompt": "Update solution.py. Implement solve(values): return a new list containing each string only once, preserving first-occurrence order. Comparisons are case-sensitive; empty strings are valid. Do not mutate the input list. Edit only solution.py; use the functional_cases test ID.",
+      "source": "def solve(values):\n    return sorted(set(values))\n",
+      "cases": [
+        {"args": [["b", "a", "b", "c", "a"]], "expected": {"value": ["b", "a", "c"]}},
+        {"args": [[]], "expected": {"value": []}},
+        {"args": [["A", "a", "A", ""]], "expected": {"value": ["A", "a", ""]}},
+        {"args": [["", "", "x"]], "expected": {"value": ["", "x"]}}
+      ]
+    },
+    {
+      "id": "merge_counts",
+      "prompt": "Update solution.py. Implement solve(left, right): return a new dictionary with the union of string keys and sum integer counts on overlapping keys. Preserve zero and negative counts. Do not mutate either input dictionary. Edit only solution.py; use the functional_cases test ID.",
+      "source": "def solve(left, right):\n    return {**left, **right}\n",
+      "cases": [
+        {"args": [{"a": 2, "b": 1}, {"a": 3, "c": 4}], "expected": {"value": {"a": 5, "b": 1, "c": 4}}},
+        {"args": [{}, {}], "expected": {"value": {}}},
+        {"args": [{"x": -2}, {"x": 2}], "expected": {"value": {"x": 0}}},
+        {"args": [{"x": 1}, {}], "expected": {"value": {"x": 1}}}
+      ]
+    }
+  ]
+}
