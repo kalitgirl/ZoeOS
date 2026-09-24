@@ -119,9 +119,11 @@ def _checksum_entry(data: bytes, artifact_name: str) -> str:
         raise ProjectStateAnchorError("stable_checksum_unreadable") from exc
     matches: list[str] = []
     for raw in lines:
-        parts = raw.strip().split()
-        if len(parts) == 2 and parts[1].lstrip("*") == artifact_name:
-            matches.append(parts[0])
+        # sha256sum records contain a digest, one separator, one mode marker
+        # (space for text or '*' for binary), then the complete filename.
+        record = re.fullmatch(r"([^\s]+) [ *](.+)", raw)
+        if record is not None and record.group(2) == artifact_name:
+            matches.append(record.group(1))
     if len(matches) != 1:
         raise ProjectStateAnchorError("stable_checksum_entry_missing_or_ambiguous")
     digest = matches[0]
@@ -201,10 +203,10 @@ def _scan(root: Path, max_files: int, max_total_bytes: int) -> tuple[list[dict[s
                         raise ProjectStateAnchorError("project_path_changed_during_scan")
                     stack.append((child, os.scandir(child), rel + "/", opened))
                 continue
-            if entry.name in IGNORED_FILES:
-                continue
             if not stat.S_ISREG(info.st_mode):
                 raise ProjectStateAnchorError(f"project_nonregular_path_rejected:{rel}")
+            if entry.name in IGNORED_FILES:
+                continue
             if len(records) >= max_files:
                 raise ProjectStateAnchorError("project_file_limit_exceeded")
             if info.st_size > max_total_bytes - total:

@@ -123,3 +123,45 @@ class AnchorHardeningTests(unittest.TestCase):
             stream.truncate(2_000_000)
         with self.assertRaisesRegex(anchor.ProjectStateAnchorError, 'too_large'):
             self.snap()
+
+    @unittest.skipUnless(hasattr(os, 'mkfifo'), 'POSIX special files required')
+    def test_ignored_names_cannot_hide_special_files(self):
+        for name in ('.DS_Store', '.git'):
+            with self.subTest(name=name):
+                path = self.root / name
+                os.mkfifo(path)
+                try:
+                    with self.assertRaisesRegex(anchor.ProjectStateAnchorError, 'nonregular_path'):
+                        self.snap()
+                finally:
+                    path.unlink()
+
+    def test_ignored_file_name_directory_is_scanned(self):
+        directory = self.root / '.DS_Store'
+        directory.mkdir()
+        (directory / 'source.py').write_text('value = 1\n')
+        self.assertIn('.DS_Store/source.py', [row['path'] for row in self.snap()['files']])
+
+    def test_ignored_file_name_symlink_is_rejected(self):
+        for name in ('.DS_Store', '.git'):
+            with self.subTest(name=name):
+                link = self.root / name
+                link.symlink_to(self.artifact)
+                try:
+                    with self.assertRaisesRegex(anchor.ProjectStateAnchorError, 'symlink_rejected'):
+                        self.snap()
+                finally:
+                    link.unlink()
+
+    def test_checksum_record_uses_exact_filename_and_mode_marker(self):
+        digest = hashlib.sha256(self.artifact.read_bytes()).hexdigest()
+        for suffix in ('  stable.json', ' *stable.json'):
+            with self.subTest(valid=suffix):
+                self.checksum.write_text(digest + suffix + '\n')
+                self.assertEqual(self.snap()['stable_artifact_sha256'], digest)
+        for suffix in ('  unrelated stable.json', ' **stable.json',
+                       '  *stable.json', '\tstable.json', ' stable.json'):
+            with self.subTest(invalid=suffix):
+                self.checksum.write_text(digest + suffix + '\n')
+                with self.assertRaisesRegex(anchor.ProjectStateAnchorError, 'checksum_entry'):
+                    self.snap()
