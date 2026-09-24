@@ -1,0 +1,93 @@
+{
+  "authority": {
+    "may_approve": false,
+    "may_autonomously_edit_source": false,
+    "may_autonomously_execute_commands": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning": false
+  },
+  "authority_added": false,
+  "compatibility": {
+    "existing_evolution_journal_format_unchanged": true,
+    "existing_stable_step_handoff_path_unchanged": true,
+    "existing_validation_coordinator_path_unchanged": true,
+    "p16_release_bytes_preserved": true,
+    "unrelated_zoecode_pr_untouched": true
+  },
+  "guarantees": [
+    "Consume only a stable-step handoff that still passes StableStepOrchestrator.verify_current().",
+    "Reconstruct the exact owner-confirmed stable validation request instead of trusting duplicated request fields.",
+    "Accept only fingerprint-valid StableStepValidationCoordinator evidence bound to the exact handoff, control state, source revision, candidate artifact digest and bounded tests.",
+    "Require one attested result for every pending external validation gate and reject missing, duplicate or unknown declarations.",
+    "Require runtime-validation, source-snapshot and SurfaceCorrect integration attestations to bind to the exact source revision and candidate artifact digest.",
+    "Derive success or failure from validation evidence rather than accepting a caller-supplied outcome.",
+    "Perform at most one idempotent bounded Evolution Journal append for the verified event and preserve the journal hash/confidence chain.",
+    "Store only bounded scalar provenance in learning state and never copy owner-session identifiers or external evidence bodies into the journal.",
+    "Keep owner identity and CI authentication responsibilities in the trusted host; this component verifies integrity and binding only.",
+    "Grant no autonomous source editing, arbitrary command execution, self-approval, Git, merge, deployment or promotion authority."
+  ],
+  "implementation": {
+    "component": "StableOutcomeRecorder",
+    "component_version": "0.1.0",
+    "files": [
+      "skills/evolution/stable_outcome_recorder.py",
+      "skills/evolution/stable_outcome_recorder_manifest.json",
+      "skills/evolution/STABLE_OUTCOME_RECORDER.md",
+      "tests/test_evolution_stable_outcome_recorder.py",
+      "tests/test_evolution_stable_outcome_recorder_journal.py"
+    ],
+    "implementation_head": "f9243eddbf9cff8dac4cd22e39245ef538f97b22",
+    "implementation_validation": {
+      "runtime_validation_run": 868,
+      "runtime_validation_status": "success",
+      "source_snapshot_run": 191,
+      "source_snapshot_status": "success",
+      "surfacecorrect_integration_run": 150,
+      "surfacecorrect_integration_status": "success"
+    }
+  },
+  "name": "Verified Stable Outcome Learning",
+  "next_safe_step_preparation": {
+    "next": "Add a post-outcome Evolution handoff coordinator that consumes only a fingerprint-valid StableOutcomeRecorder result, regenerates a current verified learning snapshot and stable-step handoff, and prepares the next bounded proposal automatically without gaining source-edit, command-execution, self-approval, Git, merge, deployment or promotion authority.",
+    "promotion_authority": false
+  },
+  "orchestration_contract": {
+    "bounded_learning_write_after_verified_outcome": true,
+    "caller_supplied_outcome_allowed": false,
+    "external_gate_coverage_required": true,
+    "journal_replay_idempotent": true,
+    "owner_identity_authenticated_by_component": false,
+    "remote_ci_authenticated_by_component": false,
+    "remote_run_binding_required": true,
+    "source_editing_performed": false
+  },
+  "product": "Zoeevolution",
+  "repository": "kalitgirl/ZoeOS",
+  "repository_base_commit": "29629bd49780d15be7bb1c3e74f3b97c4a848bd1",
+  "required_validation": [
+    "python -m unittest tests.test_evolution_stable_outcome_recorder tests.test_evolution_stable_outcome_recorder_journal -v",
+    "python -m unittest discover -s tests -p 'test_evolution*.py' -v",
+    "python tests/smoke_test_v0940p17_release_integrity.py",
+    "python tests/smoke_test_v0940p16_release_integrity.py",
+    "all tests/smoke_test_v*.py with repository root on PYTHONPATH",
+    "exact-packaged-candidate GitHub runtime validation, source snapshot and integration checks before merge"
+  ],
+  "schema": "zoeos.stable-maintenance-step.v1",
+  "stable_base": {
+    "artifact": "releases/v0.94.0-p16/ZoeOS_v0.94.0-p16_stable_step.json",
+    "artifact_sha256": "bf01e7df15f96b914ed1b3a914c7559dc5559dd2b5890a2ab498d458d054a3ed",
+    "immutable": true,
+    "version": "0.94.0-p16"
+  },
+  "status": "packaged_candidate_requires_exact_repository_validation",
+  "validation": {
+    "implementation_remote_ci": "passed",
+    "packaged_head_remote_ci": "required_before_merge"
+  },
+  "version": "0.94.0-p17"
+}
