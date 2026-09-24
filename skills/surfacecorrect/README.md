@@ -1,4 +1,4 @@
-# ZoeSurfaceCorrect 0.1.0
+# ZoeSurfaceCorrect 0.1.1
 
 ZoeSurfaceCorrect connects ImageGen v1.0.3's tattoo correction and verification
 pipeline to the main ZoeOS ChatBox. It is an experimental skill within ZoeOS.
@@ -79,6 +79,18 @@ so a later pass cannot silently invalidate an earlier target. Below-threshold
 corrections are rejected before publication. Saved reports contain input/output
 SHA-256 hashes, similarity decisions, and per-target attempt/seed history.
 
+Each request captures the source and tattoo, identity, and style references as
+private, temporary copies of their validated bytes. Editing or replacing the
+original files during a run cannot change its conditioning inputs or verification
+references. Input reads are capped even if a file grows while being opened.
+Snapshots are removed when the request finishes or fails.
+
+Reports retain the original reference paths and record SHA-256 hashes for every
+reference. Identity/style hash entries include their position in the supplied
+list; this is separate from the optional adapter `index` field. Nested report
+fingerprints are calculated from the published paths and values. These hashes
+identify the bytes used for the run; they do not establish model quality.
+
 Artifacts are stored under `.zoeos_runtime/surfacecorrect`. The existing owner
 session protects `/api/surfacecorrect/health` and
 `/api/surfacecorrect/artifact?artifact_id=…&kind=image|report`.
@@ -92,7 +104,7 @@ fixtures and a substituted inpainting backend.
 
 ```sh
 python tests/smoke_test_v_surfacecorrect_001.py
-python -m unittest discover -s tests -p 'test_surfacecorrect.py' -v
+python -m unittest discover -s tests -p 'test_surfacecorrect*.py' -v
 ```
 
 Integrated against GitHub `main` at

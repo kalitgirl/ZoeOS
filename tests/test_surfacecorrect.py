@@ -134,7 +134,18 @@ class SurfaceCorrectTests(unittest.TestCase):
 
     def test_correction_preserves_outside_pixels_references_and_offline_config(self):
         self.ready()
-        self.backend.return_value = {"ok": True, "images": [self.matching_candidate()]}
+        snapshots = []
+        original_bytes = self.reference_path.read_bytes()
+
+        def edit(prompt, **kwargs):
+            for key in ("identity_references", "style_references"):
+                for reference in kwargs[key]:
+                    path = Path(reference["source"])
+                    self.assertEqual(path.read_bytes(), original_bytes)
+                    snapshots.append(path)
+            return {"ok": True, "images": [self.matching_candidate()]}
+
+        self.backend.side_effect = edit
         refs = [{"source": str(self.reference_path), "strength": 0.75}]
         result = self.runner.execute(self.correct(identity_references=refs, style_references=refs))
         self.assertTrue(result["verified"])
@@ -144,8 +155,10 @@ class SurfaceCorrectTests(unittest.TestCase):
         call = self.backend.call_args.kwargs
         self.assertEqual(call["seed"], 2042)
         self.assertTrue(call["config"].local_files_only)
-        self.assertEqual(call["identity_references"], refs)
-        self.assertEqual(call["style_references"][0], refs[0])
+        self.assertEqual([reference["strength"] for reference in call["identity_references"]], [0.75])
+        self.assertEqual([reference["strength"] for reference in call["style_references"]], [0.75, 1.0])
+        self.assertTrue(snapshots)
+        self.assertTrue(all(not path.exists() for path in snapshots))
         self.assertEqual(call["style_references"][-1]["strength"], 1.0)
         self.assertEqual(result["output_sha256"], hashlib.sha256(saved_path.read_bytes()).hexdigest())
         self.assertEqual(json.loads(self.runner.artifact_path(result["artifact_id"], "report").read_text()), result)

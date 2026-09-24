@@ -111,7 +111,7 @@ v0.14 integrates the canonical **ZoeVoiceGen v1.2** runtime on top of the existi
 
 ## ZoeSurfaceCorrect integration
 
-The main ChatBox now connects to **ZoeSurfaceCorrect 0.1.0**, an experimental
+The main ChatBox now connects to **ZoeSurfaceCorrect 0.1.1**, an experimental
 tattoo verification and correction skill built on ImageGen v1.0.3. Use
 `/skill surfacecorrect help` after opening the owner-session launch link.
 It supports preview plans, saved similarity reports, and locally generated

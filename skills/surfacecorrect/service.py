@@ -7,6 +7,7 @@ import math
 from dataclasses import replace
 from pathlib import Path
 import re
+import tempfile
 from threading import RLock
 from typing import Any
 import uuid
@@ -53,22 +54,96 @@ def _image(source: Any):
     path = Path(source).expanduser().resolve()
     if not path.is_file() or path.stat().st_size > MAX_IMAGE_BYTES:
         raise SurfaceCorrectError("Image is missing or exceeds the 32 MiB input limit.")
-    raw = path.read_bytes()
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_IMAGE_BYTES + 1)
+    if len(raw) > MAX_IMAGE_BYTES:
+        raise SurfaceCorrectError("Image exceeds the 32 MiB input limit.")
     from io import BytesIO
     with Image.open(BytesIO(raw)) as opened:
         if opened.width * opened.height > MAX_IMAGE_PIXELS:
             raise SurfaceCorrectError("Image exceeds the 16 megapixel input limit.")
         image = opened.convert("RGB")
-    return image, hashlib.sha256(raw).hexdigest()
+    return image, hashlib.sha256(raw).hexdigest(), raw
 
 
-def _request(payload: dict) -> tuple[Any, dict, dict]:
-    image, source_hash = _image(payload.get("source_image"))
+class _InputSnapshots:
+    """Capture each original once and keep execution paths out of public reports."""
+
+    def __init__(self, root: Path):
+        self.root = root.resolve()
+        self._sources: dict[str, str] = {}
+        self._captured: dict[str, tuple[Path, str]] = {}
+        self._references: dict[str, str] = {}
+        self._reference_paths: dict[str, str] = {}
+        self._public_paths: dict[str, str] = {}
+
+    def capture(self, source: Any):
+        if not isinstance(source, str) or not source.strip() or "://" in source:
+            raise SurfaceCorrectError("A local image file is required.")
+        original = self._sources.get(source)
+        if original is None:
+            original = str(Path(source).expanduser().resolve())
+            self._sources[source] = original
+            self._sources.setdefault(original, original)
+        if original in self._captured:
+            path, digest = self._captured[original]
+            return original, path, digest, None
+        image, digest, raw = _image(original)
+        path = self.root / f"captured-{len(self._captured):03d}.img"
+        self._public_paths[str(path)] = original
+        path.write_bytes(raw)
+        path.chmod(0o400)
+        self._captured[original] = path, digest
+        return original, path, digest, image
+
+    def reference(self, source: Any, *, canonical_sort: bool = False):
+        original, _, digest, _ = self.capture(source)
+        # The editor uses the source string as its final sorting key. Tattoo
+        # sources were already canonicalized; conditioning sources were not.
+        key = original if canonical_sort else source
+        self._references[key] = original
+        return key, original, digest
+
+    def materialize_references(self):
+        for index, (key, original) in enumerate(sorted(self._references.items())):
+            path = self.root / f"reference-{index:03d}.img"
+            self._public_paths[str(path)] = original
+            # Aliases share the captured bytes, but receive ordered names so
+            # replacing paths cannot reorder equally weighted adapters.
+            path.hardlink_to(self._captured[original][0])
+            self._reference_paths[key] = str(path)
+
+    def reference_path(self, key: str) -> str:
+        return self._reference_paths[key]
+
+    def publish(self, value):
+        if isinstance(value, str):
+            return self._public_paths.get(value, value)
+        if isinstance(value, list):
+            return [self.publish(item) for item in value]
+        if isinstance(value, dict):
+            result = {key: self.publish(item) for key, item in value.items()
+                      if key != "fingerprint_sha256"}
+            if "fingerprint_sha256" in value:
+                canonical = json.dumps(result, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+                result["fingerprint_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            return result
+        return value
+
+    def public_error(self, message: str) -> str:
+        for private, original in sorted(self._public_paths.items(), key=lambda item: -len(item[0])):
+            message = message.replace(private, original)
+        return message.replace(str(self.root), "[private image snapshot]")
+
+
+def _request(payload: dict, snapshots: _InputSnapshots) -> tuple[Any, dict, dict, dict]:
+    _, _, source_hash, image = snapshots.capture(payload.get("source_image"))
     targets = payload.get("tattoo_targets")
     if not isinstance(targets, list) or not 1 <= len(targets) <= 8 or not all(isinstance(t, dict) for t in targets):
         raise SurfaceCorrectError("Supply one to eight tattoo targets with reference_source and bbox.")
     identifiers = set()
     reference_hashes = []
+    execution_targets = []
     for index, target in enumerate(targets):
         bbox = target.get("bbox")
         if not isinstance(bbox, list) or len(bbox) != 4 or any(type(v) is not int for v in bbox):
@@ -84,26 +159,40 @@ def _request(payload: dict) -> tuple[Any, dict, dict]:
             radius = float(target.get(field, 4 if field == "feather_radius" else 3))
             if not math.isfinite(radius) or not 0 <= radius <= 32:
                 raise SurfaceCorrectError(f"{field} must be between 0 and 32 pixels.")
-        _, digest = _image(target.get("reference_source"))
-        reference_hashes.append({"target_id": identifier, "sha256": digest})
+        key, original, digest = snapshots.reference(target.get("reference_source"), canonical_sort=True)
+        reference_hashes.append({"target_id": identifier, "source": original, "sha256": digest})
+        execution_targets.append(dict(target, reference_source=key))
     retries = payload.get("tattoo_similarity_retries", 2)
     if type(retries) is not int or not 0 <= retries <= 6:
         raise SurfaceCorrectError("tattoo_similarity_retries must be an integer between 0 and 6.")
     seed = payload.get("seed")
     if seed is not None and (type(seed) is not int or not 0 <= seed <= 2**32 - 4000):
         raise SurfaceCorrectError("seed must be a nonnegative integer below 2**32 - 4000.")
-    for key in ("identity_references", "style_references"):
+    conditioning = {}
+    provenance = {"source_sha256": source_hash, "reference_sha256": reference_hashes}
+    for key, hash_key in (("identity_references", "identity_reference_sha256"),
+                          ("style_references", "style_reference_sha256")):
         refs = payload.get(key, [])
         if not isinstance(refs, list) or len(refs) > 8 or not all(isinstance(ref, dict) for ref in refs):
             raise SurfaceCorrectError(f"{key} must be an array of at most eight reference objects.")
+        conditioning[key] = []
+        provenance[hash_key] = []
+        for index, reference in enumerate(refs):
+            source_key, original, digest = snapshots.reference(reference.get("source"))
+            conditioning[key].append(dict(reference, source=source_key))
+            provenance[hash_key].append({"index": index, "source": original, "sha256": digest})
+    snapshots.materialize_references()
+    for target in execution_targets:
+        target["reference_source"] = snapshots.reference_path(target["reference_source"])
+    for refs in conditioning.values():
         for reference in refs:
-            _image(reference.get("source"))
+            reference["source"] = snapshots.reference_path(reference["source"])
     plan = build_tattoo_detail_plan(
-        normalize_tattoo_targets(targets), str(payload.get("prompt", "")),
+        normalize_tattoo_targets(execution_targets), str(payload.get("prompt", "")),
         similarity_threshold=payload.get("tattoo_similarity_threshold", 0.84),
         max_similarity_retries=retries,
     )
-    return image, plan, {"source_sha256": source_hash, "reference_sha256": reference_hashes}
+    return image, plan, provenance, conditioning
 
 
 def _checked_editor(prompt: str, **kwargs) -> dict:
@@ -125,7 +214,7 @@ class SurfaceCorrectRunner:
         verifier = tattoo_similarity_status()
         correction = tattoo_detail_status()
         return {
-            "ok": True, "skill_id": "surfacecorrect", "project_version": "0.1.0",
+            "ok": True, "skill_id": "surfacecorrect", "project_version": "0.1.1",
             "verification": verifier, "correction": correction,
             "offline_enforced": True,
             "full_cylindrical_unwrap": False, "mirroring": False,
@@ -189,11 +278,23 @@ class SurfaceCorrectRunner:
             raise SurfaceCorrectError("Supported actions are status, help, plan, verify, and correct.")
         if action == "correct" and payload.get("execute") is not True:
             raise SurfaceCorrectError("Correction requires execute: true; use action: plan to preview.")
-        image, plan, provenance = _request(payload)
-        result = {"ok": True, "schema": SCHEMA, "project": "ZoeSurfaceCorrect", "project_version": "0.1.0",
+        snapshots = None
+        try:
+            with tempfile.TemporaryDirectory(prefix="zoe-surfacecorrect-") as temporary:
+                snapshots = _InputSnapshots(Path(temporary))
+                return self._execute_images(payload, action, snapshots)
+        except Exception as exc:
+            message = snapshots.public_error(str(exc)) if snapshots is not None else str(exc)
+            if not isinstance(exc, SurfaceCorrectError):
+                message = "ZoeSurfaceCorrect failed: " + message
+            raise SurfaceCorrectError(message) from None
+
+    def _execute_images(self, payload: dict, action: str, snapshots: _InputSnapshots) -> dict:
+        image, plan, provenance, conditioning = _request(payload, snapshots)
+        result = {"ok": True, "schema": SCHEMA, "project": "ZoeSurfaceCorrect", "project_version": "0.1.1",
                   "action": action, "provenance": provenance, "mirroring": False, "full_cylindrical_unwrap": False}
         if action == "plan":
-            return result | {"plan": plan, "message": "ZoeSurfaceCorrect prepared the tattoo correction plan. No image was changed."}
+            return snapshots.publish(result | {"plan": plan, "message": "ZoeSurfaceCorrect prepared the tattoo correction plan. No image was changed."})
         threshold = plan["verification"]["threshold"]
         if action == "verify":
             verification = verify_tattoo_targets(image, plan["targets"], threshold=threshold)
@@ -202,15 +303,15 @@ class SurfaceCorrectRunner:
                 "Tattoo verification finished: all regions meet the structural-similarity threshold. This is not proof of an exact match."
                 if passed else "Tattoo verification finished: one or more regions are below the similarity threshold. The source image is unchanged."
             ))
-            return self._save(result)
+            return self._save(snapshots.publish(result))
         status = tattoo_detail_status()
         if not status.get("ready"):
             raise SurfaceCorrectError("Tattoo correction is unavailable: " + "; ".join(status.get("blockers", [])))
         detailed = apply_tattoo_detailing(
             image, plan["targets"], original_prompt=str(payload.get("prompt", "")),
             negative_prompt=payload.get("negative_prompt"), seed=payload.get("seed"),
-            identity_references=payload.get("identity_references", []),
-            style_references=payload.get("style_references", []),
+            identity_references=conditioning["identity_references"],
+            style_references=conditioning["style_references"],
             editor_fn=_checked_editor,
             similarity_threshold=threshold, max_similarity_retries=plan["verification"]["max_retries"],
         )
@@ -234,7 +335,7 @@ class SurfaceCorrectRunner:
             outside_target_pixels_preserved=True,
             message="ZoeSurfaceCorrect saved the corrected image and report. All marked regions meet the structural-similarity threshold; exact matching is not guaranteed.",
         )
-        return self._save(result, protected)
+        return self._save(snapshots.publish(result), protected)
 
 
 def main(payload: dict | None = None) -> dict:
