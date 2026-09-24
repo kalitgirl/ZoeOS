@@ -114,5 +114,71 @@ class ResearchRunnerTests(unittest.TestCase):
             runner.run_isolation("../escape", self.mixture, self.reference)
 
 
+class BatchResearchTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.reference = self.root / "reference.wav"
+        self.mixture = self.root / "mixture.wav"
+        self.target = self.root / "target.wav"
+        write_wav(self.reference, [1000, -1000, 1000, -1000])
+        write_wav(self.mixture, [2000, 0, 0, -2000])
+        write_wav(self.target, [500, -500, 500, -500])
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_batch_runs_cases_and_writes_aggregate_summary(self):
+        backend = FakeVoiceRunner(self.root)
+        runner = ResearchRunner(backend, self.root / "research")
+        manifest = {"schema": "zoevoicegen.research_batch.v1", "cases": [
+            {"case_id":"iso1", "operation":"voice_isolation",
+             "mixture_audio":str(self.mixture), "reference_audio":str(self.reference)},
+            {"case_id":"vc1", "operation":"voice_conversion",
+             "source_audio":str(self.mixture), "target_reference":str(self.target)}
+        ]}
+        result = runner.run_batch(manifest)
+        self.assertEqual(result["schema"], "zoevoicegen.research_batch_report.v1")
+        self.assertEqual(result["counts"], {"total":2, "measured":1, "incomplete":1, "failed":0})
+        self.assertAlmostEqual(result["aggregate"]["isolation"]["mean_si_sdri_db"], 20.0)
+        self.assertEqual(result["aggregate"]["identity"]["measured_count"], 0)
+        self.assertFalse(result["production_ready"])
+        self.assertTrue(Path(result["summary_path"]).is_file())
+
+    def test_batch_preserves_failed_case_instead_of_averaging_it_away(self):
+        backend = FakeVoiceRunner(self.root)
+        original = backend.isolate
+        def isolate(source_audio, **settings):
+            if settings.get("force_failure"):
+                raise RuntimeError("fixture_failure")
+            return original(source_audio, **settings)
+        backend.isolate = isolate
+        runner = ResearchRunner(backend, self.root / "research")
+        result = runner.run_batch({"schema":"zoevoicegen.research_batch.v1", "cases":[
+            {"case_id":"good", "operation":"voice_isolation", "mixture_audio":str(self.mixture),
+             "reference_audio":str(self.reference)},
+            {"case_id":"bad", "operation":"voice_isolation", "mixture_audio":str(self.mixture),
+             "reference_audio":str(self.reference), "settings":{"force_failure":True}}
+        ]})
+        self.assertEqual(result["counts"]["failed"], 1)
+        self.assertEqual(result["status"], "failed")
+        bad = next(case for case in result["cases"] if case["case_id"] == "bad")
+        self.assertEqual(bad["status"], "failed")
+        self.assertIn("fixture_failure", bad["error"])
+        self.assertEqual(result["aggregate"]["isolation"]["measured_count"], 1)
+
+    def test_batch_rejects_duplicate_ids_and_unknown_operations_before_execution(self):
+        backend = FakeVoiceRunner(self.root)
+        runner = ResearchRunner(backend, self.root / "research")
+        for cases in [
+            [{"case_id":"same","operation":"voice_isolation","mixture_audio":"x","reference_audio":"y"},
+             {"case_id":"same","operation":"voice_isolation","mixture_audio":"x","reference_audio":"y"}],
+            [{"case_id":"bad","operation":"delete_everything"}]
+        ]:
+            with self.subTest(cases=cases), self.assertRaises(ValueError):
+                runner.run_batch({"schema":"zoevoicegen.research_batch.v1","cases":cases})
+        self.assertEqual(backend.calls, [])
+
+
 if __name__ == "__main__":
     unittest.main()
