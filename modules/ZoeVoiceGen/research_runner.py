@@ -189,3 +189,91 @@ class ResearchRunner:
             "operation": "voice_conversion",
             "identity": identity,
         })
+
+    def run_batch(self, manifest: dict) -> dict:
+        """Run a validated batch and retain failures as first-class evidence."""
+        if not isinstance(manifest, dict) or manifest.get("schema") != "zoevoicegen.research_batch.v1":
+            raise ValueError("unsupported_research_batch_schema")
+        if set(manifest) != {"schema", "cases"} or not isinstance(manifest["cases"], list) or not manifest["cases"]:
+            raise ValueError("research_batch_cases_required")
+        if len(manifest["cases"]) > 1000:
+            raise ValueError("research_batch_too_large")
+
+        allowed = {"voice_isolation", "voice_conversion"}
+        seen = set()
+        for case in manifest["cases"]:
+            if not isinstance(case, dict):
+                raise ValueError("research_batch_case_object_required")
+            case_id = self._case(case.get("case_id"))
+            operation = case.get("operation")
+            if case_id in seen:
+                raise ValueError("duplicate_research_case_id")
+            if operation not in allowed:
+                raise ValueError("unsupported_research_batch_operation")
+            settings = case.get("settings", {})
+            if not isinstance(settings, dict):
+                raise ValueError("research_case_settings_object_required")
+            seen.add(case_id)
+
+        results = []
+        for case in manifest["cases"]:
+            case_id, operation = case["case_id"], case["operation"]
+            settings = case.get("settings", {})
+            try:
+                if operation == "voice_isolation":
+                    result = self.run_isolation(case_id, case.get("mixture_audio"),
+                                                case.get("reference_audio"), **settings)
+                else:
+                    result = self.run_voice_conversion(case_id, case.get("source_audio"),
+                                                       case.get("target_reference"), **settings)
+                results.append({"case_id": case_id, **{
+                    k: v for k, v in result.items()
+                    if k not in {"evidence_path", "report_path", "schema",
+                                 "evidence_sha256", "evidence_basis",
+                                 "production_ready", "runtime_readiness_changed"}
+                }})
+            except Exception as exc:
+                results.append({"case_id": case_id, "operation": operation,
+                                "status": "failed",
+                                "error": f"{exc.__class__.__name__}: {exc}"[:240]})
+
+        counts = {"total": len(results), "measured": 0, "incomplete": 0, "failed": 0}
+        isolation_values = []
+        source_values, target_values = [], []
+        for result in results:
+            status = result["status"]
+            if status in counts:
+                counts[status] += 1
+            if status == "measured" and result.get("operation") == "voice_isolation":
+                value = (result.get("metrics") or {}).get("si_sdri_db")
+                if type(value) in (int, float):
+                    isolation_values.append(float(value))
+            identity = result.get("identity") or {}
+            if identity.get("status") == "measured":
+                source_values.append(float(identity["source_cosine"]))
+                target_values.append(float(identity["target_cosine"]))
+
+        def mean(values):
+            return sum(values) / len(values) if values else None
+
+        summary = {
+            "schema": "zoevoicegen.research_batch_report.v1",
+            "status": ("failed" if counts["failed"] else
+                       "incomplete" if counts["incomplete"] else "measured"),
+            "counts": counts,
+            "cases": results,
+            "aggregate": {
+                "isolation": {"measured_count": len(isolation_values),
+                              "mean_si_sdri_db": mean(isolation_values)},
+                "identity": {"measured_count": len(source_values),
+                             "mean_source_cosine": mean(source_values),
+                             "mean_target_cosine": mean(target_values)},
+            },
+            "production_ready": False,
+            "runtime_readiness_changed": False,
+        }
+        batch_bytes = _canonical(manifest)
+        summary["manifest_sha256"] = hashlib.sha256(batch_bytes).hexdigest()
+        summary_path = self.output_root / "batch-summary.json"
+        _atomic_json(summary_path, summary)
+        return {**summary, "summary_path": str(summary_path)}
