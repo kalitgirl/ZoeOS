@@ -1,0 +1,76 @@
+{
+  "schema": "zoeos.stable-maintenance-step.v1",
+  "version": "0.94.0-p18",
+  "status": "packaged_candidate_remote_validation_pending",
+  "name": "Verified Post-Outcome Evolution Handoff",
+  "stable_base": {
+    "version": "0.94.0-p17",
+    "artifact": "releases/v0.94.0-p17/ZoeOS_v0.94.0-p17_stable_step.json",
+    "artifact_sha256": "1dbe200d91e7b054c3902cf48e1d495ab8d290dee2f507891174be6b18d669de",
+    "immutable": true
+  },
+  "implementation": {
+    "component": "PostOutcomeHandoffCoordinator",
+    "component_version": "0.1.0",
+    "implementation_head": "2148d3a8df5e92743cb3c4272cda50d7d14a8a81",
+    "branch": "evolution-p18-post-outcome-handoff-v2",
+    "files": [
+      "skills/evolution/post_outcome_handoff.py",
+      "skills/evolution/post_outcome_handoff_manifest.json",
+      "tests/test_evolution_post_outcome_handoff.py"
+    ]
+  },
+  "improvement": {
+    "summary": "Connect a recorded stable validation outcome to a fresh verified learning snapshot, current stable-step handoff, and one snapshot-bound follow-up proposal for review.",
+    "failure_behavior": "A recorded failure stops at review_required_after_failure instead of preparing another candidate.",
+    "freshness_behavior": "Journal, learning snapshot, stable handoff, proposal and packet fingerprints are rechecked before the handoff is returned."
+  },
+  "validation": {
+    "first_candidate": {
+      "head": "093bf6164d9be17f3d3ec5d149362b6957755b9c",
+      "runtime_validation_run_id": 36116384383,
+      "runtime_validation_result": "failure",
+      "source_snapshot_run_id": 36116384344,
+      "source_snapshot_result": "success",
+      "surfacecorrect_integration_run_id": 36116384329,
+      "surfacecorrect_integration_result": "success",
+      "failure": "The first coordinator expected an input field that StableOutcomeRecorder does not emit."
+    },
+    "corrected_contract_local_reproduction": {
+      "source_snapshot": "GitHub source snapshot from the failed candidate with the corrected input/output contract split applied locally.",
+      "focused_test_command": "python -m unittest tests.test_evolution_post_outcome_handoff -v",
+      "focused_tests": 5,
+      "result": "pass",
+      "python_compile": "pass"
+    },
+    "exact_corrected_head_remote_ci": {
+      "result": "not_run",
+      "reason": "The connected GitHub tool blocked creation of a replacement pull request, so no exact-head pull-request workflow run exists for the corrected branch."
+    }
+  },
+  "authority_added": false,
+  "authority": {
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_approve": false,
+    "may_self_approve": false,
+    "may_write_learning": false,
+    "may_commit": false,
+    "may_push": false,
+    "may_merge": false,
+    "may_deploy": false,
+    "may_promote": false
+  },
+  "required_validation_before_stable_merge": [
+    "python -m unittest tests.test_evolution_post_outcome_handoff -v",
+    "python -m unittest discover -s tests -p 'test_evolution*.py' -v",
+    "all tests/smoke_test_v*.py with repository root on PYTHONPATH",
+    "exact corrected head GitHub runtime validation",
+    "exact corrected head GitHub source snapshot",
+    "exact corrected head ZoeSurfaceCorrect integration"
+  ],
+  "next_safe_step_preparation": {
+    "next": "After exact corrected-head repository validation is available, publish this candidate as the next stable maintenance step and then expose the post-outcome handoff through the existing owner-reviewed Evolution service surface.",
+    "promotion_authority": false
+  }
+}
