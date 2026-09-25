@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "component_id": "evolution_post_outcome_handoff",
+  "component_version": "0.1.0",
+  "authority": {"may_edit_source": false, "may_execute_commands": false, "may_approve": false, "may_commit": false, "may_push": false, "may_merge": false, "may_deploy": false, "may_promote": false},
+  "tests": ["python -m unittest tests.test_evolution_post_outcome_handoff -v"]
+}
