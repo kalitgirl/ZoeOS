@@ -2,6 +2,24 @@
   "schema_version": 1,
   "component_id": "evolution_post_outcome_handoff",
   "component_version": "0.1.0",
-  "authority": {"may_edit_source": false, "may_execute_commands": false, "may_approve": false, "may_commit": false, "may_push": false, "may_merge": false, "may_deploy": false, "may_promote": false},
-  "tests": ["python -m unittest tests.test_evolution_post_outcome_handoff -v"]
+  "inputs": [
+    "current_verified_outcome",
+    "current_evolution_journal",
+    "bounded_observations",
+    "bounded_candidates"
+  ],
+  "outputs": [
+    "fresh_learning_snapshot",
+    "fresh_stable_handoff",
+    "reviewable_snapshot_bound_proposal"
+  ],
+  "rules": [
+    "Require the recorded outcome to match the current journal.",
+    "Regenerate learning and stable state after the outcome.",
+    "Stop on stale fingerprints or state drift.",
+    "Prepare only a reviewable follow-up."
+  ],
+  "tests": [
+    "python -m unittest tests.test_evolution_post_outcome_handoff -v"
+  ]
 }
