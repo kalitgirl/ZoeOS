@@ -1,0 +1,9 @@
+ZoeOS v0.94.0-p18 candidate — Verified Post-Outcome Evolution Handoff
+
+- Starts from verified v0.94.0-p17 artifact SHA-256 1dbe200d91e7b054c3902cf48e1d495ab8d290dee2f507891174be6b18d669de.
+- Adds PostOutcomeHandoffCoordinator, which accepts only a current fingerprint-valid StableOutcomeRecorder result, refreshes the verified Evolution learning snapshot and stable-step handoff, and prepares one snapshot-bound follow-up proposal for owner review after success.
+- Recorded failures stop for review instead of automatically preparing another candidate.
+- The corrected implementation separates recorder input authority from the coordinator's read-only output authority; no source-editing, command-execution, self-approval, Git, merge, deployment, promotion, or extra learning-write authority is added.
+- Corrected candidate head 03c304d5e663bd26a27a16b2cabd151c35241127 passed ZoeOS runtime validation #884, source snapshot #205, and ZoeSurfaceCorrect integration #166.
+- Candidate artifact SHA-256: e7b901289416a52f6833f0753082b531ec9fcabf59bea5ba914abd006838f066.
+- Canonical p18 promotion remains a separate step because the historical p17 release-integrity smoke currently assumes p17 is the live resolver head; that test must be made forward-compatible without altering p17 artifact bytes.
