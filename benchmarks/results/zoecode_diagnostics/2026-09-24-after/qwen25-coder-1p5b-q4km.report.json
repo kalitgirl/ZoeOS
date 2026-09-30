@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "run_id": "38bdf30ceff54e3c89f7c6b5945b8a78",
+  "created_at": "2026-09-24T02:33:42.780207+00:00",
+  "evidence_kind": "local_model_endpoint",
+  "status": "complete",
+  "blocker": null,
+  "active_attempt": null,
+  "suite_id": "zoecode-functional-smoke-v1",
+  "suite_sha256": "b585081a42c1e0ba62a21b8362d237139e32cd784dc63944c938c5edab1578d7",
+  "source_sha256": "eedc5980a13f1d751f541da3daf6d0794334754850b1b01585993aa050987bc6",
+  "model_profile": {
+    "model_name": "qwen25-coder-1p5b-q4km",
+    "weights_sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+    "quantization": "Q4_K_M",
+    "context_tokens": 8192,
+    "runtime_version": "llama.cpp b11115 sha256:16696b08b6e757e91ffc0fbb9fa77084a1152bf77883fd6a294a416200ad9beb",
+    "hardware": "INTEL(R) XEON(R) PLATINUM 8573C; x86_64; logical_cpus=2; physical_ram_bytes=8322932736; threads=4; gpu_layers=0; parallel=1; cache_ram_mib=0"
+  },
+  "weights_file_verified": true,
+  "loaded_model_identity_verified": false,
+  "grader_image_id": "sha256:3ad37ccd1797321f4bda14f483941a4f7a2b9eca454847b22652e59f5baab8c9",
+  "settings": {
+    "repeats": 1,
+    "seed": 0,
+    "max_tokens": 1024,
+    "temperature": 0,
+    "timeout_seconds": 300.0
+  },
+  "host": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "python": "3.11.16"
+  },
+  "expected_attempts": 3,
+  "rows": [
+    {
+      "task_id": "clamp",
+      "repeat": 0,
+      "preview_valid": true,
+      "passed": true,
+      "failure_kind": null,
+      "failure_code": null,
+      "failure_stage": null,
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 20.087709081,
+          "usage_reported_by_server": {
+            "completion_tokens": 185,
+            "prompt_tokens": 139,
+            "total_tokens": 324
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 11.2476834,
+          "usage_reported_by_server": {
+            "completion_tokens": 84,
+            "prompt_tokens": 333,
+            "total_tokens": 417
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 23.256979375,
+          "usage_reported_by_server": {
+            "completion_tokens": 163,
+            "prompt_tokens": 656,
+            "total_tokens": 819
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": "a9172a5da53dbfd05bdbc2fee4346d1c17cf9091557856a42e4dd5fd1bcf5666",
+      "generation_seconds": 54.59517330199999,
+      "grading_seconds": 0.23097994300000835,
+      "total_seconds": 54.826390257
+    },
+    {
+      "task_id": "stable_unique",
+      "repeat": 0,
+      "preview_valid": true,
+      "passed": true,
+      "failure_kind": null,
+      "failure_code": null,
+      "failure_stage": null,
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 16.182611492000007,
+          "usage_reported_by_server": {
+            "completion_tokens": 148,
+            "prompt_tokens": 145,
+            "total_tokens": 293
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 13.81529648999998,
+          "usage_reported_by_server": {
+            "completion_tokens": 110,
+            "prompt_tokens": 303,
+            "total_tokens": 413
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 28.201665315000014,
+          "usage_reported_by_server": {
+            "completion_tokens": 205,
+            "prompt_tokens": 654,
+            "total_tokens": 859
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": "30e7a70349f88f86a73a90be9b7a4ee794911e49b61df98ed7c1333f5399db3f",
+      "generation_seconds": 58.20214329299999,
+      "grading_seconds": 0.23163386500002048,
+      "total_seconds": 58.43401964499999
+    },
+    {
+      "task_id": "merge_counts",
+      "repeat": 0,
+      "preview_valid": false,
+      "passed": false,
+      "failure_kind": "CodingPreviewError",
+      "failure_code": "no_effective_change",
+      "failure_stage": "implementation",
+      "calls": [
+        {
+          "stage": "prompt_to_spec",
+          "returned_object": true,
+          "seconds": 24.735541667999996,
+          "usage_reported_by_server": {
+            "completion_tokens": 226,
+            "prompt_tokens": 143,
+            "total_tokens": 369
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "change_plan",
+          "returned_object": true,
+          "seconds": 20.819963846000007,
+          "usage_reported_by_server": {
+            "completion_tokens": 167,
+            "prompt_tokens": 376,
+            "total_tokens": 543
+          },
+          "finish_reason": "stop"
+        },
+        {
+          "stage": "implementation",
+          "returned_object": true,
+          "seconds": 27.48027564100002,
+          "usage_reported_by_server": {
+            "completion_tokens": 184,
+            "prompt_tokens": 783,
+            "total_tokens": 967
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "proposal_sha256": null,
+      "generation_seconds": null,
+      "grading_seconds": null,
+      "total_seconds": 73.038452527
+    }
+  ],
+  "task_ids": [
+    "clamp",
+    "stable_unique",
+    "merge_counts"
+  ],
+  "limits": [
+    "Public development smoke suite, not held-out or a public benchmark score.",
+    "Local artifact hash does not attest which weights the server loaded.",
+    "Hardware/runtime/quantization/context are operator-declared, not probed.",
+    "Non-streaming requests cannot measure time to first token or decode throughput.",
+    "No production apply or general tool-use accuracy is measured.",
+    "Container limits are not measured model memory or energy use.",
+    "A report checksum detects edits, not a dishonest report author."
+  ],
+  "claims": {
+    "codex_parity_established": false,
+    "local_model_superiority_established": false
+  },
+  "summary": {
+    "attempted": 3,
+    "valid_previews": 2,
+    "tasks_resolved": 2,
+    "resolved_fraction": 0.6666666666666666,
+    "end_to_end_seconds_p50": 58.43401964499999,
+    "end_to_end_seconds_p95": 73.038452527,
+    "time_to_first_token_seconds": null,
+    "peak_model_ram_bytes": null,
+    "peak_model_vram_bytes": null,
+    "model_decode_tokens_per_second": null,
+    "energy_joules": null,
+    "tool_call_accuracy": null,
+    "production_apply_safety_rate": null
+  },
+  "report_sha256": "b18ff93a2f92456e4684af83fd6fa47e8ba81a9704a791191b1640f11adc3027"
+}
+

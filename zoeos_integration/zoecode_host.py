@@ -20,7 +20,7 @@ from skills.evolution.safe_evolution_proposal_engine import fingerprint
 from skills.evolution.runtime_store import check_path
 from zoeos_integration.project_state_snapshot import ProjectStateSnapshot
 from zoeos_integration.zoecode_model import (
-    MAX_MODEL_RESPONSE_BYTES, LocalStructuredModel, ZoeCodeHostError, _NoRedirect, _loopback_url,
+    MAX_MODEL_RESPONSE_BYTES, LocalStructuredModel, ZoeCodeHostError, _NoRedirect, _loopback_url, request_context,
 )
 
 _CODING_LOAD_LOCK = RLock()
@@ -192,7 +192,8 @@ class ZoeCodeHost:
     def preview(self, prompt: str, declared_paths: list[str] | None = None) -> dict[str, Any]:
         with self._lock:
             self._check_coding_runtime()
-            result = self.coordinator.preview(prompt, declared_paths=declared_paths)
+            with request_context(prompt):
+                result = self.coordinator.preview(prompt, declared_paths=declared_paths)
             result["apply_supported"] = True
             pending = self.store.put(result)
             result["host_apply"] = pending
@@ -237,7 +238,8 @@ class ZoeCodeHost:
             selected = binding["proposal"]["selected_candidate"]
             prompt = (selected["title"] + "\n" + selected["summary"] + "\nRequired tests:\n" +
                       "\n".join(selected["required_tests"]) + "\nRollback: " + selected["rollback_plan"])
-            result = self.coordinator.preview(prompt, declared_paths=declared_paths)
+            with request_context(prompt):
+                result = self.coordinator.preview(prompt, declared_paths=declared_paths)
             self.evolution.validate_preview(binding, result)
             result["request_id"] = "zoecode_" + fingerprint({"request": result["request_id"], "binding": binding})[:24]
             result["evolution_binding"] = binding
@@ -280,7 +282,8 @@ class ZoeCodeHost:
             prompt = (selected["title"] + "\n" + selected["summary"] + "\nRequired tests:\n" +
                       "\n".join(selected["required_tests"]) + "\nRequired trusted test IDs:\n" +
                       "\n".join(required_ids) + "\nRollback: " + selected["rollback_plan"])
-            result = self.coordinator.preview(prompt, declared_paths=declared_paths)
+            with request_context(prompt):
+                result = self.coordinator.preview(prompt, declared_paths=declared_paths)
             self._recheck_prepared(binding, result)
             result["evolution_preview_request_id"] = result["request_id"]
             result["request_id"] = "zoecode_" + fingerprint({"request": result["request_id"], "binding": binding})[:24]

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "evidence_kind": "retained_diagnostic_receipts",
+  "recorded_date": "2026-09-24",
+  "runs": [
+    {
+      "directory": "2026-09-24-before",
+      "github_run_id": 35946447931,
+      "github_job_id": 107465345195,
+      "github_run_url": "https://github.com/kalitgirl/ZoeOS/actions/runs/35946447931",
+      "source_commit": "a54e697c2c7d490231c78ee8cce08cfd731951d0",
+      "source_sha256": "985254445fa32f212ab396e883cf1bab5a1ac46c6e4d50da58cbaea5c8369547",
+      "report_sha256": "913a32ff2d331ce94d09bec2032a6483bca5aa5dbced1c5cce50a4d6093d1d41",
+      "manifest_sha256": "b6b7e2c5c35685685d2fde5eed93491d922d58dd5a61ae0066e137295d7e437a",
+      "verified": [
+        "report_checksum",
+        "workload_and_summary",
+        "manifest_digest",
+        "source_fingerprint_at_evaluated_commit"
+      ]
+    },
+    {
+      "directory": "2026-09-24-after",
+      "github_run_id": 35947728694,
+      "github_job_id": 107469310519,
+      "github_run_url": "https://github.com/kalitgirl/ZoeOS/actions/runs/35947728694",
+      "source_commit": "abdb70474c92b605ec4b9247c78f428acfeaff81",
+      "source_sha256": "eedc5980a13f1d751f541da3daf6d0794334754850b1b01585993aa050987bc6",
+      "report_sha256": "b18ff93a2f92456e4684af83fd6fa47e8ba81a9704a791191b1640f11adc3027",
+      "manifest_sha256": "b6b7e2c5c35685685d2fde5eed93491d922d58dd5a61ae0066e137295d7e437a",
+      "verified": [
+        "report_checksum",
+        "workload_and_summary",
+        "manifest_digest",
+        "source_fingerprint_at_evaluated_commit"
+      ]
+    }
+  ],
+  "paired_comparison_valid": false,
+  "comparison_blockers": [
+    "source_fingerprint_differs",
+    "cpu_hardware_differs"
+  ],
+  "limits": [
+    "Three public development tasks with one attempt each.",
+    "Receipt data recovered from completed GitHub job log markers without editing any fields.",
+    "Checksums do not attest the identity of server-loaded weights."
+  ]
+}
