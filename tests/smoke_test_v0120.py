@@ -60,13 +60,13 @@ class FakeHTTPResponse:
 
 transport = OpenAIResponsesTransport(
     api_key="test-secret-key",
-    model="gpt-5",
+    model="gpt-6-luna",
     base_url="https://example.invalid/v1",
 )
 with patch("zoeos_integration.cognitive_transport.request.urlopen") as urlopen:
     urlopen.return_value = FakeHTTPResponse({
         "id": "resp_123",
-        "model": "gpt-5",
+        "model": "gpt-6-luna",
         "output": [{"content": [{"type": "output_text", "text": "Hello from Zoe."}]}],
         "usage": {"total_tokens": 9},
     })
@@ -76,11 +76,17 @@ with patch("zoeos_integration.cognitive_transport.request.urlopen") as urlopen:
     assert reply.response_id == "resp_123"
     request_obj = urlopen.call_args.args[0]
     request_body = json.loads(request_obj.data.decode("utf-8"))
-    assert request_body["model"] == "gpt-5"
+    assert request_body["model"] == "gpt-6-luna"
+    assert request_body["reasoning"] == {"effort": "low"}
+    assert request_body["text"] == {"verbosity": "low"}
+    assert request_body["max_output_tokens"] == 1200
     assert request_body["input"][-1] == {"role": "user", "content": "hello"}
     assert request_body["instructions"] == "You are Zoe"
 health = transport.health()
 assert health["configured"] is True
+assert health["reasoning_effort"] == "low"
+assert health["verbosity"] == "low"
+assert health["max_output_tokens"] == 1200
 assert "api_key" not in health
 assert "test-secret-key" not in json.dumps(health)
 
@@ -152,7 +158,10 @@ assert chat_turn.model == "fake-model"
 assert "Cognitive Core" in chat_turn.message
 assert len(model.calls) == 1
 instructions = model.calls[0]["instructions"]
+assert "# Execution truthfulness" in instructions
 assert "Never claim you searched, generated" in instructions
+assert "# Runtime context" in instructions
+assert "<capabilities>" in instructions
 assert "unless the host has supplied a successful execution result" in instructions
 assert "inventing success" in instructions
 assert "advisory" in instructions.lower()
