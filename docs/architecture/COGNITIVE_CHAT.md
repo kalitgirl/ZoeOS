@@ -99,9 +99,19 @@ Configuration:
 
 ```bash
 export OPENAI_API_KEY="..."
-export ZOEOS_OPENAI_MODEL="gpt-5"                 # optional
+export ZOEOS_OPENAI_MODEL="gpt-6-luna"                    # optional
+export ZOEOS_OPENAI_REASONING_EFFORT="low"                # optional
+export ZOEOS_OPENAI_VERBOSITY="low"                       # optional
+export ZOEOS_OPENAI_MAX_OUTPUT_TOKENS="1200"              # optional
 export ZOEOS_OPENAI_BASE_URL="https://api.openai.com/v1"  # optional
 ```
+
+The default profile is deliberately latency- and cost-conscious for ordinary
+conversation. ZoeOS exposes reasoning effort, verbosity, and output-token limits
+at the active Responses request boundary so harder deployments can opt into more
+reasoning without reintroducing temperature-based sampling. Model or reasoning
+changes should be evaluated on representative ZoeOS turns before becoming release
+defaults.
 
 The provider key remains server-side and is not returned by ZoeOS health/state/chat APIs or shipped in browser assets.
 
