@@ -78,7 +78,7 @@ class OpenAIResponsesTransport(CognitiveTransport):
             self.max_output_tokens = int(raw_max_output)
         except (TypeError, ValueError) as exc:
             raise ValueError("ZOEOS_OPENAI_MAX_OUTPUT_TOKENS must be an integer") from exc
-        if self.reasoning_effort not in {"none", "low", "medium", "high", "max"}:
+        if self.reasoning_effort not in {"none", "low", "medium", "high", "xhigh", "max"}:
             raise ValueError("invalid OpenAI reasoning effort")
         if self.verbosity not in {"low", "medium", "high"}:
             raise ValueError("invalid OpenAI verbosity")
