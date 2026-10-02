@@ -1,84 +1,43 @@
-# Quick Setup Guide - Enhanced ChatGPT Integration
+# Quick Setup - ZoeOS Cognitive Core
 
-## Installation (2 minutes)
+ZoeOS uses a server-side OpenAI Responses API transport. The active runtime does
+not require the OpenAI Python SDK.
+
+## Start ZoeOS
 
 ```bash
-# 1. Install dependencies
-pip install openai
-
-# 2. Set your OpenAI API key
-export OPENAI_API_KEY="sk-your-key-here"
-
-# 3. Run ZoeOS
+export OPENAI_API_KEY="your-key"
 python run_zoeos.py
-
-# 4. Open in browser
-# http://127.0.0.1:8765
 ```
 
-## Configuration (Optional)
+Open `http://127.0.0.1:8765`.
+
+Without `OPENAI_API_KEY`, ZoeOS still launches in truthful local fallback mode.
+
+## Optional model settings
 
 ```bash
-# Use a different model
-export ZOEOS_OPENAI_MODEL="gpt-3.5-turbo"
-
-# Adjust response creativity (0.0-2.0)
-export ZOEOS_OPENAI_TEMPERATURE="0.5"
-
-# Limit response length
-export ZOEOS_OPENAI_MAX_TOKENS="1024"
-
-# Disable streaming
-export ZOEOS_OPENAI_STREAMING="false"
+export ZOEOS_OPENAI_MODEL="gpt-6-luna"
+export ZOEOS_OPENAI_REASONING_EFFORT="low"
+export ZOEOS_OPENAI_VERBOSITY="low"
+export ZOEOS_OPENAI_MAX_OUTPUT_TOKENS="1200"
+export ZOEOS_OPENAI_BASE_URL="https://api.openai.com/v1"
 ```
 
-## Usage in Code
+The defaults favor low latency and low cost for ordinary conversation. Change the
+model or reasoning effort only after comparing representative ZoeOS tasks.
 
-```python
-from zoeos_integration.chatgpt_enhanced import get_chatgpt
+## Architecture
 
-chatgpt = get_chatgpt()
+The active model path is:
 
-# Simple chat
-response = chatgpt.chat([
-    {"role": "user", "content": "Hello, Zoe!"}
-])
+`ChatBox -> ZoeCognitiveSession -> OpenAIResponsesTransport -> Responses API`
 
-print(response["content"])
-```
+Local avatar commands and connected skill actions are resolved before free-form
+model conversation, so those turns do not spend model tokens unnecessarily.
 
-## Testing
+See `docs/architecture/COGNITIVE_CHAT.md` for the current runtime contract.
 
-```bash
-# Run all tests
-python -m pytest tests/test_chatgpt_enhanced.py -v
-
-# With coverage
-python -m pytest tests/test_chatgpt_enhanced.py --cov
-```
-
-## Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| "ChatGPT is not available" | Set `OPENAI_API_KEY` environment variable |
-| Rate limit exceeded | Implement rate limiting or wait |
-| Connection failed | Check internet connection |
-| Invalid API key | Verify key at https://platform.openai.com/api-keys |
-
-## Documentation
-
-- Full guide: `docs/CHATGPT_INTEGRATION.md`
-- Changes: `CHATGPT_INTEGRATION_CHANGES.md`
-- Implementation: `IMPLEMENTATION_SUMMARY.md`
-
-## Get Your API Key
-
-1. Go to https://platform.openai.com/api-keys
-2. Click "Create new secret key"
-3. Copy the key
-4. Export it: `export OPENAI_API_KEY="sk-..."`
-
-## Done! 🎉
-
-Your ZoeOS ChatGPT integration is ready to use.
+The older `zoeos_integration/chatgpt_enhanced.py` Chat Completions client is
+retained only for compatibility with historical code and tests. It is not the
+active Cognitive Core transport.
