@@ -99,7 +99,7 @@ Configuration:
 
 ```bash
 export OPENAI_API_KEY="..."
-export ZOEOS_OPENAI_MODEL="gpt-5"                 # optional
+export ZOEOS_OPENAI_MODEL="gpt-6-astra"           # optional
 export ZOEOS_OPENAI_BASE_URL="https://api.openai.com/v1"  # optional
 ```
 
