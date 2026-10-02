@@ -175,7 +175,7 @@ python run_zoeos.py
 Optional configuration:
 
 ```bash
-export ZOEOS_OPENAI_MODEL="gpt-5"
+export ZOEOS_OPENAI_MODEL="gpt-6-astra"
 export ZOEOS_OPENAI_BASE_URL="https://api.openai.com/v1"
 ```
 
