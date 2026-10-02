@@ -116,7 +116,7 @@
     "primary_endpoint": "https://api.openai.com/v1/responses",
     "api_key_environment_variable": "OPENAI_API_KEY",
     "model_environment_variable": "ZOEOS_OPENAI_MODEL",
-    "default_model": "gpt-5",
+    "default_model": "gpt-6-astra",
     "base_url_environment_variable": "ZOEOS_OPENAI_BASE_URL",
     "sdk_dependency_required": false,
     "local_fallback": true,
