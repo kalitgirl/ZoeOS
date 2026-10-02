@@ -46,12 +46,44 @@ class OpenAIResponsesTransport(CognitiveTransport):
 
     name = "openai_responses"
 
-    def __init__(self, *, api_key: str | None = None, model: str | None = None,
-                 base_url: str | None = None, timeout: float = 90.0):
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        model: str | None = None,
+        base_url: str | None = None,
+        timeout: float = 90.0,
+        reasoning_effort: str | None = None,
+        verbosity: str | None = None,
+        max_output_tokens: int | None = None,
+    ):
         self.api_key = api_key if api_key is not None else os.getenv("OPENAI_API_KEY", "")
-        self.model = model or os.getenv("ZOEOS_OPENAI_MODEL", "gpt-5")
+        self.model = model or os.getenv("ZOEOS_OPENAI_MODEL", "gpt-6-luna")
         self.base_url = (base_url or os.getenv("ZOEOS_OPENAI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
         self.timeout = float(timeout)
+        self.reasoning_effort = (
+            reasoning_effort
+            or os.getenv("ZOEOS_OPENAI_REASONING_EFFORT", "low")
+        ).strip().lower()
+        self.verbosity = (
+            verbosity
+            or os.getenv("ZOEOS_OPENAI_VERBOSITY", "low")
+        ).strip().lower()
+        raw_max_output = (
+            str(max_output_tokens)
+            if max_output_tokens is not None
+            else os.getenv("ZOEOS_OPENAI_MAX_OUTPUT_TOKENS", "1200")
+        )
+        try:
+            self.max_output_tokens = int(raw_max_output)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("ZOEOS_OPENAI_MAX_OUTPUT_TOKENS must be an integer") from exc
+        if self.reasoning_effort not in {"none", "low", "medium", "high", "max"}:
+            raise ValueError("invalid OpenAI reasoning effort")
+        if self.verbosity not in {"low", "medium", "high"}:
+            raise ValueError("invalid OpenAI verbosity")
+        if not 1 <= self.max_output_tokens <= 32768:
+            raise ValueError("OpenAI max output tokens must be between 1 and 32768")
 
     @property
     def configured(self) -> bool:
@@ -64,6 +96,9 @@ class OpenAIResponsesTransport(CognitiveTransport):
             "configured": self.configured,
             "model": self.model,
             "base_url": self.base_url,
+            "reasoning_effort": self.reasoning_effort,
+            "verbosity": self.verbosity,
+            "max_output_tokens": self.max_output_tokens,
             "network_probe_performed": False,
         }
 
@@ -106,6 +141,9 @@ class OpenAIResponsesTransport(CognitiveTransport):
 
         payload = {
             "model": self.model,
+            "reasoning": {"effort": self.reasoning_effort},
+            "text": {"verbosity": self.verbosity},
+            "max_output_tokens": self.max_output_tokens,
             "instructions": instructions,
             "input": self._normalise_messages(messages),
         }
