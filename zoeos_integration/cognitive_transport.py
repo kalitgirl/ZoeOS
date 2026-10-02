@@ -61,29 +61,55 @@ class OpenAIResponsesTransport(CognitiveTransport):
         self.model = model or os.getenv("ZOEOS_OPENAI_MODEL", "gpt-6-luna")
         self.base_url = (base_url or os.getenv("ZOEOS_OPENAI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
         self.timeout = float(timeout)
-        self.reasoning_effort = (
-            reasoning_effort
-            or os.getenv("ZOEOS_OPENAI_REASONING_EFFORT", "low")
-        ).strip().lower()
-        self.verbosity = (
-            verbosity
-            or os.getenv("ZOEOS_OPENAI_VERBOSITY", "low")
-        ).strip().lower()
-        raw_max_output = (
-            str(max_output_tokens)
-            if max_output_tokens is not None
-            else os.getenv("ZOEOS_OPENAI_MAX_OUTPUT_TOKENS", "1200")
-        )
-        try:
-            self.max_output_tokens = int(raw_max_output)
-        except (TypeError, ValueError) as exc:
-            raise ValueError("ZOEOS_OPENAI_MAX_OUTPUT_TOKENS must be an integer") from exc
-        if self.reasoning_effort not in {"none", "low", "medium", "high", "xhigh", "max"}:
-            raise ValueError("invalid OpenAI reasoning effort")
-        if self.verbosity not in {"low", "medium", "high"}:
-            raise ValueError("invalid OpenAI verbosity")
-        if not 1 <= self.max_output_tokens <= 32768:
-            raise ValueError("OpenAI max output tokens must be between 1 and 32768")
+        self.reasoning_effort: str | None = None
+        self.verbosity: str | None = None
+        self.max_output_tokens: int | None = None
+
+        # Provider-only settings must never prevent truthful no-key fallback.
+        # GPT-6 / GPT-5.6 get the modern controls by default; older/custom
+        # Responses-compatible models receive them only when explicitly set.
+        if self.configured:
+            known_modern_model = self.model.startswith(("gpt-6", "gpt-5.6"))
+            reasoning_is_explicit = reasoning_effort is not None or "ZOEOS_OPENAI_REASONING_EFFORT" in os.environ
+            verbosity_is_explicit = verbosity is not None or "ZOEOS_OPENAI_VERBOSITY" in os.environ
+
+            raw_reasoning = reasoning_effort
+            if raw_reasoning is None:
+                raw_reasoning = os.getenv(
+                    "ZOEOS_OPENAI_REASONING_EFFORT",
+                    "low" if known_modern_model else "",
+                )
+            raw_reasoning = str(raw_reasoning).strip().lower()
+            if raw_reasoning and (known_modern_model or reasoning_is_explicit):
+                if raw_reasoning not in {"none", "low", "medium", "high", "xhigh", "max"}:
+                    raise ValueError("invalid OpenAI reasoning effort")
+                self.reasoning_effort = raw_reasoning
+
+            raw_verbosity = verbosity
+            if raw_verbosity is None:
+                raw_verbosity = os.getenv(
+                    "ZOEOS_OPENAI_VERBOSITY",
+                    "low" if known_modern_model else "",
+                )
+            raw_verbosity = str(raw_verbosity).strip().lower()
+            if raw_verbosity and (known_modern_model or verbosity_is_explicit):
+                if raw_verbosity not in {"low", "medium", "high"}:
+                    raise ValueError("invalid OpenAI verbosity")
+                self.verbosity = raw_verbosity
+
+            raw_max_output = (
+                str(max_output_tokens)
+                if max_output_tokens is not None
+                else os.getenv("ZOEOS_OPENAI_MAX_OUTPUT_TOKENS", "1200")
+            )
+            raw_max_output = str(raw_max_output).strip()
+            if raw_max_output:
+                try:
+                    self.max_output_tokens = int(raw_max_output)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError("ZOEOS_OPENAI_MAX_OUTPUT_TOKENS must be an integer") from exc
+                if not 1 <= self.max_output_tokens <= 32768:
+                    raise ValueError("OpenAI max output tokens must be between 1 and 32768")
 
     @property
     def configured(self) -> bool:
@@ -141,12 +167,15 @@ class OpenAIResponsesTransport(CognitiveTransport):
 
         payload = {
             "model": self.model,
-            "reasoning": {"effort": self.reasoning_effort},
-            "text": {"verbosity": self.verbosity},
-            "max_output_tokens": self.max_output_tokens,
             "instructions": instructions,
             "input": self._normalise_messages(messages),
         }
+        if self.reasoning_effort is not None:
+            payload["reasoning"] = {"effort": self.reasoning_effort}
+        if self.verbosity is not None:
+            payload["text"] = {"verbosity": self.verbosity}
+        if self.max_output_tokens is not None:
+            payload["max_output_tokens"] = self.max_output_tokens
         raw = json.dumps(payload).encode("utf-8")
         req = request.Request(
             self.base_url + "/responses",
