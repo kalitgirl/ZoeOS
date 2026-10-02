@@ -1,3 +1,9 @@
+> **Legacy documentation.** This file describes the historical `chatgpt_enhanced.py`
+> Chat Completions integration. The active ZoeOS Cognitive Core uses
+> `zoeos_integration/cognitive_transport.py` and the Responses API. See
+> `docs/architecture/COGNITIVE_CHAT.md` and `QUICK_SETUP.md` for current
+> model and configuration guidance.
+
 # ChatGPT Integration Enhancement - Summary of Changes
 
 ## Overview
