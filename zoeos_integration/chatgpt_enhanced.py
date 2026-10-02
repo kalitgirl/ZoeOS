@@ -1,7 +1,11 @@
 """
-Enhanced ChatGPT Integration Module for ZoeOS
+Legacy Chat Completions compatibility module for ZoeOS.
 
-Provides advanced OpenAI API integration with:
+The active Cognitive Core uses `cognitive_transport.OpenAIResponsesTransport`.
+Keep this module only for historical callers and regression coverage; new runtime
+code should not depend on it.
+
+Provides the older OpenAI API integration with:
 - Streaming responses
 - Token usage tracking
 - Error handling and retry logic
