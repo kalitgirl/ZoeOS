@@ -41,7 +41,15 @@ class FakeTransport(CognitiveTransport):
     def generate(self, messages, *, instructions):
         self.calls.append({"messages": list(messages), "instructions": instructions})
         if self.fail:
-            return CognitiveReply(False, provider=self.name, model="fake", error="simulated_down")
+            return CognitiveReply(
+                False,
+                provider=self.name,
+                model="fake",
+                response_id="resp_failed",
+                usage={"input_tokens": 4, "total_tokens": 4},
+                error="simulated_down",
+                metrics={"latency_ms": 2.5, "input_tokens": 4, "total_tokens": 4},
+            )
         return CognitiveReply(
             True,
             "I’m connected through the Cognitive Core.",
@@ -266,6 +274,10 @@ failed_session = ZoeCognitiveSession(registry, orchestrator, transport=failed_mo
 failed_turn = failed_session.respond("hello")
 assert not failed_turn.ok
 assert failed_turn.provider_error == "simulated_down"
+assert failed_turn.metadata["response_id"] == "resp_failed"
+assert failed_turn.metadata["usage"]["input_tokens"] == 4
+assert failed_turn.metadata["metrics"]["latency_ms"] == 2.5
+assert failed_turn.metadata["metrics"]["total_tokens"] == 4
 assert "not going to invent" in failed_turn.message
 
 threaded_ledger = ExecutionLearningLedger(tmp / "threaded.jsonl")
