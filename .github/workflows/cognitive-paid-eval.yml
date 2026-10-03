@@ -1,0 +1,75 @@
+name: Cognitive paid model eval
+
+on:
+  push:
+    branches:
+      - 'cognitive-paid-eval/**'
+    paths:
+      - 'benchmarks/cognitive_eval/RUN_REQUEST.json'
+
+permissions:
+  contents: read
+
+jobs:
+  paid-eval:
+    if: contains(github.event.head_commit.message, '[cognitive-paid-eval]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      ZOEOS_ALLOW_PAID_MODEL_EVAL: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fail closed if provider key is unavailable
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${OPENAI_API_KEY:-}" ]]; then
+            echo "OPENAI_API_KEY repository secret is not configured."
+            exit 1
+          fi
+
+      - name: Validate the offline suite and profiles
+        run: python -m benchmarks.cognitive_eval.evaluate validate --json
+
+      - name: Run Luna profile
+        run: |
+          mkdir -p benchmark-output
+          python -m benchmarks.cognitive_eval.evaluate live             --profile luna_low             --confirm-paid             --out benchmark-output/luna.json
+
+      - name: Run Sol profile
+        run: |
+          python -m benchmarks.cognitive_eval.evaluate live             --profile sol_medium             --confirm-paid             --out benchmark-output/sol.json
+
+      - name: Compare measured reports
+        run: |
+          python -m benchmarks.cognitive_eval.evaluate compare             benchmark-output/luna.json             benchmark-output/sol.json             --out benchmark-output/comparison.json
+
+      - name: Print sanitized summaries
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for name in ("luna", "sol"):
+              data=json.loads(Path(f"benchmark-output/{name}.json").read_text())
+              print(name, json.dumps(data["summary"], sort_keys=True))
+          comparison=json.loads(Path("benchmark-output/comparison.json").read_text())
+          print("comparison", json.dumps(comparison["summary_delta_right_minus_left"], sort_keys=True))
+          PY
+
+      - name: Upload benchmark artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cognitive-paid-eval-20261003
+          path: benchmark-output/*.json
+          if-no-files-found: error
+          retention-days: 14
