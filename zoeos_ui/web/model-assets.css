@@ -1,0 +1,63 @@
+.secondary-view:has(.model-assets:not([hidden])) {
+  justify-content: flex-start;
+  overflow-y: auto;
+  padding-bottom: 28px;
+}
+.model-assets {
+  position: relative;
+  z-index: 1;
+  margin-top: 24px;
+  min-width: 0;
+}
+.model-assets[hidden], .model-assets [hidden] { display: none; }
+.model-assets header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; }
+.model-assets h3 { margin: 0; font-size: 20px; }
+.model-assets-status { color: #cfb9e7; font-size: 13px; }
+.model-assets label { display: block; margin: 16px 0 6px; color: #dbcbee; font-size: 13px; }
+.model-assets select {
+  width: 100%;
+  max-width: 100%;
+  padding: 12px;
+  border: 1px solid #8162a7;
+  border-radius: 10px;
+  background: #19132b;
+  color: #f5eafa;
+  font: inherit;
+  font-size: 13px;
+}
+.model-assets select:focus-visible, .model-assets button:focus-visible {
+  outline: 2px solid #eda8e8;
+  outline-offset: 3px;
+}
+.model-assets-preview {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 18px;
+  align-items: start;
+}
+.model-assets-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #100d19;
+  border: 1px solid #40314f;
+}
+.model-assets-image img { display: block; width: 100%; height: 260px; object-fit: contain; }
+.model-assets-details { min-width: 0; }
+.model-assets-details h4 { margin: 0 0 12px; line-height: 1.4; font-size: 15px; overflow-wrap: anywhere; }
+.model-assets-details p { font-size: 13px; line-height: 1.5; color: #d2bfdd; }
+.model-assets-part { margin: 0 0 12px; }
+.model-assets-readiness { color: #f4c1e9 !important; }
+.model-assets button { margin-top: 10px; padding: 9px 14px; border: 1px solid #8162a7; border-radius: 10px; background: #2b1c3f; color: #f5eafa; }
+@media (max-width: 1100px) {
+  .model-assets-preview { grid-template-columns: 1fr; }
+  .model-assets-image img { height: 240px; }
+}
+@media (max-width: 760px) {
+  .secondary-view:has(.model-assets:not([hidden])) { padding: 24px 16px 220px; }
+  .model-assets-image { max-width: 260px; }
+}

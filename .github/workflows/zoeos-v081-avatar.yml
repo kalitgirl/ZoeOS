@@ -78,6 +78,7 @@ jobs:
           set -euo pipefail
           for script in zoeos_ui/web/*.js; do node --check "$script"; done
           node --test tests/zoecode_ui.test.cjs
+          node --test tests/model_assets.test.js
 
       - name: Check painted avatar integration
         run: |
@@ -91,6 +92,7 @@ jobs:
           python -m pip install -r tests/requirements-avatar.txt
           python -m unittest discover -s tests -p 'test_canonical_avatar_decode.py' -v
           python -m unittest discover -s tests -p 'test_ui_document_structure.py' -v
+          python -m unittest discover -s tests -p 'test_approved_model_assets.py' -v
           node --test tests/avatar_rig_loading.test.cjs tests/avatar_rig_lifecycle.test.cjs
 
       - name: Check truthful dashboard markup
