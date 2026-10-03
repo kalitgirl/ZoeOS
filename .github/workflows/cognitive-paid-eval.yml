@@ -6,13 +6,23 @@ on:
       - 'cognitive-paid-eval/**'
     paths:
       - 'benchmarks/cognitive_eval/RUN_REQUEST.json'
+  pull_request:
+    paths:
+      - 'benchmarks/cognitive_eval/RUN_REQUEST.json'
 
 permissions:
   contents: read
 
 jobs:
   paid-eval:
-    if: contains(github.event.head_commit.message, '[cognitive-paid-eval]')
+    if: >-
+      (github.event_name == 'push' &&
+       startsWith(github.ref_name, 'cognitive-paid-eval/') &&
+       contains(github.event.head_commit.message, '[cognitive-paid-eval]')) ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       startsWith(github.head_ref, 'cognitive-paid-eval/') &&
+       contains(github.event.pull_request.title, '[cognitive-paid-eval]'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -20,8 +30,10 @@ jobs:
       ZOEOS_ALLOW_PAID_MODEL_EVAL: "1"
 
     steps:
-      - name: Checkout
+      - name: Checkout trusted main
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
