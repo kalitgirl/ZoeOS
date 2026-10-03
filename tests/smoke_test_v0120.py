@@ -122,28 +122,22 @@ with patch("zoeos_integration.cognitive_transport.request.urlopen") as urlopen:
         "output": [{"content": [{"type": "output_text", "text": "Cached structure."}]}],
         "usage": {"input_tokens": 10, "output_tokens": 2, "total_tokens": 12},
     })
+    cache_instructions = (
+        "# Identity\nStable Zoe instructions.\n"
+        "# Execution truthfulness\nStable execution rules.\n"
+        "# Runtime context\n"
+        "<capabilities>dynamic state</capabilities>"
+    )
     cached_reply = transport.generate(
         [{"role": "user", "content": "hello again"}],
-        instructions=(
-            "# Identity\nStable Zoe instructions.\n"
-            "# Execution truthfulness\nStable execution rules.\n"
-            "# Runtime context\n"
-            "<capabilities>dynamic state</capabilities>"
-        ),
+        instructions=cache_instructions,
     )
     assert cached_reply.ok
     cache_body = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
-    assert "instructions" not in cache_body
     assert cache_body["prompt_cache_options"] == {"mode": "implicit", "ttl": "30m"}
-    assert cache_body["input"][0] == {
-        "role": "developer",
-        "content": "# Identity\nStable Zoe instructions.\n# Execution truthfulness\nStable execution rules.",
-    }
-    assert cache_body["input"][1] == {
-        "role": "developer",
-        "content": "# Runtime context\n<capabilities>dynamic state</capabilities>",
-    }
-    assert cache_body["input"][-1] == {"role": "user", "content": "hello again"}
+    assert cache_body["instructions"] == cache_instructions
+    assert cache_body["instructions"].index("# Identity") < cache_body["instructions"].index("# Runtime context")
+    assert cache_body["input"] == [{"role": "user", "content": "hello again"}]
 
 with patch.dict(
     "zoeos_integration.cognitive_transport.os.environ",
