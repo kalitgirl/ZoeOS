@@ -113,6 +113,31 @@ reasoning without reintroducing temperature-based sampling. Model or reasoning
 changes should be evaluated on representative ZoeOS turns before becoming release
 defaults.
 
+#### Prompt caching and request metrics
+
+For GPT-5.6 and later models, the transport requests implicit prompt caching with
+a 30-minute minimum TTL. The model-facing prompt is ordered as:
+
+1. stable Zoe identity, execution, privacy, style, and example instructions;
+2. changing runtime capability and learning context;
+3. preserved conversation history and the current user turn.
+
+`ZoeCognitiveSession` keeps the stable sections before the structured
+`# Runtime context` suffix inside the trusted top-level `instructions` field.
+Conversation history remains append-only in `input`, and provider input therefore
+stays dialogue-only rather than mixing trusted host instructions into chat history.
+
+Every provider response retains the raw usage object and also records normalized
+per-turn metrics for input tokens, cached input tokens, cache-write tokens, output
+tokens, reasoning tokens, total tokens, and end-to-end provider latency in
+milliseconds. Missing provider fields remain null rather than being guessed.
+
+Prompt caching is an optimization to measure, not a guaranteed saving on each
+request. GPT-5.6-and-later cache writes and cache reads can have different billing
+multipliers, and a reusable prefix must meet the provider's minimum cacheable
+length before cached-token reuse can appear. ZoeOS therefore reports actual cache
+usage instead of claiming a cache hit from configuration alone.
+
 The provider key remains server-side and is not returned by ZoeOS health/state/chat APIs or shipped in browser assets.
 
 If no provider key is configured, `LocalFallbackTransport` explicitly reports that full model-backed conversation is unavailable instead of impersonating it.
