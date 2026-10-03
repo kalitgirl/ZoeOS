@@ -339,6 +339,7 @@ class ZoeCognitiveSession:
                 metadata={
                     "response_id": reply.response_id,
                     "usage": reply.usage,
+                    "metrics": reply.metrics,
                     "identity_attribution_corrected": message != reply.text,
                 },
             )
