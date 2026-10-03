@@ -144,7 +144,13 @@
     "response_metrics_include_cached_tokens": true,
     "response_metrics_include_cache_write_tokens": true,
     "response_metrics_include_reasoning_tokens": true,
-    "response_metrics_include_latency_ms": true
+    "response_metrics_include_latency_ms": true,
+    "model_eval_harness": "benchmarks/cognitive_eval/evaluate.py",
+    "model_eval_suite": "benchmarks/cognitive_eval/tasks.json",
+    "model_eval_profiles": "benchmarks/cognitive_eval/profiles.json",
+    "model_eval_live_requires_explicit_paid_opt_in": true,
+    "model_eval_uses_paid_judge_model": false,
+    "model_eval_selects_automatic_winner": false
   },
   "internet": {
     "use_when_available_and_permitted": true,
