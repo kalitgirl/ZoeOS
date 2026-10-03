@@ -136,7 +136,15 @@
     "verbosity_environment_variable": "ZOEOS_OPENAI_VERBOSITY",
     "default_verbosity": "low",
     "max_output_tokens_environment_variable": "ZOEOS_OPENAI_MAX_OUTPUT_TOKENS",
-    "default_max_output_tokens": 1200
+    "default_max_output_tokens": 1200,
+    "prompt_cache_mode": "implicit",
+    "prompt_cache_ttl": "30m",
+    "prompt_cache_models": "gpt-5.6_and_later",
+    "stable_prompt_prefix_before_runtime_context": true,
+    "response_metrics_include_cached_tokens": true,
+    "response_metrics_include_cache_write_tokens": true,
+    "response_metrics_include_reasoning_tokens": true,
+    "response_metrics_include_latency_ms": true
   },
   "internet": {
     "use_when_available_and_permitted": true,
