@@ -10,5 +10,7 @@
   "requests_per_profile": 14,
   "total_expected_requests": 28,
   "purpose": "Measure ZoeOS Cognitive Core quality, latency, prompt-cache reuse, and realized token cost.",
-  "automatic_winner_selection": false
+  "automatic_winner_selection": false,
+  "trigger_after_workflow_merge": "e9baac52846f4b1ca4f3722f0e7a4009b459b40d",
+  "trigger_sequence": 2
 }
