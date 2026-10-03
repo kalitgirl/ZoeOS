@@ -122,10 +122,10 @@ a 30-minute minimum TTL. The model-facing prompt is ordered as:
 2. changing runtime capability and learning context;
 3. preserved conversation history and the current user turn.
 
-When the structured `# Runtime context` section is present, the transport emits
-the stable and dynamic instruction blocks as separate developer messages so the
-changing suffix does not move ahead of the reusable prefix. Conversation history
-remains append-only at the session boundary.
+`ZoeCognitiveSession` keeps the stable sections before the structured
+`# Runtime context` suffix inside the trusted top-level `instructions` field.
+Conversation history remains append-only in `input`, and provider input therefore
+stays dialogue-only rather than mixing trusted host instructions into chat history.
 
 Every provider response retains the raw usage object and also records normalized
 per-turn metrics for input tokens, cached input tokens, cache-write tokens, output
