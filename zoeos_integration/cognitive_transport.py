@@ -171,17 +171,6 @@ class OpenAIResponsesTransport(CognitiveTransport):
                     chunks.append(text)
         return "".join(chunks).strip()
 
-
-    @staticmethod
-    def _split_instructions(instructions: str) -> tuple[str, str | None]:
-        marker = "\n# Runtime context\n"
-        if marker not in instructions:
-            return instructions, None
-        stable, dynamic = instructions.split(marker, 1)
-        stable = stable.rstrip()
-        dynamic = "# Runtime context\n" + dynamic.lstrip()
-        return stable, dynamic
-
     @staticmethod
     def _usage_metrics(usage: object, latency_ms: float) -> dict:
         value = usage if isinstance(usage, dict) else {}
@@ -208,23 +197,16 @@ class OpenAIResponsesTransport(CognitiveTransport):
         if not self.configured:
             return CognitiveReply(False, provider=self.name, model=self.model, error="provider_not_configured")
 
-        dialogue = self._normalise_messages(messages)
-        stable_instructions, runtime_context = self._split_instructions(instructions)
-        payload = {"model": self.model}
+        payload = {
+            "model": self.model,
+            "instructions": instructions,
+            "input": self._normalise_messages(messages),
+        }
         if self.prompt_cache_mode is not None:
             payload["prompt_cache_options"] = {
                 "mode": self.prompt_cache_mode,
                 "ttl": self.prompt_cache_ttl,
             }
-        if runtime_context is None:
-            payload["instructions"] = stable_instructions
-            payload["input"] = dialogue
-        else:
-            payload["input"] = [
-                {"role": "developer", "content": stable_instructions},
-                {"role": "developer", "content": runtime_context},
-                *dialogue,
-            ]
         if self.reasoning_effort is not None:
             payload["reasoning"] = {"effort": self.reasoning_effort}
         if self.verbosity is not None:
