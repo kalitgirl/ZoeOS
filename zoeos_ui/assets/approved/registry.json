@@ -1,0 +1,592 @@
+{
+  "schema_version": 1,
+  "registry_id": "zoeos-approved-model-assets-v1",
+  "status": "approved_source_artwork",
+  "character": "Zoe",
+  "approved_by": "owner_request",
+  "registered_date": "2026-10-03",
+  "model": {
+    "target": "live2d",
+    "status": "source_artwork_registered",
+    "compiled_model": null,
+    "parameter_namespace": "ZoeRoomMotion / ZoeGaitPose semantic fields; Cubism IDs require authoring"
+  },
+  "assets": [
+    {
+      "id": "zoeos-anatomy-pelvis-front",
+      "filename": "zoeos-anatomy-pelvis-front.jpg",
+      "url": "/assets/approved/zoeos-anatomy-pelvis-front.jpg",
+      "name": "Pelvis — front view",
+      "kind": "anatomy",
+      "view": "front",
+      "region": "pelvis",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "f8b86b5fe0a6fb3a7984e53b52a67d37ee2e45a5e3cbe4b5e89d9ce5cd24f178",
+      "width": 960,
+      "height": 1280,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 1,
+          "order": 1,
+          "filename": "1-Photo-1.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "pelvis",
+        "layer_name": "Body_Pelvis_Front",
+        "parameters": [
+          "pose.sway",
+          "pose.bob",
+          "motion.yaw"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-lower-leg-right-front",
+      "filename": "zoeos-anatomy-lower-leg-right-front.jpg",
+      "url": "/assets/approved/zoeos-anatomy-lower-leg-right-front.jpg",
+      "name": "Right lower leg — front view",
+      "kind": "anatomy",
+      "view": "front",
+      "region": "lower_leg",
+      "laterality": "right",
+      "laterality_basis": "Inferred from matching full leg",
+      "sha256": "684753a7acae8e407cfc357b4147975f7d5d0eda60286bf0699a0e6dafc68612",
+      "width": 960,
+      "height": 1280,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 1,
+          "order": 2,
+          "filename": "2-Photo-2.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "right_lower_leg",
+        "layer_name": "Body_RightLowerLeg_Front",
+        "parameters": [
+          "pose.right.knee",
+          "pose.right.lift",
+          "pose.right.world"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-lower-leg-left-front",
+      "filename": "zoeos-anatomy-lower-leg-left-front.jpg",
+      "url": "/assets/approved/zoeos-anatomy-lower-leg-left-front.jpg",
+      "name": "Left lower leg — front view",
+      "kind": "anatomy",
+      "view": "front",
+      "region": "lower_leg",
+      "laterality": "left",
+      "laterality_basis": "Inferred from matching full leg",
+      "sha256": "804dc31f8467ef42f48f997f73284592a94c1962dd3fc4d706dee93067c5a152",
+      "width": 960,
+      "height": 1280,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 1,
+          "order": 3,
+          "filename": "3-Photo-3.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "left_lower_leg",
+        "layer_name": "Body_LeftLowerLeg_Front",
+        "parameters": [
+          "pose.left.knee",
+          "pose.left.lift",
+          "pose.left.world"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-thigh-left-front",
+      "filename": "zoeos-anatomy-thigh-left-front.jpg",
+      "url": "/assets/approved/zoeos-anatomy-thigh-left-front.jpg",
+      "name": "Left thigh — front view",
+      "kind": "anatomy",
+      "view": "front",
+      "region": "thigh",
+      "laterality": "left",
+      "laterality_basis": "Inferred from matching full leg",
+      "sha256": "24123743eb22ba2a73390e7f3b225bdffbba15b61529c98896cb2002a84ea887",
+      "width": 960,
+      "height": 1280,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 1,
+          "order": 4,
+          "filename": "4-Photo-4.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "left_thigh",
+        "layer_name": "Body_LeftThigh_Front",
+        "parameters": [
+          "pose.left.forward",
+          "pose.left.knee",
+          "pose.sway"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-thigh-right-front",
+      "filename": "zoeos-anatomy-thigh-right-front.jpg",
+      "url": "/assets/approved/zoeos-anatomy-thigh-right-front.jpg",
+      "name": "Right thigh — front view",
+      "kind": "anatomy",
+      "view": "front",
+      "region": "thigh",
+      "laterality": "right",
+      "laterality_basis": "Inferred from matching full leg",
+      "sha256": "a9a1544722b4a1802d4f623e4043ca19f5a4ac920be4cc5baea30242db2ae748",
+      "width": 960,
+      "height": 1280,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 1,
+          "order": 5,
+          "filename": "5-Photo-5.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "right_thigh",
+        "layer_name": "Body_RightThigh_Front",
+        "parameters": [
+          "pose.right.forward",
+          "pose.right.knee",
+          "pose.sway"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-leg-right-front",
+      "filename": "zoeos-anatomy-leg-right-front.jpg",
+      "url": "/assets/approved/zoeos-anatomy-leg-right-front.jpg",
+      "name": "Right leg — front view",
+      "kind": "anatomy",
+      "view": "front",
+      "region": "leg",
+      "laterality": "right",
+      "laterality_basis": "Inferred from the anatomy illustration",
+      "sha256": "ba3328bdd9bdfb0755210f23f8ba16378f0f1008d941297ffc34ad202f484f17",
+      "width": 960,
+      "height": 1280,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 1,
+          "order": 6,
+          "filename": "6-Photo-6.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "right_leg",
+        "layer_name": "Body_RightLeg_Front",
+        "parameters": [
+          "pose.right.forward",
+          "pose.right.knee",
+          "pose.right.lift"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-leg-left-front",
+      "filename": "zoeos-anatomy-leg-left-front.jpg",
+      "url": "/assets/approved/zoeos-anatomy-leg-left-front.jpg",
+      "name": "Left leg — front view",
+      "kind": "anatomy",
+      "view": "front",
+      "region": "leg",
+      "laterality": "left",
+      "laterality_basis": "Inferred from the anatomy illustration",
+      "sha256": "0c05685cfeb9320b8c418bb0dda2be44cce0f1a8d3fee149c0510b22d49aa6c6",
+      "width": 960,
+      "height": 1280,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 1,
+          "order": 7,
+          "filename": "7-Photo-7.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "left_leg",
+        "layer_name": "Body_LeftLeg_Front",
+        "parameters": [
+          "pose.left.forward",
+          "pose.left.knee",
+          "pose.left.lift"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-foot-left-dorsal",
+      "filename": "zoeos-anatomy-foot-left-dorsal.jpg",
+      "url": "/assets/approved/zoeos-anatomy-foot-left-dorsal.jpg",
+      "name": "Left foot — top view",
+      "kind": "anatomy",
+      "view": "dorsal",
+      "region": "foot",
+      "laterality": "left",
+      "laterality_basis": "Inferred from big toe position",
+      "sha256": "99243987064f79c956c167f2142a669acc202d1a2782272612e876f4cc559fe4",
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 1,
+          "order": 8,
+          "filename": "8-Photo-8.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "left_foot",
+        "layer_name": "Body_LeftFoot_Dorsal",
+        "parameters": [
+          "pose.left.roll",
+          "pose.left.contact",
+          "pose.left.world"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-foot-right-dorsal",
+      "filename": "zoeos-anatomy-foot-right-dorsal.jpg",
+      "url": "/assets/approved/zoeos-anatomy-foot-right-dorsal.jpg",
+      "name": "Right foot — top view",
+      "kind": "anatomy",
+      "view": "dorsal",
+      "region": "foot",
+      "laterality": "right",
+      "laterality_basis": "Inferred from big toe position",
+      "sha256": "103351605c59bc110874522bcbd874957436827769442b190d1791d008c30f19",
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 1,
+          "order": 9,
+          "filename": "9-Photo-9.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "right_foot",
+        "layer_name": "Body_RightFoot_Dorsal",
+        "parameters": [
+          "pose.right.roll",
+          "pose.right.contact",
+          "pose.right.world"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-vulva-front-closeup",
+      "filename": "zoeos-anatomy-vulva-front-closeup.jpg",
+      "url": "/assets/approved/zoeos-anatomy-vulva-front-closeup.jpg",
+      "name": "Vulva — front close-up",
+      "kind": "anatomy",
+      "view": "front-closeup",
+      "region": "vulva",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "c3925ae49de00d66f6a59f8015807fa214e4024cabd156eef2d168607d220877",
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 1,
+          "order": 10,
+          "filename": "10-Photo-10.jpg"
+        },
+        {
+          "batch": 2,
+          "order": 6,
+          "filename": "6-Photo-6.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "vulva",
+        "layer_name": "Body_Vulva_FrontCloseup",
+        "parameters": [
+          "pose.sway",
+          "pose.bob"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-character-full-body-three-quarter-white-background",
+      "filename": "zoeos-character-full-body-three-quarter-white-background.jpg",
+      "url": "/assets/approved/zoeos-character-full-body-three-quarter-white-background.jpg",
+      "name": "Character — full body, three-quarter view, white background",
+      "kind": "character",
+      "view": "three-quarter",
+      "region": "full_body",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "c387c0d649f9b107272c028efb9feab0df95a0c4ac34f1b16b98a83b3dc78eda",
+      "width": 960,
+      "height": 1280,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 2,
+          "order": 1,
+          "filename": "1-Photo-1.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "full_body",
+        "layer_name": "Reference_FullBody_ThreeQuarter",
+        "parameters": [
+          "motion.yaw"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-character-full-body-profile-facing-left-white-background",
+      "filename": "zoeos-character-full-body-profile-facing-left-white-background.jpg",
+      "url": "/assets/approved/zoeos-character-full-body-profile-facing-left-white-background.jpg",
+      "name": "Character — full body, profile facing image left, white background",
+      "kind": "character",
+      "view": "profile-facing-image-left",
+      "region": "full_body",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "22d26849f6a5e3c7828d22e7d39a8ab944ecdbdd485919e62cabe31b67e27c92",
+      "width": 960,
+      "height": 1280,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 2,
+          "order": 2,
+          "filename": "2-Photo-2.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "full_body",
+        "layer_name": "Reference_FullBody_ProfileFacingLeft",
+        "parameters": [
+          "motion.yaw"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-character-full-body-front-black-background",
+      "filename": "zoeos-character-full-body-front-black-background.jpg",
+      "url": "/assets/approved/zoeos-character-full-body-front-black-background.jpg",
+      "name": "Character — full body, front view, black background",
+      "kind": "character",
+      "view": "front",
+      "region": "full_body",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "f159f75688aa01b8020a4dc337c6cd58b171fb0e00d62b2a4cab6be15f84bed5",
+      "width": 960,
+      "height": 1280,
+      "mime_type": "image/jpeg",
+      "opaque_background": "black",
+      "source_attachments": [
+        {
+          "batch": 2,
+          "order": 3,
+          "filename": "3-Photo-3.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "full_body",
+        "layer_name": "Reference_FullBody_Front",
+        "parameters": [
+          "motion.yaw"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-torso-front",
+      "filename": "zoeos-anatomy-torso-front.jpg",
+      "url": "/assets/approved/zoeos-anatomy-torso-front.jpg",
+      "name": "Torso — front view",
+      "kind": "anatomy",
+      "view": "front",
+      "region": "torso",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "b60ab686676cf1b2ce8c435f4a635f60307bbbb0bc6e8b749c208f8ccf164fb2",
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 2,
+          "order": 4,
+          "filename": "4-Photo-4.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "torso",
+        "layer_name": "Body_Torso_Front",
+        "parameters": [
+          "pose.breath",
+          "pose.torsoTwist",
+          "pose.lean"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-buttocks-back",
+      "filename": "zoeos-anatomy-buttocks-back.jpg",
+      "url": "/assets/approved/zoeos-anatomy-buttocks-back.jpg",
+      "name": "Buttocks — back view",
+      "kind": "anatomy",
+      "view": "back",
+      "region": "buttocks",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "df74f35fc8b6df9deac07d929f23950ddceecbfecb43e9693caea9c4f0c1ee8d",
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 2,
+          "order": 5,
+          "filename": "5-Photo-5.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "buttocks",
+        "layer_name": "Body_Buttocks_Back",
+        "parameters": [
+          "pose.sway",
+          "pose.bob",
+          "motion.yaw"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-torso-back",
+      "filename": "zoeos-anatomy-torso-back.jpg",
+      "url": "/assets/approved/zoeos-anatomy-torso-back.jpg",
+      "name": "Torso — back view",
+      "kind": "anatomy",
+      "view": "back",
+      "region": "torso",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "dbf80952ce958ca867d0f3f0820ccd703f0eb1b8421392b12bd8dcbea33da784",
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 2,
+          "order": 7,
+          "filename": "7-Photo-7.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "torso",
+        "layer_name": "Body_Torso_Back",
+        "parameters": [
+          "pose.breath",
+          "pose.torsoTwist",
+          "pose.lean"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-anatomy-pelvis-front-closeup",
+      "filename": "zoeos-anatomy-pelvis-front-closeup.jpg",
+      "url": "/assets/approved/zoeos-anatomy-pelvis-front-closeup.jpg",
+      "name": "Pelvis — front close-up",
+      "kind": "anatomy",
+      "view": "front-closeup",
+      "region": "pelvis",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "98d42557e11a088120994083be7b90ed302c189b0da3ef0e4b65a627aaf7082e",
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 2,
+          "order": 8,
+          "filename": "8-Photo-8.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "pelvis",
+        "layer_name": "Body_Pelvis_FrontCloseup",
+        "parameters": [
+          "pose.sway",
+          "pose.bob",
+          "motion.yaw"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    }
+  ]
+}

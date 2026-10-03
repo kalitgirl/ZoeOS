@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/web/cognitive-status.css">
   <link rel="stylesheet" href="/web/voice-attachments.css">
   <link rel="stylesheet" href="/web/integration-layout.css">
+  <link rel="stylesheet" href="/web/model-assets.css">
   <style>
     .runtime-panels {
       grid-column: 1 / -1;
@@ -122,7 +123,25 @@
       </section>
     </section>
 
-    <section id="secondaryView" class="secondary-view glass" hidden><p id="secondaryEyebrow" class="eyebrow">Workspace</p><h2 id="secondaryTitle">Projects</h2><p id="secondaryBody"></p><div class="same-shell-note">Zoe and the primary ChatBox stay with you here. This is still the same ZoeOS application.</div></section>
+    <section id="secondaryView" class="secondary-view glass" hidden>
+      <p id="secondaryEyebrow" class="eyebrow">Workspace</p><h2 id="secondaryTitle">Projects</h2><p id="secondaryBody"></p>
+      <section id="modelAssetsPanel" class="model-assets" aria-label="Approved model assets" hidden>
+        <header><h3>Approved model assets</h3><span id="modelAssetsStatus" class="model-assets-status" role="status">Loading approved assets…</span></header>
+        <label for="modelAssetSelect">Zoe artwork</label>
+        <select id="modelAssetSelect" disabled><option>Loading…</option></select>
+        <button id="modelAssetsRetry" type="button" hidden>Try again</button>
+        <div class="model-assets-preview">
+          <div class="model-assets-image"><img id="modelAssetPreview" alt="" hidden></div>
+          <div class="model-assets-details">
+            <h4 id="modelAssetName"></h4>
+            <p class="model-assets-part">Model part: <span id="modelAssetRegion"></span></p>
+            <p id="modelAssetReadiness" class="model-assets-readiness"></p>
+            <p id="modelAssetLaterality" hidden></p>
+          </div>
+        </div>
+      </section>
+      <div class="same-shell-note">Zoe and the primary ChatBox stay with you here. This is still the same ZoeOS application.</div>
+    </section>
     <section id="surfaceCorrectResult" class="surfacecorrect-result glass" aria-live="polite" aria-label="ZoeSurfaceCorrect result" hidden></section>
   </main>
 
@@ -154,6 +173,7 @@
 <script src="/web/presence-layout.js"></script>
 <script src="/web/integrated-rig.js"></script>
 <script src="/web/app.js"></script>
+<script src="/web/model-assets.js"></script>
 <script src="/web/voice-attachments.js"></script>
 <script src="/web/rig.js"></script>
 <script src="/web/rig-status.js"></script>

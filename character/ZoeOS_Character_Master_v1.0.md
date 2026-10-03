@@ -98,3 +98,16 @@ The v0.8 browser puppet is the first executable renderer, not the final rig. The
 - Do not let emotion become a permanent redesign.
 
 The companion `ZoeOS_Character_Manifest_v1.0.json` is the machine-readable authority used by runtime validation.
+
+# 11. Approved body artwork and model authoring
+
+The owner-approved anatomy and full-body source images are registered in
+`zoeos_ui/assets/approved/registry.json`, linked from the character manifest and
+available in the existing GUI's **Approved model assets** panel on Creations and
+Settings. Each image has a stable descriptive filename and named model layer,
+with its original attachment provenance and inferred anatomical side retained.
+
+These source images support Live2D authoring. The compiled Cubism model and
+transparent layered artwork still require authoring; registering the images
+does not replace Zoe's active painted rig. See
+`docs/architecture/APPROVED_MODEL_ASSETS.md` for bindings and validation.
