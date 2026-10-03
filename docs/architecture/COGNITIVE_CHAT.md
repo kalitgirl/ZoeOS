@@ -138,6 +138,24 @@ multipliers, and a reusable prefix must meet the provider's minimum cacheable
 length before cached-token reuse can appear. ZoeOS therefore reports actual cache
 usage instead of claiming a cache hit from configuration alone.
 
+### Model comparison harness
+
+`benchmarks/cognitive_eval/` contains a deterministic comparison harness for the
+model-backed conversation path. The current development profiles are
+`gpt-6-luna` with low reasoning and `gpt-6.1-sol` with medium reasoning.
+
+The suite records selected ZoeOS conversation invariants using host-side checks,
+not a second judge model. Scored reports include pass rate, mean rubric score,
+p50/p95 provider latency, input/cache-write/cache-read/output/reasoning tokens,
+realized cache-hit ratio, total token cost, and cost per passing case. The
+comparison artifact deliberately does not select a winner.
+
+All validation and scoring commands are offline by default. A live evaluation is
+fail-closed unless `--confirm-paid`, `ZOEOS_ALLOW_PAID_MODEL_EVAL=1`, and a
+provider key are all present. Normal CI must not enable that gate. Pricing in the
+profile file is dated evaluation input and must be revalidated before a later
+paid run.
+
 The provider key remains server-side and is not returned by ZoeOS health/state/chat APIs or shipped in browser assets.
 
 If no provider key is configured, `LocalFallbackTransport` explicitly reports that full model-backed conversation is unavailable instead of impersonating it.
