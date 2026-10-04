@@ -12,3 +12,6 @@ Preferred pattern:
 4. New adapter versions should be testable independently before changing the stable ZoeOS bridge.
 
 Current adapter families: LTX-2, legacy LTX-Video, Wan2.1/Wan2.2, CogVideoX, LivePortrait, ComfyUI and Hugging Face Diffusers.
+
+The [Wan2.2 setup notes](wan22/README.md) cover the registered
+`wan22_lightx2v_4step_uncensored` paired-LoRA preset.

@@ -13,6 +13,8 @@ ZoeOS keeps a small stable bridge in `zoe_animation/` and the registered sub-ski
 ## Layout
 
 - `config/upstreams.json` — current upstream repositories, tested/recommended versions, dependency constraints, UK/personal-use compatibility flags, and explicit exclusions.
+- `config/model_presets.json` — named model sources, paired weights and inference settings, separate from backend installation.
+- `model_presets.py` — read-only model lookup and preparation plans.
 - `adapters/` — adapter-specific implementation notes and, as executors are added, their self-contained code/configuration.
 - `updates/CHANGELOG.md` — chronological Zoe Animation Studio update record.
 - `UPDATE_INDEX.json` — machine-readable pointer to the current animation sub-skill state.
@@ -22,6 +24,18 @@ ZoeOS keeps a small stable bridge in `zoe_animation/` and the registered sub-ski
 For an ordinary generator/model/version refresh, update files under `Zoeanimation/` first. Avoid touching ZoeOS core unless the stable Zoe Animation sub-skill interface has to change.
 
 Third-party code and model weights are not vendored into this folder by default. Adapters should use official upstream repositories/downloads externally and record compatibility here.
+
+## Wan2.2 LightX2V four-step preset
+
+The owner's Hugging Face bucket is registered as
+`wan22_lightx2v_4step_uncensored`. It contains paired high/low-noise LoRAs for
+Wan2.2. Select the preset by its short ID or the exact bucket ID
+`KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket` through the existing
+animation bridge. See [setup and model requirements](adapters/wan22/README.md).
+
+This adds model-aware routing and a preparation plan. The animation skill's
+production ChatBox executor remains unconnected; the plan does not download,
+load or render a model. Existing unpinned backend choices remain unchanged.
 
 ## Read-only dependency preflight
 

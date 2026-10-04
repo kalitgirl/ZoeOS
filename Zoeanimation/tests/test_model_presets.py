@@ -1,0 +1,247 @@
+"""Offline model-selection regressions; no video weights or GPU are needed."""
+from __future__ import annotations
+
+import copy
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from Zoeanimation.model_presets import (
+    MANIFEST_PATH,
+    get_model_preset,
+    load_model_presets,
+    prepare_model_plan,
+)
+from Zoeanimation.preflight import inspect_environment
+from zoe_animation import GenerationRequest, GeneratorRouter
+from zoe_animation.router import RouteCandidate, installed_profile
+
+
+SOURCE_ID = "KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket"
+SOURCE_URL = f"https://huggingface.co/buckets/{SOURCE_ID}"
+PRESET_ID = "wan22_lightx2v_4step_uncensored"
+
+
+class ModelPresetTests(unittest.TestCase):
+    def setUp(self):
+        self.router = GeneratorRouter()
+        self.hardware = installed_profile(
+            ["wan22", "comfyui", "ltx2", "liveportrait", "diffusers"],
+            backend="cuda",
+            vram_gb=24,
+        )
+
+    def request(self, task="image_to_video", **kwargs):
+        return GenerationRequest(task=task, preferred_model=SOURCE_ID, **kwargs)
+
+    def test_exact_source_and_preset_id_resolve_to_same_preset(self):
+        by_source = get_model_preset(SOURCE_ID)
+        by_id = get_model_preset(PRESET_ID)
+        self.assertEqual(by_source, by_id)
+        self.assertEqual(by_source.preset_id, PRESET_ID)
+        self.assertEqual(by_source.source_id, SOURCE_ID)
+        self.assertEqual(by_source.source_url, SOURCE_URL)
+        self.assertNotIn("/resolve/main/", by_source.source_url)
+        self.assertNotIn("/tree/main", by_source.source_url)
+
+    def test_pinned_model_routes_both_supported_tasks(self):
+        for task in ["image_to_video", "text_to_video"]:
+            with self.subTest(task=task):
+                candidates = self.router.candidates(self.request(task), self.hardware)
+                self.assertEqual({item.adapter_id for item in candidates}, {"wan22", "comfyui"})
+                self.assertTrue(all(item.model_id == PRESET_ID for item in candidates))
+                self.assertEqual(self.router.select(self.request(task), self.hardware).model_id, PRESET_ID)
+
+    def test_each_declared_backend_can_route_the_requested_model(self):
+        for adapter in ["wan22", "comfyui"]:
+            with self.subTest(adapter=adapter):
+                hardware = installed_profile([adapter], vram_gb=24)
+                chosen = self.router.select(self.request(), hardware)
+                self.assertEqual(chosen.adapter_id, adapter)
+                self.assertEqual(chosen.model_id, PRESET_ID)
+
+    def test_compatible_backend_preference_is_honoured(self):
+        chosen = self.router.select(self.request(preferred_adapter="comfyui"), self.hardware)
+        self.assertEqual(chosen.adapter_id, "comfyui")
+        self.assertEqual(chosen.model_id, PRESET_ID)
+
+    def test_custom_workflow_preserves_content_task_and_pinned_model(self):
+        request = self.request(custom_workflow=True)
+        chosen = self.router.select(request, self.hardware)
+        self.assertEqual(chosen.adapter_id, "comfyui")
+        self.assertEqual(chosen.model_id, PRESET_ID)
+
+    def test_conflicting_backend_preference_rejects(self):
+        for adapter in ["ltx2", "hunyuanvideo"]:
+            with self.subTest(adapter=adapter):
+                with self.assertRaises(ValueError):
+                    self.router.candidates(self.request(preferred_adapter=adapter), self.hardware)
+
+    def test_pinned_model_never_falls_back_to_unrelated_backend(self):
+        for adapters in [[], ["ltx2"], ["diffusers", "liveportrait"]]:
+            with self.subTest(adapters=adapters):
+                hardware = installed_profile(adapters, vram_gb=24)
+                self.assertEqual(self.router.fallback_chain(self.request(), hardware), ())
+                with self.assertRaises(RuntimeError):
+                    self.router.select(self.request(), hardware)
+
+    def test_registered_model_does_not_count_as_installed_adapter(self):
+        hardware = installed_profile([PRESET_ID, SOURCE_ID], vram_gb=24)
+        self.assertTrue(hardware.installed_inventory_known)
+        self.assertEqual(hardware.installed_adapters, frozenset())
+        with self.assertRaises(RuntimeError):
+            self.router.select(self.request(), hardware)
+
+    def test_hardware_checks_still_apply_to_named_model(self):
+        hardware = installed_profile(["wan22"], vram_gb=4)
+        self.assertEqual(self.router.candidates(self.request(), hardware), [])
+        with self.assertRaises(RuntimeError):
+            self.router.select(self.request(), hardware)
+
+    def test_unknown_model_rejects_instead_of_selecting_default(self):
+        with self.assertRaises(ValueError):
+            get_model_preset("missing-model")
+        with self.assertRaises(ValueError):
+            self.router.select(
+                GenerationRequest(task="image_to_video", preferred_model="missing-model"),
+                self.hardware,
+            )
+
+    def test_unsupported_task_has_no_model_fallback(self):
+        for task in ["portrait_animation", "video_to_video", "custom_workflow"]:
+            with self.subTest(task=task):
+                request = self.request(task)
+                self.assertEqual(self.router.candidates(request, self.hardware), [])
+                with self.assertRaises(RuntimeError):
+                    self.router.select(request, self.hardware)
+                with self.assertRaises(ValueError):
+                    prepare_model_plan(SOURCE_ID, task)
+
+    def test_unpinned_routing_keeps_existing_defaults(self):
+        cases = [
+            (GenerationRequest(task="portrait_animation"), "liveportrait"),
+            (GenerationRequest(task="image_to_video", audio=True), "ltx2"),
+            (GenerationRequest(task="image_to_video", quality="high"), "wan22"),
+            (GenerationRequest(task="text_to_video", custom_workflow=True), "comfyui"),
+        ]
+        for request, adapter in cases:
+            with self.subTest(request=request):
+                chosen = self.router.select(request, self.hardware)
+                self.assertEqual(chosen.adapter_id, adapter)
+                self.assertIsNone(chosen.model_id)
+
+    def test_existing_positional_request_and_candidate_calls_remain_valid(self):
+        request = GenerationRequest("image_to_video", "high", True, False, False, "wan22", True)
+        self.assertTrue(request.territory_override_confirmed)
+        self.assertIsNone(request.preferred_model)
+        self.assertIsNone(RouteCandidate("wan22", 1, ("existing",)).model_id)
+
+    def test_plan_contains_both_external_lora_stages_and_recorded_settings(self):
+        plan = prepare_model_plan(PRESET_ID, "image_to_video")
+        self.assertEqual(plan["base_model"], "Wan-AI/Wan2.2-I2V-A14B")
+        weights = {weight["stage"]: weight for weight in plan["weights"]}
+        self.assertEqual(set(weights), {"high_noise", "low_noise"})
+        self.assertEqual(len(plan["weights"]), 2)
+        self.assertEqual(weights["high_noise"]["filename"], "Wan2.2_LightX2V_high_n54vv.safetensors")
+        self.assertEqual(weights["low_noise"]["filename"], "Wan2.2_LightX2V_low_n54vv.safetensors")
+        for stage, weight in weights.items():
+            with self.subTest(stage=stage):
+                self.assertTrue(weight["filename"].endswith(".safetensors"))
+                self.assertEqual(weight["size_bytes"], 1_245_752_600)
+                self.assertEqual(weight["strength"], 1.0)
+                self.assertEqual(weight["target_directory"], "models/loras")
+                self.assertEqual(weight["download_url"], f"{SOURCE_URL}/resolve/{weight['filename']}")
+                self.assertNotIn("/resolve/main/", weight["download_url"])
+        self.assertEqual(plan["settings"]["steps"], 4)
+        self.assertEqual(plan["settings"]["cfg"], 1.0)
+        self.assertEqual(plan["settings"]["sampler"], "dpmpp_2m_sde")
+        self.assertEqual(plan["settings"]["scheduler"], "sgm_uniform")
+        stages = plan["inference"]["stages"]
+        self.assertEqual(
+            [
+                (stage["stage"], stage["start_step"], stage["end_step"], stage["add_noise"], stage["return_with_leftover_noise"])
+                for stage in stages
+            ],
+            [("high_noise", 0, 2, True, True), ("low_noise", 2, 4, False, False)],
+        )
+        self.assertEqual(plan["setup"]["status"], "needs_setup")
+        self.assertTrue(plan["setup"]["requirements"])
+        self.assertEqual(plan["validation"]["status"], "needs_validation")
+        self.assertTrue(plan["validation"]["checks"])
+
+    def test_text_to_video_plan_does_not_claim_reference_i2v_workflow_is_validated(self):
+        plan = prepare_model_plan(PRESET_ID, "text_to_video")
+        self.assertIsNone(plan["base_model"])
+        self.assertFalse(plan["generation_ready"])
+        self.assertEqual(plan["validation"]["status"], "needs_validation")
+
+    def test_returned_plan_can_be_edited_without_changing_future_plans(self):
+        original = prepare_model_plan(PRESET_ID, "image_to_video")
+        changed = prepare_model_plan(PRESET_ID, "image_to_video")
+        changed["source"]["test_mutation"] = True
+        changed["weights"][0]["filename"] = "unrelated.safetensors"
+        changed["settings"]["steps"] = 999
+        changed["setup"]["requirements"].clear()
+        self.assertEqual(prepare_model_plan(PRESET_ID, "image_to_video"), original)
+
+    def test_model_registration_does_not_promote_dependency_preflight(self):
+        report = inspect_environment("wan22")
+        self.assertEqual(report.status, "needs_validation")
+        self.assertFalse(report.to_dict()["generation_ready"])
+
+    def test_plan_rejects_incompatible_backend(self):
+        with self.assertRaises(ValueError):
+            prepare_model_plan(SOURCE_ID, "image_to_video", adapter_id="ltx2")
+
+    def test_plan_is_read_only_and_never_loads_runtime(self):
+        model_modules = {"torch", "diffusers", "transformers", "wan", "comfy"}
+        before = {name for name in sys.modules if name.split(".")[0] in model_modules}
+        with patch("socket.create_connection", side_effect=AssertionError("network")), patch(
+            "urllib.request.urlopen", side_effect=AssertionError("network")
+        ), patch("subprocess.Popen", side_effect=AssertionError("subprocess")):
+            plan = prepare_model_plan(SOURCE_ID, "image_to_video")
+        after = {name for name in sys.modules if name.split(".")[0] in model_modules}
+        self.assertEqual(before, after)
+        self.assertFalse(plan["generation_ready"])
+        self.assertFalse(plan["state_modified"])
+        self.assertIn(plan["status"], {"needs_setup", "needs_validation"})
+        self.assertEqual(json.loads(json.dumps(plan))["preset_id"], PRESET_ID)
+
+    def test_malformed_or_duplicated_registry_rejects(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "presets.json"
+            for contents in ["{", "[]", '{"schema_version":1,"schema_version":1}']:
+                with self.subTest(contents=contents):
+                    path.write_text(contents, encoding="utf-8")
+                    with self.assertRaises((ValueError, RuntimeError)):
+                        load_model_presets(path)
+
+    def test_incomplete_or_misordered_pair_and_sampling_gap_reject(self):
+        original = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "presets.json"
+            for change in ["missing_low", "reversed_weights", "sampling_gap", "model_repository_url"]:
+                with self.subTest(change=change):
+                    manifest = copy.deepcopy(original)
+                    preset = manifest["presets"][PRESET_ID]
+                    if change == "missing_low":
+                        preset["weights"].pop()
+                    elif change == "reversed_weights":
+                        preset["weights"].reverse()
+                    elif change == "sampling_gap":
+                        preset["inference"]["stages"][1]["start_step"] = 3
+                    else:
+                        preset["source"]["url"] = f"https://huggingface.co/{SOURCE_ID}"
+                    path.write_text(json.dumps(manifest), encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        load_model_presets(path)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

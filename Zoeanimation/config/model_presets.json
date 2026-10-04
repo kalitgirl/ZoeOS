@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "presets": {
+    "wan22_lightx2v_4step_uncensored": {
+      "adapter_ids": ["wan22", "comfyui"],
+      "tasks": ["text_to_video", "image_to_video"],
+      "source": {
+        "kind": "huggingface_bucket",
+        "id": "KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket",
+        "url": "https://huggingface.co/buckets/KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket",
+        "declared_license": "apache-2.0",
+        "task_support": "The upstream model card declares text-to-video and image-to-video support. The inspected workflow demonstrates image-to-video only.",
+        "workflow": {
+          "path": "Wan2.2_LTX-2.3_workflow/LTX-2.3_Add_Audio_WAN2.2_sunnyboxs_workflow.json",
+          "url": "https://huggingface.co/buckets/KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket/resolve/Wan2.2_LTX-2.3_workflow/LTX-2.3_Add_Audio_WAN2.2_sunnyboxs_workflow.json",
+          "task": "image_to_video"
+        }
+      },
+      "base_model": "Wan-AI/Wan2.2-I2V-A14B",
+      "weights": [
+        {
+          "stage": "high_noise",
+          "filename": "Wan2.2_LightX2V_high_n54vv.safetensors",
+          "size_bytes": 1245752600,
+          "download_url": "https://huggingface.co/buckets/KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket/resolve/Wan2.2_LightX2V_high_n54vv.safetensors",
+          "hf_uri": "hf://buckets/KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket/Wan2.2_LightX2V_high_n54vv.safetensors",
+          "target_directory": "models/loras",
+          "strength": 1.0
+        },
+        {
+          "stage": "low_noise",
+          "filename": "Wan2.2_LightX2V_low_n54vv.safetensors",
+          "size_bytes": 1245752600,
+          "download_url": "https://huggingface.co/buckets/KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket/resolve/Wan2.2_LightX2V_low_n54vv.safetensors",
+          "hf_uri": "hf://buckets/KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket/Wan2.2_LightX2V_low_n54vv.safetensors",
+          "target_directory": "models/loras",
+          "strength": 1.0
+        }
+      ],
+      "settings": {
+        "steps": 4,
+        "cfg": 1.0,
+        "sampler": "dpmpp_2m_sde",
+        "scheduler": "sgm_uniform"
+      },
+      "inference": {
+        "type": "paired_stage_lora",
+        "stages": [
+          {
+            "stage": "high_noise",
+            "start_step": 0,
+            "end_step": 2,
+            "add_noise": true,
+            "return_with_leftover_noise": true
+          },
+          {
+            "stage": "low_noise",
+            "start_step": 2,
+            "end_step": 4,
+            "add_noise": false,
+            "return_with_leftover_noise": false
+          }
+        ],
+        "external_requirements": [
+          "Compatible Wan2.2 high-noise and low-noise base diffusion models for the selected task; the bucket contains LoRAs, not a complete base model.",
+          "A compatible Wan2.1 VAE and UMT5 text encoder, obtained separately.",
+          "A backend workflow that applies each LoRA to its corresponding base stage and carries the remaining noise between stages."
+        ],
+        "reference_workflow_models": {
+          "high_noise": "WAN/I2V-BF16/Wan2_2-I2V-A14B-HIGH_bf16.safetensors",
+          "low_noise": "WAN/I2V-BF16/Wan2_2-I2V-A14B-LOW_bf16.safetensors",
+          "text_encoder": "UMT5-Extended/nsfw_wan_umt5_xxl_v2_bf16.safetensors",
+          "vae": "Wan/Wan2_1_VAE_fp32.safetensors"
+        },
+        "reference_workflow_note": "These are model paths recorded in the image-to-video reference workflow, not filenames supplied by this LoRA bucket. Its dimensions and frame count are not preset defaults."
+      }
+    }
+  }
+}
