@@ -70,7 +70,7 @@
   function renderRegistry() {
     if (selector) {
       selector.replaceChildren();
-      for (const [kind, label] of [['character', 'Character views'], ['anatomy', 'Body parts']]) {
+      for (const [kind, label] of [['character', 'Character views'], ['anatomy', 'Body parts'], ['reference', 'Reference sheets']]) {
         const group = document.createElement('optgroup');
         group.label = label;
         for (const asset of assets().filter(item => item.kind === kind)) {

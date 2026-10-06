@@ -587,6 +587,52 @@
         "usage": "authoring_reference",
         "runtime_ready": false
       }
+    },
+    {
+      "id": "zoeos-reference-live2d-character-sheet",
+      "filename": "zoeos-reference-live2d-character-sheet.jpg",
+      "url": "/assets/approved/zoeos-reference-live2d-character-sheet.jpg",
+      "name": "Live2D character reference sheet",
+      "kind": "reference",
+      "view": "reference-sheet",
+      "region": "character_sheet",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "c72f1995a21cbe14df5c82a718464aa33a220eec5899739323c8a392bedd8a46",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "mixed",
+      "description": "Composite character sheet with turnarounds, expressions, clothing, face and body part references, hair layers and suggested layer order.",
+      "reference_sections": [
+        "clothed_turnarounds",
+        "body_turnarounds",
+        "head_expressions",
+        "clothing_layers",
+        "body_parts",
+        "detailed_views",
+        "face_parts",
+        "hair_layers",
+        "suggested_layer_order"
+      ],
+      "source_attachments": [
+        {
+          "batch": 3,
+          "order": 1,
+          "filename": "1-Photo-1.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "character_sheet",
+        "layer_name": "Reference_Live2D_CharacterSheet",
+        "parameters": [
+          "motion.yaw",
+          "pose.breath"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
     }
-  ]
+  ],
+  "updated_date": "2026-10-06"
 }
