@@ -26,6 +26,12 @@ Third-party code and model weights are not vendored into this folder by default.
 
 ## Wan2.2 LightX2V four-step LoRAs
 
+ZoeOS provides **Install video backend**, **Start video backend** and
+**Repair installation** in Settings and Creations. Its managed installer and
+process lifecycle keep ComfyUI dependencies and downloaded LoRAs in local
+runtime storage and report model/hardware readiness separately. See the
+[in-app setup and runtime guide](../docs/WAN_RUNTIME.md).
+
 The `wan22-lightx2v-4step-uncensored` profile adds
 `KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket` as a Hugging Face **bucket**
 source. It records both high/low-noise LoRAs, their separate base-model branches

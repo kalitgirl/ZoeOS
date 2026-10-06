@@ -38,6 +38,9 @@ jobs:
       - name: Test pending and failed host execution outcomes
         run: python -m unittest discover -s tests -p 'test_skill_execution_outcomes.py' -v
 
+      - name: Test owner-scoped in-app animation setup
+        run: python -m unittest discover -s tests -p 'test_animation_setup_http.py' -v
+
       - name: Validate separate skill packages
         run: |
           python tests/smoke_test_skill_package_layout.py
@@ -87,6 +90,7 @@ jobs:
           node --test tests/model_assets.test.js
           node --test tests/live2d_authoring.test.js
           node --test tests/chat_attachments.test.js
+          node --test tests/animation_setup.test.js
 
       - name: Check painted avatar integration
         run: |

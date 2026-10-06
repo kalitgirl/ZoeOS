@@ -153,6 +153,8 @@ The primary ChatBox supports [file, image and video attachments](docs/CHAT_MEDIA
 through its paperclip, drag-and-drop and image paste. Zoe Animation Studio also
 has a [configurable ComfyUI Wan2.2 LightX2V executor](docs/WAN_RUNTIME.md), with
 validated video artifacts and real execution receipts when its backend is ready.
+Install or repair the video backend from **Settings → Video generation**;
+ZoeOS manages its local installation, background setup and automatic startup.
 
 Requires Python 3.10+ for the local shell.
 
