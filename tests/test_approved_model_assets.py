@@ -20,6 +20,18 @@ REGISTRY_URL = "/assets/approved/registry.json"
 CHARACTER_MANIFEST = ROOT / "character/ZoeOS_Character_Manifest_v1.0.json"
 sys.path.insert(0, str(ROOT))
 
+# Independent digests of the latest original JPEG uploads: registry edits must
+# not conceal cropping, re-encoding or watermark removal.
+STYLIZED_UPLOADS = (
+    ("zoeos-reference-stylized-full-body-back", "7bda92b92ffcb55d84bf3be8f339e37a3451d746262d629899e1c219400d5a27", (880, 1168)),
+    ("zoeos-reference-stylized-back-three-quarter-portrait", "97225b94ec4c5d36aad5b0d8bdf7fe29a02dd1babaaa520394d84e80851c305e", (880, 1168)),
+    ("zoeos-reference-stylized-full-body-three-quarter-posed", "ccf2653c3851ac0072359e165e79caa970f42fe633be5de75cc4cdc40c3d679d", (880, 1168)),
+    ("zoeos-reference-stylized-front-three-quarter-portrait", "249fb979794eb2d4a157e90f7d36d2ed724a5c20e6218cdf1319b4ae93d35c9d", (880, 1168)),
+    ("zoeos-reference-stylized-face-front-closeup", "12d776a291be7634400831b6f139090c3936fd26194ea53398dc19716c70267c", (880, 1168)),
+    ("zoeos-reference-stylized-back-three-quarter-portrait-alternate", "37f4342d7ed336e59eeeef85b02365c07cdca5204f8f1b828112720d84f539ef", (880, 1168)),
+    ("zoeos-reference-stylized-full-body-front-posed", "205a73f43ecdabfcfe33287a707df45effe3a848f697d8aece8fee41295a52f7", (776, 1280)),
+)
+
 
 class ApprovedModelAssetTests(unittest.TestCase):
     @classmethod
@@ -30,14 +42,14 @@ class ApprovedModelAssetTests(unittest.TestCase):
     def test_registry_has_unique_named_artwork_and_layers(self):
         self.assertEqual(self.registry["schema_version"], 1)
         self.assertTrue(self.registry["registry_id"])
-        self.assertEqual(len(self.assets), 18)
+        self.assertEqual(len(self.assets), 25)
         for field in ("id", "filename", "name", "sha256"):
             values = [asset[field] for asset in self.assets]
-            self.assertEqual(len(set(values)), 18, field)
+            self.assertEqual(len(set(values)), 25, field)
         layers = [asset["binding"]["layer_name"] for asset in self.assets]
-        self.assertEqual(len(set(layers)), 18)
+        self.assertEqual(len(set(layers)), 25)
         self.assertEqual(Counter(asset["kind"] for asset in self.assets),
-                         {"anatomy": 14, "character": 3, "reference": 1})
+                         {"anatomy": 14, "character": 10, "reference": 1})
 
     def test_artwork_paths_cannot_escape_the_approved_directory(self):
         for asset in self.assets:
@@ -64,7 +76,13 @@ class ApprovedModelAssetTests(unittest.TestCase):
                     self.assertEqual(Image.MIME[image.format], asset["mime_type"])
                     self.assertNotIn("A", image.getbands())
                     background = asset["opaque_background"]
-                    self.assertIn(background, {"white", "black", "mixed"})
+                    self.assertIn(background, {"white", "black", "mixed", "peach-studio"})
+                    if background == "peach-studio":
+                        # This studio gradient is part of the uploaded image;
+                        # independent original digests below protect its pixels.
+                        self.assertEqual(asset["reference_set"], "zoeos-stylized-likeness-v1")
+                        self.assertEqual(asset["kind"], "character")
+                        continue
                     if background == "mixed":
                         # A composite reference page has content at its edges;
                         # only the character sheet may opt out of corner checks.
@@ -94,10 +112,43 @@ class ApprovedModelAssetTests(unittest.TestCase):
         expected = {(1, order) for order in range(1, 11)}
         expected.update((2, order) for order in range(1, 9))
         expected.add((3, 1))
+        expected.update((4, order) for order in range(1, 8))
         self.assertEqual(set(sources), expected)
-        self.assertEqual(len(sources), 19)
+        self.assertEqual(len(sources), 26)
         self.assertEqual(sources[(1, 10)], sources[(2, 6)])
-        self.assertEqual(sorted(Counter(sources.values()).values()), [1] * 17 + [2])
+        self.assertEqual(sorted(Counter(sources.values()).values()), [1] * 24 + [2])
+
+    def test_stylized_likeness_references_preserve_every_original_upload(self):
+        actual = [asset for asset in self.assets
+                  if asset.get("reference_set") == "zoeos-stylized-likeness-v1"]
+        self.assertEqual([asset["id"] for asset in actual],
+                         [identity for identity, _, _ in STYLIZED_UPLOADS])
+        for order, (asset, (_, digest, dimensions)) in enumerate(zip(actual, STYLIZED_UPLOADS), 1):
+            with self.subTest(asset=asset["id"]):
+                raw = (APPROVED / asset["filename"]).read_bytes()
+                self.assertEqual(hashlib.sha256(raw).hexdigest(), digest)
+                self.assertEqual(asset["sha256"], digest)
+                self.assertEqual((asset["width"], asset["height"]), dimensions)
+                self.assertEqual(asset["source_attachments"],
+                                 [{"batch": 4, "order": order, "filename": f"{order}-Photo-{order}.jpg"}])
+                self.assertEqual(asset["watermark"], "KlingAI")
+                self.assertEqual(asset["kind"], "character")
+                self.assertIsNone(asset["laterality"])
+                self.assertTrue(asset["binding"]["layer_name"].startswith("Reference_Stylized_"))
+
+    def test_requested_nude_likeness_base_remains_pending_without_reusing_old_rig(self):
+        manifest = json.loads(CHARACTER_MANIFEST.read_text(encoding="utf-8"))
+        authoring = manifest["live2d_authoring"]
+        self.assertEqual(authoring["source_asset_id"], "zoeos-character-full-body-front-black-background")
+        request = authoring["requested_likeness"]
+        self.assertEqual(request["reference_set"], "zoeos-stylized-likeness-v1")
+        self.assertEqual(request["reference_asset_ids"],
+                         [identity for identity, _, _ in STYLIZED_UPLOADS])
+        self.assertEqual(request["status"], "reference_only_awaiting_artwork")
+        self.assertIs(request["nude_base_required"], True)
+        for artifact in ("neutral_artwork", "layered_psd", "compiled_model"):
+            self.assertIsNone(request[artifact])
+        self.assertEqual(request["brief"], "character/live2d/STYLIZED_BASE_BRIEF.md")
 
     def test_character_sheet_preserves_the_uploaded_composite(self):
         sheets = [asset for asset in self.assets if asset["kind"] == "reference"]
@@ -186,7 +237,7 @@ class ApprovedModelAssetHTTPTests(unittest.TestCase):
         self.assertEqual(headers.get_content_type(), "application/json")
         self.assertEqual(raw, REGISTRY.read_bytes())
         assets = json.loads(raw)["assets"]
-        self.assertEqual(len(assets), 18)
+        self.assertEqual(len(assets), 25)
         for asset in assets:
             with self.subTest(asset=asset["id"]):
                 status, headers, raw = self.request(asset["url"])

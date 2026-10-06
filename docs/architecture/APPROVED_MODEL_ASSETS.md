@@ -1,6 +1,6 @@
 # Approved Zoe model artwork
 
-The owner's 19 uploaded images are registered as 18 unique source images in
+The owner's 26 uploaded images are registered as 25 unique source images in
 `zoeos_ui/assets/approved/`. The repeated vulva close-up has one file and two
 source-attachment entries. All JPEG bytes, dimensions and backgrounds are
 preserved.
@@ -11,6 +11,29 @@ composite reference under **Reference sheets**. Its
 clothing, face/body part and hair references, plus suggested layer order. The
 sheet's internal drawings are part of one opaque JPEG; they are not separate
 transparent layers or exported model parts.
+
+The fourth upload adds seven original stylized Zoe likeness references under
+**Likeness references**. The registry identifies them with
+`reference_set: zoeos-stylized-likeness-v1`. Their studio backgrounds and
+KlingAI watermarks remain in the original JPEG bytes.
+
+| Upload order | Descriptive filename |
+| --- | --- |
+| 1 | `zoeos-reference-stylized-full-body-back.jpg` |
+| 2 | `zoeos-reference-stylized-back-three-quarter-portrait.jpg` |
+| 3 | `zoeos-reference-stylized-full-body-three-quarter-posed.jpg` |
+| 4 | `zoeos-reference-stylized-front-three-quarter-portrait.jpg` |
+| 5 | `zoeos-reference-stylized-face-front-closeup.jpg` |
+| 6 | `zoeos-reference-stylized-back-three-quarter-portrait-alternate.jpg` |
+| 7 | `zoeos-reference-stylized-full-body-front-posed.jpg` |
+
+These images define the requested likeness for a future **nude neutral base**
+and layered model. That nude base is still required: registering the references
+does not supply the requested artwork. The manifest's
+`live2d_authoring.requested_likeness` records
+`status: reference_only_awaiting_artwork`, `nude_base_required: true` and null
+`neutral_artwork`, `layered_psd` and `compiled_model`. See
+[the stylized base brief](../../character/live2d/STYLIZED_BASE_BRIEF.md).
 
 Open **Creations** or **Settings** in the existing ZoeOS GUI and use **Approved
 model assets** to inspect the named artwork. Selecting an image previews the
@@ -55,6 +78,11 @@ previews its restrained keyforms and exports the source files. Its neutral
 composition preserves the supplied model's visible pixels. Six facial controls
 are reserved until independent eyelid, iris and mouth-interior paint exists.
 See [Live2D authoring](LIVE2D_AUTHORING.md) for the handoff and validation.
+
+That existing draft uses the earlier uploaded base model and retains its
+original likeness. Its PSD, layers and controls have not been replaced by the
+latest stylized references. The new likeness set remains source-only, with
+`runtime_ready: false`; it has no matching newly authored nude base or rig.
 
 The remaining authoring work is hidden overlap paint, facial/wardrobe
 subdivision and real Cubism ArtMeshes/deformers/keyforms. Cubism must export

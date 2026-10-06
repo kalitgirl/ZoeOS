@@ -214,6 +214,49 @@ test('the selector includes and previews the composite character sheet as an aut
   });
 });
 
+test('all seven likeness references retain their original previews and pending artwork status in a separate group', async () => {
+  const h = createHarness();
+  await loadCatalog(h);
+  const references = registry().assets.filter(asset => asset.reference_set === 'zoeos-stylized-likeness-v1');
+  assert.equal(references.length, 7, 'each supplied likeness reference is registered');
+  const selector = h.element('modelAssetSelect');
+  const group = selector.children.find(item => item.label === 'Likeness references');
+  assert.ok(group, 'likeness references have their own picker group');
+  assert.deepEqual(group.children.map(option => option.value), references.map(asset => asset.id));
+  for (const existing of selector.children.filter(item => item !== group)) {
+    assert.ok(existing.children.every(option => !references.some(asset => asset.id === option.value)),
+      `${existing.label} must not duplicate likeness references`);
+  }
+  assert.equal(selector.options.length, registry().assets.length);
+  for (const asset of references) {
+    assert.equal(asset.kind, 'character');
+    assert.equal(asset.url, `/assets/approved/${asset.filename}`);
+    selector.value = asset.id;
+    selector.emit('change');
+    assert.equal(h.element('modelAssetPreview').src, asset.url);
+    assert.equal(h.element('modelAssetPreview').alt, asset.name);
+    assert.equal(h.element('modelAssetName').textContent, asset.name);
+    assert.equal(h.element('modelAssetReadiness').textContent,
+      'Likeness reference · Matching layered nude base artwork pending');
+    assert.equal(h.api.snapshot().selectedId, asset.id);
+    assert.deepEqual(h.events.at(-1), {
+      assetId: asset.id, semanticPart: asset.binding.semantic_part, layerName: asset.binding.layer_name,
+    });
+  }
+});
+
+test('the authoring panel permanently explains that its base artwork predates the new likeness references', () => {
+  const document = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
+  const name = document.indexOf('id="live2DModelName"');
+  const notice = document.match(/<([a-z][a-z0-9]*)\b[^>]*\bid="live2DReferenceNotice"[^>]*>([\s\S]*?)<\/\1>/i);
+  assert.ok(name >= 0, 'the authoring model name is present');
+  assert.ok(notice, 'the authoring preview has a persistent artwork notice');
+  assert.ok(notice.index > name, 'the notice follows the model name');
+  assert.doesNotMatch(notice[0].slice(0, notice[0].indexOf('>')), /\bhidden(?:\s|=|>)/i);
+  assert.equal(notice[2].trim(),
+    'This preview uses the earlier base-skin artwork; new likeness references are awaiting matching layered artwork.');
+});
+
 test('settings and creations expose the catalog and preserve a loaded selection between views', async () => {
   const h = createHarness();
   assert.equal(h.element('modelAssetsPanel').hidden, true);

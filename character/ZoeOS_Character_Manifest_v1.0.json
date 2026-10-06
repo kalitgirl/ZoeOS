@@ -503,6 +503,55 @@
       "asset_id": "zoeos-reference-live2d-character-sheet",
       "purpose": "Live2D character reference sheet",
       "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-reference-stylized-full-body-back.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-reference-stylized-full-body-back.jpg",
+      "asset_id": "zoeos-reference-stylized-full-body-back",
+      "purpose": "Stylized Zoe — full body, back pose",
+      "authority": "Owner-approved stylized likeness and character authoring reference"
+    },
+    {
+      "file": "zoeos-reference-stylized-back-three-quarter-portrait.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-reference-stylized-back-three-quarter-portrait.jpg",
+      "asset_id": "zoeos-reference-stylized-back-three-quarter-portrait",
+      "purpose": "Stylized Zoe — back three-quarter portrait",
+      "authority": "Owner-approved stylized likeness and character authoring reference"
+    },
+    {
+      "file": "zoeos-reference-stylized-full-body-three-quarter-posed.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-reference-stylized-full-body-three-quarter-posed.jpg",
+      "asset_id": "zoeos-reference-stylized-full-body-three-quarter-posed",
+      "purpose": "Stylized Zoe — full body, three-quarter pose",
+      "authority": "Owner-approved stylized likeness and character authoring reference"
+    },
+    {
+      "file": "zoeos-reference-stylized-front-three-quarter-portrait.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-reference-stylized-front-three-quarter-portrait.jpg",
+      "asset_id": "zoeos-reference-stylized-front-three-quarter-portrait",
+      "purpose": "Stylized Zoe — front three-quarter portrait",
+      "authority": "Owner-approved stylized likeness and character authoring reference"
+    },
+    {
+      "file": "zoeos-reference-stylized-face-front-closeup.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-reference-stylized-face-front-closeup.jpg",
+      "asset_id": "zoeos-reference-stylized-face-front-closeup",
+      "purpose": "Stylized Zoe — face, front close-up",
+      "authority": "Owner-approved stylized likeness and character authoring reference"
+    },
+    {
+      "file": "zoeos-reference-stylized-back-three-quarter-portrait-alternate.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-reference-stylized-back-three-quarter-portrait-alternate.jpg",
+      "asset_id": "zoeos-reference-stylized-back-three-quarter-portrait-alternate",
+      "purpose": "Stylized Zoe — back three-quarter portrait, alternate",
+      "authority": "Owner-approved stylized likeness and character authoring reference"
+    },
+    {
+      "file": "zoeos-reference-stylized-full-body-front-posed.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-reference-stylized-full-body-front-posed.jpg",
+      "asset_id": "zoeos-reference-stylized-full-body-front-posed",
+      "purpose": "Stylized Zoe — full body, front pose",
+      "authority": "Owner-approved stylized likeness and character authoring reference"
     }
   ],
   "files": {
@@ -531,14 +580,19 @@
       "version": "1.0",
       "date": "2026-10-06",
       "change": "Added a 24-layer PSD and transparent source cutouts of the supplied base skin model with draft deformers, mesh guides, parameter bindings and a GUI authoring preview. Final overlap/face paint and Cubism export remain pending."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-06",
+      "change": "Registered seven supplied stylized Zoe likeness references with unchanged JPEG bytes, studio backgrounds and watermarks. The requested matching nude base remains reference-only and awaits artwork; no replacement neutral art, layered PSD or compiled model is claimed."
     }
   ],
   "approved_asset_registry": {
     "file": "zoeos_ui/assets/approved/registry.json",
     "url": "/assets/approved/registry.json",
     "registry_id": "zoeos-approved-model-assets-v1",
-    "unique_asset_count": 18,
-    "purpose": "Owner-approved body artwork, full-body views and character sheets for model authoring and GUI reference preview",
+    "unique_asset_count": 25,
+    "purpose": "Owner-approved body artwork, full-body views, character sheets and stylized likeness references for model authoring and GUI reference preview",
     "target": "live2d",
     "compiled_model_ready": false
   },
@@ -552,6 +606,24 @@
     "deformer_count": 26,
     "parameter_count": 30,
     "compiled_model_ready": false,
-    "purpose": "Layered draft of the owner-supplied base skin model; exact visible source artwork, draft meshes/deformers/keyforms, GUI authoring preview and Cubism handoff"
+    "purpose": "Layered draft of the owner-supplied base skin model; exact visible source artwork, draft meshes/deformers/keyforms, GUI authoring preview and Cubism handoff",
+    "requested_likeness": {
+      "reference_set": "zoeos-stylized-likeness-v1",
+      "reference_asset_ids": [
+        "zoeos-reference-stylized-full-body-back",
+        "zoeos-reference-stylized-back-three-quarter-portrait",
+        "zoeos-reference-stylized-full-body-three-quarter-posed",
+        "zoeos-reference-stylized-front-three-quarter-portrait",
+        "zoeos-reference-stylized-face-front-closeup",
+        "zoeos-reference-stylized-back-three-quarter-portrait-alternate",
+        "zoeos-reference-stylized-full-body-front-posed"
+      ],
+      "status": "reference_only_awaiting_artwork",
+      "nude_base_required": true,
+      "neutral_artwork": null,
+      "layered_psd": null,
+      "compiled_model": null,
+      "brief": "character/live2d/STYLIZED_BASE_BRIEF.md"
+    }
   }
 }

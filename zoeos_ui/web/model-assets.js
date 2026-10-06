@@ -43,6 +43,7 @@
   const forPart = part => assets().filter(asset => asset.binding.semantic_part === part);
   const text = (node, value) => { if (node) node.textContent = value; };
   const partName = asset => String(asset.region || asset.binding.semantic_part).replace(/[._-]/g, ' ');
+  const isLikenessReference = asset => typeof asset.reference_set === 'string' && asset.reference_set.trim().length > 0;
 
   function select(id) {
     const asset = get(id);
@@ -58,7 +59,8 @@
     }
     text(nameLabel, asset.name);
     text(regionLabel, partName(asset));
-    text(readinessLabel, asset.binding.runtime_ready ? 'Ready for the model' : 'Approved source artwork · Rigging required');
+    text(readinessLabel, isLikenessReference(asset) ? 'Likeness reference · Matching layered nude base artwork pending'
+      : asset.binding.runtime_ready ? 'Ready for the model' : 'Approved source artwork · Rigging required');
     const inferred = /inferred/i.test(asset.laterality_basis || '');
     text(lateralityLabel, inferred ? `Left/right label: ${asset.laterality_basis.toLowerCase()}.` : '');
     if (lateralityLabel) lateralityLabel.hidden = !inferred;
@@ -70,10 +72,16 @@
   function renderRegistry() {
     if (selector) {
       selector.replaceChildren();
-      for (const [kind, label] of [['character', 'Character views'], ['anatomy', 'Body parts'], ['reference', 'Reference sheets']]) {
+      const groups = [
+        ['Character views', item => item.kind === 'character' && !isLikenessReference(item)],
+        ['Body parts', item => item.kind === 'anatomy' && !isLikenessReference(item)],
+        ['Reference sheets', item => item.kind === 'reference' && !isLikenessReference(item)],
+        ['Likeness references', isLikenessReference],
+      ];
+      for (const [label, includes] of groups) {
         const group = document.createElement('optgroup');
         group.label = label;
-        for (const asset of assets().filter(item => item.kind === kind)) {
+        for (const asset of assets().filter(includes)) {
           const option = document.createElement('option');
           option.value = asset.id;
           option.textContent = asset.name;
