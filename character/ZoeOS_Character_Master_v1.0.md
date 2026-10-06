@@ -119,3 +119,17 @@ reserved until their painted layers exist. The compiled model is not ready.
 See `character/live2d/README.md` and `docs/architecture/LIVE2D_AUTHORING.md` for
 the editable files and remaining work, and
 `docs/architecture/APPROVED_MODEL_ASSETS.md` for original reference bindings.
+
+The latest seven owner-supplied stylized images are registered as
+`zoeos-stylized-likeness-v1` and appear in the GUI's **Likeness references**
+group. Their original JPEGs, backgrounds and KlingAI watermarks are preserved.
+They define the requested likeness for a new **nude neutral base** and layered
+authoring model. This nude base remains required and awaits artwork; no
+matching new neutral image, layered PSD or compiled model has been delivered.
+The manifest records that pending request in
+`live2d_authoring.requested_likeness`; see
+`character/live2d/STYLIZED_BASE_BRIEF.md` for the target.
+
+The earlier 24-layer draft remains an unchanged draft of its earlier source
+image. It does not claim to implement the new likeness. Zoe's canonical adult
+identity and default wardrobe rules remain the authority for runtime styling.
