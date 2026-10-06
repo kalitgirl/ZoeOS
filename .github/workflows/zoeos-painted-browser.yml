@@ -34,6 +34,9 @@ jobs:
       - name: Check real UI rendering and interaction
         working-directory: tests/browser
         run: npm test
+      - name: Check ChatBox file, image and video attachments
+        working-directory: tests/browser
+        run: npx playwright test --config chat-attachments.config.cjs
       - name: Save report, screenshots, videos and failure traces
         if: always()
         uses: actions/upload-artifact@v4

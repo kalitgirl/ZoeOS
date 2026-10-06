@@ -68,7 +68,8 @@ base checkpoints, encoder, GPU and output in the actual backend environment.
 The profile is available to host code through
 `Zoeanimation.model_profiles.list_profiles`, `get_profile` and `inspect_profile`.
 Its family is `wan22` and its recorded execution backend is `comfyui`.
-It does not add a new router backend, change existing backend rankings or
-mark either backend installed. Animation's production ChatBox executor is
-still unconnected; registering this profile does not enable ChatBox rendering.
-Model weights remain in your external ComfyUI installation.
+It does not add a new router backend or change existing backend rankings.
+The [ComfyUI runtime bridge](../../../docs/WAN_RUNTIME.md) now connects the
+animation skill to the ChatBox, with readiness gates and validated video
+artifacts. A registered profile or an available LoRA pair does not establish
+backend readiness. Model weights remain in your external ComfyUI installation.
