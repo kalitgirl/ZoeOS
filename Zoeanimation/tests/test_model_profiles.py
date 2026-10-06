@@ -128,6 +128,18 @@ class ModelProfileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             models.list_profiles()
 
+    def test_nul_filename_is_rejected_before_listing_or_inspecting_local_files(self):
+        item = self.profile["files"][0]
+        item["filename"] = "broken\x00.safetensors"
+        item["relative_path"] = "loras/" + item["filename"]
+        self.write_catalog()
+        with self.assertRaisesRegex(ValueError, "Model file path must be relative and match its filename"):
+            models.list_profiles()
+        code, output = self.cli([self.profile_id, "--models-root", str(self.models_root)])
+        self.assertEqual((code, output["status"]), (1, "blocked"))
+        self.assertFalse(output["generation_ready"])
+        self.assertIn("Model file path", output["error"])
+
     def test_duplicate_json_keys_and_oversized_registry_rejected(self):
         for raw in ('{"schema_version":1,"schema_version":1,"profiles":{}}', " " * 1_000_001):
             with self.subTest(raw_size=len(raw)):
