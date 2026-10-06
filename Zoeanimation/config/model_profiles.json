@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "wan22-lightx2v-4step-uncensored": {
+      "name": "Wan2.2 LightX2V 4Step Uncensored",
+      "adapter_id": "wan22",
+      "execution_backend": "comfyui",
+      "artifact_type": "paired_lora",
+      "source": {
+        "kind": "huggingface_bucket",
+        "id": "KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket",
+        "url": "https://huggingface.co/buckets/KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket",
+        "verified_on": "2026-10-06",
+        "readme_url": "https://huggingface.co/buckets/KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket/resolve/README.md",
+        "workflow_url": "https://huggingface.co/buckets/KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket/resolve/Wan2.2_LTX-2.3_workflow/LTX-2.3_Add_Audio_WAN2.2_sunnyboxs_workflow.json",
+        "declared_license": "apache-2.0"
+      },
+      "base_model": {
+        "id": "Wan-AI/Wan2.2-I2V-A14B",
+        "family": "Wan2.2 A14B high/low-noise mixture of experts"
+      },
+      "supported_tasks": [
+        "image_to_video",
+        "text_to_video"
+      ],
+      "task_support_evidence": "Bucket README declares I2V and T2V; real local generation remains unverified.",
+      "local_models_env": "ZOEANIMATION_COMFYUI_MODELS_PATH",
+      "files": [
+        {
+          "role": "high_noise",
+          "filename": "Wan2.2_LightX2V_high_n54vv.safetensors",
+          "relative_path": "loras/Wan2.2_LightX2V_high_n54vv.safetensors",
+          "size_bytes": 1245752600,
+          "download_url": "https://huggingface.co/buckets/KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket/resolve/Wan2.2_LightX2V_high_n54vv.safetensors",
+          "xet_hash": "0a27cd896874d99c36c4cd0d5067aaf520446494d322771feb0ca816069fdb0f",
+          "sha256": "13be3b91290212ada7f9097d7aa1c1354493004952a65794acafa0e9f66122ac",
+          "sha256_evidence": "Original rzgar model repository LFS metadata; matching Xet object identity checked against the requested bucket. Whole file not hashed locally."
+        },
+        {
+          "role": "low_noise",
+          "filename": "Wan2.2_LightX2V_low_n54vv.safetensors",
+          "relative_path": "loras/Wan2.2_LightX2V_low_n54vv.safetensors",
+          "size_bytes": 1245752600,
+          "download_url": "https://huggingface.co/buckets/KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket/resolve/Wan2.2_LightX2V_low_n54vv.safetensors",
+          "xet_hash": "3b111dcea2c9729cda812a08d2b078fa95a89209fc8a84376d7695eacf2b9bcd",
+          "sha256": "85fb420fdcd219c08fed2432f932179103546ac2c55a463feffecdce1c6a6f5d",
+          "sha256_evidence": "Original rzgar model repository LFS metadata; matching Xet object identity checked against the requested bucket. Whole file not hashed locally."
+        }
+      ],
+      "sampling": {
+        "steps": 4,
+        "cfg": 1.0,
+        "sampler": "dpmpp_2m_sde",
+        "scheduler": "sgm_uniform",
+        "lora_strength": 1.0,
+        "lora_loader": "LoraLoaderModelOnly",
+        "high_noise": {
+          "start_step": 0,
+          "end_step": 2,
+          "add_noise": true,
+          "return_with_leftover_noise": true
+        },
+        "low_noise": {
+          "start_step": 2,
+          "end_step": 4,
+          "add_noise": false,
+          "return_with_leftover_noise": false
+        },
+        "evidence": "Wan nodes 445, 453, 523 and 524 in the bucket workflow; unrelated LTX/audio stages are outside this profile."
+      },
+      "dependencies": [
+        "Compatible ComfyUI environment and a validated Wan2.2 workflow",
+        "Separate Wan2.2 I2V-A14B high-noise and low-noise base checkpoints",
+        "Compatible UMT5 text encoder and Wan2.1 VAE",
+        "GPU, memory and precision support for the selected base checkpoints"
+      ],
+      "notes": "Both files are LoRAs, not standalone video models. Apply high only to the high-noise base model and low only to the low-noise base model, each at strength 1.0. The pair totals 2491505200 bytes excluding base models. Bucket resolve URLs have no /main revision. Xet hashes identify bucket objects; separate SHA-256 values come from original source LFS metadata with matching Xet identities. The local setup check does not hash or validate tensor contents. No weights, example media or upstream workflow are bundled."
+    }
+  }
+}

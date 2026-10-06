@@ -13,6 +13,7 @@ ZoeOS keeps a small stable bridge in `zoe_animation/` and the registered sub-ski
 ## Layout
 
 - `config/upstreams.json` — current upstream repositories, tested/recommended versions, dependency constraints, UK/personal-use compatibility flags, and explicit exclusions.
+- `config/model_profiles.json` — external model/LoRA sources, paired assets and recorded workflow settings.
 - `adapters/` — adapter-specific implementation notes and, as executors are added, their self-contained code/configuration.
 - `updates/CHANGELOG.md` — chronological Zoe Animation Studio update record.
 - `UPDATE_INDEX.json` — machine-readable pointer to the current animation sub-skill state.
@@ -22,6 +23,17 @@ ZoeOS keeps a small stable bridge in `zoe_animation/` and the registered sub-ski
 For an ordinary generator/model/version refresh, update files under `Zoeanimation/` first. Avoid touching ZoeOS core unless the stable Zoe Animation sub-skill interface has to change.
 
 Third-party code and model weights are not vendored into this folder by default. Adapters should use official upstream repositories/downloads externally and record compatibility here.
+
+## Wan2.2 LightX2V four-step LoRAs
+
+The `wan22-lightx2v-4step-uncensored` profile adds
+`KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket` as a Hugging Face **bucket**
+source. It records both high/low-noise LoRAs, their separate base-model branches
+and the four-step ComfyUI preset. List profiles with
+`python -m Zoeanimation.model_profiles --list` and check your local pair with
+`python -m Zoeanimation.model_profiles wan22-lightx2v-4step-uncensored --models-root /path/to/ComfyUI/models`.
+See [the setup instructions and execution limits](adapters/wan22/README.md).
+Registration and local file checks do not claim a working ChatBox renderer.
 
 ## Read-only dependency preflight
 
