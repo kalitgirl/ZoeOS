@@ -89,7 +89,7 @@ Detailed breakdown of all created files and features.
 pip install openai
 
 # Set up ChatGPT
-export OPENAI_API_KEY="your-api-key-here"
+export OPENAI_API_KEY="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"
 python run_zoeos.py
 ```
 
