@@ -2,6 +2,11 @@
 from __future__ import annotations
 
 import os
+from contextlib import redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -182,6 +187,57 @@ class CognitiveEvalTests(unittest.TestCase):
 
     def test_validate_command_is_offline(self):
         self.assertEqual(ev.main(["validate", "--json"]), 0)
+
+    def test_live_provider_failures_fail_cli_and_preserve_report(self):
+        suite = {
+            "suite_id": "offline-live-fixture",
+            "tasks": [{"id": "answer", "rubric": {"contains_all": ["expected"]}}],
+        }
+        for failure in ({"ok": False}, {"ok": True, "provider_error": "private-provider-detail"}):
+            with self.subTest(failure=failure), TemporaryDirectory() as directory:
+                target = Path(directory) / "report.json"
+                raw = {
+                    "suite_id": suite["suite_id"],
+                    "profile_id": "luna_low",
+                    "records": [{"task_id": "answer", "output": "expected", **failure}],
+                }
+                stdout = StringIO()
+                with patch.object(ev, "load_suite", return_value=suite), \
+                     patch.object(ev, "run_live", return_value=raw), redirect_stdout(stdout):
+                    result = ev.main([
+                        "live", "--profile", "luna_low", "--confirm-paid", "--out", str(target),
+                    ])
+                self.assertEqual(result, 1)
+                status = json.loads(stdout.getvalue())
+                self.assertFalse(status["ok"])
+                self.assertEqual(status["provider_failures"], 1)
+                self.assertNotIn("private-provider-detail", stdout.getvalue())
+                scored = json.loads(target.read_text())
+                self.assertEqual(scored["summary"]["provider_failures"], 1)
+                self.assertEqual(scored["summary"]["passed"], 0)
+                self.assertEqual(scored["summary"]["mean_quality_score"], 0.0)
+
+    def test_live_successful_provider_with_low_quality_still_exits_zero(self):
+        suite = {
+            "suite_id": "offline-live-fixture",
+            "tasks": [{"id": "answer", "rubric": {"contains_all": ["expected"]}}],
+        }
+        raw = {
+            "suite_id": suite["suite_id"],
+            "profile_id": "luna_low",
+            "records": [{"task_id": "answer", "ok": True, "output": "different"}],
+        }
+        stdout = StringIO()
+        with TemporaryDirectory() as directory, \
+             patch.object(ev, "load_suite", return_value=suite), \
+             patch.object(ev, "run_live", return_value=raw), redirect_stdout(stdout):
+            target = Path(directory) / "report.json"
+            result = ev.main([
+                "live", "--profile", "luna_low", "--confirm-paid", "--out", str(target),
+            ])
+            self.assertEqual(json.loads(target.read_text())["summary"]["pass_rate"], 0.0)
+        self.assertEqual(result, 0)
+        self.assertTrue(json.loads(stdout.getvalue())["ok"])
 
 
 if __name__ == "__main__":

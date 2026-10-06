@@ -48,6 +48,19 @@ Each profile currently makes one model-backed request per suite task. The harnes
 records the exact number of tasks before execution, so an operator can inspect the
 request count before authorizing a run.
 
+The live command saves its report and exits with a nonzero status if any provider
+turn fails. Failed provider turns receive no rubric credit, and summaries include
+`provider_failures`; a successfully returned answer can still fail the quality
+rubric without making the command itself fail.
+
+The paid workflow accepts only a same-repository PR on a `cognitive-paid-eval/`
+branch with `[cognitive-paid-eval]` in its title and a valid `RUN_REQUEST.json`.
+It uses the PR head's request as data while executing trusted `main`. The approval
+is bound to the original 14-task Luna/Sol comparison (28 requests total) and its
+pinned base commit; `main`'s task and profile files must match that base exactly.
+The workflow runs only for the PR event, avoiding duplicate push and PR runs.
+New tasks, model settings or approval scope need a separately reviewed update.
+
 ## Measurements
 
 Scored reports contain:

@@ -1,11 +1,6 @@
 name: Cognitive paid model eval
 
 on:
-  push:
-    branches:
-      - 'cognitive-paid-eval/**'
-    paths:
-      - 'benchmarks/cognitive_eval/RUN_REQUEST.json'
   pull_request:
     paths:
       - 'benchmarks/cognitive_eval/RUN_REQUEST.json'
@@ -16,13 +11,10 @@ permissions:
 jobs:
   paid-eval:
     if: >-
-      (github.event_name == 'push' &&
-       startsWith(github.ref_name, 'cognitive-paid-eval/') &&
-       contains(github.event.head_commit.message, '[cognitive-paid-eval]')) ||
-      (github.event_name == 'pull_request' &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       startsWith(github.head_ref, 'cognitive-paid-eval/') &&
-       contains(github.event.pull_request.title, '[cognitive-paid-eval]'))
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'cognitive-paid-eval/') &&
+      contains(github.event.pull_request.title, '[cognitive-paid-eval]')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -39,6 +31,25 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      - name: Bind approval to the pinned benchmark inputs
+        shell: bash
+        env:
+          REQUEST_COMMIT: ${{ github.event.pull_request.head.sha }}
+          APPROVED_BASE_COMMIT: e9baac52846f4b1ca4f3722f0e7a4009b459b40d
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$REQUEST_COMMIT"
+          git fetch --no-tags --depth=1 origin "$APPROVED_BASE_COMMIT"
+          approval_directory="$RUNNER_TEMP/cognitive-eval-approval"
+          mkdir -p "$approval_directory"
+          git show "$REQUEST_COMMIT:benchmarks/cognitive_eval/RUN_REQUEST.json" > "$approval_directory/request.json"
+          git show "$APPROVED_BASE_COMMIT:benchmarks/cognitive_eval/tasks.json" > "$approval_directory/tasks.json"
+          git show "$APPROVED_BASE_COMMIT:benchmarks/cognitive_eval/profiles.json" > "$approval_directory/profiles.json"
+          python -m benchmarks.cognitive_eval.approval \
+            --request "$approval_directory/request.json" \
+            --approved-suite "$approval_directory/tasks.json" \
+            --approved-profiles "$approval_directory/profiles.json"
 
       - name: Fail closed if provider key is unavailable
         shell: bash
@@ -79,9 +90,10 @@ jobs:
           PY
 
       - name: Upload benchmark artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cognitive-paid-eval-20261003
           path: benchmark-output/*.json
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 14

@@ -202,6 +202,10 @@ def _percentile(values: list[float], fraction: float) -> float | None:
     return ordered[low] * (1 - weight) + ordered[high] * weight
 
 
+def _provider_failed(record: dict[str, Any]) -> bool:
+    return record.get("ok") is False or bool(record.get("provider_error"))
+
+
 def summarize_records(records: list[dict[str, Any]], pricing: dict[str, float]) -> dict[str, Any]:
     if not records:
         raise CognitiveEvalError("records_required")
@@ -228,6 +232,7 @@ def summarize_records(records: list[dict[str, Any]], pricing: dict[str, float]) 
     total_cost = sum(known_costs) if known_costs else None
     return {
         "attempted": len(records),
+        "provider_failures": sum(_provider_failed(row) for row in records),
         "passed": passes,
         "pass_rate": passes / len(records),
         "mean_quality_score": statistics.fmean(scores),
@@ -264,7 +269,14 @@ def score_report(report: dict[str, Any], suite: dict[str, Any] | None = None,
         output = row.get("output")
         if not isinstance(output, str):
             raise CognitiveEvalError("report_output_must_be_string:" + str(task_id))
-        quality = score_text(output, task_by_id[task_id]["rubric"])
+        if _provider_failed(row):
+            quality = {
+                "passed": False,
+                "score": 0.0,
+                "checks": [{"check": "provider_success", "passed": False}],
+            }
+        else:
+            quality = score_text(output, task_by_id[task_id]["rubric"])
         records.append({**row, "quality": quality})
 
     return {
@@ -442,13 +454,15 @@ def main(argv: list[str] | None = None) -> int:
         raw = run_live(profile, suite, confirm_paid=args.confirm_paid)
         scored = score_report(raw, suite, profiles)
         write_json(args.out, scored)
+        provider_failures = scored["summary"]["provider_failures"]
         print(json.dumps({
-            "ok": True,
+            "ok": provider_failures == 0,
             "profile_id": profile["id"],
             "report": str(args.out),
             "requests": len(suite["tasks"]),
+            "provider_failures": provider_failures,
         }, sort_keys=True))
-        return 0
+        return 1 if provider_failures else 0
 
     raise AssertionError(args.command)
 
