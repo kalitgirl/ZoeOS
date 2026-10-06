@@ -92,15 +92,22 @@ order keyforms once separate garment art exists.
 The following is a repaint/subdivision checklist, not a list of implemented
 parts. The cutout draft needs this additional art before production:
 
-The owner has since supplied ten separate facial source images: five mouth
-states, four closed-lid/lash variants and one iris/pupil/highlight image. They
-are registered in the GUI's **Facial parts** group and listed in
-`live2d_authoring.facial_source_parts` in the canonical manifest. Use those
-originals for feature authoring and review their placement against the selected
-face. They remain opaque, differently scaled state images; original JPEG
-rectangles are not aligned model layers. The existing face cutout has holes
-beneath its extracted features, so it also needs underlying face coverage.
-Six continuous facial controls stay disabled while that work is pending.
+The owner has since supplied 38 facial images across batches 5–8, registered
+as 29 unique originals: 15 mouth states, six closed eyelids, two iris images,
+four open eyes, one combined brow image and one face with painted features.
+They are in the GUI's **Facial parts** group and the canonical manifest's
+`live2d_authoring.facial_source_parts`. Use this painted source material for
+feature authoring and review placement against the selected face. The originals
+remain opaque, differently scaled state images rather than aligned model
+layers. The supplied face includes eyes, brows, nose and lips; it is not blank
+under-feature paint. The existing draft face cutout has holes beneath extracted
+features, so it still needs underlying face coverage.
+
+Selecting a supplied mouth opens `Mouth_Base` in the inspector; other facial
+sources open `Face_Base` because anatomical eye sides are unverified. These
+selections change only the inspected part. The earlier 24 layers, compiled
+export and parameter values are unchanged, and six continuous facial controls
+stay disabled pending independent layers, clipping and keyforms.
 
 - Split each eye into sclera, iris/pupil, highlights, upper/lower lids and
   lashes, plus a closed-lid line. Clip iris/pupil/highlights to the eye opening.

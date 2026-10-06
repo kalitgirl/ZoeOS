@@ -337,8 +337,9 @@ test('current-pose capture converts radians, applies source scale and offset, an
 
 test('registered facial source selections inspect existing regions without replacing art or enabling animation', async () => {
   const h = authoringHarness(); await h.api.load();
-  const sources = h.registry.assets.filter(asset => asset.asset_set === 'zoeos-facial-parts-v1');
-  assert.equal(sources.length, 10);
+  const sources = h.registry.assets.filter(asset => asset.asset_family === 'facial_part');
+  assert.equal(sources.length, 29);
+  assert.deepEqual([...new Set(sources.map(asset => asset.region))].sort(), ['eye', 'eyebrows', 'eyelid', 'face', 'iris', 'mouth']);
   const originalDrawing = h.drawing(), originalPose = clone(h.api.snapshot());
   const originalLayers = clone(h.api.layers()), originalParameters = clone(h.api.parameters());
   const originalRig = clone(h.rigState), originalImages = [...h.imageRequests];

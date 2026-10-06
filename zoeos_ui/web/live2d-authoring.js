@@ -321,7 +321,7 @@
       const source = root.ZoeModelAssets?.get?.(event.detail?.assetId);
       if (source?.asset_family !== 'facial_part') return;
       const region = source.region === 'mouth' ? 'Mouth_Base'
-        : ['eyelid', 'iris'].includes(source.region) ? 'Face_Base' : null;
+        : ['eyelid', 'iris', 'eye', 'eyebrow', 'eyebrows', 'face'].includes(source.region) ? 'Face_Base' : null;
       if (region && manifest.layers.some(item => item.id === region)) selectLayer(region);
     });
     function syncView() {

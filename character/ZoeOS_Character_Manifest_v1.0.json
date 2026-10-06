@@ -622,6 +622,139 @@
       "asset_id": "zoeos-facial-iris-purple-highlighted",
       "purpose": "Iris — purple, with pupil and highlights",
       "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-iris-purple-highlighted-variant-b.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-iris-purple-highlighted-variant-b.jpg",
+      "asset_id": "zoeos-facial-iris-purple-highlighted-variant-b",
+      "purpose": "Iris purple highlighted variant b",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-eyebrows-two-shapes-combined.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-eyebrows-two-shapes-combined.jpg",
+      "asset_id": "zoeos-facial-eyebrows-two-shapes-combined",
+      "purpose": "Eyebrows two shapes combined",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-eye-open-with-brow-variant-a.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-eye-open-with-brow-variant-a.jpg",
+      "asset_id": "zoeos-facial-eye-open-with-brow-variant-a",
+      "purpose": "Eye open with brow variant a",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-eye-open-with-brow-variant-b.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-eye-open-with-brow-variant-b.jpg",
+      "asset_id": "zoeos-facial-eye-open-with-brow-variant-b",
+      "purpose": "Eye open with brow variant b",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-face-front-combined.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-face-front-combined.jpg",
+      "asset_id": "zoeos-facial-face-front-combined",
+      "purpose": "Face front combined",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-open-tongue-visible.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-open-tongue-visible.jpg",
+      "asset_id": "zoeos-facial-mouth-open-tongue-visible",
+      "purpose": "Mouth open tongue visible",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-closed-variant-c.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-closed-variant-c.jpg",
+      "asset_id": "zoeos-facial-mouth-closed-variant-c",
+      "purpose": "Mouth closed variant c",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-smile-teeth-closed.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-smile-teeth-closed.jpg",
+      "asset_id": "zoeos-facial-mouth-smile-teeth-closed",
+      "purpose": "Mouth smile teeth closed",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-smile-open-teeth.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-smile-open-teeth.jpg",
+      "asset_id": "zoeos-facial-mouth-smile-open-teeth",
+      "purpose": "Mouth smile open teeth",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-open-tongue-extended-variant-c.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-open-tongue-extended-variant-c.jpg",
+      "asset_id": "zoeos-facial-mouth-open-tongue-extended-variant-c",
+      "purpose": "Mouth open tongue extended variant c",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-closed-variant-d.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-closed-variant-d.jpg",
+      "asset_id": "zoeos-facial-mouth-closed-variant-d",
+      "purpose": "Mouth closed variant d",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-closed-variant-e.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-closed-variant-e.jpg",
+      "asset_id": "zoeos-facial-mouth-closed-variant-e",
+      "purpose": "Mouth closed variant e",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-closed-variant-f.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-closed-variant-f.jpg",
+      "asset_id": "zoeos-facial-mouth-closed-variant-f",
+      "purpose": "Mouth closed variant f",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-open-tongue-extended-with-edge-content.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-open-tongue-extended-with-edge-content.jpg",
+      "asset_id": "zoeos-facial-mouth-open-tongue-extended-with-edge-content",
+      "purpose": "Mouth open tongue extended with edge content",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-parted-variant-b.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-parted-variant-b.jpg",
+      "asset_id": "zoeos-facial-mouth-parted-variant-b",
+      "purpose": "Mouth parted variant b",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-eye-open-skin-patch-variant-a.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-eye-open-skin-patch-variant-a.jpg",
+      "asset_id": "zoeos-facial-eye-open-skin-patch-variant-a",
+      "purpose": "Eye open skin patch variant a",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-eye-open-skin-patch-variant-b.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-eye-open-skin-patch-variant-b.jpg",
+      "asset_id": "zoeos-facial-eye-open-skin-patch-variant-b",
+      "purpose": "Eye open skin patch variant b",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-eyelid-closed-skin-variant-a.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-eyelid-closed-skin-variant-a.jpg",
+      "asset_id": "zoeos-facial-eyelid-closed-skin-variant-a",
+      "purpose": "Eyelid closed skin variant a",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-eyelid-closed-skin-variant-b.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-eyelid-closed-skin-variant-b.jpg",
+      "asset_id": "zoeos-facial-eyelid-closed-skin-variant-b",
+      "purpose": "Eyelid closed skin variant b",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
     }
   ],
   "files": {
@@ -660,13 +793,18 @@
       "version": "1.0",
       "date": "2026-10-06",
       "change": "Registered ten supplied facial source parts with preserved original JPEGs, descriptive layer names and candidate mouth/eye controls; alignment, transparency and keyforms remain authoring work."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-06",
+      "change": "Registered 28 additional facial submissions from batches 6–8 as 19 new original JPEGs with nine repeated submissions, preserving all provenance. Facial inventory now has 29 unique sources; source transparency, feature alignment and keyforms remain pending."
     }
   ],
   "approved_asset_registry": {
     "file": "zoeos_ui/assets/approved/registry.json",
     "url": "/assets/approved/registry.json",
     "registry_id": "zoeos-approved-model-assets-v1",
-    "unique_asset_count": 35,
+    "unique_asset_count": 54,
     "purpose": "Owner-approved anatomy, facial parts, full-body views, character sheets and stylized likeness references for authoring and GUI preview",
     "target": "live2d",
     "compiled_model_ready": false
@@ -722,14 +860,37 @@
         "zoeos-facial-eyelid-closed-flat-variant-b",
         "zoeos-facial-mouth-parted-teeth",
         "zoeos-facial-mouth-closed-variant-b",
-        "zoeos-facial-iris-purple-highlighted"
+        "zoeos-facial-iris-purple-highlighted",
+        "zoeos-facial-iris-purple-highlighted-variant-b",
+        "zoeos-facial-eyebrows-two-shapes-combined",
+        "zoeos-facial-eye-open-with-brow-variant-a",
+        "zoeos-facial-eye-open-with-brow-variant-b",
+        "zoeos-facial-face-front-combined",
+        "zoeos-facial-mouth-open-tongue-visible",
+        "zoeos-facial-mouth-closed-variant-c",
+        "zoeos-facial-mouth-smile-teeth-closed",
+        "zoeos-facial-mouth-smile-open-teeth",
+        "zoeos-facial-mouth-open-tongue-extended-variant-c",
+        "zoeos-facial-mouth-closed-variant-d",
+        "zoeos-facial-mouth-closed-variant-e",
+        "zoeos-facial-mouth-closed-variant-f",
+        "zoeos-facial-mouth-open-tongue-extended-with-edge-content",
+        "zoeos-facial-mouth-parted-variant-b",
+        "zoeos-facial-eye-open-skin-patch-variant-a",
+        "zoeos-facial-eye-open-skin-patch-variant-b",
+        "zoeos-facial-eyelid-closed-skin-variant-a",
+        "zoeos-facial-eyelid-closed-skin-variant-b"
       ],
       "status": "supplied_awaiting_alignment_and_keyforms",
-      "source_part_count": 10,
-      "mouth_states": 5,
-      "eyelid_states": 4,
-      "iris_sources": 1,
-      "authoring_note": "Supplied separate mouth, eyelid and iris artwork is registered. Anatomical eye sides and feature placements need verification before rigging; existing compiled facial controls remain inactive."
+      "source_part_count": 29,
+      "mouth_states": 15,
+      "eyelid_states": 6,
+      "iris_sources": 2,
+      "authoring_note": "Supplied facial sources include mouth states, closed lids, open eyes, irises, a combined eyebrow pair and a painted face base. Exact duplicate submissions share one registered original. Eye sides and placements need verification; combined facial paint needs subdivision, transparent extraction, face underpaint and actual keyforms before continuous controls can animate.",
+      "source_submission_count": 38,
+      "open_eye_sources": 4,
+      "eyebrow_sources": 1,
+      "combined_face_sources": 1
     }
   }
 }
