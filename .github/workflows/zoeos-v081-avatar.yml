@@ -89,6 +89,7 @@ jobs:
           node --test tests/zoecode_ui.test.cjs
           node --test tests/model_assets.test.js
           node --test tests/live2d_authoring.test.js
+          node --test tests/live2d_motion.test.js tests/live2d_package.test.js tests/live2d_wardrobe.test.js
           node --test tests/chat_attachments.test.js
           node --test tests/animation_setup.test.js
 

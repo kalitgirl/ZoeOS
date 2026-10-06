@@ -2,8 +2,11 @@
 
 This directory contains the build recipes and handoff notes for a layered Zoe rig.
 The transparent cutouts and preview controls are a **draft authoring package**.
-They are not a completed Cubism model. No `.cmo3`, `.moc3` or `.model3.json` is
-claimed by this package.
+They are not a completed Cubism model. A separate genuine `.cmo3`/`.moc3` draft
+export of these earlier layers is now available under
+[`export-draft`](../../zoeos_ui/assets/live2d/zoe/export-draft/README.md).
+That export does not supply the latest likeness or missing facial/joint artwork,
+and it is not activated in the main UI.
 
 The draft uses the owner's approved **base skin model**,
 `zoeos_ui/assets/approved/zoeos-character-full-body-front-black-background.jpg`.
