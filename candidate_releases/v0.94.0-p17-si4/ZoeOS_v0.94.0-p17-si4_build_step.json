@@ -1,0 +1,104 @@
+{
+  "schema": "zoeos.verified-build-step.v1",
+  "version": "0.94.0-p17-si4",
+  "name": "Stable Planning Receipt Reconciliation",
+  "product": "Zoeevolution",
+  "repository": "kalitgirl/ZoeOS",
+  "status": "locally_verified_candidate_requires_exact_branch_remote_validation",
+  "stable_base": {
+    "version": "0.94.0-p17",
+    "artifact": "releases/v0.94.0-p17/ZoeOS_v0.94.0-p17_stable_step.json",
+    "artifact_sha256": "1dbe200d91e7b054c3902cf48e1d495ab8d290dee2f507891174be6b18d669de",
+    "canonical": true
+  },
+  "verified_parent_step": {
+    "version": "0.94.0-p17-si3",
+    "artifact": "candidate_releases/v0.94.0-p17-si3/ZoeOS_v0.94.0-p17-si3_build_step.json",
+    "artifact_sha256": "4f0b60dce20db456f130c968b0c609813012ab010766957a12ecf7f3bddf7473",
+    "bundle_sha256": "0eed10d251320225e9a666a0e635172232074dab749d655199652f142b259bf9",
+    "verification_source": "previous locally verified p17-si3 artifact; both artifact and bundle checksums reverified before this step"
+  },
+  "observed_repository": {
+    "default_branch": "main",
+    "main_commit": "904ebaeb13b925ced403a7d5b90cf7e8727bc554",
+    "main_commit_message": "Merge ChatBox attachments and Wan LightX2V ComfyUI runtime",
+    "canonical_release_head": "v0.94.0-p17",
+    "existing_candidate_head": "v0.94.0-p18"
+  },
+  "implementation": {
+    "component": "StablePlanningReceipt",
+    "component_version": "0.1.0",
+    "files": [
+      "skills/evolution/stable_planning_receipt.py",
+      "skills/evolution/stable_planning_receipt_manifest.json",
+      "skills/evolution/STABLE_PLANNING_RECEIPT.md",
+      "tests/test_evolution_stable_planning_receipt.py"
+    ],
+    "verified_parent_dependency_files": [
+      "skills/evolution/stable_next_step_plan.py",
+      "tests/test_evolution_stable_next_step_plan.py",
+      "tests/fixtures/evolution_stable_state_inspection_si1.json"
+    ]
+  },
+  "capability": {
+    "fingerprint_only_plan_receipt": true,
+    "binds_inspection_plan_and_handoff": true,
+    "derives_expected_stable_outcome_candidate_id": true,
+    "reconciles_only_fingerprint_valid_outcomes": true,
+    "rejects_candidate_or_handoff_drift": true,
+    "rejects_unknown_outcome_authority_keys": true,
+    "verified_success_requires_fresh_inspection_before_follow_up": true,
+    "verified_failure_stops_for_owner_review": true,
+    "reconciler_writes_learning": false
+  },
+  "sample_verified_flow": {
+    "inspection_fingerprint_sha256": "c64ed322de7b045e578d1f574fdfee161dae9cab9050181204ff2134dc261445",
+    "plan_fingerprint_sha256": "847bcf2a7d9e1153ac34bf4cf04b13be9da8abb72f9ab00add6af82249af7473",
+    "receipt_fingerprint_sha256": "7752252caf910a088259ba18f118f48b4850caa1e88d660076e5c18532be95b2",
+    "expected_candidate_id": "stable-step:0.94.0-p17:b0a40fc4a5018893",
+    "success_reconciliation_fingerprint_sha256": "e833b767b199a4e7f3eb0d7c04994f662467140d11b46d44b0c644d9208c724a",
+    "failure_reconciliation_fingerprint_sha256": "bf3e208189a7b62ea436067dcb6ed6cc80b696a60fa57a9d16b6893579e28b60",
+    "success_follow_up_allowed_only_after_fresh_inspection": true,
+    "failure_follow_up_allowed": false
+  },
+  "authority": {
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_approve": false,
+    "may_self_approve": false,
+    "may_write_learning": false,
+    "may_commit": false,
+    "may_push": false,
+    "may_merge": false,
+    "may_deploy": false,
+    "may_promote": false
+  },
+  "local_validation": {
+    "parent_artifact_checksum_reverified": true,
+    "parent_bundle_checksum_reverified": true,
+    "python_compile": "pass",
+    "parent_planner_regression_tests": {"passed": 8, "failed": 0},
+    "new_receipt_tests": {"passed": 13, "failed": 0},
+    "focused_total": {"passed": 21, "failed": 0},
+    "manifest_json_parse": "pass",
+    "sample_success_reconciliation": "pass",
+    "sample_failure_reconciliation": "pass"
+  },
+  "destination_sync": {
+    "repository_verified": true,
+    "repository_permissions": {"push": true, "admin": true},
+    "branch": "evolution-p17-si4-planning-receipt-20261006",
+    "branch_created_from": "904ebaeb13b925ced403a7d5b90cf7e8727bc554",
+    "implementation_uploaded": false,
+    "reason": "Connected GitHub file write was blocked by the connector safety layer before any source file changed. No remote implementation, CI pass, PR, merge, or promotion is claimed."
+  },
+  "required_remote_validation_before_merge": [
+    "python -m unittest tests.test_evolution_stable_next_step_plan tests.test_evolution_stable_planning_receipt -v",
+    "full repository test_evolution*.py suite",
+    "versioned Evolution release-integrity smoke appropriate to the branch",
+    "exact-head ZoeOS runtime validation",
+    "exact-head ZoeOS source snapshot",
+    "exact-head ZoeSurfaceCorrect integration"
+  ],
+  "next_safe_step": "Land the verified p17-si1 through p17-si4 self-maintenance components on the isolated ZoeOS branch, expose receipt creation/reconciliation only through a host-owned Evolution service path, run exact-head repository validation, and keep execution, learning-write, approval, Git and promotion authority outside the autonomous planning surface."
+}
