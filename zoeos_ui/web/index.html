@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/web/voice-attachments.css">
   <link rel="stylesheet" href="/web/integration-layout.css">
   <link rel="stylesheet" href="/web/model-assets.css">
+  <link rel="stylesheet" href="/web/live2d-authoring.css">
   <style>
     .runtime-panels {
       grid-column: 1 / -1;
@@ -140,6 +141,26 @@
           </div>
         </div>
       </section>
+      <section id="live2DAuthoringPanel" class="model-assets live2d-authoring" aria-label="Live2D authoring preview" hidden>
+        <header><h3>Live2D authoring</h3><span id="live2DAuthoringStatus" class="model-assets-status" role="status">Loading authored layers…</span></header>
+        <p id="live2DModelName" class="live2d-layer-details">Layered rig draft · Cubism export pending</p>
+        <div id="live2DDownloads" class="live2d-downloads" hidden><a id="live2DPSDDownload" hidden>Download layered PSD</a><a href="/assets/live2d/zoe/authoring.json" download>Download draft rig data</a></div>
+        <button id="live2DAuthoringRetry" type="button" hidden>Retry authoring preview</button>
+        <div class="live2d-authoring-layout">
+          <div><canvas id="live2DAuthoringCanvas" width="450" height="1024" role="img" aria-label="Zoe layered rig preview"></canvas><p id="live2DLayerDetails" class="live2d-layer-details"></p></div>
+          <div class="live2d-controls">
+            <label for="live2DLayerSelect">Rig layer</label><select id="live2DLayerSelect" disabled><option>Loading…</option></select>
+            <p class="live2d-downloads"><a id="live2DLayerDownload" hidden>Download selected PNG layer</a></p>
+            <label class="live2d-toggle"><input id="live2DLayerVisible" type="checkbox" checked disabled> Show selected layer</label>
+            <label class="live2d-toggle"><input id="live2DLayerIsolate" type="checkbox" disabled> Isolate selected layer</label>
+            <label class="live2d-toggle"><input id="live2DShowMesh" type="checkbox" disabled> Show authored mesh</label>
+            <div class="live2d-actions"><button id="live2DUsePose" type="button" disabled>Use Zoe’s pose</button><button id="live2DResetPose" type="button" disabled>Reset pose</button></div>
+            <label class="live2d-toggle"><input id="live2DFollowPose" type="checkbox" disabled> Follow Zoe’s pose</label>
+            <div id="live2DParameters"></div>
+            <details><summary>Deformer hierarchy</summary><ul id="live2DDeformerTree"></ul></details>
+          </div>
+        </div>
+      </section>
       <div class="same-shell-note">Zoe and the primary ChatBox stay with you here. This is still the same ZoeOS application.</div>
     </section>
     <section id="surfaceCorrectResult" class="surfacecorrect-result glass" aria-live="polite" aria-label="ZoeSurfaceCorrect result" hidden></section>
@@ -174,6 +195,7 @@
 <script src="/web/integrated-rig.js"></script>
 <script src="/web/app.js"></script>
 <script src="/web/model-assets.js"></script>
+<script src="/web/live2d-authoring.js"></script>
 <script src="/web/voice-attachments.js"></script>
 <script src="/web/rig.js"></script>
 <script src="/web/rig-status.js"></script>
