@@ -4,10 +4,15 @@ import argparse
 import json
 import mimetypes
 import os
+import re
+import signal
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from Zoeanimation.runner import AnimationRunner
+from Zoeanimation.backend_manager import BackendManager
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.voicegen.studio import create_voice_studio_handler
 from skills.zoeforge.runner import ZoeForgeRunner
@@ -17,8 +22,10 @@ from skills.surfacecorrect.service import SurfaceCorrectRunner, PERMISSIONS as S
 from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession, normalize_chat_text
 from zoeos_integration.connectivity import ConnectivityState
 from zoeos_integration.execution_learning import ExecutionLearningLedger
+from zoeos_integration.chat_upload_store import ChatUploadStore
 from zoeos_integration.orchestrator import ZoeOrchestrator
 from zoeos_integration.skill_registry import SkillRegistry
+from zoeos_integration.skill_execution import SkillExecutionError
 from zoeos_integration.zoecode_host import OwnerSessionGate, ZoeCodeHost, ZoeCodeHostError
 from .runtime import ZoeVisualRuntime
 
@@ -30,6 +37,30 @@ RUNTIME = ZoeVisualRuntime()
 ZOEFORGE = ZoeForgeRunner()
 VOICEGEN = ZoeVoiceGenRunner(PROJECT_ROOT / ".zoeos_runtime" / "voicegen")
 SURFACECORRECT = SurfaceCorrectRunner(PROJECT_ROOT / ".zoeos_runtime" / "surfacecorrect")
+CHAT_UPLOADS = ChatUploadStore(PROJECT_ROOT / ".zoeos_runtime" / "chat_uploads")
+def _animation_environment() -> dict:
+    config = PROJECT_ROOT / ".zoeos_runtime" / "animation" / "backend.json"
+    env = dict(os.environ)
+    if not env.get("ZOEANIMATION_COMFYUI_URL") and config.is_file():
+        try:
+            settings = json.loads(config.read_text(encoding="utf-8"))
+            if isinstance(settings.get("comfyui_url"), str):
+                env["ZOEANIMATION_COMFYUI_URL"] = settings["comfyui_url"]
+        except (OSError, ValueError, TypeError):
+            pass
+    return env
+
+
+ANIMATION = AnimationRunner(PROJECT_ROOT / ".zoeos_runtime", env=_animation_environment(), uploads_root=CHAT_UPLOADS.root)
+
+
+def _refresh_animation_backend() -> None:
+    """Connect a completed in-app installation without restarting the shell."""
+    ANIMATION.env = _animation_environment()
+    ANIMATION.backend_url = ANIMATION.env.get("ZOEANIMATION_COMFYUI_URL", "").strip().rstrip("/")
+
+
+ANIMATION_BACKEND = BackendManager(PROJECT_ROOT, on_configured=_refresh_animation_backend)
 SKILL_REGISTRY, SKILL_IDS = SkillRegistry.discover(PROJECT_ROOT / "skills")
 
 
@@ -143,6 +174,38 @@ def _voice_execute(payload: dict) -> dict:
     raise RuntimeError(f"voice_operation_not_connected:{operation}")
 
 
+def _animation_payload(message: str, attachments: list[dict] | None = None) -> dict:
+    items = attachments or []
+    images = [item for item in items if item.get("category") == "image"]
+    if items and (len(images) != 1 or len(items) != 1):
+        raise ValueError("Attach one source image for Wan image-to-video; video and document inputs are for chat analysis.")
+    prompt = re.sub(r"^/skill\s+animation\s*", "", message, flags=re.I).strip()
+    return {
+        "prompt": prompt,
+        "operation": "image_to_video" if images else "text_to_video",
+        **({"source_image": images[0]} if images else {}),
+    }
+
+
+def _animation_execute(payload: dict) -> dict:
+    result = ANIMATION.execute(payload)
+    if not result.get("ok"):
+        # Retain the backend job ID and status across the orchestrator, while
+        # excluding artifact paths/URLs from every unsuccessful outcome.
+        summary = {key: result[key] for key in ("ok", "status", "error", "message", "prompt_id", "backend", "profile_id", "blockers") if key in result}
+        summary["ok"] = False
+        pending = result.get("status") == "pending" and isinstance(result.get("prompt_id"), str) and bool(result["prompt_id"])
+        if pending:
+            summary["can_resubmit"] = False
+        raise SkillExecutionError(result.get("message") or result.get("error") or "animation_execution_failed",
+                                  result_summary=summary, pending=pending)
+    # Local paths stay in the trusted host; the browser receives an artifact ID.
+    result.pop("artifact_path", None)
+    artifact_id = result["artifact_id"]
+    result["video_url"] = f"/api/animation/artifact?artifact_id={artifact_id}"
+    return result
+
+
 def _learning_status() -> dict:
     verification = EXECUTION_LEDGER.verify_integrity()
     if not verification.ok:
@@ -173,6 +236,13 @@ COGNITIVE = ZoeCognitiveSession(
     SKILL_REGISTRY,
     ORCHESTRATOR,
     bindings={
+        "animation": SkillBinding(
+            executor=_animation_execute,
+            permissions=frozenset({"files.read", "models.use", "workspace.write"}),
+            health=lambda: bool(ANIMATION.health().get("generation_ready")),
+            payload_builder=_animation_payload,
+            attachment_payload_builder=_animation_payload,
+        ),
         "evolution": SkillBinding(
             executor=EVOLUTION.execute,
             permissions=EVOLUTION_PERMISSIONS,
@@ -198,6 +268,7 @@ COGNITIVE = ZoeCognitiveSession(
     },
     execution_event_hook=EXECUTION_LEDGER,
     learning_signals_provider=EXECUTION_LEDGER.learning_signals,
+    attachment_resolver=CHAT_UPLOADS.resolve,
 )
 RUNTIME.attach_cognitive_session(COGNITIVE)
 
@@ -242,6 +313,27 @@ class ZoeHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         query = parse_qs(parsed.query)
+        if parsed.path == "/api/chat/attachments" or parsed.path.startswith("/api/animation/"):
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+        if parsed.path == "/api/chat/attachments":
+            try:
+                item = CHAT_UPLOADS.get(query.get("attachment_id", [""])[0])
+            except ValueError:
+                return _json(self, 404, {"ok": False, "error": "attachment_not_found"})
+            return self._serve_private_file(Path(item["path"]), item["content_type"], item["filename"], inline=item["kind"] in {"image", "video", "audio"})
+        if parsed.path == "/api/animation/health":
+            report = ANIMATION.health()
+            return _json(self, 200 if report.get("generation_ready") else 503, report)
+        if parsed.path == "/api/animation/setup":
+            report = ANIMATION_BACKEND.status()
+            report["health"] = ANIMATION.health()
+            return _json(self, 200, report)
+        if parsed.path == "/api/animation/artifact":
+            path = ANIMATION.artifact_path(query.get("artifact_id", [""])[0])
+            if path is None:
+                return _json(self, 404, {"ok": False, "error": "animation_artifact_not_found"})
+            return self._serve_private_file(path, "video/mp4", "Zoe-animation.mp4", inline=True)
         if parsed.path == "/api/evolution/health":
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
@@ -288,7 +380,10 @@ class ZoeHandler(BaseHTTPRequestHandler):
             result = ZOECODE.health(probe_model=True)
             return _json(self, 200 if result.get("model", {}).get("ok") else 503, result)
         if parsed.path == "/api/state":
-            return _json(self, 200, RUNTIME.snapshot())
+            snapshot = RUNTIME.snapshot()
+            if RUNTIME.has_attachment_context() and not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            return _json(self, 200, snapshot)
         if parsed.path == "/api/avatar/capabilities":
             return _json(self, 200, {"ok": True, **RUNTIME.avatar.capabilities()})
         if parsed.path == "/api/cognitive/health":
@@ -332,6 +427,25 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path == "/api/chat/attachments" or parsed.path.startswith("/api/animation/"):
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+        if parsed.path == "/api/chat/attachments":
+            try:
+                raw_length = self.headers.get("Content-Length")
+                if raw_length is None:
+                    return _json(self, 411, {"ok": False, "error": "content_length_required"})
+                length = int(raw_length)
+                item = CHAT_UPLOADS.upload(
+                    self.rfile, length,
+                    parse_qs(parsed.query).get("filename", ["attachment.bin"])[0],
+                    self.headers.get("Content-Type", "application/octet-stream"),
+                )
+                return _json(self, 201, {"ok": True, "attachment": item})
+            except ValueError as exc:
+                return _json(self, 413 if str(exc) == "attachment_too_large" else 400, {"ok": False, "error": str(exc)})
+            except OSError:
+                return _json(self, 500, {"ok": False, "error": "attachment_storage_failed"})
         if parsed.path.startswith("/api/coding/") and not self._coding_authorized():
             return _json(self, 401, {"ok": False, "error": "owner_session_required"})
         try:
@@ -343,6 +457,14 @@ class ZoeHandler(BaseHTTPRequestHandler):
                 raise ValueError("request_body_must_be_object")
         except (ValueError, json.JSONDecodeError):
             return _json(self, 400, {"ok": False, "error": "invalid_json"})
+
+        if parsed.path in {"/api/animation/setup/install", "/api/animation/setup/start"}:
+            if body or parsed.query:
+                return _json(self, 400, {"ok": False, "error": "setup_options_not_supported",
+                                         "message": "Video setup uses ZoeOS's managed installation settings."})
+            result = (ANIMATION_BACKEND.install() if parsed.path.endswith("/install")
+                      else ANIMATION_BACKEND.start())
+            return _json(self, 202 if result.get("accepted") else 409, result)
 
         if parsed.path == "/api/coding/preview":
             try:
@@ -371,12 +493,56 @@ class ZoeHandler(BaseHTTPRequestHandler):
                 return _json(self, 400, {"ok": False, "error": str(exc)})
         if parsed.path == "/api/chat":
             message = str(body.get("message", ""))
+            attachment_ids = body.get("attachment_ids", [])
+            if attachment_ids or RUNTIME.has_attachment_context() or COGNITIVE._detect_skill(normalize_chat_text(message)) == "animation":
+                if not self._coding_authorized():
+                    return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to upload files or generate videos."})
+            try:
+                attachments = CHAT_UPLOADS.resolve(attachment_ids)
+            except ValueError as exc:
+                return _json(self, 400, {"ok": False, "error": str(exc), "message": "That attachment is unavailable. Attach it again before sending."})
             if COGNITIVE._detect_skill(normalize_chat_text(message)) == "evolution" and not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to access Evolution's recorded history."})
             if COGNITIVE._detect_skill(normalize_chat_text(message)) == "surfacecorrect" and not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to access local images with ZoeSurfaceCorrect."})
-            result = RUNTIME.chat(message)
+            result = RUNTIME.chat(message, attachments=attachments, owner_authorized=self._coding_authorized())
+            if result.get("error") == "owner_session_required":
+                return _json(self, 401, result)
+            if result.get("skill_id") == "animation" and not result.get("ok"):
+                report = ANIMATION.health()
+                result.setdefault("metadata", {})["animation_health"] = report
+                if (result.get("execution_receipt") or {}).get("status") == "blocked":
+                    result["message"] = report.get("message") or result["message"]
             return _json(self, 400 if result.get("error") == "empty_message" else 200, result)
+        if parsed.path == "/api/chat/attachments/remove":
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            try:
+                return _json(self, 200, {"ok": True, "removed": CHAT_UPLOADS.remove(body.get("attachment_id"))})
+            except ValueError as exc:
+                return _json(self, 400, {"ok": False, "error": str(exc)})
+        if parsed.path == "/api/animation/generate":
+            try:
+                payload = _animation_payload(str(body.get("prompt", "")), CHAT_UPLOADS.resolve(body.get("attachment_ids", [])))
+                for key in ("width", "height", "frames", "fps", "seed", "negative_prompt"):
+                    if key in body:
+                        payload[key] = body[key]
+                receipt = ORCHESTRATOR.execute_skill(
+                    "animation", _animation_execute, payload=payload,
+                    granted_permissions={"files.read", "models.use", "workspace.write"},
+                    healthy_skills={"animation"} if ANIMATION.health().get("generation_ready") else set(),
+                    event_hook=EXECUTION_LEDGER,
+                )
+                receipt = receipt.to_dict() if hasattr(receipt, "to_dict") else dict(receipt)
+                status = receipt["status"]
+                summary = receipt.get("result_summary") or {}
+                return _json(self, 200 if status == "succeeded" else 202 if status == "pending" else 503,
+                             {"ok": status == "succeeded", "status": status,
+                              **({"prompt_id": summary["prompt_id"]} if summary.get("prompt_id") else {}),
+                              **({"message": summary["message"]} if summary.get("message") else {}),
+                              "execution_receipt": receipt})
+            except ValueError as exc:
+                return _json(self, 400, {"ok": False, "error": str(exc)})
         if parsed.path == "/api/voice/isolate":
             try:
                 result = VOICEGEN.isolate(
@@ -462,6 +628,49 @@ class ZoeHandler(BaseHTTPRequestHandler):
             return _json(self, 202 if result.get("ok") else 409, result)
         return _json(self, 404, {"ok": False, "error": "not_found"})
 
+    def _serve_private_file(self, path: Path, content_type: str, filename: str, *, inline: bool = False):
+        size = path.stat().st_size
+        start, end = 0, size - 1
+        range_header = self.headers.get("Range")
+        status = 200
+        if range_header:
+            match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header)
+            if not match or not any(match.groups()):
+                return _json(self, 416, {"ok": False, "error": "invalid_range"})
+            left, right = match.groups()
+            if left:
+                start = int(left)
+                end = min(int(right), end) if right else end
+            else:
+                start = max(0, size - int(right))
+            if start > end or start >= size:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            status = 206
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Accept-Ranges", "bytes")
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Disposition", ("inline" if inline else "attachment") + '; filename="' + filename.encode("ascii", "replace").decode().replace('"', '_') + '"')
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "sandbox; default-src 'none'")
+        self.end_headers()
+        with path.open("rb") as stream:
+            stream.seek(start)
+            remaining = end - start + 1
+            while remaining:
+                block = stream.read(min(remaining, 1024 * 1024))
+                if not block:
+                    break
+                self.wfile.write(block)
+                remaining -= len(block)
+
     def _serve_voice_audio(self, artifact_id: str):
         path = VOICEGEN.artifact_path(artifact_id)
         if path is None:
@@ -535,6 +744,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=f"Run the ZoeOS v{VERSION} visual shell")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--parent-lease", action="store_true",
+                        help="Stop when the native app closes its stdin lifetime pipe")
     args = parser.parse_args(argv)
     handler, voice_studio = create_voice_studio_handler(ZoeHandler, VOICEGEN, RUNTIME)
     httpd = ThreadingHTTPServer((args.host, args.port), handler)
@@ -542,14 +753,45 @@ def main(argv=None):
     print(f"ZoeOS visual shell: http://{args.host}:{port}")
     print(f"ZoeCode owner session: http://127.0.0.1:{port}/session/{OWNER_SESSION.token}")
     EVOLUTION_CI.start()
+    stopping = threading.Event()
+    previous_sigterm = None
+    if threading.current_thread() is threading.main_thread():
+        previous_sigterm = signal.getsignal(signal.SIGTERM)
+
+        def stop_server(_signum, _frame):
+            # Native app stop/restart sends SIGTERM. Unwind serve_forever so
+            # owned installer/backend processes get the same cleanup as Ctrl-C.
+            if stopping.is_set():
+                return
+            stopping.set()
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            raise KeyboardInterrupt
+
+        signal.signal(signal.SIGTERM, stop_server)
     try:
+        if args.parent_lease:
+            def watch_parent():
+                try:
+                    while not stopping.is_set() and os.read(0, 1):
+                        pass
+                except OSError:
+                    pass
+                if not stopping.is_set():
+                    os.kill(os.getpid(), signal.SIGTERM)
+
+            threading.Thread(target=watch_parent, name="zoeos-native-parent", daemon=True).start()
+        ANIMATION_BACKEND.autostart()
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        stopping.set()
+        ANIMATION_BACKEND.close()
         EVOLUTION_CI.close()
         httpd.server_close()
         voice_studio.close()
+        if previous_sigterm is not None:
+            signal.signal(signal.SIGTERM, previous_sigterm)
 
 
 if __name__ == "__main__":

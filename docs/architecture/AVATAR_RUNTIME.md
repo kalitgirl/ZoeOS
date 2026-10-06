@@ -77,3 +77,9 @@ If WebGL cannot initialize or the canonical texture cannot be loaded into the re
 ## Production rig boundary
 
 v0.8.2 materially improves Zoe beyond whole-character bobbing by independently deforming major body regions, but it remains a single-texture 2.5D rig. A production Live2D/Spine/Rive/3D rig can add artist-authored hand shapes, separate eye/blink layers, brow controls, phoneme/viseme mouth art, true limb occlusion, hair chains and clothing physics. That renderer can replace `rig.js` without replacing the cognitive state controller, skill discovery system or one-app ZoeOS architecture.
+
+The owner's supplied base skin model now has a separate editable layered
+authoring draft, described in [Live2D authoring](LIVE2D_AUTHORING.md). Its Settings
+preview reads the persistent rig's pose without changing it. A compiled Cubism
+model is still pending; the preview's affine keyforms and mesh guides are a
+custom authoring format and do not replace a `.cmo3`/`.moc3` export.

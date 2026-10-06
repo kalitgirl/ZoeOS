@@ -1,5 +1,21 @@
 # Zoe Animation Studio Update Log
 
+## 2026-10-06: In-app video backend installation
+
+- Added install, start, repair and progress controls in ZoeOS Settings and Creations.
+- Added asynchronous owner-session setup routes and a managed ComfyUI installation in ignored local runtime storage.
+- Connected saved backend settings without restarting the app and enabled startup after an explicit install/start.
+- Added owned-process cleanup, native parent lifetime tracking and restart coordination; existing external services retain their process ownership.
+- Kept model inventory, hardware capacity and actual render validation separate from software installation.
+
+## 2026-10-06: ChatBox Wan runtime and image attachments
+
+- Connected the animation skill to a configurable ComfyUI executor and the ChatBox's trusted source-image attachments.
+- Added native high/low four-step workflow construction, backend inventory preflight, uploaded-image conditioning, job polling and validated H.264 MP4 artifact publication.
+- Adapted video export to the tracked ComfyUI 0.33.1 codec schema and the newer format schema. Completed artifacts have provenance and playback/download controls.
+- Added a reproducible isolated ComfyUI installer and checksum-verified paired-LoRA downloads. Large base checkpoints remain separate setup prerequisites.
+- Tested HTTP backend contracts and real video validation without claiming a Wan GPU inference run. Missing base weights or hardware remain visible setup blockers.
+
 ## 2026-10-06: Wan2.2 LightX2V four-step bucket profile
 
 - Registered `KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket` as a Hugging Face storage bucket rather than a model repository.

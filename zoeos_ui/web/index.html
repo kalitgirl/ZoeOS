@@ -12,8 +12,11 @@
   <link rel="stylesheet" href="/web/persistent-presence.css">
   <link rel="stylesheet" href="/web/cognitive-status.css">
   <link rel="stylesheet" href="/web/voice-attachments.css">
+  <link rel="stylesheet" href="/web/chat-attachments.css">
   <link rel="stylesheet" href="/web/integration-layout.css">
   <link rel="stylesheet" href="/web/model-assets.css">
+  <link rel="stylesheet" href="/web/live2d-authoring.css">
+  <link rel="stylesheet" href="/web/animation-setup.css">
   <style>
     .runtime-panels {
       grid-column: 1 / -1;
@@ -125,6 +128,18 @@
 
     <section id="secondaryView" class="secondary-view glass" hidden>
       <p id="secondaryEyebrow" class="eyebrow">Workspace</p><h2 id="secondaryTitle">Projects</h2><p id="secondaryBody"></p>
+      <section id="animationSetupPanel" class="animation-setup" aria-labelledby="animationSetupHeading" hidden>
+        <header><div><p class="eyebrow">ComfyUI · Wan2.2 LightX2V</p><h3 id="animationSetupHeading">Video generation</h3></div><span id="animationSetupBadge" class="animation-setup-badge">Not checked</span></header>
+        <p class="animation-setup-disclosure">Install ComfyUI and its dependencies plus the LightX2V LoRA pair. The two LoRAs download about 2.5 GB; dependencies require additional downloads and disk space. Full Wan checkpoints, the UMT5 text encoder and Wan VAE are also required. Hardware readiness is checked separately below.</p>
+        <p id="animationSetupStatus" class="animation-setup-status" role="status" aria-live="polite">Open this panel to check video setup.</p>
+        <progress id="animationSetupProgress" max="100" aria-label="Video setup progress" hidden></progress>
+        <div class="animation-setup-actions"><button id="animationSetupAction" type="button" disabled>Install video backend</button><button id="animationSetupRepair" type="button" hidden>Repair installation</button><button id="animationSetupRefresh" type="button">Check again</button></div>
+        <div class="animation-setup-checks">
+          <section aria-labelledby="animationSetupModelsHeading"><h4 id="animationSetupModelsHeading">Model files</h4><ul id="animationSetupModels"></ul></section>
+          <section aria-labelledby="animationSetupHardwareHeading"><h4 id="animationSetupHardwareHeading">Hardware</h4><ul id="animationSetupHardware"></ul></section>
+        </div>
+        <ul id="animationSetupBlockers" class="animation-setup-blockers" aria-label="Remaining setup requirements" hidden></ul>
+      </section>
       <section id="modelAssetsPanel" class="model-assets" aria-label="Approved model assets" hidden>
         <header><h3>Approved model assets</h3><span id="modelAssetsStatus" class="model-assets-status" role="status">Loading approved assets…</span></header>
         <label for="modelAssetSelect">Zoe artwork</label>
@@ -137,6 +152,26 @@
             <p class="model-assets-part">Model part: <span id="modelAssetRegion"></span></p>
             <p id="modelAssetReadiness" class="model-assets-readiness"></p>
             <p id="modelAssetLaterality" hidden></p>
+          </div>
+        </div>
+      </section>
+      <section id="live2DAuthoringPanel" class="model-assets live2d-authoring" aria-label="Live2D authoring preview" hidden>
+        <header><h3>Live2D authoring</h3><span id="live2DAuthoringStatus" class="model-assets-status" role="status">Loading authored layers…</span></header>
+        <p id="live2DModelName" class="live2d-layer-details">Layered rig draft · Cubism export pending</p>
+        <div id="live2DDownloads" class="live2d-downloads" hidden><a id="live2DPSDDownload" hidden>Download layered PSD</a><a href="/assets/live2d/zoe/authoring.json" download>Download draft rig data</a></div>
+        <button id="live2DAuthoringRetry" type="button" hidden>Retry authoring preview</button>
+        <div class="live2d-authoring-layout">
+          <div><canvas id="live2DAuthoringCanvas" width="450" height="1024" role="img" aria-label="Zoe layered rig preview"></canvas><p id="live2DLayerDetails" class="live2d-layer-details"></p></div>
+          <div class="live2d-controls">
+            <label for="live2DLayerSelect">Rig layer</label><select id="live2DLayerSelect" disabled><option>Loading…</option></select>
+            <p class="live2d-downloads"><a id="live2DLayerDownload" hidden>Download selected PNG layer</a></p>
+            <label class="live2d-toggle"><input id="live2DLayerVisible" type="checkbox" checked disabled> Show selected layer</label>
+            <label class="live2d-toggle"><input id="live2DLayerIsolate" type="checkbox" disabled> Isolate selected layer</label>
+            <label class="live2d-toggle"><input id="live2DShowMesh" type="checkbox" disabled> Show authored mesh</label>
+            <div class="live2d-actions"><button id="live2DUsePose" type="button" disabled>Use Zoe’s pose</button><button id="live2DResetPose" type="button" disabled>Reset pose</button></div>
+            <label class="live2d-toggle"><input id="live2DFollowPose" type="checkbox" disabled> Follow Zoe’s pose</label>
+            <div id="live2DParameters"></div>
+            <details><summary>Deformer hierarchy</summary><ul id="live2DDeformerTree"></ul></details>
           </div>
         </div>
       </section>
@@ -153,10 +188,15 @@
   </section>
 
   <form id="chatForm" class="chatbox glass neon-chatbox" autocomplete="off">
-    <div id="voiceArtifactTray" class="voice-artifact-tray" hidden></div>
-    <div id="chatAttachmentTray" class="chat-attachment-tray" hidden></div>
+    <div id="chatAttachmentStack" class="chat-attachment-stack">
+      <div id="voiceArtifactTray" class="voice-artifact-tray" hidden></div>
+      <div id="chatAttachmentTray" class="chat-attachment-tray" hidden></div>
+      <div id="chatFileTray" class="chat-file-tray" aria-label="Chat attachments" hidden></div>
+    </div>
     <button type="button" class="heart-chat" aria-label="Zoe">♡</button>
-    <button type="button" id="attachBtn" class="attach-audio" aria-label="Attach audio for ZoeVoiceGen" title="Attach audio">＋</button>
+    <button type="button" id="chatFileAttachBtn" class="attach-file" aria-label="Attach files, images or videos" title="Attach files, images or videos" aria-controls="chatFileTray"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 12.5 6.4-6.4a3 3 0 0 1 4.2 4.2l-8.3 8.3a5 5 0 0 1-7.1-7.1l8-8a2 2 0 0 1 2.8 2.8l-7.7 7.7a1 1 0 0 0 1.4 1.4l6.5-6.5"/></svg></button>
+    <input id="chatFileInput" type="file" multiple hidden>
+    <button type="button" id="attachBtn" class="attach-audio" aria-label="Attach audio for ZoeVoiceGen" title="Attach audio for ZoeVoiceGen">♫</button>
     <input id="chatAttachmentInput" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac" multiple hidden>
     <input id="chatInput" maxlength="4000" placeholder="Give Zoe a task or ask a question…" aria-label="Give Zoe a task or ask a question">
     <button type="button" id="micBtn" class="mic" aria-label="Speak to Zoe">◉</button>
@@ -174,6 +214,9 @@
 <script src="/web/integrated-rig.js"></script>
 <script src="/web/app.js"></script>
 <script src="/web/model-assets.js"></script>
+<script src="/web/live2d-authoring.js"></script>
+<script src="/web/animation-setup.js"></script>
+<script src="/web/chat-attachments.js"></script>
 <script src="/web/voice-attachments.js"></script>
 <script src="/web/rig.js"></script>
 <script src="/web/rig-status.js"></script>

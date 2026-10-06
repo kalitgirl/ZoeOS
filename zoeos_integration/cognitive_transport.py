@@ -24,7 +24,7 @@ class CognitiveReply:
 
 
 class CognitiveTransport:
-    """Renderer- and provider-neutral text generation contract for ZoeOS."""
+    """Renderer- and provider-neutral conversation generation contract."""
 
     name = "unconfigured"
 
@@ -136,6 +136,7 @@ class OpenAIResponsesTransport(CognitiveTransport):
             "prompt_cache_mode": self.prompt_cache_mode,
             "prompt_cache_ttl": self.prompt_cache_ttl,
             "network_probe_performed": False,
+            "attachment_inputs": ["images", "pdf", "extracted_text", "sampled_video_frames"],
         }
 
     @staticmethod
@@ -148,7 +149,31 @@ class OpenAIResponsesTransport(CognitiveTransport):
             # Trusted host instructions have their own top-level field.
             if role not in {"user", "assistant"}:
                 continue
-            content = str(item.get("content", "")).strip()
+            raw_content = item.get("content", "")
+            if isinstance(raw_content, list):
+                content = []
+                for part in raw_content:
+                    if not isinstance(part, dict):
+                        continue
+                    part_type = part.get("type")
+                    if part_type == "input_text" and isinstance(part.get("text"), str) and part["text"].strip():
+                        content.append({"type": "input_text", "text": part["text"]})
+                    elif role == "user" and part_type == "input_image":
+                        image_url = part.get("image_url")
+                        if isinstance(image_url, str) and image_url.startswith((
+                            "data:image/jpeg;base64,", "data:image/png;base64,",
+                            "data:image/webp;base64,", "data:image/gif;base64,",
+                        )):
+                            detail = part.get("detail", "auto")
+                            content.append({"type": "input_image", "image_url": image_url,
+                                            "detail": detail if detail in {"auto", "low", "high"} else "auto"})
+                    elif role == "user" and part_type == "input_file":
+                        file_data = part.get("file_data")
+                        if isinstance(file_data, str) and file_data.startswith("data:application/pdf;base64,"):
+                            content.append({"type": "input_file", "filename": str(part.get("filename") or "attachment.pdf")[:180],
+                                            "file_data": file_data})
+            else:
+                content = str(raw_content).strip()
             if not content:
                 continue
             out.append({"role": role, "content": content})
@@ -296,11 +321,25 @@ class LocalFallbackTransport(CognitiveTransport):
 
     def generate(self, messages: Iterable[dict], *, instructions: str) -> CognitiveReply:
         last = ""
+        attachments = []
         for item in messages:
             if item.get("role") == "user":
-                last = str(item.get("content", "")).strip()
+                content = item.get("content", "")
+                if isinstance(content, list):
+                    last = "\n".join(part.get("text", "") for part in content if isinstance(part, dict) and part.get("type") == "input_text").strip()
+                else:
+                    last = str(content).strip()
+                attachments = item.get("attachments") or []
         if not last:
             return CognitiveReply(False, provider=self.name, error="empty_message")
+        if attachments:
+            names = ", ".join(json.dumps(str(item.get("filename") or "attachment"), ensure_ascii=False) for item in attachments)
+            return CognitiveReply(
+                False,
+                text=f"I received {names}. The Cognitive Core model is not configured on this machine, so I can’t analyze their contents yet. "
+                     "Set OPENAI_API_KEY on the ZoeOS server to enable attachment analysis, or use a ready, connected skill.",
+                provider=self.name, model="local-fallback", error="attachment_analysis_provider_not_configured",
+            )
         text = (
             "I’m Zoe, the AI agent in ZoeOS. I’m currently in local fallback mode: only ready, connected "
             "skills can execute, and the full Cognitive Core model is not configured on this machine yet. "

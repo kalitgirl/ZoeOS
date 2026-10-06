@@ -30,6 +30,12 @@ Third-party code and model weights are not vendored into this folder by default.
 
 ## Wan2.2 LightX2V four-step LoRAs
 
+ZoeOS provides **Install video backend**, **Start video backend** and
+**Repair installation** in Settings and Creations. Its managed installer and
+process lifecycle keep ComfyUI dependencies and downloaded LoRAs in local
+runtime storage and report model/hardware readiness separately. See the
+[in-app setup and runtime guide](../docs/WAN_RUNTIME.md).
+
 The owner's Hugging Face bucket
 `KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket` contains paired
 high/low-noise LoRAs for Wan2.2. The preset
@@ -44,9 +50,14 @@ and recorded workflow settings. List profiles with
 `python -m Zoeanimation.model_profiles wan22-lightx2v-4step-uncensored --models-root /path/to/ComfyUI/models`.
 See [setup instructions and execution limits](adapters/wan22/README.md).
 
-The animation skill's production ChatBox executor remains unconnected.
 Preparation and local file checks do not download, load or render a model;
 existing unpinned backend choices remain unchanged.
+
+The [Wan runtime bridge](../docs/WAN_RUNTIME.md) provides an actual configurable
+ComfyUI executor, source-image upload, native paired-LoRA workflow and validated
+MP4 artifacts through the existing ChatBox. Use its health report to distinguish
+missing dependencies from a ready inventory; real render success requires a
+validated backend output.
 
 ## Read-only dependency preflight
 
