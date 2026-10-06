@@ -496,6 +496,13 @@
       "asset_id": "zoeos-anatomy-pelvis-front-closeup",
       "purpose": "Pelvis — front close-up",
       "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-reference-live2d-character-sheet.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-reference-live2d-character-sheet.jpg",
+      "asset_id": "zoeos-reference-live2d-character-sheet",
+      "purpose": "Live2D character reference sheet",
+      "authority": "Owner-approved model authoring reference"
     }
   ],
   "files": {
@@ -514,14 +521,19 @@
       "version": "1.0",
       "date": "2026-10-03",
       "change": "Registered 17 unique owner-approved anatomy and full-body source images with named model parts, source provenance, and GUI previews."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-06",
+      "change": "Registered the supplied Live2D character sheet as a named composite authoring reference, preserving its original JPEG bytes."
     }
   ],
   "approved_asset_registry": {
     "file": "zoeos_ui/assets/approved/registry.json",
     "url": "/assets/approved/registry.json",
     "registry_id": "zoeos-approved-model-assets-v1",
-    "unique_asset_count": 17,
-    "purpose": "Owner-approved body artwork and full-body views for model authoring and GUI reference preview",
+    "unique_asset_count": 18,
+    "purpose": "Owner-approved body artwork, full-body views and character sheets for model authoring and GUI reference preview",
     "target": "live2d",
     "compiled_model_ready": false
   }

@@ -1,9 +1,16 @@
 # Approved Zoe model artwork
 
-The owner's 18 uploaded images are registered as 17 unique source images in
+The owner's 19 uploaded images are registered as 18 unique source images in
 `zoeos_ui/assets/approved/`. The repeated vulva close-up has one file and two
 source-attachment entries. All JPEG bytes, dimensions and backgrounds are
 preserved.
+
+The third upload adds `zoeos-reference-live2d-character-sheet.jpg` as a whole
+composite reference under **Reference sheets**. Its
+`Reference_Live2D_CharacterSheet` binding covers turnaround, expression,
+clothing, face/body part and hair references, plus suggested layer order. The
+sheet's internal drawings are part of one opaque JPEG; they are not separate
+transparent layers or exported model parts.
 
 Open **Creations** or **Settings** in the existing ZoeOS GUI and use **Approved
 model assets** to inspect the named artwork. Selecting an image previews the

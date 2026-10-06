@@ -30,14 +30,14 @@ class ApprovedModelAssetTests(unittest.TestCase):
     def test_registry_has_unique_named_artwork_and_layers(self):
         self.assertEqual(self.registry["schema_version"], 1)
         self.assertTrue(self.registry["registry_id"])
-        self.assertEqual(len(self.assets), 17)
+        self.assertEqual(len(self.assets), 18)
         for field in ("id", "filename", "name", "sha256"):
             values = [asset[field] for asset in self.assets]
-            self.assertEqual(len(set(values)), 17, field)
+            self.assertEqual(len(set(values)), 18, field)
         layers = [asset["binding"]["layer_name"] for asset in self.assets]
-        self.assertEqual(len(set(layers)), 17)
+        self.assertEqual(len(set(layers)), 18)
         self.assertEqual(Counter(asset["kind"] for asset in self.assets),
-                         {"anatomy": 14, "character": 3})
+                         {"anatomy": 14, "character": 3, "reference": 1})
 
     def test_artwork_paths_cannot_escape_the_approved_directory(self):
         for asset in self.assets:
@@ -64,7 +64,14 @@ class ApprovedModelAssetTests(unittest.TestCase):
                     self.assertEqual(Image.MIME[image.format], asset["mime_type"])
                     self.assertNotIn("A", image.getbands())
                     background = asset["opaque_background"]
-                    self.assertIn(background, {"white", "black"})
+                    self.assertIn(background, {"white", "black", "mixed"})
+                    if background == "mixed":
+                        # A composite reference page has content at its edges;
+                        # only the character sheet may opt out of corner checks.
+                        self.assertEqual(asset["kind"], "reference")
+                        self.assertEqual(asset["region"], "character_sheet")
+                        self.assertEqual(asset["id"], "zoeos-reference-live2d-character-sheet")
+                        continue
                     rgb = image.convert("RGB")
                     for point in ((0, 0), (image.width - 1, 0),
                                   (0, image.height - 1),
@@ -75,7 +82,7 @@ class ApprovedModelAssetTests(unittest.TestCase):
                         else:
                             self.assertLessEqual(max(pixel), 10)
 
-    def test_both_upload_batches_are_preserved_and_duplicate_is_shared(self):
+    def test_all_upload_batches_are_preserved_and_duplicate_is_shared(self):
         sources = {}
         for asset in self.assets:
             self.assertTrue(asset["source_attachments"])
@@ -86,9 +93,24 @@ class ApprovedModelAssetTests(unittest.TestCase):
                 sources[key] = asset["id"]
         expected = {(1, order) for order in range(1, 11)}
         expected.update((2, order) for order in range(1, 9))
+        expected.add((3, 1))
         self.assertEqual(set(sources), expected)
+        self.assertEqual(len(sources), 19)
         self.assertEqual(sources[(1, 10)], sources[(2, 6)])
-        self.assertEqual(sorted(Counter(sources.values()).values()), [1] * 16 + [2])
+        self.assertEqual(sorted(Counter(sources.values()).values()), [1] * 17 + [2])
+
+    def test_character_sheet_preserves_the_uploaded_composite(self):
+        sheets = [asset for asset in self.assets if asset["kind"] == "reference"]
+        self.assertEqual(len(sheets), 1)
+        sheet = sheets[0]
+        self.assertEqual(sheet["id"], "zoeos-reference-live2d-character-sheet")
+        raw = (APPROVED / sheet["filename"]).read_bytes()
+        # Retain an independent digest of the original upload, so changing
+        # both the image and registry checksum cannot hide a crop or re-encode.
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "c72f1995a21cbe14df5c82a718464aa33a220eec5899739323c8a392bedd8a46")
+        with Image.open(io.BytesIO(raw)) as image:
+            self.assertEqual(image.size, (1280, 960))
 
     def test_source_artwork_does_not_claim_compiled_live2d_readiness(self):
         self.assertEqual(self.registry["model"]["target"], "live2d")
@@ -164,7 +186,7 @@ class ApprovedModelAssetHTTPTests(unittest.TestCase):
         self.assertEqual(headers.get_content_type(), "application/json")
         self.assertEqual(raw, REGISTRY.read_bytes())
         assets = json.loads(raw)["assets"]
-        self.assertEqual(len(assets), 17)
+        self.assertEqual(len(assets), 18)
         for asset in assets:
             with self.subTest(asset=asset["id"]):
                 status, headers, raw = self.request(asset["url"])

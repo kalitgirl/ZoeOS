@@ -189,15 +189,29 @@ test('selecting a named reference updates the real preview and authoring metadat
   assert.equal(h.element('modelAssetPreview').src, asset.url, 'an invalid selection preserves the previous preview');
 });
 
-test('the selector changes the selected asset through the catalog API', async () => {
+test('the selector includes and previews the composite character sheet as an authoring reference', async () => {
   const h = createHarness();
   await loadCatalog(h);
-  const asset = registry().assets.at(-1);
+  const asset = registry().assets.find(item => item.id === 'zoeos-reference-live2d-character-sheet');
+  assert.ok(asset, 'the composite character sheet is registered');
+  assert.equal(asset.kind, 'reference');
+  const group = h.element('modelAssetSelect').children.find(item => item.label === 'Reference sheets');
+  assert.ok(group, 'reference sheets have their own picker group');
+  assert.ok(group.children.some(option => option.value === asset.id));
   assert.equal(h.element('modelAssetSelect').options.length, registry().assets.length);
   h.element('modelAssetSelect').value = asset.id;
   h.element('modelAssetSelect').emit('change');
   assert.equal(h.element('modelAssetPreview').src, asset.url);
+  assert.equal(h.element('modelAssetPreview').alt, asset.name);
+  assert.equal(h.element('modelAssetName').textContent, asset.name);
+  assert.equal(h.element('modelAssetRegion').textContent, 'character sheet');
+  assert.match(h.element('modelAssetReadiness').textContent, /Rigging required/);
+  assert.equal(h.element('modelAssetLaterality').hidden, true);
   assert.equal(h.api.snapshot().selectedId, asset.id);
+  assert.equal(h.api.forPart('character_sheet')[0].id, asset.id);
+  assert.deepEqual(h.events.at(-1), {
+    assetId: asset.id, semanticPart: 'character_sheet', layerName: 'Reference_Live2D_CharacterSheet',
+  });
 });
 
 test('settings and creations expose the catalog and preserve a loaded selection between views', async () => {
