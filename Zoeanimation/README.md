@@ -35,6 +35,12 @@ and the four-step ComfyUI preset. List profiles with
 See [the setup instructions and execution limits](adapters/wan22/README.md).
 Registration and local file checks do not claim a working ChatBox renderer.
 
+The [Wan runtime bridge](../docs/WAN_RUNTIME.md) provides an actual configurable
+ComfyUI executor, source-image upload, native paired-LoRA workflow and validated
+MP4 artifacts through the existing ChatBox. Use its health report to distinguish
+missing dependencies from a ready inventory; real render success requires a
+validated backend output.
+
 ## Read-only dependency preflight
 
 `preflight.py` is an internal diagnostic API for the animation sub-skill, not a second application or ChatBox. It checks the Python environment in which it runs. It does not inspect another computer, import a generator, install packages, download weights, change settings or submit jobs.

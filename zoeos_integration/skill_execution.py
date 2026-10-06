@@ -5,6 +5,18 @@ import uuid
 
 def _now(): return datetime.now(timezone.utc).isoformat()
 
+class SkillExecutionError(RuntimeError):
+    """A trusted executor's unsuccessful outcome, with safe structured details.
+
+    Pending describes a backend job that outlives this callback; it must never
+    be counted as succeeded or treated as permission to submit the job again.
+    Ordinary exception handling and successful callback semantics are unchanged.
+    """
+    def __init__(self, message, *, result_summary=None, pending=False):
+        super().__init__(message)
+        self.result_summary = dict(result_summary or {})
+        self.pending = bool(pending)
+
 @dataclass(frozen=True)
 class SkillExecutionReceipt:
     execution_id:str
@@ -54,6 +66,10 @@ class SkillExecutionController:
             result=executor(payload)
             summary=result if isinstance(result,dict) else {"type":type(result).__name__}
             receipt=SkillExecutionReceipt(execution_id,skill_id,"succeeded",True,(),tuple(readiness.warnings),True,True,None,summary,created,_now())
+        except SkillExecutionError as exc:
+            status="pending" if exc.pending else "failed"
+            error=None if exc.pending else f"{exc.__class__.__name__}: {exc}"
+            receipt=SkillExecutionReceipt(execution_id,skill_id,status,True,(),tuple(readiness.warnings),True,False,error,exc.result_summary,created,_now())
         except Exception as exc:
             receipt=SkillExecutionReceipt(execution_id,skill_id,"failed",True,(),tuple(readiness.warnings),True,False,f"{exc.__class__.__name__}: {exc}",{},created,_now())
         self._emit(receipt)

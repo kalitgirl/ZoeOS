@@ -30,7 +30,13 @@ jobs:
           python-version: '3.11'
 
       - name: Compile Python
-        run: python -m compileall -q zoeos_integration zoeos_ui skills tests run_zoeos.py
+        run: python -m compileall -q zoeos_integration zoeos_ui skills tests run_zoeos.py Zoeanimation
+
+      - name: Test ChatBox media upload and model context
+        run: python -m unittest discover -s tests -p 'test_chat_*.py' -v
+
+      - name: Test pending and failed host execution outcomes
+        run: python -m unittest discover -s tests -p 'test_skill_execution_outcomes.py' -v
 
       - name: Validate separate skill packages
         run: |
@@ -80,6 +86,7 @@ jobs:
           node --test tests/zoecode_ui.test.cjs
           node --test tests/model_assets.test.js
           node --test tests/live2d_authoring.test.js
+          node --test tests/chat_attachments.test.js
 
       - name: Check painted avatar integration
         run: |
@@ -209,10 +216,11 @@ jobs:
           assert wave_chat['cognitive_provider'] == 'local_avatar_command'
           assert wave_chat['avatar']['gesture'] == 'wave'
 
-          animation_chat=post_json('http://127.0.0.1:8765/api/chat', {'message':'animate this character'})
-          assert animation_chat['skill_id'] == 'animation'
+          animation_chat=post_json('http://127.0.0.1:8765/api/chat', {'message':'animate this character'}, 401)
           assert animation_chat['ok'] is False
-          assert 'not connected' in animation_chat['message'].lower()
+          assert animation_chat['error'] == 'owner_session_required'
+          assert cognitive['executor_bindings']['animation']['executor_connected'] is True
+          assert cognitive['executor_bindings']['animation']['healthy'] is False
 
           voice_chat=post_json('http://127.0.0.1:8765/api/chat', {'message':'tts: hello from Zoe'})
           assert voice_chat['skill_id'] == 'voice'
@@ -238,7 +246,7 @@ jobs:
               'voice_health_truthful_when_unconfigured':'pass',
               'local_fallback_chat':'pass',
               'avatar_chat_command':'pass',
-              'unconnected_animation_truthfulness':'pass',
+              'animation_connected_but_requires_ready_owner_backend':'pass',
               'voice_skill_blocked_without_backend':'pass',
               'voice_api_browser_fallback_signal':'pass',
               'execution_learning_api':'pass'

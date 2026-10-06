@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/web/persistent-presence.css">
   <link rel="stylesheet" href="/web/cognitive-status.css">
   <link rel="stylesheet" href="/web/voice-attachments.css">
+  <link rel="stylesheet" href="/web/chat-attachments.css">
   <link rel="stylesheet" href="/web/integration-layout.css">
   <link rel="stylesheet" href="/web/model-assets.css">
   <link rel="stylesheet" href="/web/live2d-authoring.css">
@@ -174,10 +175,15 @@
   </section>
 
   <form id="chatForm" class="chatbox glass neon-chatbox" autocomplete="off">
-    <div id="voiceArtifactTray" class="voice-artifact-tray" hidden></div>
-    <div id="chatAttachmentTray" class="chat-attachment-tray" hidden></div>
+    <div id="chatAttachmentStack" class="chat-attachment-stack">
+      <div id="voiceArtifactTray" class="voice-artifact-tray" hidden></div>
+      <div id="chatAttachmentTray" class="chat-attachment-tray" hidden></div>
+      <div id="chatFileTray" class="chat-file-tray" aria-label="Chat attachments" hidden></div>
+    </div>
     <button type="button" class="heart-chat" aria-label="Zoe">♡</button>
-    <button type="button" id="attachBtn" class="attach-audio" aria-label="Attach audio for ZoeVoiceGen" title="Attach audio">＋</button>
+    <button type="button" id="chatFileAttachBtn" class="attach-file" aria-label="Attach files, images or videos" title="Attach files, images or videos" aria-controls="chatFileTray"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 12.5 6.4-6.4a3 3 0 0 1 4.2 4.2l-8.3 8.3a5 5 0 0 1-7.1-7.1l8-8a2 2 0 0 1 2.8 2.8l-7.7 7.7a1 1 0 0 0 1.4 1.4l6.5-6.5"/></svg></button>
+    <input id="chatFileInput" type="file" multiple hidden>
+    <button type="button" id="attachBtn" class="attach-audio" aria-label="Attach audio for ZoeVoiceGen" title="Attach audio for ZoeVoiceGen">♫</button>
     <input id="chatAttachmentInput" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac" multiple hidden>
     <input id="chatInput" maxlength="4000" placeholder="Give Zoe a task or ask a question…" aria-label="Give Zoe a task or ask a question">
     <button type="button" id="micBtn" class="mic" aria-label="Speak to Zoe">◉</button>
@@ -196,6 +202,7 @@
 <script src="/web/app.js"></script>
 <script src="/web/model-assets.js"></script>
 <script src="/web/live2d-authoring.js"></script>
+<script src="/web/chat-attachments.js"></script>
 <script src="/web/voice-attachments.js"></script>
 <script src="/web/rig.js"></script>
 <script src="/web/rig-status.js"></script>
