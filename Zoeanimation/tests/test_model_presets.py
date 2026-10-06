@@ -277,6 +277,67 @@ class ModelPresetTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "Unknown model preset adapter IDs: wan2"):
                         load_model_presets(path)
 
+    def test_bucket_id_cannot_change_the_resolve_url_path(self):
+        original = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "presets.json"
+            for source_id in ["owner/bucket?query", "owner/bucket#fragment", "owner/bucket%2Fother", "owner\\name/bucket", "owner/buc\x00ket"]:
+                with self.subTest(source_id=source_id):
+                    manifest = copy.deepcopy(original)
+                    preset = manifest["presets"][PRESET_ID]
+                    source = preset["source"]
+                    source["id"] = source_id
+                    source["url"] = f"https://huggingface.co/buckets/{source_id}"
+                    source["workflow"]["url"] = f"{source['url']}/resolve/{source['workflow']['path']}"
+                    for weight in preset["weights"]:
+                        weight["download_url"] = f"{source['url']}/resolve/{weight['filename']}"
+                        weight["hf_uri"] = f"hf://buckets/{source_id}/{weight['filename']}"
+                    path.write_text(json.dumps(manifest), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "source.id must identify an owner and bucket"):
+                        load_model_presets(path)
+
+    def test_manifest_rejects_nul_paths_before_exposing_a_preparation_plan(self):
+        manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        manifest["presets"][PRESET_ID]["weights"][0]["target_directory"] = "models/lo\x00ras"
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "presets.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "weight.target_directory must be a relative path"):
+                load_model_presets(path)
+
+    def test_resolve_urls_encode_artifact_and_workflow_filenames(self):
+        original = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        cases = [
+            ("weight", "high#noise?.safetensors", "high%23noise%3F.safetensors"),
+            ("workflow", "reference workflows/workflow#one.json", "reference%20workflows/workflow%23one.json"),
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "presets.json"
+            for kind, filename, encoded in cases:
+                with self.subTest(kind=kind):
+                    manifest = copy.deepcopy(original)
+                    preset = manifest["presets"][PRESET_ID]
+                    if kind == "weight":
+                        entry = preset["weights"][0]
+                        entry["filename"] = filename
+                        entry["hf_uri"] = f"hf://buckets/{SOURCE_ID}/{filename}"
+                        url_key = "download_url"
+                    else:
+                        entry = preset["source"]["workflow"]
+                        entry["path"] = filename
+                        url_key = "url"
+                    entry[url_key] = f"{SOURCE_URL}/resolve/{filename}"
+                    path.write_text(json.dumps(manifest), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "URL does not match"):
+                        load_model_presets(path)
+                    entry[url_key] = f"{SOURCE_URL}/resolve/{encoded}"
+                    path.write_text(json.dumps(manifest), encoding="utf-8")
+                    loaded = load_model_presets(path)[PRESET_ID]
+                    self.assertEqual(
+                        loaded.weights[0]["filename"] if kind == "weight" else loaded.source["workflow"]["path"],
+                        filename,
+                    )
+
     def test_incomplete_or_misordered_pair_and_sampling_gap_reject(self):
         original = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as temp:

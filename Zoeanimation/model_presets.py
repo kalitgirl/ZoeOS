@@ -9,6 +9,7 @@ import copy
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import quote
 
 from .upstream import UPSTREAMS
 
@@ -73,7 +74,7 @@ def _positive_number(value: object, field: str) -> None:
 def _relative_path(value: object, field: str) -> str:
     filename = _string(value, field)
     path = Path(filename)
-    if path.is_absolute() or ".." in path.parts or "\\" in filename:
+    if path.is_absolute() or ".." in path.parts or "\\" in filename or "\x00" in filename:
         raise ValueError(f"{field} must be a relative path")
     return filename
 
@@ -106,7 +107,11 @@ def load_model_presets(path: Path = MANIFEST_PATH) -> dict[str, ModelPreset]:
         source_ids.add(source_id)
         if source.get("kind") != "huggingface_bucket":
             raise ValueError("Unsupported model source kind")
-        if len(source_id.split("/")) != 2 or any(part in ("", ".", "..") for part in source_id.split("/")):
+        if (
+            len(source_id.split("/")) != 2
+            or any(part in ("", ".", "..") for part in source_id.split("/"))
+            or any(char in "?#%\\" or char.isspace() or ord(char) < 32 or ord(char) == 127 for char in source_id)
+        ):
             raise ValueError("source.id must identify an owner and bucket")
         source_url = f"https://huggingface.co/buckets/{source_id}"
         if source.get("url") != source_url:
@@ -115,7 +120,7 @@ def load_model_presets(path: Path = MANIFEST_PATH) -> dict[str, ModelPreset]:
         _string(source.get("task_support"), "source.task_support")
         workflow = _object(source.get("workflow"), "source.workflow")
         workflow_path = _relative_path(workflow.get("path"), "source.workflow.path")
-        if workflow.get("url") != f"{source_url}/resolve/{workflow_path}":
+        if workflow.get("url") != f"{source_url}/resolve/{quote(workflow_path)}":
             raise ValueError("Workflow URL does not match its bucket path")
         if workflow.get("task") not in tasks:
             raise ValueError("Workflow task must be supported by the preset")
@@ -139,7 +144,7 @@ def load_model_presets(path: Path = MANIFEST_PATH) -> dict[str, ModelPreset]:
                 raise ValueError("LoRA filenames must be safetensors basenames")
             if type(weight.get("size_bytes")) is not int or weight["size_bytes"] <= 0:
                 raise ValueError("weight.size_bytes must be a positive integer")
-            if weight.get("download_url") != f"{source_url}/resolve/{filename}":
+            if weight.get("download_url") != f"{source_url}/resolve/{quote(filename)}":
                 raise ValueError("LoRA URL does not match its bucket filename")
             if weight.get("hf_uri") != f"hf://buckets/{source_id}/{filename}":
                 raise ValueError("LoRA URI does not match its bucket filename")
