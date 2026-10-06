@@ -229,7 +229,8 @@ class Live2DAuthoringHTTPTests(unittest.TestCase):
         status, _, document = self.request("/")
         self.assertEqual(status, 200)
         self.assertIn(b'id="live2DAuthoringPanel"', document)
-        self.assertIn(b'Cubism export pending', document)
+        self.assertIn(b'Production authoring pending', document)
+        self.assertIn(b'Download earlier Cubism draft project', document)
         for route, mime_types in (
             ("/web/live2d-authoring.js", {"text/javascript", "application/javascript"}),
             ("/web/live2d-authoring.css", {"text/css"}),
@@ -240,6 +241,38 @@ class Live2DAuthoringHTTPTests(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertIn(headers.get_content_type(), mime_types)
                 self.assertEqual(raw, (ROOT / "zoeos_ui" / route.lstrip("/")).read_bytes())
+
+    def test_earlier_cubism_downloads_match_qualified_bytes_and_preserve_pending_likeness(self):
+        canonical = json.loads((ROOT / "character/ZoeOS_Character_Manifest_v1.0.json").read_text())
+        authoring = canonical["live2d_authoring"]
+        draft = authoring["draft_export"]
+        self.assertIs(draft["activation_ready"], False)
+        self.assertIs(draft["artwork_ready"], False)
+        self.assertIs(draft["latest_likeness"], False)
+        self.assertIsNone(authoring["requested_likeness"]["compiled_model"])
+        self.assertIsNone(authoring["requested_likeness"]["layered_psd"])
+        status, _, raw = self.request(draft["qualification_url"])
+        self.assertEqual(status, 200)
+        qualification = json.loads(raw)
+        self.assertIs(qualification["activation_ready"], False)
+        self.assertEqual(qualification["source_authoring"]["sha256"],
+                         hashlib.sha256(PACKAGE.read_bytes()).hexdigest())
+        directory = draft["qualification_url"].rsplit("/", 1)[0] + "/"
+        for artifact in qualification["artifacts"]:
+            with self.subTest(artifact=artifact["file"]):
+                status, _, content = self.request(directory + artifact["file"])
+                self.assertEqual(status, 200)
+                self.assertEqual(len(content), artifact["bytes"])
+                self.assertEqual(hashlib.sha256(content).hexdigest(), artifact["sha256"])
+        status, _, raw = self.request(draft["model_url"])
+        self.assertEqual(status, 200)
+        model = json.loads(raw)
+        for texture, source in zip(model["FileReferences"]["Textures"],
+                                   json.loads(PACKAGE.read_bytes())["layers"], strict=True):
+            with self.subTest(texture=texture):
+                status, _, content = self.request(directory + texture)
+                self.assertEqual(status, 200)
+                self.assertEqual(hashlib.sha256(content).hexdigest(), source["sha256"])
 
 
 if __name__ == "__main__":
