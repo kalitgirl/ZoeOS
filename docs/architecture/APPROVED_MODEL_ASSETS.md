@@ -48,12 +48,19 @@ therefore records `runtime_ready: false` for every source binding and
 `model.compiled_model: null`. The existing painted renderer continues to use its
 authored turnaround atlas and geometry.
 
-A Live2D authoring pass must create aligned transparent layers from these
-references, define art meshes/deformers and actual Cubism parameter IDs, then
-export `.moc3` and `.model3.json` with textures and any physics/motion files. A
-runtime adapter can then bind the exported model to ZoeOS's existing semantic
-state and gesture lifecycle. Renaming the supplied JPEGs cannot perform that
-authoring step.
+The supplied front-facing base skin model has a separate 24-layer cutout draft
+at `/assets/live2d/zoe/authoring.json`, with transparent PNGs, an editable aligned
+PSD, 26 draft deformers and 30 parameter records. Settings → Live2D authoring
+previews its restrained keyforms and exports the source files. Its neutral
+composition preserves the supplied model's visible pixels. Six facial controls
+are reserved until independent eyelid, iris and mouth-interior paint exists.
+See [Live2D authoring](LIVE2D_AUTHORING.md) for the handoff and validation.
+
+The remaining authoring work is hidden overlap paint, facial/wardrobe
+subdivision and real Cubism ArtMeshes/deformers/keyforms. Cubism must export
+`.moc3` and `.model3.json` with textures and any physics/motion files before a
+runtime adapter can bind that exported model to ZoeOS's existing semantic
+state and gesture lifecycle. The draft JSON is a ZoeOS preview format.
 
 Anatomical left/right is the depicted person's side. Cropped leg and thigh
 laterality is inferred by comparison with the full-leg pair; the registry keeps

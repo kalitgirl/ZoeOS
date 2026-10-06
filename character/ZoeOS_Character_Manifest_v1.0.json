@@ -526,6 +526,11 @@
       "version": "1.0",
       "date": "2026-10-06",
       "change": "Registered the supplied Live2D character sheet as a named composite authoring reference, preserving its original JPEG bytes."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-06",
+      "change": "Added a 24-layer PSD and transparent source cutouts of the supplied base skin model with draft deformers, mesh guides, parameter bindings and a GUI authoring preview. Final overlap/face paint and Cubism export remain pending."
     }
   ],
   "approved_asset_registry": {
@@ -536,5 +541,17 @@
     "purpose": "Owner-approved body artwork, full-body views and character sheets for model authoring and GUI reference preview",
     "target": "live2d",
     "compiled_model_ready": false
+  },
+  "live2d_authoring": {
+    "file": "character/live2d/authoring.json",
+    "url": "/assets/live2d/zoe/authoring.json",
+    "psd": "zoeos_ui/assets/live2d/zoe/zoe-front-draft.psd",
+    "source_asset_id": "zoeos-character-full-body-front-black-background",
+    "status": "authoring_draft",
+    "layer_count": 24,
+    "deformer_count": 26,
+    "parameter_count": 30,
+    "compiled_model_ready": false,
+    "purpose": "Layered draft of the owner-supplied base skin model; exact visible source artwork, draft meshes/deformers/keyforms, GUI authoring preview and Cubism handoff"
   }
 }
