@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import json
 import os
+import time
 from typing import Iterable
 from urllib import error, request
 
@@ -16,6 +17,7 @@ class CognitiveReply:
     response_id: str | None = None
     usage: dict | None = None
     error: str | None = None
+    metrics: dict | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -46,12 +48,76 @@ class OpenAIResponsesTransport(CognitiveTransport):
 
     name = "openai_responses"
 
-    def __init__(self, *, api_key: str | None = None, model: str | None = None,
-                 base_url: str | None = None, timeout: float = 90.0):
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        model: str | None = None,
+        base_url: str | None = None,
+        timeout: float = 90.0,
+        reasoning_effort: str | None = None,
+        verbosity: str | None = None,
+        max_output_tokens: int | None = None,
+    ):
         self.api_key = api_key if api_key is not None else os.getenv("OPENAI_API_KEY", "")
-        self.model = model or os.getenv("ZOEOS_OPENAI_MODEL", "gpt-6-astra")
+        self.model = model or os.getenv("ZOEOS_OPENAI_MODEL", "gpt-6-luna")
         self.base_url = (base_url or os.getenv("ZOEOS_OPENAI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
         self.timeout = float(timeout)
+        self.reasoning_effort: str | None = None
+        self.verbosity: str | None = None
+        self.max_output_tokens: int | None = None
+        self.prompt_cache_mode: str | None = None
+        self.prompt_cache_ttl: str | None = None
+
+        # Provider-only settings must never prevent truthful no-key fallback.
+        # GPT-6 / GPT-5.6 get the modern controls by default; older/custom
+        # Responses-compatible models receive them only when explicitly set.
+        if self.configured:
+            known_modern_model = self.model.startswith(("gpt-6", "gpt-5.6"))
+            reasoning_is_explicit = reasoning_effort is not None or "ZOEOS_OPENAI_REASONING_EFFORT" in os.environ
+            verbosity_is_explicit = verbosity is not None or "ZOEOS_OPENAI_VERBOSITY" in os.environ
+
+            raw_reasoning = reasoning_effort
+            if raw_reasoning is None:
+                raw_reasoning = os.getenv(
+                    "ZOEOS_OPENAI_REASONING_EFFORT",
+                    "low" if known_modern_model else "",
+                )
+            raw_reasoning = str(raw_reasoning).strip().lower()
+            if raw_reasoning and (known_modern_model or reasoning_is_explicit):
+                if raw_reasoning not in {"none", "low", "medium", "high", "xhigh", "max"}:
+                    raise ValueError("invalid OpenAI reasoning effort")
+                self.reasoning_effort = raw_reasoning
+
+            raw_verbosity = verbosity
+            if raw_verbosity is None:
+                raw_verbosity = os.getenv(
+                    "ZOEOS_OPENAI_VERBOSITY",
+                    "low" if known_modern_model else "",
+                )
+            raw_verbosity = str(raw_verbosity).strip().lower()
+            if raw_verbosity and (known_modern_model or verbosity_is_explicit):
+                if raw_verbosity not in {"low", "medium", "high"}:
+                    raise ValueError("invalid OpenAI verbosity")
+                self.verbosity = raw_verbosity
+
+            if known_modern_model:
+                self.prompt_cache_mode = "implicit"
+                self.prompt_cache_ttl = "30m"
+
+            raw_max_output = (
+                str(max_output_tokens)
+                if max_output_tokens is not None
+                else os.getenv("ZOEOS_OPENAI_MAX_OUTPUT_TOKENS", "1200")
+            )
+            raw_max_output = str(raw_max_output).strip()
+            if raw_max_output:
+                try:
+                    self.max_output_tokens = int(raw_max_output)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError("ZOEOS_OPENAI_MAX_OUTPUT_TOKENS must be an integer") from exc
+                if not 1 <= self.max_output_tokens <= 32768:
+                    raise ValueError("OpenAI max output tokens must be between 1 and 32768")
 
     @property
     def configured(self) -> bool:
@@ -64,6 +130,11 @@ class OpenAIResponsesTransport(CognitiveTransport):
             "configured": self.configured,
             "model": self.model,
             "base_url": self.base_url,
+            "reasoning_effort": self.reasoning_effort,
+            "verbosity": self.verbosity,
+            "max_output_tokens": self.max_output_tokens,
+            "prompt_cache_mode": self.prompt_cache_mode,
+            "prompt_cache_ttl": self.prompt_cache_ttl,
             "network_probe_performed": False,
         }
 
@@ -100,6 +171,28 @@ class OpenAIResponsesTransport(CognitiveTransport):
                     chunks.append(text)
         return "".join(chunks).strip()
 
+    @staticmethod
+    def _usage_metrics(usage: object, latency_ms: float) -> dict:
+        value = usage if isinstance(usage, dict) else {}
+        input_details = value.get("input_tokens_details")
+        output_details = value.get("output_tokens_details")
+        input_details = input_details if isinstance(input_details, dict) else {}
+        output_details = output_details if isinstance(output_details, dict) else {}
+
+        def token(name: str, source: dict) -> int | None:
+            item = source.get(name)
+            return item if type(item) is int and item >= 0 else None
+
+        return {
+            "latency_ms": round(latency_ms, 3),
+            "input_tokens": token("input_tokens", value),
+            "cached_input_tokens": token("cached_tokens", input_details),
+            "cache_write_tokens": token("cache_write_tokens", input_details),
+            "output_tokens": token("output_tokens", value),
+            "reasoning_tokens": token("reasoning_tokens", output_details),
+            "total_tokens": token("total_tokens", value),
+        }
+
     def generate(self, messages: Iterable[dict], *, instructions: str) -> CognitiveReply:
         if not self.configured:
             return CognitiveReply(False, provider=self.name, model=self.model, error="provider_not_configured")
@@ -109,6 +202,17 @@ class OpenAIResponsesTransport(CognitiveTransport):
             "instructions": instructions,
             "input": self._normalise_messages(messages),
         }
+        if self.prompt_cache_mode is not None:
+            payload["prompt_cache_options"] = {
+                "mode": self.prompt_cache_mode,
+                "ttl": self.prompt_cache_ttl,
+            }
+        if self.reasoning_effort is not None:
+            payload["reasoning"] = {"effort": self.reasoning_effort}
+        if self.verbosity is not None:
+            payload["text"] = {"verbosity": self.verbosity}
+        if self.max_output_tokens is not None:
+            payload["max_output_tokens"] = self.max_output_tokens
         raw = json.dumps(payload).encode("utf-8")
         req = request.Request(
             self.base_url + "/responses",
@@ -119,10 +223,12 @@ class OpenAIResponsesTransport(CognitiveTransport):
             },
             method="POST",
         )
+        started = time.perf_counter()
         try:
             with request.urlopen(req, timeout=self.timeout) as response:
                 body = json.loads(response.read().decode("utf-8"))
         except error.HTTPError as exc:
+            latency_ms = (time.perf_counter() - started) * 1000
             detail = ""
             try:
                 detail = exc.read().decode("utf-8")[:1000]
@@ -133,10 +239,21 @@ class OpenAIResponsesTransport(CognitiveTransport):
                 provider=self.name,
                 model=self.model,
                 error=f"provider_http_error:{exc.code}:{detail}",
+                metrics=self._usage_metrics(None, latency_ms),
             )
         except Exception as exc:
-            return CognitiveReply(False, provider=self.name, model=self.model, error=f"provider_error:{exc}")
+            latency_ms = (time.perf_counter() - started) * 1000
+            return CognitiveReply(
+                False,
+                provider=self.name,
+                model=self.model,
+                error=f"provider_error:{exc}",
+                metrics=self._usage_metrics(None, latency_ms),
+            )
 
+        latency_ms = (time.perf_counter() - started) * 1000
+        usage = body.get("usage")
+        metrics = self._usage_metrics(usage, latency_ms)
         text = self._extract_output_text(body)
         if not text:
             return CognitiveReply(
@@ -144,8 +261,9 @@ class OpenAIResponsesTransport(CognitiveTransport):
                 provider=self.name,
                 model=str(body.get("model") or self.model),
                 response_id=body.get("id"),
-                usage=body.get("usage"),
+                usage=usage,
                 error="provider_returned_no_text",
+                metrics=metrics,
             )
         return CognitiveReply(
             True,
@@ -153,7 +271,8 @@ class OpenAIResponsesTransport(CognitiveTransport):
             provider=self.name,
             model=str(body.get("model") or self.model),
             response_id=body.get("id"),
-            usage=body.get("usage"),
+            usage=usage,
+            metrics=metrics,
         )
 
 

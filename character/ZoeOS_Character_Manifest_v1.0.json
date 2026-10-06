@@ -377,6 +377,132 @@
       "file": "22FFAF87-38E9-4563-A1B2-B873C0C5FE12.PNG",
       "purpose": "Pink floral dress wardrobe variant",
       "authority": "Wardrobe support"
+    },
+    {
+      "file": "zoeos-anatomy-pelvis-front.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-pelvis-front.jpg",
+      "asset_id": "zoeos-anatomy-pelvis-front",
+      "purpose": "Pelvis — front view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-lower-leg-right-front.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-lower-leg-right-front.jpg",
+      "asset_id": "zoeos-anatomy-lower-leg-right-front",
+      "purpose": "Right lower leg — front view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-lower-leg-left-front.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-lower-leg-left-front.jpg",
+      "asset_id": "zoeos-anatomy-lower-leg-left-front",
+      "purpose": "Left lower leg — front view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-thigh-left-front.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-thigh-left-front.jpg",
+      "asset_id": "zoeos-anatomy-thigh-left-front",
+      "purpose": "Left thigh — front view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-thigh-right-front.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-thigh-right-front.jpg",
+      "asset_id": "zoeos-anatomy-thigh-right-front",
+      "purpose": "Right thigh — front view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-leg-right-front.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-leg-right-front.jpg",
+      "asset_id": "zoeos-anatomy-leg-right-front",
+      "purpose": "Right leg — front view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-leg-left-front.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-leg-left-front.jpg",
+      "asset_id": "zoeos-anatomy-leg-left-front",
+      "purpose": "Left leg — front view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-foot-left-dorsal.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-foot-left-dorsal.jpg",
+      "asset_id": "zoeos-anatomy-foot-left-dorsal",
+      "purpose": "Left foot — top view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-foot-right-dorsal.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-foot-right-dorsal.jpg",
+      "asset_id": "zoeos-anatomy-foot-right-dorsal",
+      "purpose": "Right foot — top view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-vulva-front-closeup.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-vulva-front-closeup.jpg",
+      "asset_id": "zoeos-anatomy-vulva-front-closeup",
+      "purpose": "Vulva — front close-up",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-character-full-body-three-quarter-white-background.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-character-full-body-three-quarter-white-background.jpg",
+      "asset_id": "zoeos-character-full-body-three-quarter-white-background",
+      "purpose": "Character — full body, three-quarter view, white background",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-character-full-body-profile-facing-left-white-background.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-character-full-body-profile-facing-left-white-background.jpg",
+      "asset_id": "zoeos-character-full-body-profile-facing-left-white-background",
+      "purpose": "Character — full body, profile facing image left, white background",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-character-full-body-front-black-background.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-character-full-body-front-black-background.jpg",
+      "asset_id": "zoeos-character-full-body-front-black-background",
+      "purpose": "Character — full body, front view, black background",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-torso-front.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-torso-front.jpg",
+      "asset_id": "zoeos-anatomy-torso-front",
+      "purpose": "Torso — front view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-buttocks-back.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-buttocks-back.jpg",
+      "asset_id": "zoeos-anatomy-buttocks-back",
+      "purpose": "Buttocks — back view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-torso-back.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-torso-back.jpg",
+      "asset_id": "zoeos-anatomy-torso-back",
+      "purpose": "Torso — back view",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-anatomy-pelvis-front-closeup.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-anatomy-pelvis-front-closeup.jpg",
+      "asset_id": "zoeos-anatomy-pelvis-front-closeup",
+      "purpose": "Pelvis — front close-up",
+      "authority": "Owner-approved model authoring reference"
+    },
+    {
+      "file": "zoeos-reference-live2d-character-sheet.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-reference-live2d-character-sheet.jpg",
+      "asset_id": "zoeos-reference-live2d-character-sheet",
+      "purpose": "Live2D character reference sheet",
+      "authority": "Owner-approved model authoring reference"
     }
   ],
   "files": {
@@ -390,6 +516,25 @@
       "version": "1.0",
       "date": "2026-08-09",
       "change": "Created complete ZoeOS Character Master and Alive-UI specification from approved reference package and conversation decisions."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-03",
+      "change": "Registered 17 unique owner-approved anatomy and full-body source images with named model parts, source provenance, and GUI previews."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-06",
+      "change": "Registered the supplied Live2D character sheet as a named composite authoring reference, preserving its original JPEG bytes."
     }
-  ]
+  ],
+  "approved_asset_registry": {
+    "file": "zoeos_ui/assets/approved/registry.json",
+    "url": "/assets/approved/registry.json",
+    "registry_id": "zoeos-approved-model-assets-v1",
+    "unique_asset_count": 18,
+    "purpose": "Owner-approved body artwork, full-body views and character sheets for model authoring and GUI reference preview",
+    "target": "live2d",
+    "compiled_model_ready": false
+  }
 }

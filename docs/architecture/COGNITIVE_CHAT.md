@@ -98,10 +98,75 @@ The default external implementation is `OpenAIResponsesTransport`, using the ser
 Configuration:
 
 ```bash
-export OPENAI_API_KEY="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"
-export ZOEOS_OPENAI_MODEL="gpt-6-astra"           # optional
+export OPENAI_API_KEY="your-key"
+export ZOEOS_OPENAI_MODEL="gpt-6-luna"                    # optional
+export ZOEOS_OPENAI_REASONING_EFFORT="low"                # optional
+export ZOEOS_OPENAI_VERBOSITY="low"                       # optional
+export ZOEOS_OPENAI_MAX_OUTPUT_TOKENS="1200"              # optional
 export ZOEOS_OPENAI_BASE_URL="https://api.openai.com/v1"  # optional
 ```
+
+The default profile is deliberately latency- and cost-conscious for ordinary
+conversation. ZoeOS exposes reasoning effort, verbosity, and output-token limits
+at the active Responses request boundary so harder deployments can opt into more
+reasoning without reintroducing temperature-based sampling. Model or reasoning
+changes should be evaluated on representative ZoeOS turns before becoming release
+defaults.
+
+To opt into GPT-6 Astra for demanding reasoning or coding, set the model in the
+ZoeOS server's environment and restart the server:
+
+```bash
+export ZOEOS_OPENAI_MODEL="gpt-6-astra"
+python run_zoeos.py
+```
+
+Edit these settings in the server's shell or private environment configuration.
+Keep provider keys out of tracked docs and browser code. The default profile
+remains GPT-6 Luna with low reasoning effort.
+
+#### Prompt caching and request metrics
+
+For GPT-5.6 and later models, the transport requests implicit prompt caching with
+a 30-minute minimum TTL. The model-facing prompt is ordered as:
+
+1. stable Zoe identity, execution, privacy, style, and example instructions;
+2. changing runtime capability and learning context;
+3. preserved conversation history and the current user turn.
+
+`ZoeCognitiveSession` keeps the stable sections before the structured
+`# Runtime context` suffix inside the trusted top-level `instructions` field.
+Conversation history remains append-only in `input`, and provider input therefore
+stays dialogue-only rather than mixing trusted host instructions into chat history.
+
+Every provider response retains the raw usage object and also records normalized
+per-turn metrics for input tokens, cached input tokens, cache-write tokens, output
+tokens, reasoning tokens, total tokens, and end-to-end provider latency in
+milliseconds. Missing provider fields remain null rather than being guessed.
+
+Prompt caching is an optimization to measure, not a guaranteed saving on each
+request. GPT-5.6-and-later cache writes and cache reads can have different billing
+multipliers, and a reusable prefix must meet the provider's minimum cacheable
+length before cached-token reuse can appear. ZoeOS therefore reports actual cache
+usage instead of claiming a cache hit from configuration alone.
+
+### Model comparison harness
+
+`benchmarks/cognitive_eval/` contains a deterministic comparison harness for the
+model-backed conversation path. The current development profiles are
+`gpt-6-luna` with low reasoning and `gpt-6.1-sol` with medium reasoning.
+
+The suite records selected ZoeOS conversation invariants using host-side checks,
+not a second judge model. Scored reports include pass rate, mean rubric score,
+p50/p95 provider latency, input/cache-write/cache-read/output/reasoning tokens,
+realized cache-hit ratio, total token cost, and cost per passing case. The
+comparison artifact deliberately does not select a winner.
+
+All validation and scoring commands are offline by default. A live evaluation is
+fail-closed unless `--confirm-paid`, `ZOEOS_ALLOW_PAID_MODEL_EVAL=1`, and a
+provider key are all present. Normal CI must not enable that gate. Pricing in the
+profile file is dated evaluation input and must be revalidated before a later
+paid run.
 
 The provider key remains server-side and is not returned by ZoeOS health/state/chat APIs or shipped in browser assets.
 

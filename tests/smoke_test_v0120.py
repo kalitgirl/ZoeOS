@@ -15,6 +15,7 @@ from zoeos_integration.cognitive_transport import (
     CognitiveTransport,
     LocalFallbackTransport,
     OpenAIResponsesTransport,
+    default_transport,
 )
 from zoeos_integration.connectivity import ConnectivityState
 from zoeos_integration.execution_learning import ExecutionLearningLedger
@@ -40,8 +41,24 @@ class FakeTransport(CognitiveTransport):
     def generate(self, messages, *, instructions):
         self.calls.append({"messages": list(messages), "instructions": instructions})
         if self.fail:
-            return CognitiveReply(False, provider=self.name, model="fake", error="simulated_down")
-        return CognitiveReply(True, "I’m connected through the Cognitive Core.", self.name, "fake-model", "resp_test", {"total_tokens": 12})
+            return CognitiveReply(
+                False,
+                provider=self.name,
+                model="fake",
+                response_id="resp_failed",
+                usage={"input_tokens": 4, "total_tokens": 4},
+                error="simulated_down",
+                metrics={"latency_ms": 2.5, "input_tokens": 4, "total_tokens": 4},
+            )
+        return CognitiveReply(
+            True,
+            "I’m connected through the Cognitive Core.",
+            self.name,
+            "fake-model",
+            "resp_test",
+            {"total_tokens": 12},
+            metrics={"latency_ms": 1.25, "total_tokens": 12},
+        )
 
 
 class FakeHTTPResponse:
@@ -60,15 +77,21 @@ class FakeHTTPResponse:
 
 transport = OpenAIResponsesTransport(
     api_key="test-secret-key",
-    model="gpt-5",
+    model="gpt-6-luna",
     base_url="https://example.invalid/v1",
 )
 with patch("zoeos_integration.cognitive_transport.request.urlopen") as urlopen:
     urlopen.return_value = FakeHTTPResponse({
         "id": "resp_123",
-        "model": "gpt-5",
+        "model": "gpt-6-luna",
         "output": [{"content": [{"type": "output_text", "text": "Hello from Zoe."}]}],
-        "usage": {"total_tokens": 9},
+        "usage": {
+            "input_tokens": 1200,
+            "input_tokens_details": {"cached_tokens": 700, "cache_write_tokens": 300},
+            "output_tokens": 80,
+            "output_tokens_details": {"reasoning_tokens": 20},
+            "total_tokens": 1280,
+        },
     })
     reply = transport.generate([{"role": "user", "content": "hello"}], instructions="You are Zoe")
     assert reply.ok
@@ -76,13 +99,97 @@ with patch("zoeos_integration.cognitive_transport.request.urlopen") as urlopen:
     assert reply.response_id == "resp_123"
     request_obj = urlopen.call_args.args[0]
     request_body = json.loads(request_obj.data.decode("utf-8"))
-    assert request_body["model"] == "gpt-5"
+    assert request_body["model"] == "gpt-6-luna"
+    assert request_body["reasoning"] == {"effort": "low"}
+    assert request_body["text"] == {"verbosity": "low"}
+    assert request_body["max_output_tokens"] == 1200
+    assert request_body["prompt_cache_options"] == {"mode": "implicit", "ttl": "30m"}
     assert request_body["input"][-1] == {"role": "user", "content": "hello"}
     assert request_body["instructions"] == "You are Zoe"
+    assert reply.metrics["input_tokens"] == 1200
+    assert reply.metrics["cached_input_tokens"] == 700
+    assert reply.metrics["cache_write_tokens"] == 300
+    assert reply.metrics["output_tokens"] == 80
+    assert reply.metrics["reasoning_tokens"] == 20
+    assert reply.metrics["total_tokens"] == 1280
+    assert reply.metrics["latency_ms"] >= 0
 health = transport.health()
 assert health["configured"] is True
+assert health["reasoning_effort"] == "low"
+assert health["verbosity"] == "low"
+assert health["max_output_tokens"] == 1200
+assert health["prompt_cache_mode"] == "implicit"
+assert health["prompt_cache_ttl"] == "30m"
 assert "api_key" not in health
 assert "test-secret-key" not in json.dumps(health)
+
+with patch("zoeos_integration.cognitive_transport.request.urlopen") as urlopen:
+    urlopen.return_value = FakeHTTPResponse({
+        "id": "resp_cache",
+        "model": "gpt-6-luna",
+        "output": [{"content": [{"type": "output_text", "text": "Cached structure."}]}],
+        "usage": {"input_tokens": 10, "output_tokens": 2, "total_tokens": 12},
+    })
+    cache_instructions = (
+        "# Identity\nStable Zoe instructions.\n"
+        "# Execution truthfulness\nStable execution rules.\n"
+        "# Runtime context\n"
+        "<capabilities>dynamic state</capabilities>"
+    )
+    cached_reply = transport.generate(
+        [{"role": "user", "content": "hello again"}],
+        instructions=cache_instructions,
+    )
+    assert cached_reply.ok
+    cache_body = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+    assert cache_body["prompt_cache_options"] == {"mode": "implicit", "ttl": "30m"}
+    assert cache_body["instructions"] == cache_instructions
+    assert cache_body["instructions"].index("# Identity") < cache_body["instructions"].index("# Runtime context")
+    assert cache_body["input"] == [{"role": "user", "content": "hello again"}]
+
+with patch.dict(
+    "zoeos_integration.cognitive_transport.os.environ",
+    {
+        "OPENAI_API_KEY": "",
+        "ZOEOS_OPENAI_REASONING_EFFORT": "invalid-effort",
+        "ZOEOS_OPENAI_VERBOSITY": "invalid-verbosity",
+        "ZOEOS_OPENAI_MAX_OUTPUT_TOKENS": "not-an-integer",
+    },
+    clear=False,
+):
+    fallback_from_invalid_provider_env = default_transport()
+assert isinstance(fallback_from_invalid_provider_env, LocalFallbackTransport)
+
+with patch.dict(
+    "zoeos_integration.cognitive_transport.os.environ",
+    {
+        "ZOEOS_OPENAI_REASONING_EFFORT": "",
+        "ZOEOS_OPENAI_VERBOSITY": "",
+    },
+    clear=False,
+):
+    compatibility_transport = OpenAIResponsesTransport(
+        api_key="test-secret-key",
+        model="gpt-4.1",
+        base_url="https://example.invalid/v1",
+    )
+with patch("zoeos_integration.cognitive_transport.request.urlopen") as urlopen:
+    urlopen.return_value = FakeHTTPResponse({
+        "id": "resp_compat",
+        "model": "gpt-4.1",
+        "output": [{"content": [{"type": "output_text", "text": "Compatibility reply."}]}],
+        "usage": {"total_tokens": 7},
+    })
+    compatibility_reply = compatibility_transport.generate(
+        [{"role": "user", "content": "hello"}],
+        instructions="compatibility",
+    )
+    assert compatibility_reply.ok
+    compatibility_body = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+    assert "reasoning" not in compatibility_body
+    assert "text" not in compatibility_body
+    assert "prompt_cache_options" not in compatibility_body
+    assert compatibility_body["max_output_tokens"] == 1200
 
 fallback = LocalFallbackTransport()
 fallback_reply = fallback.generate([{"role": "user", "content": "hello"}], instructions="x")
@@ -149,10 +256,15 @@ chat_turn = session.respond("hello Zoe", history=[{"role": "user", "content": "h
 assert chat_turn.ok
 assert chat_turn.provider == "fake_model"
 assert chat_turn.model == "fake-model"
+assert chat_turn.metadata["metrics"]["latency_ms"] == 1.25
+assert chat_turn.metadata["metrics"]["total_tokens"] == 12
 assert "Cognitive Core" in chat_turn.message
 assert len(model.calls) == 1
 instructions = model.calls[0]["instructions"]
+assert "# Execution truthfulness" in instructions
 assert "Never claim you searched, generated" in instructions
+assert "# Runtime context" in instructions
+assert "<capabilities>" in instructions
 assert "unless the host has supplied a successful execution result" in instructions
 assert "inventing success" in instructions
 assert "advisory" in instructions.lower()
@@ -162,6 +274,10 @@ failed_session = ZoeCognitiveSession(registry, orchestrator, transport=failed_mo
 failed_turn = failed_session.respond("hello")
 assert not failed_turn.ok
 assert failed_turn.provider_error == "simulated_down"
+assert failed_turn.metadata["response_id"] == "resp_failed"
+assert failed_turn.metadata["usage"]["input_tokens"] == 4
+assert failed_turn.metadata["metrics"]["latency_ms"] == 2.5
+assert failed_turn.metadata["metrics"]["total_tokens"] == 4
 assert "not going to invent" in failed_turn.message
 
 threaded_ledger = ExecutionLearningLedger(tmp / "threaded.jsonl")
@@ -205,6 +321,9 @@ assert manifest["cognitive_core"]["fake_skill_success_forbidden"] is True
 assert manifest["cognitive_core"]["execution_learning_thread_safe"] is True
 assert manifest["cognitive_transport"]["primary_protocol"] == "openai_responses"
 assert manifest["cognitive_transport"]["sdk_dependency_required"] is False
+assert manifest["cognitive_transport"]["prompt_cache_mode"] == "implicit"
+assert manifest["cognitive_transport"]["prompt_cache_ttl"] == "30m"
+assert manifest["cognitive_transport"]["response_metrics_include_cached_tokens"] is True
 assert manifest["zoeforge"]["chat_execution_connected"] is True
 assert manifest["internet"]["fake_search_animation_forbidden"] is True
 

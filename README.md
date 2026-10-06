@@ -175,9 +175,29 @@ python run_zoeos.py
 Optional configuration:
 
 ```bash
-export ZOEOS_OPENAI_MODEL="gpt-6-astra"
+export ZOEOS_OPENAI_MODEL="gpt-6-luna"
+export ZOEOS_OPENAI_REASONING_EFFORT="low"
+export ZOEOS_OPENAI_VERBOSITY="low"
+export ZOEOS_OPENAI_MAX_OUTPUT_TOKENS="1200"
 export ZOEOS_OPENAI_BASE_URL="https://api.openai.com/v1"
 ```
+
+The defaults target low-latency everyday conversation. Raise reasoning effort or
+choose a stronger GPT-6 family model only when representative evaluations show a
+quality gain worth the additional latency and cost. The active Cognitive Core
+uses the Responses API transport in `zoeos_integration/cognitive_transport.py`;
+the older `chatgpt_enhanced.py` module is retained for compatibility only.
+
+To opt into GPT-6 Astra for demanding reasoning or coding, set the model in the
+ZoeOS server's environment and restart the server:
+
+```bash
+export ZOEOS_OPENAI_MODEL="gpt-6-astra"
+python run_zoeos.py
+```
+
+Keep provider keys in private server configuration, never in tracked docs or
+browser code. The default profile remains GPT-6 Luna with low reasoning effort.
 
 `POST /api/chat` routes local embodied commands, connected skill requests, and normal model conversation through `ZoeCognitiveSession`. Connected skills execute through readiness gates and real execution receipts. Registered skills without a working ChatBox executor are reported as unavailable rather than simulated.
 
