@@ -98,7 +98,7 @@ The default external implementation is `OpenAIResponsesTransport`, using the ser
 Configuration:
 
 ```bash
-export OPENAI_API_KEY="..."
+export OPENAI_API_KEY="your-key"
 export ZOEOS_OPENAI_MODEL="gpt-6-luna"                    # optional
 export ZOEOS_OPENAI_REASONING_EFFORT="low"                # optional
 export ZOEOS_OPENAI_VERBOSITY="low"                       # optional
@@ -112,6 +112,18 @@ at the active Responses request boundary so harder deployments can opt into more
 reasoning without reintroducing temperature-based sampling. Model or reasoning
 changes should be evaluated on representative ZoeOS turns before becoming release
 defaults.
+
+To opt into GPT-6 Astra for demanding reasoning or coding, set the model in the
+ZoeOS server's environment and restart the server:
+
+```bash
+export ZOEOS_OPENAI_MODEL="gpt-6-astra"
+python run_zoeos.py
+```
+
+Edit these settings in the server's shell or private environment configuration.
+Keep provider keys out of tracked docs and browser code. The default profile
+remains GPT-6 Luna with low reasoning effort.
 
 #### Prompt caching and request metrics
 
