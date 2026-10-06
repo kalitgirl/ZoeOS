@@ -25,6 +25,8 @@
     "model_preset_registry": "Zoeanimation/config/model_presets.json",
     "model_plan_entrypoint": "Zoeanimation.model_presets.prepare_model_plan",
     "registered_model_presets": ["wan22_lightx2v_4step_uncensored"],
+    "model_profiles": "Zoeanimation/config/model_profiles.json",
+    "model_profile_entrypoint": "Zoeanimation.model_profiles.inspect_profile",
     "update_index": "Zoeanimation/UPDATE_INDEX.json",
     "update_changelog": "Zoeanimation/updates/CHANGELOG.md",
     "core_isolation_policy": "routine_animation_updates_stay_under_Zoeanimation",

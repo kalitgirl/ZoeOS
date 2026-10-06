@@ -173,11 +173,10 @@ test('avatar keeps animating without manual pause or side-switch buttons', async
   await capture(page, testInfo, 'no-manual-presence-controls');
 });
 
-test('scrolling docks Zoe above chat without a floating control bar', async ({page}, testInfo) => {
-  test.skip(!testInfo.project.name.startsWith('phone-'), 'Phone scrolling and compact placement');
+test('scrolling and tab changes keep the same Zoe above chat', async ({page}, testInfo) => {
   await enterRoom(page);
-  // The full-width room is now the first card. Scrolling back to the heading
-  // can leave the entire character visible, so scroll genuinely past the room.
+  const canvas = await page.locator('#zoeWorldCanvas').elementHandle();
+  // Scroll the actual dashboard container until the room is off screen.
   await page.locator('.runtime-panels').scrollIntoViewIfNeeded();
   const room = await page.locator('#zoeStage').boundingBox();
   expect(room.y + room.height).toBeLessThan(0);
@@ -187,7 +186,17 @@ test('scrolling docks Zoe above chat without a floating control bar', async ({pa
   const chat = await page.locator('#chatForm').boundingBox();
   expect(avatar.y + avatar.height).toBeLessThan(chat.y);
   expect((await snapshot(page)).paused).toBe(false);
-  await capture(page, testInfo, 'phone-compact');
+  await capture(page, testInfo, 'scrolled-compact');
+  for (const view of ['projects', 'settings', 'home']) {
+    await page.locator(`.nav-item[data-view="${view}"]`).click();
+    await expectPaintedPresence(page);
+    expect(await canvas.evaluate(node => node === document.getElementById('zoeWorldCanvas'))).toBe(true);
+    await expect(page.locator('#zoeAvatar')).toHaveCount(1);
+  }
+  await page.locator('#zoeStage').scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await snapshot(page)).presence.mode).toBe('room');
+  await expectPaintedPresence(page);
+  await canvas.dispose();
 });
 
 test('reduced motion cancels a journey without replaying it', async ({page}, testInfo) => {

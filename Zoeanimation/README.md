@@ -16,6 +16,8 @@ ZoeOS keeps a small stable bridge in `zoe_animation/` and the registered sub-ski
 - `config/model_presets.json` — named model sources, paired weights and inference settings, separate from backend installation.
 - `model_presets.py` — read-only model lookup and preparation plans.
 - `upstream.py` — upstream policy implementation, re-exported by the stable bridge.
+- `config/model_profiles.json` — external model/LoRA sources, paired assets and recorded workflow settings.
+- `model_profiles.py` — offline model catalog and local paired-file diagnostics.
 - `adapters/` — adapter-specific implementation notes and, as executors are added, their self-contained code/configuration.
 - `updates/CHANGELOG.md` — chronological Zoe Animation Studio update record.
 - `UPDATE_INDEX.json` — machine-readable pointer to the current animation sub-skill state.
@@ -26,19 +28,25 @@ For an ordinary generator/model/version refresh, update files under `Zoeanimatio
 
 Third-party code and model weights are not vendored into this folder by default. Adapters should use official upstream repositories/downloads externally and record compatibility here.
 
-## Wan2.2 LightX2V four-step preset
+## Wan2.2 LightX2V four-step LoRAs
 
-The owner's Hugging Face bucket is registered as
-`wan22_lightx2v_4step_uncensored`. It contains paired high/low-noise LoRAs for
-Wan2.2. Select the preset by its short ID or the exact bucket ID
-`KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket` through the existing
-animation bridge. See [setup and model requirements](adapters/wan22/README.md).
-This paired-LoRA preset routes through ComfyUI; the native Wan2.2 backend
-does not support loading its paired weights.
+The owner's Hugging Face bucket
+`KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket` contains paired
+high/low-noise LoRAs for Wan2.2. The preset
+`wan22_lightx2v_4step_uncensored` supports explicit model selection and
+preparation plans through the animation bridge. Select it by its short ID or
+exact bucket ID. It routes through ComfyUI; the native Wan2.2 backend does not
+support loading the paired weights.
 
-This adds model-aware routing and a preparation plan. The animation skill's
-production ChatBox executor remains unconnected; the plan does not download,
-load or render a model. Existing unpinned backend choices remain unchanged.
+The profile `wan22-lightx2v-4step-uncensored` catalogs the same external assets
+and recorded workflow settings. List profiles with
+`python -m Zoeanimation.model_profiles --list` and check your local pair with
+`python -m Zoeanimation.model_profiles wan22-lightx2v-4step-uncensored --models-root /path/to/ComfyUI/models`.
+See [setup instructions and execution limits](adapters/wan22/README.md).
+
+The animation skill's production ChatBox executor remains unconnected.
+Preparation and local file checks do not download, load or render a model;
+existing unpinned backend choices remain unchanged.
 
 ## Read-only dependency preflight
 
