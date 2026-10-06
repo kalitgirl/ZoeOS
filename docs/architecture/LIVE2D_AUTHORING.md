@@ -92,11 +92,29 @@ order keyforms once separate garment art exists.
 The following is a repaint/subdivision checklist, not a list of implemented
 parts. The cutout draft needs this additional art before production:
 
+The owner has since supplied 38 facial images across batches 5–8, registered
+as 29 unique originals: 15 mouth states, six closed eyelids, two iris images,
+four open eyes, one combined brow image and one face with painted features.
+They are in the GUI's **Facial parts** group and the canonical manifest's
+`live2d_authoring.facial_source_parts`. Use this painted source material for
+feature authoring and review placement against the selected face. The originals
+remain opaque, differently scaled state images rather than aligned model
+layers. The supplied face includes eyes, brows, nose and lips; it is not blank
+under-feature paint. The existing draft face cutout has holes beneath extracted
+features, so it still needs underlying face coverage.
+
+Selecting a supplied mouth opens `Mouth_Base` in the inspector; other facial
+sources open `Face_Base` because anatomical eye sides are unverified. These
+selections change only the inspected part. The earlier 24 layers, compiled
+export and parameter values are unchanged, and six continuous facial controls
+stay disabled pending independent layers, clipping and keyforms.
+
 - Split each eye into sclera, iris/pupil, highlights, upper/lower lids and
   lashes, plus a closed-lid line. Clip iris/pupil/highlights to the eye opening.
   A compressed whole-eye crop is not an authored blink or gaze mechanism.
 - Split `Mouth_Base` into cavity, upper/lower teeth, tongue and upper/lower
-  lips. Paint neutral closed, open, rounded and smile shapes with concealed
+  lips, using the supplied mouth states where they match the chosen face.
+  Author neutral closed, open, rounded and smile shapes with concealed
   interiors. Scaling a lip crop does not create a mouth interior.
 - Separate ears, neck, choker, pendant and earrings as needed
   for independent secondary motion. Divide hair masses into root/mid/tip

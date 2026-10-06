@@ -109,3 +109,12 @@ reviewed clothing/equipment, rig keyforms and authored motion exports. See
 [the artwork brief](../../character/live2d/STYLIZED_BASE_BRIEF.md) and
 [authoring guide](LIVE2D_AUTHORING.md). The earlier 24-layer draft is separate
 from that pending artwork and must retain its draft status.
+
+The registered `zoeos-facial-parts-v1` inventory now holds 29 unique sources from
+38 submissions: 15 mouth states, six closed eyelids, two iris images, four open
+eyes, one combined brow image and one face with painted features. These provide
+actual facial artwork for the next pass. Transparency, alignment, under-feature
+coverage, independent subdivisions, clipping and keyforms remain pending. GUI
+selection opens `Mouth_Base` for mouths and `Face_Base` for other facial sources
+for comparison; it does not alter the earlier 24 layers, compiled draft or six
+inactive facial controls. The requested latest neutral artwork remains pending.

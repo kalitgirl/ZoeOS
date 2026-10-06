@@ -314,7 +314,15 @@
       if (phase !== 'ready') return;
       const matches = manifest.layers.filter(item => [...(item.source_asset_ids || []), ...(item.reference_asset_ids || [])].includes(event.detail?.assetId));
       const layer = matches.find(item => item.id === 'Body_Torso') || matches.find(item => item.id === 'Face_Base') || matches[0];
-      if (layer) selectLayer(layer.id);
+      if (layer) { selectLayer(layer.id); return; }
+      // Supplied facial JPEGs are still unaligned source states. Inspect their
+      // corresponding draft region without replacing art or enabling controls.
+      // Read classification from the registered asset, not event payload claims.
+      const source = root.ZoeModelAssets?.get?.(event.detail?.assetId);
+      if (source?.asset_family !== 'facial_part') return;
+      const region = source.region === 'mouth' ? 'Mouth_Base'
+        : ['eyelid', 'iris', 'eye', 'eyebrow', 'eyebrows', 'face'].includes(source.region) ? 'Face_Base' : null;
+      if (region && manifest.layers.some(item => item.id === region)) selectLayer(region);
     });
     function syncView() {
       panel.hidden = !['settings', 'creations'].includes(document.body.dataset.zoeView);

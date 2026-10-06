@@ -53,10 +53,20 @@ These are bare body part cuts with the original hair, earrings and choker.
 There is no hat layer or hat control in this base-body draft. The canonical
 default wardrobe remains the runtime styling reference; separate outfit art
 can be authored over this body. Hidden joint paint, alternate hand shapes,
-independent eyelids/eye interiors, mouth interiors, hair subdivisions and
-clothing layers remain planned work. Eye/gaze/mouth parameter IDs are reserved
-with empty effects until that art exists; the preview does not simulate a
-completed blink or speaking mouth.
+independent facial subdivisions, hair subdivisions and clothing layers remain
+authoring work. Eye/gaze/mouth parameter IDs have empty effects pending aligned
+feature layers and keyforms; the preview does not simulate a completed blink
+or speaking mouth.
+
+The GUI's **Facial parts** group registers 29 unique sources from 38 submissions:
+15 mouth states, six closed eyelids, two iris images, four open eyes, one combined
+brow image and one face with painted features. Their IDs and candidate controls
+are listed in the canonical manifest's `live2d_authoring.facial_source_parts`.
+Use these unchanged opaque JPEGs for transparent feature extraction, alignment,
+under-feature face coverage, independent subdivisions and actual keyforms.
+Selecting a mouth source opens `Mouth_Base` for comparison; other facial sources
+open `Face_Base`, without assuming an eye side. The earlier 24 source layers,
+compiled draft and six inactive continuous facial controls remain unchanged.
 
 To rebuild from the unchanged source, run from the repository root with the
 authoring dependencies available:
