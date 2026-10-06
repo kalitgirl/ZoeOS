@@ -42,10 +42,10 @@ Configure ChatGPT integration using environment variables:
 
 ```bash
 # Required: Your OpenAI API key
-export OPENAI_API_KEY="sk-..."
+export OPENAI_API_KEY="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"
 
 # Optional: OpenAI model (default: gpt-4-turbo)
-export ZOEOS_OPENAI_MODEL="gpt-4-turbo"
+export ZOEOS_OPENAI_MODEL="gpt-6-Luna"
 
 # Optional: Custom API base URL (default: https://api.openai.com/v1)
 export ZOEOS_OPENAI_BASE_URL="https://api.openai.com/v1"
@@ -63,7 +63,7 @@ export ZOEOS_OPENAI_STREAMING="true"
 export ZOEOS_OPENAI_TIMEOUT="30"
 
 # Optional: Max retry attempts (default: 3)
-export ZOEOS_OPENAI_MAX_RETRIES="3"
+export ZOEOS_OPENAI_MAX_RETRIES="5"
 ```
 
 ### Running ZoeOS with ChatGPT
