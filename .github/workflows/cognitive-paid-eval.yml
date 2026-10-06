@@ -26,6 +26,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -36,16 +37,16 @@ jobs:
         shell: bash
         env:
           REQUEST_COMMIT: ${{ github.event.pull_request.head.sha }}
-          APPROVED_BASE_COMMIT: e9baac52846f4b1ca4f3722f0e7a4009b459b40d
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin "$REQUEST_COMMIT"
-          git fetch --no-tags --depth=1 origin "$APPROVED_BASE_COMMIT"
+          git fetch --no-tags origin "$REQUEST_COMMIT"
           approval_directory="$RUNNER_TEMP/cognitive-eval-approval"
           mkdir -p "$approval_directory"
           git show "$REQUEST_COMMIT:benchmarks/cognitive_eval/RUN_REQUEST.json" > "$approval_directory/request.json"
-          git show "$APPROVED_BASE_COMMIT:benchmarks/cognitive_eval/tasks.json" > "$approval_directory/tasks.json"
-          git show "$APPROVED_BASE_COMMIT:benchmarks/cognitive_eval/profiles.json" > "$approval_directory/profiles.json"
+          approved_base_commit="$(python -m benchmarks.cognitive_eval.approval --request "$approval_directory/request.json" --base-only)"
+          git merge-base --is-ancestor "$approved_base_commit" HEAD
+          git show "$approved_base_commit:benchmarks/cognitive_eval/tasks.json" > "$approval_directory/tasks.json"
+          git show "$approved_base_commit:benchmarks/cognitive_eval/profiles.json" > "$approval_directory/profiles.json"
           python -m benchmarks.cognitive_eval.approval \
             --request "$approval_directory/request.json" \
             --approved-suite "$approval_directory/tasks.json" \

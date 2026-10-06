@@ -15,6 +15,7 @@ from benchmarks.cognitive_eval import approval
 class CognitiveEvalApprovalTests(unittest.TestCase):
     def setUp(self):
         self.request = copy.deepcopy(approval.APPROVED_FIELDS)
+        self.request["workflow_base_commit"] = "e9baac52846f4b1ca4f3722f0e7a4009b459b40d"
         directory = Path(approval.__file__).parent
         self.suite = (directory / "tasks.json").read_bytes()
         self.profiles = (directory / "profiles.json").read_bytes()
@@ -43,7 +44,6 @@ class CognitiveEvalApprovalTests(unittest.TestCase):
             "requests_per_profile": 15,
             "total_expected_requests": 56,
             "automatic_winner_selection": True,
-            "workflow_base_commit": "0" * 40,
         }
         for field, value in changes.items():
             with self.subTest(field=field):
@@ -52,6 +52,29 @@ class CognitiveEvalApprovalTests(unittest.TestCase):
                     self.validate(request)
         with self.assertRaisesRegex(approval.ApprovalError, "object_required"):
             self.validate([])
+
+    def test_fresh_approved_base_accepts_the_same_bound_benchmark_inputs(self):
+        fresh_base = "111489ce7348d5d4a7f3c5c9a2963f92cef4ec36"
+        result = self.validate({**self.request, "workflow_base_commit": fresh_base})
+        self.assertEqual(result["workflow_base_commit"], fresh_base)
+        self.assertEqual(result["total_expected_requests"], 28)
+
+    def test_base_pin_must_be_a_full_hex_commit_before_git_can_use_it(self):
+        for value in (None, True, "main", "HEAD", "--help", "../main", "1" * 39, "g" * 40):
+            with self.subTest(value=value), self.assertRaisesRegex(approval.ApprovalError, "full_sha_required"):
+                self.validate({**self.request, "workflow_base_commit": value})
+        request = dict(self.request)
+        request.pop("workflow_base_commit")
+        with self.assertRaisesRegex(approval.ApprovalError, "full_sha_required"):
+            self.validate(request)
+
+    def test_base_only_cli_prints_only_the_validated_commit(self):
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as stdout:
+            request_path = Path(directory) / "request.json"
+            request_path.write_text(json.dumps(self.request))
+            result = approval.main(["--request", str(request_path), "--base-only"])
+        self.assertEqual(result, 0)
+        self.assertEqual(stdout.getvalue().strip(), self.request["workflow_base_commit"])
 
     def test_changed_trusted_main_tasks_or_model_settings_are_rejected(self):
         suite = json.loads(self.suite)

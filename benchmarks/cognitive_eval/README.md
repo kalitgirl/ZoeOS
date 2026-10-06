@@ -57,7 +57,8 @@ The paid workflow accepts only a same-repository PR on a `cognitive-paid-eval/`
 branch with `[cognitive-paid-eval]` in its title and a valid `RUN_REQUEST.json`.
 It uses the PR head's request as data while executing trusted `main`. The approval
 is bound to the original 14-task Luna/Sol comparison (28 requests total) and its
-pinned base commit; `main`'s task and profile files must match that base exactly.
+pinned base commit. The pin must be a full commit SHA in trusted `main`'s history,
+and `main`'s task and profile files must match that base exactly.
 The workflow runs only for the PR event, avoiding duplicate push and PR runs.
 New tasks, model settings or approval scope need a separately reviewed update.
 

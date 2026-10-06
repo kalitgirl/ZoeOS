@@ -4,10 +4,10 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 from typing import Any
 
 
-APPROVED_BASE_COMMIT = "e9baac52846f4b1ca4f3722f0e7a4009b459b40d"
 APPROVED_FIELDS = {
     "schema_version": 1,
     "approved_by_user_in_chat": True,
@@ -16,12 +16,24 @@ APPROVED_FIELDS = {
     "requests_per_profile": 14,
     "total_expected_requests": 28,
     "automatic_winner_selection": False,
-    "workflow_base_commit": APPROVED_BASE_COMMIT,
 }
 
 
 class ApprovalError(ValueError):
     pass
+
+
+def validate_request_fields(request: Any) -> str:
+    if not isinstance(request, dict):
+        raise ApprovalError("approval_request_object_required")
+    for field, expected in APPROVED_FIELDS.items():
+        value = request.get(field)
+        if type(value) is not type(expected) or value != expected:
+            raise ApprovalError("approval_request_mismatch:" + field)
+    base_commit = request.get("workflow_base_commit")
+    if not isinstance(base_commit, str) or re.fullmatch(r"[0-9a-fA-F]{40}", base_commit) is None:
+        raise ApprovalError("approval_base_commit_full_sha_required")
+    return base_commit.lower()
 
 
 def validate_request(
@@ -31,12 +43,7 @@ def validate_request(
     approved_suite_content: bytes,
     approved_profiles_content: bytes,
 ) -> dict[str, Any]:
-    if not isinstance(request, dict):
-        raise ApprovalError("approval_request_object_required")
-    for field, expected in APPROVED_FIELDS.items():
-        value = request.get(field)
-        if type(value) is not type(expected) or value != expected:
-            raise ApprovalError("approval_request_mismatch:" + field)
+    base_commit = validate_request_fields(request)
     if suite_content != approved_suite_content or profiles_content != approved_profiles_content:
         raise ApprovalError("approval_benchmark_inputs_changed")
     try:
@@ -62,7 +69,7 @@ def validate_request(
         "profiles": request["profiles"],
         "requests_per_profile": len(tasks),
         "total_expected_requests": request["total_expected_requests"],
-        "workflow_base_commit": APPROVED_BASE_COMMIT,
+        "workflow_base_commit": base_commit,
         "network_used": False,
     }
 
@@ -70,12 +77,19 @@ def validate_request(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--request", type=Path, required=True)
-    parser.add_argument("--approved-suite", type=Path, required=True)
-    parser.add_argument("--approved-profiles", type=Path, required=True)
+    parser.add_argument("--base-only", action="store_true", help="print the validated base SHA for the Git ancestry check")
+    parser.add_argument("--approved-suite", type=Path)
+    parser.add_argument("--approved-profiles", type=Path)
     args = parser.parse_args(argv)
     directory = Path(__file__).resolve().parent
     try:
         request = json.loads(args.request.read_bytes())
+        base_commit = validate_request_fields(request)
+        if args.base_only:
+            print(base_commit)
+            return 0
+        if args.approved_suite is None or args.approved_profiles is None:
+            raise ApprovalError("approval_snapshots_required")
         result = validate_request(
             request,
             (directory / "tasks.json").read_bytes(),
