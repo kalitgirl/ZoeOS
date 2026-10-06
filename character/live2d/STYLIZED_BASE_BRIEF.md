@@ -86,3 +86,15 @@ draft's provenance with these references unless its artwork is actually redrawn.
 `live2d_authoring.requested_likeness` in the canonical character manifest
 records this requested target. Its artwork, PSD and compiled model remain
 null until those deliverables exist.
+
+## Newly supplied facial source parts
+
+Ten individual owner-supplied mouth, eyelid/lash and purple iris images are now
+registered under `asset_set: zoeos-facial-parts-v1`. Their IDs and candidate eye
+and mouth controls appear in `live2d_authoring.facial_source_parts`. Preserve
+their original pixels and use them as source material when aligning the chosen
+face. Check the supplied variants against its contour, complexion and mouth
+shape before choosing a neutral or expression state. Eye-side assignments need
+verification. Transparency, under-feature skin coverage, independent interiors
+and actual keyforms remain authoring steps; the new inventory is not a claim
+that every facial part is missing or that a completed rig already exists.

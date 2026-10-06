@@ -1,6 +1,6 @@
 # Approved Zoe model artwork
 
-The owner's 26 uploaded images are registered as 25 unique source images in
+The owner's 36 uploaded images are registered as 35 unique source images in
 `zoeos_ui/assets/approved/`. The repeated vulva close-up has one file and two
 source-attachment entries. All JPEG bytes, dimensions and backgrounds are
 preserved.
@@ -35,6 +35,44 @@ does not supply the requested artwork. The manifest's
 `neutral_artwork`, `layered_psd` and `compiled_model`. See
 [the stylized base brief](../../character/live2d/STYLIZED_BASE_BRIEF.md).
 
+The fifth upload supplies ten individual facial source images under **Facial
+parts**, identified by `asset_set: zoeos-facial-parts-v1`. These are actual
+supplied feature states: five mouth images, four closed-lid/lash variants and a
+purple iris/pupil/highlight image. Each original remains an unchanged 1280 × 960
+JPEG. The GUI shows its source preview, region and named authoring binding.
+Eye sides are unverified, so isolated eye images retain variant labels rather
+than inferred anatomical left/right assignments.
+
+| Upload order | Descriptive filename |
+| --- | --- |
+| 1 | `zoeos-facial-mouth-open-tongue-extended-variant-a.jpg` |
+| 2 | `zoeos-facial-mouth-open-tongue-extended-variant-b.jpg` |
+| 3 | `zoeos-facial-mouth-closed-variant-a.jpg` |
+| 4 | `zoeos-facial-eyelid-closed-curved-variant-a.jpg` |
+| 5 | `zoeos-facial-eyelid-closed-curved-variant-b.jpg` |
+| 6 | `zoeos-facial-eyelid-closed-flat-variant-a.jpg` |
+| 7 | `zoeos-facial-eyelid-closed-flat-variant-b.jpg` |
+| 8 | `zoeos-facial-mouth-parted-teeth.jpg` |
+| 9 | `zoeos-facial-mouth-closed-variant-b.jpg` |
+| 10 | `zoeos-facial-iris-purple-highlighted.jpg` |
+
+Their candidate bindings are `ParamMouthOpenY`/`ParamMouthForm`,
+`ParamEyeLOpen`/`ParamEyeROpen` and `ParamEyeBallX`/`ParamEyeBallY`. The supplied
+state artwork has not yet been aligned, made transparent or authored into those
+controls. Closed lids include skin patches, mouth states combine lips and
+interiors, and the iris combines pupil and highlights. The eyelid originals
+whose skin patches reach the canvas edges retain
+`opaque_background: white-with-edge-content`; their pixels are not clipped to
+satisfy a blank-border assumption.
+
+The canonical manifest records these source IDs in
+`live2d_authoring.facial_source_parts`. Its source inventory is separate from
+the frozen earlier draft's 24 layers and compiled export. Registering these
+files does not enable the draft's currently inactive facial controls. Selecting
+a supplied mouth source opens `Mouth_Base` in the draft inspector; an eyelid or
+iris opens `Face_Base` because its eye side is unverified. This comparison
+selection preserves the original draft pixels and parameter state.
+
 Open **Creations** or **Settings** in the existing ZoeOS GUI and use **Approved
 model assets** to inspect the named artwork. Selecting an image previews the
 original file and publishes its semantic part and layer name through the
@@ -56,7 +94,7 @@ using `assets()`, `get(id)`, `forPart(semanticPart)` or `select(id)`. For exampl
 `Body_LeftLowerLeg_Front` layer. These names are stable authoring bindings;
 front, back and close-up views remain distinct source options.
 
-`binding.parameters` names existing `ZoeRoomMotion` / `ZoeGaitPose` fields,
+Earlier `binding.parameters` records name existing `ZoeRoomMotion` / `ZoeGaitPose` fields,
 including `motion.yaw`, `pose.breath`, `pose.left.knee` and `pose.right.roll`.
 They describe the motion inputs a future layered model adapter should consume.
 They are not claims that corresponding Cubism parameters or deformers have
@@ -76,7 +114,8 @@ at `/assets/live2d/zoe/authoring.json`, with transparent PNGs, an editable align
 PSD, 26 draft deformers and 30 parameter records. Settings → Live2D authoring
 previews its restrained keyforms and exports the source files. Its neutral
 composition preserves the supplied model's visible pixels. Six facial controls
-are reserved until independent eyelid, iris and mouth-interior paint exists.
+are reserved pending facial alignment, subdivision and keyform authoring. The
+fifth upload now supplies closed-lid, iris and mouth-state artwork for that work.
 See [Live2D authoring](LIVE2D_AUTHORING.md) for the handoff and validation.
 
 That existing draft uses the earlier uploaded base model and retains its
@@ -84,11 +123,13 @@ original likeness. Its PSD, layers and controls have not been replaced by the
 latest stylized references. The new likeness set remains source-only, with
 `runtime_ready: false`; it has no matching newly authored nude base or rig.
 
-The remaining authoring work is hidden overlap paint, facial/wardrobe
-subdivision and real Cubism ArtMeshes/deformers/keyforms. Cubism must export
-`.moc3` and `.model3.json` with textures and any physics/motion files before a
-runtime adapter can bind that exported model to ZoeOS's existing semantic
-state and gesture lifecycle. The draft JSON is a ZoeOS preview format.
+The earlier source draft now has a genuine qualified Cubism export, with
+[its measured scope and files](../../zoeos_ui/assets/live2d/zoe/export-draft/README.md).
+The remaining authoring work includes concealed joint coverage, faithful facial
+alignment/subdivision, wardrobe parts and reviewed keyforms/motions for the
+requested likeness. Runtime integration must validate that finished package
+before replacing the persistent avatar. The draft JSON remains a ZoeOS preview
+format.
 
 Anatomical left/right is the depicted person's side. Cropped leg and thigh
 laterality is inferred by comparison with the full-leg pair; the registry keeps

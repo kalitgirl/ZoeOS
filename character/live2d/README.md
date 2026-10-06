@@ -58,6 +58,13 @@ clothing layers remain planned work. Eye/gaze/mouth parameter IDs are reserved
 with empty effects until that art exists; the preview does not simulate a
 completed blink or speaking mouth.
 
+Ten supplied mouth, eyelid/lash and iris source images are now registered in
+the GUI's **Facial parts** group. Their source IDs and candidate controls are
+listed in the canonical manifest's `live2d_authoring.facial_source_parts`.
+Use those originals for the next facial authoring pass. They need transparent
+feature extraction, alignment, under-feature face coverage and actual keyforms;
+the frozen cutout draft and its six continuous facial controls are unchanged.
+
 To rebuild from the unchanged source, run from the repository root with the
 authoring dependencies available:
 

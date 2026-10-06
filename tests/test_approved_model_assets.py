@@ -32,6 +32,58 @@ STYLIZED_UPLOADS = (
     ("zoeos-reference-stylized-full-body-front-posed", "205a73f43ecdabfcfe33287a707df45effe3a848f697d8aece8fee41295a52f7", (776, 1280)),
 )
 
+# Independently inspected originals, in upload order. Every digest and byte
+# count comes from the attachment, not the editable registry. The remaining
+# fields record observed feature states and authoring candidates, not an
+# assertion that the JPEG patches are transparent, aligned or rigged.
+FACIAL_UPLOADS = (
+    ("zoeos-facial-mouth-open-tongue-extended-variant-a",
+     "4bd9ca86768c35a8497208498d9b2bc174d510168e4dbef29630ebf5b54f02b6",
+     (1280, 960), 34370, "mouth", "Mouth_Open_Tongue_Extended_Variant_A",
+     ("ParamMouthOpenY", "ParamMouthForm"), "white"),
+    ("zoeos-facial-mouth-open-tongue-extended-variant-b",
+     "44b4a733127b9b3534b537668a738fbfe24e7b37e3d5e577a7b52c85efbbca16",
+     (1280, 960), 60212, "mouth", "Mouth_Open_Tongue_Extended_Variant_B",
+     ("ParamMouthOpenY", "ParamMouthForm"), "white"),
+    ("zoeos-facial-mouth-closed-variant-a",
+     "32eb2be75894a9905b843e9cd524d504f95719eb1c75320ce05fea164c349163",
+     (1280, 960), 46882, "mouth", "Mouth_Closed_Variant_A",
+     ("ParamMouthOpenY", "ParamMouthForm"), "white"),
+    ("zoeos-facial-eyelid-closed-curved-variant-a",
+     "18426ec59522ffd4229e92087e611e41681f297f7fb41cc87d1b6f93022695c5",
+     (1280, 960), 58634, "eyelid", "Eyelid_Closed_Curved_Variant_A",
+     ("ParamEyeLOpen", "ParamEyeROpen"), "white"),
+    ("zoeos-facial-eyelid-closed-curved-variant-b",
+     "870ea5bcfe5068d778c8240653086e9710f9505714cc7cc888382684b81ad4c3",
+     (1280, 960), 60489, "eyelid", "Eyelid_Closed_Curved_Variant_B",
+     ("ParamEyeLOpen", "ParamEyeROpen"), "white-with-edge-content"),
+    ("zoeos-facial-eyelid-closed-flat-variant-a",
+     "ade5a4a8c3dc5dfa8c8b6a6426b616a8f125b73d3ea667f36f21ba6e730f60aa",
+     (1280, 960), 61896, "eyelid", "Eyelid_Closed_Flat_Variant_A",
+     ("ParamEyeLOpen", "ParamEyeROpen"), "white-with-edge-content"),
+    ("zoeos-facial-eyelid-closed-flat-variant-b",
+     "ae2503330360122f663465a724e44f89b33de91ab2c8cd36224e11452f2c673c",
+     (1280, 960), 50847, "eyelid", "Eyelid_Closed_Flat_Variant_B",
+     ("ParamEyeLOpen", "ParamEyeROpen"), "white-with-edge-content"),
+    ("zoeos-facial-mouth-parted-teeth",
+     "733706f3d1c87c6b9013ee09acbd8a9665e37b0130fa2a7ac3e28b210430f643",
+     (1280, 960), 41000, "mouth", "Mouth_Parted_Teeth",
+     ("ParamMouthOpenY", "ParamMouthForm"), "white"),
+    ("zoeos-facial-mouth-closed-variant-b",
+     "8d3b2807769dbeb0c1da798dcd8b4c33586f978b490bea15f88f888996f4dc6c",
+     (1280, 960), 41136, "mouth", "Mouth_Closed_Variant_B",
+     ("ParamMouthOpenY", "ParamMouthForm"), "white"),
+    ("zoeos-facial-iris-purple-highlighted",
+     "2dc82e059343510cf2b18c4e0d1705b57f207ada4d98814baad85d36ff4380f6",
+     (1280, 960), 48963, "iris", "Iris_Purple_Highlighted",
+     ("ParamEyeBallX", "ParamEyeBallY"), "white"),
+)
+FACIAL_EDGE_CONTENT_IDS = frozenset({
+    "zoeos-facial-eyelid-closed-curved-variant-b",
+    "zoeos-facial-eyelid-closed-flat-variant-a",
+    "zoeos-facial-eyelid-closed-flat-variant-b",
+})
+
 
 class ApprovedModelAssetTests(unittest.TestCase):
     @classmethod
@@ -42,14 +94,14 @@ class ApprovedModelAssetTests(unittest.TestCase):
     def test_registry_has_unique_named_artwork_and_layers(self):
         self.assertEqual(self.registry["schema_version"], 1)
         self.assertTrue(self.registry["registry_id"])
-        self.assertEqual(len(self.assets), 25)
+        self.assertEqual(len(self.assets), 35)
         for field in ("id", "filename", "name", "sha256"):
             values = [asset[field] for asset in self.assets]
-            self.assertEqual(len(set(values)), 25, field)
+            self.assertEqual(len(set(values)), 35, field)
         layers = [asset["binding"]["layer_name"] for asset in self.assets]
-        self.assertEqual(len(set(layers)), 25)
+        self.assertEqual(len(set(layers)), 35)
         self.assertEqual(Counter(asset["kind"] for asset in self.assets),
-                         {"anatomy": 14, "character": 10, "reference": 1})
+                         {"anatomy": 24, "character": 10, "reference": 1})
 
     def test_artwork_paths_cannot_escape_the_approved_directory(self):
         for asset in self.assets:
@@ -76,7 +128,8 @@ class ApprovedModelAssetTests(unittest.TestCase):
                     self.assertEqual(Image.MIME[image.format], asset["mime_type"])
                     self.assertNotIn("A", image.getbands())
                     background = asset["opaque_background"]
-                    self.assertIn(background, {"white", "black", "mixed", "peach-studio"})
+                    self.assertIn(background, {"white", "black", "mixed", "peach-studio",
+                                               "white-with-edge-content"})
                     if background == "peach-studio":
                         # This studio gradient is part of the uploaded image;
                         # independent original digests below protect its pixels.
@@ -91,6 +144,24 @@ class ApprovedModelAssetTests(unittest.TestCase):
                         self.assertEqual(asset["id"], "zoeos-reference-live2d-character-sheet")
                         continue
                     rgb = image.convert("RGB")
+                    if background == "white-with-edge-content":
+                        # Only three original eyelid crops reach a corner with
+                        # skin paint. Their independent original hashes protect
+                        # this narrow exception from concealing image edits.
+                        self.assertIn(asset["id"], FACIAL_EDGE_CONTENT_IDS)
+                        self.assertEqual(asset["asset_set"], "zoeos-facial-parts-v1")
+                        self.assertEqual(asset["asset_family"], "facial_part")
+                        self.assertEqual(asset["region"], "eyelid")
+                        original = next(row for row in FACIAL_UPLOADS
+                                        if row[0] == asset["id"])
+                        self.assertEqual(hashlib.sha256(raw).hexdigest(), original[1])
+                        self.assertEqual(original[7], background)
+                        corners = ((0, 0), (image.width - 1, 0),
+                                   (0, image.height - 1),
+                                   (image.width - 1, image.height - 1))
+                        self.assertTrue(any(min(rgb.getpixel(point)) < 245
+                                            for point in corners))
+                        continue
                     for point in ((0, 0), (image.width - 1, 0),
                                   (0, image.height - 1),
                                   (image.width - 1, image.height - 1)):
@@ -113,10 +184,11 @@ class ApprovedModelAssetTests(unittest.TestCase):
         expected.update((2, order) for order in range(1, 9))
         expected.add((3, 1))
         expected.update((4, order) for order in range(1, 8))
+        expected.update((5, order) for order in range(1, 11))
         self.assertEqual(set(sources), expected)
-        self.assertEqual(len(sources), 26)
+        self.assertEqual(len(sources), 36)
         self.assertEqual(sources[(1, 10)], sources[(2, 6)])
-        self.assertEqual(sorted(Counter(sources.values()).values()), [1] * 24 + [2])
+        self.assertEqual(sorted(Counter(sources.values()).values()), [1] * 34 + [2])
 
     def test_stylized_likeness_references_preserve_every_original_upload(self):
         actual = [asset for asset in self.assets
@@ -135,6 +207,80 @@ class ApprovedModelAssetTests(unittest.TestCase):
                 self.assertEqual(asset["kind"], "character")
                 self.assertIsNone(asset["laterality"])
                 self.assertTrue(asset["binding"]["layer_name"].startswith("Reference_Stylized_"))
+
+    def test_facial_parts_preserve_uploads_and_bind_only_observed_feature_states(self):
+        actual = [asset for asset in self.assets
+                  if asset.get("asset_set") == "zoeos-facial-parts-v1"]
+        expected_ids = [row[0] for row in FACIAL_UPLOADS]
+        self.assertEqual([asset["id"] for asset in actual], expected_ids)
+        self.assertEqual(len({row[1] for row in FACIAL_UPLOADS}), 10)
+        self.assertEqual(sum(row[3] for row in FACIAL_UPLOADS), 504429)
+        for order, (asset, original) in enumerate(zip(actual, FACIAL_UPLOADS), 1):
+            identity, digest, dimensions, byte_count, region, layer, parameters, background = original
+            with self.subTest(asset=identity):
+                raw = (APPROVED / asset["filename"]).read_bytes()
+                self.assertEqual(asset["filename"], identity + ".jpg")
+                self.assertEqual(len(raw), byte_count)
+                self.assertEqual(hashlib.sha256(raw).hexdigest(), digest)
+                self.assertEqual(asset["sha256"], digest)
+                with Image.open(io.BytesIO(raw)) as image:
+                    self.assertEqual(image.size, dimensions)
+                    self.assertEqual(image.mode, "RGB")
+                self.assertEqual((asset["width"], asset["height"]), dimensions)
+                self.assertEqual(asset["source_attachments"],
+                                 [{"batch": 5, "order": order,
+                                   "filename": f"{order}-Photo-{order}.jpg"}])
+                self.assertEqual(asset["kind"], "anatomy")
+                self.assertEqual(asset["asset_family"], "facial_part")
+                self.assertEqual(asset["view"], "isolated_feature")
+                self.assertEqual(asset["region"], region)
+                self.assertEqual(asset["opaque_background"], background)
+                self.assertIsNone(asset["laterality"])
+                if region in {"eyelid", "iris"}:
+                    self.assertEqual(asset["laterality_basis"],
+                                     "No anatomical-side label or registered face orientation supplied.")
+                    self.assertNotIn("Left", asset["binding"]["layer_name"])
+                    self.assertNotIn("Right", asset["binding"]["layer_name"])
+                else:
+                    self.assertEqual(asset["laterality_basis"], "Single central facial feature.")
+                binding = asset["binding"]
+                self.assertEqual(binding["semantic_part"], region)
+                self.assertEqual(binding["layer_name"], layer)
+                self.assertEqual(tuple(binding["parameters"]), parameters)
+                self.assertEqual(binding["parameter_usage"], "candidate_cubism_authoring_ids")
+                self.assertEqual(binding["usage"], "authoring_reference")
+                self.assertIs(binding["runtime_ready"], False)
+                self.assertEqual(asset["authoring"]["status"], "supplied_source_part")
+                for capability in ("transparent", "aligned", "keyforms_authored"):
+                    self.assertIs(asset["authoring"][capability], False)
+                self.assertTrue(asset["authoring"]["observations"])
+
+    def test_facial_sources_do_not_activate_unpainted_existing_rig_controls(self):
+        manifest = json.loads(CHARACTER_MANIFEST.read_text(encoding="utf-8"))
+        authoring = manifest["live2d_authoring"]
+        sources = authoring["facial_source_parts"]
+        self.assertEqual(sources["asset_set"], "zoeos-facial-parts-v1")
+        self.assertEqual(sources["asset_ids"], [row[0] for row in FACIAL_UPLOADS])
+        self.assertEqual(sources["status"], "supplied_awaiting_alignment_and_keyforms")
+        self.assertEqual(sources["source_part_count"], 10)
+        self.assertEqual(sources["mouth_states"], 5)
+        self.assertEqual(sources["eyelid_states"], 4)
+        self.assertEqual(sources["iris_sources"], 1)
+        self.assertIs(authoring["compiled_model_ready"], False)
+        # Receiving real source paint must not automatically enable continuous
+        # facial deformation on the earlier source-cutout authoring package.
+        rig = json.loads((ROOT / authoring["file"]).read_text(encoding="utf-8"))
+        controls = {parameter["id"]: parameter for parameter in rig["parameters"]}
+        candidates = {parameter for row in FACIAL_UPLOADS for parameter in row[6]}
+        self.assertEqual(candidates,
+                         {"ParamMouthOpenY", "ParamMouthForm", "ParamEyeLOpen",
+                          "ParamEyeROpen", "ParamEyeBallX", "ParamEyeBallY"})
+        for identity in candidates:
+            with self.subTest(parameter=identity):
+                self.assertEqual(controls[identity]["preview_support"], "requires_paint")
+                self.assertIsNone(controls[identity]["source"])
+                self.assertTrue(all(not keyform["effects"]
+                                    for keyform in controls[identity]["keyforms"]))
 
     def test_requested_nude_likeness_base_remains_pending_without_reusing_old_rig(self):
         manifest = json.loads(CHARACTER_MANIFEST.read_text(encoding="utf-8"))
@@ -237,7 +383,7 @@ class ApprovedModelAssetHTTPTests(unittest.TestCase):
         self.assertEqual(headers.get_content_type(), "application/json")
         self.assertEqual(raw, REGISTRY.read_bytes())
         assets = json.loads(raw)["assets"]
-        self.assertEqual(len(assets), 25)
+        self.assertEqual(len(assets), 35)
         for asset in assets:
             with self.subTest(asset=asset["id"]):
                 status, headers, raw = self.request(asset["url"])

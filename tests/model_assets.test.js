@@ -245,6 +245,92 @@ test('all seven likeness references retain their original previews and pending a
   }
 });
 
+test('the ten supplied facial parts occupy their own group once without replacing likeness or body references', async () => {
+  const h = createHarness();
+  await loadCatalog(h);
+  const sources = registry().assets.filter(asset => asset.asset_set === 'zoeos-facial-parts-v1');
+  assert.equal(sources.length, 10, 'all ten uploaded facial source parts are present');
+  const selector = h.element('modelAssetSelect');
+  const group = selector.children.find(item => item.label === 'Facial parts');
+  assert.ok(group, 'facial source parts have their own selection group');
+  assert.deepEqual(group.children.map(option => option.value), sources.map(asset => asset.id));
+  assert.equal(new Set(selector.options.map(option => option.value)).size, registry().assets.length,
+    'each approved source appears exactly once');
+  assert.equal(selector.options.length, registry().assets.length);
+  for (const existing of selector.children.filter(item => item !== group)) {
+    assert.ok(existing.children.every(option => !sources.some(asset => asset.id === option.value)),
+      `${existing.label} must not duplicate facial parts`);
+  }
+  const likeness = selector.children.find(item => item.label === 'Likeness references');
+  assert.equal(likeness.children.length, 7, 'the independent latest-likeness reference set remains available');
+  const body = selector.children.find(item => item.label === 'Body parts');
+  assert.ok(body.children.some(option => option.value === 'zoeos-anatomy-torso-front'),
+    'facial registration retains the existing anatomy selection');
+});
+
+test('each facial selection displays its supplied original and emits an authoring event with pending readiness', async () => {
+  const h = createHarness();
+  await loadCatalog(h);
+  const sources = registry().assets.filter(asset => asset.asset_set === 'zoeos-facial-parts-v1');
+  assert.equal(sources.length, 10);
+  for (const asset of sources) {
+    assert.equal(asset.asset_family, 'facial_part');
+    assert.equal(asset.mime_type, 'image/jpeg');
+    assert.equal(asset.url, `/assets/approved/${asset.filename}`);
+    assert.equal(asset.binding.usage, 'authoring_reference');
+    assert.equal(asset.binding.runtime_ready, false);
+    assert.equal(asset.binding.parameter_usage, 'candidate_cubism_authoring_ids');
+    assert.equal(asset.authoring.transparent, false);
+    assert.equal(asset.authoring.aligned, false);
+    assert.equal(asset.authoring.keyforms_authored, false);
+    const before = h.events.length;
+    h.element('modelAssetSelect').value = asset.id;
+    h.element('modelAssetSelect').emit('change');
+    assert.equal(h.element('modelAssetPreview').src, asset.url);
+    assert.equal(h.element('modelAssetPreview').alt, asset.name);
+    assert.equal(h.element('modelAssetPreview').hidden, false);
+    assert.equal(h.element('modelAssetName').textContent, asset.name);
+    assert.equal(h.element('modelAssetRegion').textContent, asset.region);
+    assert.equal(h.element('modelAssetReadiness').textContent,
+      'Facial source part · Alignment and keyforms pending');
+    assert.equal(h.api.snapshot().selectedId, asset.id);
+    assert.equal(h.events.length, before + 1, 'one source selection emits one event');
+    assert.deepEqual(h.events.at(-1), {
+      assetId: asset.id, semanticPart: asset.binding.semantic_part, layerName: asset.binding.layer_name,
+    });
+    assert.equal(asset.laterality, null, 'supplied variants have no invented anatomical side');
+    assert.equal(h.element('modelAssetLaterality').hidden, true);
+  }
+});
+
+test('mouth, eyelid and iris region lookups resolve all supplied states while continuous controls await authoring', async () => {
+  const h = createHarness({panel: false});
+  await loadCatalog(h);
+  const expected = {
+    mouth: ['zoeos-facial-mouth-open-tongue-extended-variant-a', 'zoeos-facial-mouth-open-tongue-extended-variant-b',
+      'zoeos-facial-mouth-closed-variant-a', 'zoeos-facial-mouth-parted-teeth', 'zoeos-facial-mouth-closed-variant-b'],
+    eyelid: ['zoeos-facial-eyelid-closed-curved-variant-a', 'zoeos-facial-eyelid-closed-curved-variant-b',
+      'zoeos-facial-eyelid-closed-flat-variant-a', 'zoeos-facial-eyelid-closed-flat-variant-b'],
+    iris: ['zoeos-facial-iris-purple-highlighted'],
+  };
+  const candidateParameters = new Set();
+  for (const [region, expectedIds] of Object.entries(expected)) {
+    const matches = plain(h.api.forPart(region));
+    assert.deepEqual(matches.map(asset => asset.id), expectedIds);
+    assert.ok(matches.every(asset => asset.region === region && asset.asset_family === 'facial_part'));
+    for (const asset of matches) asset.binding.parameters.forEach(id => candidateParameters.add(id));
+  }
+  assert.deepEqual([...candidateParameters].sort(),
+    ['ParamEyeBallX', 'ParamEyeBallY', 'ParamEyeLOpen', 'ParamEyeROpen', 'ParamMouthForm', 'ParamMouthOpenY']);
+  const authoring = JSON.parse(fs.readFileSync(path.join(WEB, '../assets/live2d/zoe/authoring.json'), 'utf8'));
+  for (const id of candidateParameters) {
+    const parameter = authoring.parameters.find(item => item.id === id);
+    assert.ok(parameter, `${id} is a reserved authoring target`);
+    assert.equal(parameter.preview_support, 'requires_paint', `${id} has no fabricated continuous preview`);
+    assert.ok(parameter.keyforms.every(key => key.effects.length === 0));
+  }
+});
+
 test('the authoring panel permanently explains that its base artwork predates the new likeness references', () => {
   const document = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
   const name = document.indexOf('id="live2DModelName"');

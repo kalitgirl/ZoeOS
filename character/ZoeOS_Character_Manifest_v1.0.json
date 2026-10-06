@@ -552,6 +552,76 @@
       "asset_id": "zoeos-reference-stylized-full-body-front-posed",
       "purpose": "Stylized Zoe — full body, front pose",
       "authority": "Owner-approved stylized likeness and character authoring reference"
+    },
+    {
+      "file": "zoeos-facial-mouth-open-tongue-extended-variant-a.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-open-tongue-extended-variant-a.jpg",
+      "asset_id": "zoeos-facial-mouth-open-tongue-extended-variant-a",
+      "purpose": "Mouth — open, tongue extended, variant A",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-open-tongue-extended-variant-b.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-open-tongue-extended-variant-b.jpg",
+      "asset_id": "zoeos-facial-mouth-open-tongue-extended-variant-b",
+      "purpose": "Mouth — open, tongue extended with teeth, variant B",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-closed-variant-a.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-closed-variant-a.jpg",
+      "asset_id": "zoeos-facial-mouth-closed-variant-a",
+      "purpose": "Mouth — closed lips, variant A",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-eyelid-closed-curved-variant-a.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-eyelid-closed-curved-variant-a.jpg",
+      "asset_id": "zoeos-facial-eyelid-closed-curved-variant-a",
+      "purpose": "Eyelid — closed, curved lashes, variant A",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-eyelid-closed-curved-variant-b.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-eyelid-closed-curved-variant-b.jpg",
+      "asset_id": "zoeos-facial-eyelid-closed-curved-variant-b",
+      "purpose": "Eyelid — closed, curved lashes, variant B",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-eyelid-closed-flat-variant-a.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-eyelid-closed-flat-variant-a.jpg",
+      "asset_id": "zoeos-facial-eyelid-closed-flat-variant-a",
+      "purpose": "Eyelid — closed, flatter lashes, variant A",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-eyelid-closed-flat-variant-b.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-eyelid-closed-flat-variant-b.jpg",
+      "asset_id": "zoeos-facial-eyelid-closed-flat-variant-b",
+      "purpose": "Eyelid — closed, flatter lashes, variant B",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-parted-teeth.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-parted-teeth.jpg",
+      "asset_id": "zoeos-facial-mouth-parted-teeth",
+      "purpose": "Mouth — slightly parted lips with teeth",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-mouth-closed-variant-b.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-mouth-closed-variant-b.jpg",
+      "asset_id": "zoeos-facial-mouth-closed-variant-b",
+      "purpose": "Mouth — closed lips, variant B",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
+    },
+    {
+      "file": "zoeos-facial-iris-purple-highlighted.jpg",
+      "path": "zoeos_ui/assets/approved/zoeos-facial-iris-purple-highlighted.jpg",
+      "asset_id": "zoeos-facial-iris-purple-highlighted",
+      "purpose": "Iris — purple, with pupil and highlights",
+      "authority": "Owner-supplied facial part source for Live2D authoring"
     }
   ],
   "files": {
@@ -585,14 +655,19 @@
       "version": "1.0",
       "date": "2026-10-06",
       "change": "Registered seven supplied stylized Zoe likeness references with unchanged JPEG bytes, studio backgrounds and watermarks. The requested matching nude base remains reference-only and awaits artwork; no replacement neutral art, layered PSD or compiled model is claimed."
+    },
+    {
+      "version": "1.0",
+      "date": "2026-10-06",
+      "change": "Registered ten supplied facial source parts with preserved original JPEGs, descriptive layer names and candidate mouth/eye controls; alignment, transparency and keyforms remain authoring work."
     }
   ],
   "approved_asset_registry": {
     "file": "zoeos_ui/assets/approved/registry.json",
     "url": "/assets/approved/registry.json",
     "registry_id": "zoeos-approved-model-assets-v1",
-    "unique_asset_count": 25,
-    "purpose": "Owner-approved body artwork, full-body views, character sheets and stylized likeness references for model authoring and GUI reference preview",
+    "unique_asset_count": 35,
+    "purpose": "Owner-approved anatomy, facial parts, full-body views, character sheets and stylized likeness references for authoring and GUI preview",
     "target": "live2d",
     "compiled_model_ready": false
   },
@@ -634,6 +709,27 @@
       "activation_ready": false,
       "artwork_ready": false,
       "latest_likeness": false
+    },
+    "facial_source_parts": {
+      "asset_set": "zoeos-facial-parts-v1",
+      "asset_ids": [
+        "zoeos-facial-mouth-open-tongue-extended-variant-a",
+        "zoeos-facial-mouth-open-tongue-extended-variant-b",
+        "zoeos-facial-mouth-closed-variant-a",
+        "zoeos-facial-eyelid-closed-curved-variant-a",
+        "zoeos-facial-eyelid-closed-curved-variant-b",
+        "zoeos-facial-eyelid-closed-flat-variant-a",
+        "zoeos-facial-eyelid-closed-flat-variant-b",
+        "zoeos-facial-mouth-parted-teeth",
+        "zoeos-facial-mouth-closed-variant-b",
+        "zoeos-facial-iris-purple-highlighted"
+      ],
+      "status": "supplied_awaiting_alignment_and_keyforms",
+      "source_part_count": 10,
+      "mouth_states": 5,
+      "eyelid_states": 4,
+      "iris_sources": 1,
+      "authoring_note": "Supplied separate mouth, eyelid and iris artwork is registered. Anatomical eye sides and feature placements need verification before rigging; existing compiled facial controls remain inactive."
     }
   }
 }

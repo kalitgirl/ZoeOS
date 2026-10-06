@@ -92,11 +92,22 @@ order keyforms once separate garment art exists.
 The following is a repaint/subdivision checklist, not a list of implemented
 parts. The cutout draft needs this additional art before production:
 
+The owner has since supplied ten separate facial source images: five mouth
+states, four closed-lid/lash variants and one iris/pupil/highlight image. They
+are registered in the GUI's **Facial parts** group and listed in
+`live2d_authoring.facial_source_parts` in the canonical manifest. Use those
+originals for feature authoring and review their placement against the selected
+face. They remain opaque, differently scaled state images; original JPEG
+rectangles are not aligned model layers. The existing face cutout has holes
+beneath its extracted features, so it also needs underlying face coverage.
+Six continuous facial controls stay disabled while that work is pending.
+
 - Split each eye into sclera, iris/pupil, highlights, upper/lower lids and
   lashes, plus a closed-lid line. Clip iris/pupil/highlights to the eye opening.
   A compressed whole-eye crop is not an authored blink or gaze mechanism.
 - Split `Mouth_Base` into cavity, upper/lower teeth, tongue and upper/lower
-  lips. Paint neutral closed, open, rounded and smile shapes with concealed
+  lips, using the supplied mouth states where they match the chosen face.
+  Author neutral closed, open, rounded and smile shapes with concealed
   interiors. Scaling a lip crop does not create a mouth interior.
 - Separate ears, neck, choker, pendant and earrings as needed
   for independent secondary motion. Divide hair masses into root/mid/tip

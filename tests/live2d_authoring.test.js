@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const {validatePackage, createState, matrixFor, interpolateEffects} = require('../zoeos_ui/web/live2d-authoring.js');
+const {validatePackage, createState, matrixFor, interpolateEffects, mount} = require('../zoeos_ui/web/live2d-authoring.js');
 
 const PACKAGE = path.resolve(__dirname, '../zoeos_ui/assets/live2d/zoe/authoring.json');
 const DEGREES = 180 / Math.PI;
@@ -67,6 +67,70 @@ function closeMatrix(actual, expected) {
 }
 function point(matrix, x, y) {
   return [matrix[0] * x + matrix[2] * y + matrix[4], matrix[1] * x + matrix[3] * y + matrix[5]];
+}
+
+// Mount the delivered frontend against the real manifest and registry. Image
+// doubles record source URLs/dimensions; real PNG pixels are checked above and
+// by the browser/Python checks. No new artwork is synthesized by this harness.
+function authoringHarness(manifest = JSON.parse(fs.readFileSync(PACKAGE, 'utf8'))) {
+  const registry = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../zoeos_ui/assets/approved/registry.json'), 'utf8'));
+  class Target {
+    constructor() { this.listeners = new Map(); }
+    addEventListener(type, callback) { if (!this.listeners.has(type)) this.listeners.set(type, []); this.listeners.get(type).push(callback); }
+    emit(type, detail) { for (const callback of this.listeners.get(type) || []) callback({type, detail}); }
+  }
+  class Element extends Target {
+    constructor(id = '', tag = 'div') { super(); this.id = id; this.tagName = tag; this.children = []; this.hidden = false; this.disabled = false; this.checked = false; this.value = ''; this._text = ''; }
+    append(...children) { this.children.push(...children); }
+    appendChild(child) { this.children.push(child); return child; }
+    replaceChildren(...children) { this.children = [...children]; this._text = ''; }
+    set textContent(value) { this._text = String(value); this.children = []; }
+    get textContent() { return this._text + this.children.map(child => child.textContent).join(''); }
+  }
+  const elements = new Map();
+  for (const id of ['live2DAuthoringPanel', 'live2DAuthoringCanvas', 'live2DLayerSelect', 'live2DLayerVisible',
+    'live2DLayerIsolate', 'live2DShowMesh', 'live2DFollowPose', 'live2DParameters', 'live2DAuthoringStatus',
+    'live2DAuthoringRetry', 'live2DDeformerTree', 'live2DLayerDetails', 'live2DLayerDownload', 'live2DModelName',
+    'live2DDownloads', 'live2DPSDDownload', 'live2DResetPose', 'live2DUsePose']) elements.set(id, new Element(id));
+  let draws = [], transform = [1, 0, 0, 1, 0, 0]; const stack = [];
+  const context = {
+    globalAlpha: 1, setTransform(...matrix) { transform = matrix; }, clearRect() { draws = []; },
+    save() { stack.push({transform: [...transform], alpha: this.globalAlpha}); },
+    restore() { const previous = stack.pop(); transform = previous.transform; this.globalAlpha = previous.alpha; },
+    drawImage(image, ...bounds) { draws.push({url: image.src, bounds, matrix: [...transform], opacity: this.globalAlpha}); },
+    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {},
+  };
+  elements.get('live2DAuthoringCanvas').getContext = () => context;
+  const find = id => {
+    if (elements.has(id)) return elements.get(id);
+    const visit = node => node.id === id ? node : node.children.map(visit).find(Boolean);
+    for (const node of elements.values()) { const found = visit(node); if (found) return found; }
+    return null;
+  };
+  const document = new Target();
+  Object.assign(document, {body: {dataset: {zoeView: 'settings'}}, hidden: false,
+    getElementById: find, createElement: tag => new Element('', tag)});
+  const imageRequests = [], fetches = [], rigState = {motion: {yaw: .25}, pose: {headTilt: .02}};
+  const root = new Target();
+  Object.assign(root, {document, ZoeMotionRig: {snapshot: () => rigState},
+    ZoeModelAssets: {get: id => registry.assets.find(asset => asset.id === id) || null},
+    fetch: async url => { fetches.push(url); return {ok: true, json: async () => clone(manifest)}; },
+    Image: class {
+      set src(url) {
+        this._src = url; imageRequests.push(url);
+        const layer = manifest.layers.find(item => item.url === url);
+        if (!layer) throw new Error(`Unexpected authoring image ${url}`);
+        this.naturalWidth = layer.bounds[2]; this.naturalHeight = layer.bounds[3];
+        queueMicrotask(() => this.onload());
+      }
+      get src() { return this._src; }
+    },
+    MutationObserver: class { observe() {} }, requestAnimationFrame() { throw new Error('This inspection must not start animation'); }, cancelAnimationFrame() {},
+  });
+  mount(root);
+  return {root, manifest, registry, imageRequests, fetches, rigState, element: find,
+    api: root.ZoeLive2DAuthoring, drawing: () => clone(draws),
+    selectSource(detail) { root.emit('zoe:model-asset-selected', detail); }};
 }
 
 test('the actual package validates and references existing PNG layers with an alpha channel', () => {
@@ -269,4 +333,65 @@ test('current-pose capture converts radians, applies source scale and offset, an
     assert.equal(state.capturePose(snapshot), false);
     assert.deepEqual(state.snapshot(), before);
   }
+});
+
+test('registered facial source selections inspect existing regions without replacing art or enabling animation', async () => {
+  const h = authoringHarness(); await h.api.load();
+  const sources = h.registry.assets.filter(asset => asset.asset_set === 'zoeos-facial-parts-v1');
+  assert.equal(sources.length, 10);
+  const originalDrawing = h.drawing(), originalPose = clone(h.api.snapshot());
+  const originalLayers = clone(h.api.layers()), originalParameters = clone(h.api.parameters());
+  const originalRig = clone(h.rigState), originalImages = [...h.imageRequests];
+  for (const asset of sources) {
+    // The misleading payload must not override the registered source region.
+    h.selectSource({assetId: asset.id, semanticPart: 'invented.right.eye'});
+    const expected = asset.region === 'mouth' ? 'Mouth_Base' : 'Face_Base';
+    assert.equal(h.api.snapshot().selectedLayer, expected);
+    assert.equal(h.element('live2DLayerSelect').value, expected);
+    assert.equal(h.element('live2DLayerDownload').href, h.manifest.layers.find(layer => layer.id === expected).url);
+    assert.deepEqual(h.api.snapshot().parameters, originalPose.parameters);
+    assert.deepEqual(h.api.snapshot().visibleLayers, originalPose.visibleLayers);
+    assert.deepEqual(h.drawing(), originalDrawing, 'selection retains the original composed artwork');
+    assert.deepEqual(h.api.layers(), originalLayers);
+    assert.deepEqual(h.api.parameters(), originalParameters);
+    assert.deepEqual(h.imageRequests, originalImages, 'source JPEGs are not inserted into the model canvas');
+    assert.deepEqual(h.rigState, originalRig, 'the persistent avatar is not modified');
+    assert.equal(h.element('live2DAuthoringCanvas').width, 450);
+    assert.equal(h.element('live2DAuthoringCanvas').height, 1024);
+    for (const id of ['ParamEyeLOpen', 'ParamEyeROpen', 'ParamEyeBallX', 'ParamEyeBallY', 'ParamMouthOpenY', 'ParamMouthForm']) {
+      assert.equal(h.element(`live2DParameter-${id}`).disabled, true);
+      assert.equal(h.api.setParameter(id, 0.5), false);
+    }
+  }
+  assert.equal(h.fetches.length, 1, 'region inspection does not reload the authoring package');
+});
+
+test('unknown or forged facial events and unrelated likeness sources leave the current inspector unchanged', async () => {
+  const h = authoringHarness(); await h.api.load(); h.api.selectLayer('Arm_Right_Upper');
+  const before = clone(h.api.snapshot()), drawing = h.drawing();
+  for (const detail of [
+    {assetId: 'unregistered-facial-part', asset_family: 'facial_part', region: 'mouth', semanticPart: 'mouth'},
+    {assetId: 'zoeos-reference-stylized-face-front-closeup', asset_family: 'facial_part', region: 'mouth'},
+    {asset_family: 'facial_part', region: 'iris'}, undefined,
+  ]) {
+    h.selectSource(detail);
+    assert.deepEqual(h.api.snapshot(), before);
+    assert.deepEqual(h.drawing(), drawing);
+  }
+  delete h.root.ZoeModelAssets;
+  h.selectSource({assetId: 'zoeos-facial-mouth-closed-variant-a'});
+  assert.deepEqual(h.api.snapshot(), before, 'unconfirmed source classifications do not select a region');
+});
+
+test('authored source links retain priority over facial-region inference', async () => {
+  const manifest = JSON.parse(fs.readFileSync(PACKAGE, 'utf8'));
+  // Only this test copy gains a deliberate existing source link. Its actual
+  // original layer art is unchanged, and no production source link is added.
+  const sourceId = 'zoeos-facial-mouth-closed-variant-a';
+  manifest.layers.find(layer => layer.id === 'Body_Torso').source_asset_ids.push(sourceId);
+  const h = authoringHarness(manifest); await h.api.load();
+  h.selectSource({assetId: sourceId});
+  assert.equal(h.api.snapshot().selectedLayer, 'Body_Torso', 'the explicit source link precedes the generic mouth region');
+  h.selectSource({assetId: 'zoeos-character-full-body-front-black-background'});
+  assert.equal(h.api.snapshot().selectedLayer, 'Body_Torso', 'the original base-skin source still selects its original layer');
 });

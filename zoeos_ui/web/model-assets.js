@@ -44,6 +44,7 @@
   const text = (node, value) => { if (node) node.textContent = value; };
   const partName = asset => String(asset.region || asset.binding.semantic_part).replace(/[._-]/g, ' ');
   const isLikenessReference = asset => typeof asset.reference_set === 'string' && asset.reference_set.trim().length > 0;
+  const isFacialPart = asset => asset.asset_family === 'facial_part';
 
   function select(id) {
     const asset = get(id);
@@ -60,6 +61,7 @@
     text(nameLabel, asset.name);
     text(regionLabel, partName(asset));
     text(readinessLabel, isLikenessReference(asset) ? 'Likeness reference · Matching layered nude base artwork pending'
+      : isFacialPart(asset) ? 'Facial source part · Alignment and keyforms pending'
       : asset.binding.runtime_ready ? 'Ready for the model' : 'Approved source artwork · Rigging required');
     const inferred = /inferred/i.test(asset.laterality_basis || '');
     text(lateralityLabel, inferred ? `Left/right label: ${asset.laterality_basis.toLowerCase()}.` : '');
@@ -74,7 +76,8 @@
       selector.replaceChildren();
       const groups = [
         ['Character views', item => item.kind === 'character' && !isLikenessReference(item)],
-        ['Body parts', item => item.kind === 'anatomy' && !isLikenessReference(item)],
+        ['Body parts', item => item.kind === 'anatomy' && !isLikenessReference(item) && !isFacialPart(item)],
+        ['Facial parts', item => isFacialPart(item) && !isLikenessReference(item)],
         ['Reference sheets', item => item.kind === 'reference' && !isLikenessReference(item)],
         ['Likeness references', isLikenessReference],
       ];

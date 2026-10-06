@@ -109,3 +109,8 @@ reviewed clothing/equipment, rig keyforms and authored motion exports. See
 [the artwork brief](../../character/live2d/STYLIZED_BASE_BRIEF.md) and
 [authoring guide](LIVE2D_AUTHORING.md). The earlier 24-layer draft is separate
 from that pending artwork and must retain its draft status.
+
+Ten supplied mouth, closed-eyelid and iris state images are now registered as
+`zoeos-facial-parts-v1`. These provide facial source artwork for the next pass;
+alignment, transparency, independent feature subdivision and keyforms remain
+pending. Their arrival does not activate the existing reserved controls.
