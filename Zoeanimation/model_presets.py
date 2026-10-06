@@ -10,6 +10,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from .upstream import UPSTREAMS
+
 MANIFEST_PATH = Path(__file__).resolve().parent / "config" / "model_presets.json"
 
 
@@ -91,6 +93,9 @@ def load_model_presets(path: Path = MANIFEST_PATH) -> dict[str, ModelPreset]:
         _string(preset_id, "preset_id")
         spec = _object(entry, preset_id)
         adapters = _strings(spec.get("adapter_ids"), "adapter_ids")
+        unknown_adapters = set(adapters).difference(UPSTREAMS)
+        if unknown_adapters:
+            raise ValueError(f"Unknown model preset adapter IDs: {', '.join(sorted(unknown_adapters))}")
         tasks = _strings(spec.get("tasks"), "tasks")
         if not set(tasks).issubset({"text_to_video", "image_to_video"}):
             raise ValueError("Unknown model preset task")
@@ -177,21 +182,21 @@ MODEL_PRESETS = load_model_presets()
 
 
 def get_model_preset(preset_id: str) -> ModelPreset:
-    """Resolve a preset key or exact upstream bucket ID; unknown IDs fail."""
+    """Resolve a key or bucket ID to a detached preset; unknown IDs fail."""
     if not isinstance(preset_id, str):
         raise ValueError("Model preset ID must be a string")
     if preset_id in MODEL_PRESETS:
-        return MODEL_PRESETS[preset_id]
+        return copy.deepcopy(MODEL_PRESETS[preset_id])
     for preset in MODEL_PRESETS.values():
         if preset.source_id == preset_id:
-            return preset
+            return copy.deepcopy(preset)
     raise ValueError(f"Unknown model preset: {preset_id}")
 
 
 def prepare_model_plan(
     preset_id: str,
     task: str,
-    adapter_id: str = "wan22",
+    adapter_id: str = "comfyui",
 ) -> dict:
     """Describe required setup and validation without changing host state."""
     preset = get_model_preset(preset_id)

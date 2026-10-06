@@ -2,7 +2,7 @@
   "schema_version": 1,
   "presets": {
     "wan22_lightx2v_4step_uncensored": {
-      "adapter_ids": ["wan22", "comfyui"],
+      "adapter_ids": ["comfyui"],
       "tasks": ["text_to_video", "image_to_video"],
       "source": {
         "kind": "huggingface_bucket",

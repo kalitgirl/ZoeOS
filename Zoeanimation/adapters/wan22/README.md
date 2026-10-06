@@ -14,14 +14,15 @@ from zoe_animation.router import installed_profile
 
 source = "KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket"
 request = GenerationRequest(task="image_to_video", preferred_model=source)
-hardware = installed_profile(["wan22"], backend="cuda", vram_gb=24)
+hardware = installed_profile(["comfyui"], backend="cuda", vram_gb=24)
 route = GeneratorRouter().select(request, hardware)
 plan = prepare_model_plan(route.model_id, request.task, route.adapter_id)
 ```
 
 Supply the host's actual installed backend inventory and hardware values.
-The example illustrates routing, not a GPU-memory guarantee. `wan22` and
-`comfyui` are supported backend IDs; the preset ID is a model choice and must
+The example illustrates routing, not a GPU-memory guarantee. `comfyui` is the
+supported backend ID for this preset; the native `wan22` backend cannot load
+arbitrary paired LoRAs. The preset ID is a model choice and must
 not be entered as an installed adapter. Unknown models, conflicting backend
 preferences and unsupported tasks are rejected. A selected preset never falls
 back to an unrelated model. Requests without `preferred_model` retain existing

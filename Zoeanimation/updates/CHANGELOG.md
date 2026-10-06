@@ -3,7 +3,7 @@
 ## 2026-10-04: Wan2.2 LightX2V four-step model preset
 
 - Registered the owner's `KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket` Hugging Face bucket, its paired high/low-noise LoRAs and source workflow settings.
-- Added explicit model selection to the existing animation router, restricted to Wan2.2/ComfyUI and the source's declared image-to-video/text-to-video tasks. A selected model cannot silently fall back to an unrelated backend or model.
+- Added explicit model selection to the existing animation router, restricted to ComfyUI and the source's declared image-to-video/text-to-video tasks. The native Wan2.2 backend cannot load these paired LoRAs. A selected model cannot silently fall back to an unrelated backend or model.
 - Added a read-only preparation plan and setup instructions for four steps, CFG 1.0 and separate high/low stages at LoRA strength 1.0. Base checkpoints, encoder, VAE and execution validation remain external requirements.
 - Kept existing backend version recommendations and exclusions unchanged. No weights are bundled and no generation readiness or ChatBox execution is claimed.
 - Added offline model-preset regression tests to the existing animation CI suite.

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -50,16 +51,55 @@ class ModelPresetTests(unittest.TestCase):
         self.assertNotIn("/resolve/main/", by_source.source_url)
         self.assertNotIn("/tree/main", by_source.source_url)
 
+    def test_returned_presets_can_be_edited_without_changing_registry_or_plans(self):
+        original_preset = get_model_preset(PRESET_ID)
+        original_plan = prepare_model_plan(PRESET_ID, "image_to_video")
+        for lookup_id in [PRESET_ID, SOURCE_ID]:
+            with self.subTest(lookup_id=lookup_id):
+                changed = get_model_preset(lookup_id)
+                changed.source["id"] = "unrelated/bucket"
+                changed.source["workflow"]["path"] = "unrelated.json"
+                changed.weights[0]["filename"] = "unrelated.safetensors"
+                changed.inference["stages"][0]["end_step"] = 999
+                changed.inference["external_requirements"].clear()
+                changed.inference["reference_workflow_models"].clear()
+                changed.settings["steps"] = 999
+                self.assertEqual(get_model_preset(PRESET_ID), original_preset)
+                self.assertEqual(get_model_preset(SOURCE_ID), original_preset)
+                self.assertEqual(prepare_model_plan(PRESET_ID, "image_to_video"), original_plan)
+
+    def test_model_and_bridge_imports_share_registry_in_either_order(self):
+        imports = [
+            "import Zoeanimation.model_presets\nimport zoe_animation",
+            "import zoe_animation\nimport Zoeanimation.model_presets",
+        ]
+        for import_order in imports:
+            with self.subTest(import_order=import_order):
+                result = subprocess.run(
+                    [sys.executable, "-c", import_order + "\n" + (
+                        "from Zoeanimation.upstream import UPSTREAMS\n"
+                        "from zoe_animation.upstream import UPSTREAMS as bridge_upstreams\n"
+                        "assert UPSTREAMS is bridge_upstreams is zoe_animation.UPSTREAMS\n"
+                        f"assert zoe_animation.get_model_preset({PRESET_ID!r}).adapter_ids == ('comfyui',)\n"
+                    )],
+                    cwd=ROOT,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_pinned_model_routes_both_supported_tasks(self):
         for task in ["image_to_video", "text_to_video"]:
             with self.subTest(task=task):
                 candidates = self.router.candidates(self.request(task), self.hardware)
-                self.assertEqual({item.adapter_id for item in candidates}, {"wan22", "comfyui"})
+                self.assertEqual({item.adapter_id for item in candidates}, {"comfyui"})
                 self.assertTrue(all(item.model_id == PRESET_ID for item in candidates))
-                self.assertEqual(self.router.select(self.request(task), self.hardware).model_id, PRESET_ID)
+                chosen = self.router.select(self.request(task), self.hardware)
+                self.assertEqual(chosen.adapter_id, "comfyui")
+                self.assertEqual(chosen.model_id, PRESET_ID)
 
     def test_each_declared_backend_can_route_the_requested_model(self):
-        for adapter in ["wan22", "comfyui"]:
+        for adapter in get_model_preset(PRESET_ID).adapter_ids:
             with self.subTest(adapter=adapter):
                 hardware = installed_profile([adapter], vram_gb=24)
                 chosen = self.router.select(self.request(), hardware)
@@ -78,13 +118,13 @@ class ModelPresetTests(unittest.TestCase):
         self.assertEqual(chosen.model_id, PRESET_ID)
 
     def test_conflicting_backend_preference_rejects(self):
-        for adapter in ["ltx2", "hunyuanvideo"]:
+        for adapter in ["wan22", "ltx2", "hunyuanvideo"]:
             with self.subTest(adapter=adapter):
                 with self.assertRaises(ValueError):
                     self.router.candidates(self.request(preferred_adapter=adapter), self.hardware)
 
     def test_pinned_model_never_falls_back_to_unrelated_backend(self):
-        for adapters in [[], ["ltx2"], ["diffusers", "liveportrait"]]:
+        for adapters in [[], ["wan22"], ["ltx2"], ["diffusers", "liveportrait"]]:
             with self.subTest(adapters=adapters):
                 hardware = installed_profile(adapters, vram_gb=24)
                 self.assertEqual(self.router.fallback_chain(self.request(), hardware), ())
@@ -99,7 +139,7 @@ class ModelPresetTests(unittest.TestCase):
             self.router.select(self.request(), hardware)
 
     def test_hardware_checks_still_apply_to_named_model(self):
-        hardware = installed_profile(["wan22"], vram_gb=4)
+        hardware = installed_profile(["comfyui"], vram_gb=2)
         self.assertEqual(self.router.candidates(self.request(), hardware), [])
         with self.assertRaises(RuntimeError):
             self.router.select(self.request(), hardware)
@@ -144,6 +184,7 @@ class ModelPresetTests(unittest.TestCase):
 
     def test_plan_contains_both_external_lora_stages_and_recorded_settings(self):
         plan = prepare_model_plan(PRESET_ID, "image_to_video")
+        self.assertEqual(plan["adapter_id"], "comfyui")
         self.assertEqual(plan["base_model"], "Wan-AI/Wan2.2-I2V-A14B")
         weights = {weight["stage"]: weight for weight in plan["weights"]}
         self.assertEqual(set(weights), {"high_noise", "low_noise"})
@@ -196,8 +237,10 @@ class ModelPresetTests(unittest.TestCase):
         self.assertFalse(report.to_dict()["generation_ready"])
 
     def test_plan_rejects_incompatible_backend(self):
-        with self.assertRaises(ValueError):
-            prepare_model_plan(SOURCE_ID, "image_to_video", adapter_id="ltx2")
+        for adapter in ["wan22", "ltx2"]:
+            with self.subTest(adapter=adapter):
+                with self.assertRaises(ValueError):
+                    prepare_model_plan(SOURCE_ID, "image_to_video", adapter_id=adapter)
 
     def test_plan_is_read_only_and_never_loads_runtime(self):
         model_modules = {"torch", "diffusers", "transformers", "wan", "comfy"}
@@ -220,6 +263,18 @@ class ModelPresetTests(unittest.TestCase):
                 with self.subTest(contents=contents):
                     path.write_text(contents, encoding="utf-8")
                     with self.assertRaises((ValueError, RuntimeError)):
+                        load_model_presets(path)
+
+    def test_manifest_rejects_unknown_adapters_instead_of_deferring_to_routing(self):
+        original = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "presets.json"
+            for adapters in [["wan2"], ["comfyui", "wan2"]]:
+                with self.subTest(adapters=adapters):
+                    manifest = copy.deepcopy(original)
+                    manifest["presets"][PRESET_ID]["adapter_ids"] = adapters
+                    path.write_text(json.dumps(manifest), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "Unknown model preset adapter IDs: wan2"):
                         load_model_presets(path)
 
     def test_incomplete_or_misordered_pair_and_sampling_gap_reject(self):
