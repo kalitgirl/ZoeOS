@@ -44,7 +44,7 @@
       "uk_personal_use_compatible": true,
       "requires_territory_confirmation": false,
       "licence_recheck_triggers": [],
-      "notes": "Official repository and models state Apache-2.0 licensing. No UK geographic restriction was identified in the current upstream terms. No new official release requiring a Zoe adapter change was found in the 2026-09-10 review."
+      "notes": "Official repository and models state Apache-2.0 licensing. No UK geographic restriction was identified in the current upstream terms. No new official release requiring a Zoe adapter change was found in the 2026-09-10 review. Optional paired LightX2V four-step LoRA profile from the KaliyaTGirl Hugging Face bucket is registered in config/model_profiles.json. It uses the existing wan22 family with a ComfyUI workflow; it does not replace the base checkpoints or establish generation readiness."
     },
     "wan21": {
       "name": "Wan2.1",

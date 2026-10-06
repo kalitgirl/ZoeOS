@@ -1,5 +1,13 @@
 # Zoe Animation Studio Update Log
 
+## 2026-10-06: Wan2.2 LightX2V four-step bucket profile
+
+- Registered `KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket` as a Hugging Face storage bucket rather than a model repository.
+- Recorded the high/low-noise LoRA filenames, sizes, download URLs, Xet identities and source-reported SHA-256 checksums. Kept base checkpoints, model weights and upstream example assets external.
+- Added the source workflow's separate four-step sampler stages at CFG 1 and LoRA strength 1, under the existing Wan2.2/ComfyUI families.
+- Added an offline profile API/CLI that distinguishes incomplete local assets from an available pair requiring validation. It never claims generation readiness or changes backend rankings.
+- Added local setup documentation and regression checks. Real GPU generation and the production ChatBox animation executor remain unverified/unconnected.
+
 ## 2026-09-11: Read-only dependency preflight
 
 - Added an executable diagnostic API and JSON CLI inside the ZoeOS animation sub-skill, without changing core orchestration or the stable bridge.

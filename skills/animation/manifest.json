@@ -22,6 +22,8 @@
     "bundled_model_weights": false,
     "module_root": "Zoeanimation",
     "upstream_registry": "Zoeanimation/config/upstreams.json",
+    "model_profiles": "Zoeanimation/config/model_profiles.json",
+    "model_profile_entrypoint": "Zoeanimation.model_profiles.inspect_profile",
     "update_index": "Zoeanimation/UPDATE_INDEX.json",
     "update_changelog": "Zoeanimation/updates/CHANGELOG.md",
     "core_isolation_policy": "routine_animation_updates_stay_under_Zoeanimation",
