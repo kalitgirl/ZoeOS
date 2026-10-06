@@ -171,7 +171,7 @@
     let manifest = null, state = null, request = null, selectedLayer = null, phase = 'idle', frame = null, lastPoseTime = 0;
     const images = new Map(), sliders = new Map();
     const updateStatus = text => { status.textContent = text; };
-    const readyStatus = () => updateStatus(`${manifest.layers.length} layers · Cubism export pending`);
+    const readyStatus = () => updateStatus(`${manifest.layers.length} layers · Production authoring pending`);
     function selected() { return manifest?.layers.find(layer => layer.id === selectedLayer) || null; }
     function draw() {
       if (!manifest || phase !== 'ready') return;
@@ -225,7 +225,7 @@
       visible.checked = !layer || state.snapshot().visibleLayers[layer.id];
       const notes = !layer?.limitations ? [] : Array.isArray(layer.limitations) ? layer.limitations : [layer.limitations];
       details.textContent = layer ? [layer.name, ...notes].join(' · ')
-        : 'Layered rig draft · Cubism export pending';
+        : 'Layered rig draft · Production authoring pending';
       const download = find('live2DLayerDownload');
       download.hidden = !layer;
       if (layer) { download.href = layer.url; download.download = `${layer.id}.png`; }
@@ -262,7 +262,7 @@
       }
       tree.replaceChildren(); renderTree(null, tree);
       canvas.width = manifest.canvas.width; canvas.height = manifest.canvas.height;
-      find('live2DModelName').textContent = manifest.name || 'Layered rig draft · Cubism export pending';
+      find('live2DModelName').textContent = manifest.name || 'Layered rig draft · Production authoring pending';
       find('live2DDownloads').hidden = false;
       const psd = manifest.artifacts?.psd?.url;
       const psdLink = find('live2DPSDDownload');

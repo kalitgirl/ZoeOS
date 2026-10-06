@@ -3,8 +3,11 @@
 The layered authoring draft separates the owner's approved Zoe base skin model into
 aligned transparent cuts and records draft meshes, deformers and controls in
 `zoeos_ui/assets/live2d/zoe/authoring.json`. It supplies editable starting material for
-Cubism authoring. A completed Cubism project and compiled runtime model have
-not been exported; this environment does not include a Cubism compiler.
+Cubism authoring. A separate genuine Cubism draft export now preserves these
+earlier source layers, as described in
+[the export qualification](../../zoeos_ui/assets/live2d/zoe/export-draft/README.md).
+It does not complete the requested latest likeness, facial parts, concealed
+joint paint or motion authoring. The latest model's readiness remains pending.
 
 ## Sources and identity
 
@@ -218,5 +221,8 @@ ensure direct manipulation, reduced motion and interruption can suppress it.
    pass; approved reference JPEGs keep their own source-only readiness.
 
 The current authoring package supports review and continued art/rig work.
-Production blink, mouth articulation, wardrobe swapping and compiled Cubism
-playback require the remaining authoring and export steps above.
+Production blink, mouth articulation, wardrobe swapping and integrated Cubism
+playback require the remaining authoring and integration steps above.
+The [runtime foundations](LIVE2D_RUNTIME_FOUNDATIONS.md) validate future imports,
+sample authored curves and protect wardrobe transactions; they are not yet
+mounted as a renderer in the main UI.

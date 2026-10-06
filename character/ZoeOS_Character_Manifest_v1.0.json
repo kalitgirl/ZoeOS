@@ -624,6 +624,16 @@
       "layered_psd": null,
       "compiled_model": null,
       "brief": "character/live2d/STYLIZED_BASE_BRIEF.md"
+    },
+    "draft_export": {
+      "status": "qualified_earlier_draft_export",
+      "source_asset_id": "zoeos-character-full-body-front-black-background",
+      "model_url": "/assets/live2d/zoe/export-draft/zoe-front-draft-candidate.model3.json",
+      "project_url": "/assets/live2d/zoe/export-draft/zoe-front-draft-candidate.cmo3",
+      "qualification_url": "/assets/live2d/zoe/export-draft/qualification-summary.json",
+      "activation_ready": false,
+      "artwork_ready": false,
+      "latest_likeness": false
     }
   }
 }
