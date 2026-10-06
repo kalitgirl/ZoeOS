@@ -164,6 +164,14 @@ class ModelProfileTests(unittest.TestCase):
                 self.assertEqual((code, output["status"]), (1, "blocked"))
                 self.assertFalse(output["generation_ready"])
 
+    def test_cli_symlink_loop_models_root_returns_blocked_json(self):
+        loop = self.root / "loop"
+        loop.symlink_to(loop)
+        code, output = self.cli([self.profile_id, "--models-root", str(loop)])
+        self.assertEqual((code, output["status"]), (1, "blocked"))
+        self.assertFalse(output["generation_ready"])
+        self.assertIn("Symlink loop", output["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("Provide a model profile ID or --list")
             output = inspect_profile(args.profile_id, models_root=args.models_root)
             code = 3 if output["local_pair_present"] else 2
-    except (OSError, UnicodeError, ValueError, TypeError, RecursionError) as exc:
+    except (OSError, UnicodeError, ValueError, TypeError, RuntimeError) as exc:
         output, code = {"status": "blocked", "error": str(exc), "generation_ready": False}, 1
     print(json.dumps(output, indent=2))
     return code
