@@ -1,5 +1,13 @@
 # Zoe Animation Studio Update Log
 
+## 2026-10-06: In-app video backend installation
+
+- Added install, start, repair and progress controls in ZoeOS Settings and Creations.
+- Added asynchronous owner-session setup routes and a managed ComfyUI installation in ignored local runtime storage.
+- Connected saved backend settings without restarting the app and enabled startup after an explicit install/start.
+- Added owned-process cleanup, native parent lifetime tracking and restart coordination; existing external services retain their process ownership.
+- Kept model inventory, hardware capacity and actual render validation separate from software installation.
+
 ## 2026-10-06: ChatBox Wan runtime and image attachments
 
 - Connected the animation skill to a configurable ComfyUI executor and the ChatBox's trusted source-image attachments.

@@ -5,11 +5,14 @@ import json
 import mimetypes
 import os
 import re
+import signal
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from Zoeanimation.runner import AnimationRunner
+from Zoeanimation.backend_manager import BackendManager
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.voicegen.studio import create_voice_studio_handler
 from skills.zoeforge.runner import ZoeForgeRunner
@@ -49,6 +52,15 @@ def _animation_environment() -> dict:
 
 
 ANIMATION = AnimationRunner(PROJECT_ROOT / ".zoeos_runtime", env=_animation_environment(), uploads_root=CHAT_UPLOADS.root)
+
+
+def _refresh_animation_backend() -> None:
+    """Connect a completed in-app installation without restarting the shell."""
+    ANIMATION.env = _animation_environment()
+    ANIMATION.backend_url = ANIMATION.env.get("ZOEANIMATION_COMFYUI_URL", "").strip().rstrip("/")
+
+
+ANIMATION_BACKEND = BackendManager(PROJECT_ROOT, on_configured=_refresh_animation_backend)
 SKILL_REGISTRY, SKILL_IDS = SkillRegistry.discover(PROJECT_ROOT / "skills")
 
 
@@ -313,6 +325,10 @@ class ZoeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/animation/health":
             report = ANIMATION.health()
             return _json(self, 200 if report.get("generation_ready") else 503, report)
+        if parsed.path == "/api/animation/setup":
+            report = ANIMATION_BACKEND.status()
+            report["health"] = ANIMATION.health()
+            return _json(self, 200, report)
         if parsed.path == "/api/animation/artifact":
             path = ANIMATION.artifact_path(query.get("artifact_id", [""])[0])
             if path is None:
@@ -441,6 +457,14 @@ class ZoeHandler(BaseHTTPRequestHandler):
                 raise ValueError("request_body_must_be_object")
         except (ValueError, json.JSONDecodeError):
             return _json(self, 400, {"ok": False, "error": "invalid_json"})
+
+        if parsed.path in {"/api/animation/setup/install", "/api/animation/setup/start"}:
+            if body or parsed.query:
+                return _json(self, 400, {"ok": False, "error": "setup_options_not_supported",
+                                         "message": "Video setup uses ZoeOS's managed installation settings."})
+            result = (ANIMATION_BACKEND.install() if parsed.path.endswith("/install")
+                      else ANIMATION_BACKEND.start())
+            return _json(self, 202 if result.get("accepted") else 409, result)
 
         if parsed.path == "/api/coding/preview":
             try:
@@ -720,6 +744,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=f"Run the ZoeOS v{VERSION} visual shell")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--parent-lease", action="store_true",
+                        help="Stop when the native app closes its stdin lifetime pipe")
     args = parser.parse_args(argv)
     handler, voice_studio = create_voice_studio_handler(ZoeHandler, VOICEGEN, RUNTIME)
     httpd = ThreadingHTTPServer((args.host, args.port), handler)
@@ -727,14 +753,45 @@ def main(argv=None):
     print(f"ZoeOS visual shell: http://{args.host}:{port}")
     print(f"ZoeCode owner session: http://127.0.0.1:{port}/session/{OWNER_SESSION.token}")
     EVOLUTION_CI.start()
+    stopping = threading.Event()
+    previous_sigterm = None
+    if threading.current_thread() is threading.main_thread():
+        previous_sigterm = signal.getsignal(signal.SIGTERM)
+
+        def stop_server(_signum, _frame):
+            # Native app stop/restart sends SIGTERM. Unwind serve_forever so
+            # owned installer/backend processes get the same cleanup as Ctrl-C.
+            if stopping.is_set():
+                return
+            stopping.set()
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            raise KeyboardInterrupt
+
+        signal.signal(signal.SIGTERM, stop_server)
     try:
+        if args.parent_lease:
+            def watch_parent():
+                try:
+                    while not stopping.is_set() and os.read(0, 1):
+                        pass
+                except OSError:
+                    pass
+                if not stopping.is_set():
+                    os.kill(os.getpid(), signal.SIGTERM)
+
+            threading.Thread(target=watch_parent, name="zoeos-native-parent", daemon=True).start()
+        ANIMATION_BACKEND.autostart()
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        stopping.set()
+        ANIMATION_BACKEND.close()
         EVOLUTION_CI.close()
         httpd.server_close()
         voice_studio.close()
+        if previous_sigterm is not None:
+            signal.signal(signal.SIGTERM, previous_sigterm)
 
 
 if __name__ == "__main__":

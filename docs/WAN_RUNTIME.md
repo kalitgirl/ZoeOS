@@ -20,9 +20,29 @@ lock so state and movement requests remain responsive.
 
 ## Backend setup
 
-ComfyUI runs outside ZoeOS, in its own Python environment. The optional
-installer prepares the tracked ComfyUI release and downloads the two LoRAs
-with recorded SHA-256 verification:
+Open **Settings** or **Creations** in ZoeOS and select **Install video backend**
+in the **Video generation** panel. ZoeOS installs its supported ComfyUI release
+and isolated Python environment, verifies or downloads the two LightX2V LoRAs
+(about 2.5 GB), and starts the service. Installation runs in the background;
+the panel shows progress, model inventory and hardware status. **Retry
+installation** repairs a failed setup, and **Repair installation** rechecks
+dependencies and both LoRA hashes on an existing installation.
+
+New installations live in `.zoeos_runtime/animation/backend/ComfyUI/`, ignored
+by Git. A valid existing configured backend can also be reused. Successful
+installation or an explicit **Start video backend** enables automatic startup
+when ZoeOS opens, without downloading on each launch. The native app owns its
+server lifetime; closing it also closes backend processes launched by that
+server. An already running external ComfyUI service is left under its original
+process owner's control.
+
+Software installation and a running service do not establish Wan generation
+readiness. The base checkpoints, text encoder and VAE listed below still need
+to be available, with suitable hardware for their precision and offloading.
+The panel reports these requirements separately from the installed LoRAs.
+
+For command-line setup, the optional installer also prepares the supported
+release and downloads the pair with recorded SHA-256 verification:
 
 ```bash
 python -m Zoeanimation.install_comfyui --backend-root /path/to/ComfyUI
@@ -31,7 +51,8 @@ python -m Zoeanimation.install_comfyui --backend-root /path/to/ComfyUI
 Use `--cpu` when preparing a CPU-only diagnostic installation. The installer
 does not download the large base checkpoints, encoder or VAE and does not
 submit a generation job. It prints the backend launch command and saves its
-local URL in `.zoeos_runtime/animation/backend.json`. These local settings
+local URL in `.zoeos_runtime/animation/backend.json`. The in-app installer also
+connects those settings to the current session without an app restart. Local settings
 remain outside Git. Installing in a remote workspace does not install on a
 separate personal computer.
 
@@ -76,11 +97,18 @@ Open the owner-session launch link and inspect:
 
 ```text
 GET  /api/animation/health
+GET  /api/animation/setup
+POST /api/animation/setup/install  (empty JSON object)
+POST /api/animation/setup/start    (empty JSON object)
 POST /api/animation/generate  (prompt, attachment_ids, optional generation settings)
 GET  /api/animation/artifact?artifact_id=<id>
 ```
 
 The normal ChatBox uses the same executor through skill readiness and receipts.
+Setup routes require the owner session and use fixed managed paths and
+commands; browser-supplied installation options are rejected. Install/start
+return HTTP 202 when a background task is accepted, or 409 when it cannot be
+started or another setup task is active.
 Health reports the missing URL, service, models, nodes or artifact validator.
 An inventory-ready state means a request can be attempted; only an actual
 validated render sets `render_verified: true`. The backend must still be able
