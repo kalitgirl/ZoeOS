@@ -2,14 +2,39 @@
 
 Three renderer-neutral modules prepare ZoeOS for a reviewed Cubism model and
 authored animations. They are available as browser UMD modules and CommonJS
-modules. They are not mounted in `index.html`, and do not activate a model,
-replace the persistent painted renderer or change Zoe's voice/language.
+modules. The motion sampler now powers a separately labeled genuine Cubism
+preview in the GUI authoring panel. Production package import and wardrobe
+activation remain pending. The persistent painted renderer and Zoe's
+voice/language remain unchanged.
 
 | Module | Browser global | Responsibility |
 | --- | --- | --- |
 | `zoeos_ui/web/live2d-package.js` | `ZoeLive2DPackage` | Validate an export, load bounded dependencies and enumerate an actual Core model |
 | `zoeos_ui/web/live2d-motion.js` | `ZoeLive2DMotion` | Sample authored parameter curves and manage playback sessions |
 | `zoeos_ui/web/live2d-wardrobe.js` | `ZoeLive2DWardrobe` | Validate independent clothing/equipment and commit completed transitions |
+
+## Earlier draft playback
+
+The [draft playback package](../../zoeos_ui/assets/live2d/zoe/draft-playback/README.md)
+adds three small authored Motion3 clips: breathing, an affine head dip/tilt and
+hair sway. The GUI preview loads the earlier qualified MOC3 and original
+textures through a project-owned Core/WebGL adapter. Core 6.0.1 must be
+installed separately; the server verifies its exact hash before serving it.
+Core and SDK renderer code are not bundled.
+
+`zoeos_ui/web/live2d-core-preview.js` (`ZoeLive2DCorePreview`) owns the actual
+Core model and WebGL drawing. `zoeos_ui/web/live2d-playback.js`
+(`ZoeLive2DPlayback`) loads the reviewed draft dependencies, blends the motion
+sampler's parameter tracks and manages the authoring panel's playback clock.
+`zoeos_ui/live2d_core.py` serves only the separately installed qualified Core
+bytes and reports availability without exposing the local file path.
+
+The adapter reads actual model tables, permits the existing active controls
+and supports this draft's normal unmasked ArtMeshes. Masked, non-normal blend
+and offscreen content is outside its supported profile. All six reserved
+facial controls remain disabled. Preview loading, pause, reset, interruption,
+hidden-state handling and reduced motion do not activate the draft as the
+persistent avatar or satisfy the latest-likeness import contract below.
 
 ## Model import and ownership
 
@@ -67,7 +92,9 @@ updates fail atomically and require smaller host deltas.
 Only `Parameter` targets are supported by this module. An SDK adapter must
 handle `Model` effects, `PartOpacity`, expressions, blink/lip effects, physics,
 pose and rendering. This is not a full replacement for the SDK motion manager.
-No Zoe motion library is supplied by these numerical playback functions.
+The numerical playback functions do not author a motion library. The separate
+draft playback package now supplies the three limited clips described above;
+full actions and facial animation still need authored artwork and keyforms.
 
 ## Wardrobe and equipment
 

@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "status": "verified_earlier_draft_playback",
+  "artwork_ready": false,
+  "activation_ready": false,
+  "date_utc": "2026-10-07",
+  "core_version": "6.0.1",
+  "core_sha256": "8741f739779b5d5210872bd3d7d99f0f1e56e6c87409e7d26d6bb4b80aa1ef47",
+  "core_bundled": false,
+  "source_authoring_sha256": "439eb58b0e507b59b0379dbb2c534d5ab9791b6bb05ae0f828383a3c1409d03f",
+  "moc_sha256": "9e7afeb31dfa1d1f4ffe64a4f49300b559812d3673cce10125d5e6e4919aed32",
+  "checks": {
+    "relevant_javascript_tests_passed": 189,
+    "new_core_route_tests_passed": 5,
+    "authoring_artifact_tests_passed": 11,
+    "source_registry_tests_passed": 15,
+    "document_tests_passed": 6,
+    "missing_core_desktop_phone_acceptance_tests_passed": 2
+  },
+  "scope": "Existing earlier-likeness draft, 24 normal unmasked ArtMeshes and three small motions only. Latest artwork, six facial controls and large postures remain unfinished.",
+  "adapter": {
+    "version": "6.0.1",
+    "parameters": 30,
+    "activeParameters": 24,
+    "parts": 24,
+    "drawables": 24,
+    "neutralBounds": {
+      "bounds": [
+        42,
+        37,
+        405,
+        993
+      ],
+      "painted": 177721
+    },
+    "alphaErrors": 0,
+    "rgbErrors": 0,
+    "maxError": 0,
+    "inactiveRejected": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "shoulderBounds": {
+      "bounds": [
+        42,
+        37,
+        363,
+        993
+      ],
+      "painted": 171246
+    },
+    "shoulderValue": 10,
+    "resetDifferences": 0,
+    "hiddenBounds": {
+      "bounds": [
+        42,
+        37,
+        405,
+        993
+      ],
+      "painted": 139925
+    },
+    "resizedBounds": {
+      "bounds": [
+        267,
+        37,
+        630,
+        993
+      ],
+      "painted": 177721
+    },
+    "contextLost": false,
+    "retryBounds": {
+      "bounds": [
+        42,
+        37,
+        405,
+        993
+      ],
+      "painted": 177721
+    },
+    "motionSamples": [
+      {
+        "id": "idle-breathe",
+        "samples": 401
+      },
+      {
+        "id": "small-nod",
+        "samples": 201
+      },
+      {
+        "id": "hair-sway",
+        "samples": 601
+      }
+    ],
+    "opacityMinimum": 0.9999998807907104,
+    "opacityMaximum": 1.0000001192092896,
+    "browserErrors": []
+  },
+  "gui": [
+    {
+      "width": 1440,
+      "pixels": {
+        "width": 450,
+        "height": 1024,
+        "painted": 177721,
+        "alphaErrors": 0,
+        "rgbErrors": 0,
+        "actualPixels": 1843200
+      },
+      "motions": [
+        {
+          "id": "idle-breathe",
+          "parameter": "ParamBreath",
+          "value": 0.1403590440750122
+        },
+        {
+          "id": "small-nod",
+          "parameter": "ParamAngleY",
+          "value": -2
+        },
+        {
+          "id": "hair-sway",
+          "parameter": "ParamZoeHairL",
+          "value": 0.06335999816656113
+        }
+      ],
+      "pauseClockFrozen": true,
+      "oneShotReturnedNeutral": true,
+      "hiddenPaused": true,
+      "reducedMotionNeutral": true,
+      "defaultAvatarUnchanged": true,
+      "browserErrors": []
+    },
+    {
+      "width": 390,
+      "pixels": {
+        "width": 450,
+        "height": 1024,
+        "painted": 177721,
+        "alphaErrors": 0,
+        "rgbErrors": 0,
+        "actualPixels": 1843200
+      },
+      "motions": [
+        {
+          "id": "idle-breathe",
+          "parameter": "ParamBreath",
+          "value": 0.12597814202308655
+        },
+        {
+          "id": "small-nod",
+          "parameter": "ParamAngleY",
+          "value": -1.9313470125198364
+        },
+        {
+          "id": "hair-sway",
+          "parameter": "ParamZoeHairL",
+          "value": 0.05391879379749298
+        }
+      ],
+      "pauseClockFrozen": true,
+      "oneShotReturnedNeutral": true,
+      "hiddenPaused": true,
+      "reducedMotionNeutral": true,
+      "defaultAvatarUnchanged": true,
+      "browserErrors": []
+    },
+    {
+      "tamperedCoreRejectedByBrowserSRI": true,
+      "tamperedScriptNeverExecuted": true,
+      "successfulRetry": true,
+      "actualRendererFailureSameCanvasRetry": true
+    }
+  ],
+  "implementation_sha256": {
+    "zoeos_ui/web/live2d-core-preview.js": "846c5770693290eee4f8bb1866be79bcd2a1f30bc5e0e3b42e30f9b8cbf53c6c",
+    "zoeos_ui/web/live2d-playback.js": "ae27fa28de43b60359721eb1a8eb407b9c4450307fa2e33589f470b5a7e10868",
+    "zoeos_ui/live2d_core.py": "a59d03c37a0a7993c2e15d15f25bfb57b5d616dc9f6c390d12068841b2d01d08",
+    "zoeos_ui/assets/live2d/zoe/draft-playback/motions.json": "4a393f51dc6f0a0c9942ba663eea91e02287e718d6182f9ab5f32de7f83c0a38"
+  }
+}

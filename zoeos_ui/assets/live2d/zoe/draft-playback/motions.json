@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "model_id": "zoe-front-layered-draft-v1",
+  "status": "earlier_draft_motion_demos",
+  "artwork_ready": false,
+  "production_ready": false,
+  "scope": "Small parameter motions for the existing earlier-likeness 24-layer draft. These clips do not supply facial animation, broad postures, locomotion, wardrobe changes or the requested latest base artwork.",
+  "source_authoring": {
+    "url": "/assets/live2d/zoe/authoring.json",
+    "sha256": "439eb58b0e507b59b0379dbb2c534d5ab9791b6bb05ae0f828383a3c1409d03f"
+  },
+  "model_url": "/assets/live2d/zoe/export-draft/zoe-front-draft-candidate.model3.json",
+  "motions": [
+    {
+      "id": "idle-breathe",
+      "name": "Draft breathing",
+      "url": "/assets/live2d/zoe/draft-playback/motions/idle-breathe.motion3.json",
+      "sha256": "49ed03e2a975f887601a78100f133a4d9cb9347d18675b5bc8ff07026adef8ea",
+      "duration_seconds": 4,
+      "loop": true,
+      "fade_in_seconds": 0.6,
+      "fade_out_seconds": 0.4,
+      "parameter_ids": ["ParamBreath"],
+      "description": "A small chest-width breathing cycle using the draft's existing chest deformer; no limb or facial controls."
+    },
+    {
+      "id": "small-nod",
+      "name": "Draft head dip",
+      "url": "/assets/live2d/zoe/draft-playback/motions/small-nod.motion3.json",
+      "sha256": "4775bb0fef7e481a257716bb6b492e256646e7b304231eaae2cce52d4bc37a52",
+      "duration_seconds": 2,
+      "loop": false,
+      "fade_in_seconds": 0.25,
+      "fade_out_seconds": 0.25,
+      "parameter_ids": ["ParamAngleY", "ParamAngleZ"],
+      "description": "A small affine head dip and tilt that returns to neutral. The draft's pitch parameter translates the head; it does not create perspective pitch or a production nod."
+    },
+    {
+      "id": "hair-sway",
+      "name": "Draft hair sway",
+      "url": "/assets/live2d/zoe/draft-playback/motions/hair-sway.motion3.json",
+      "sha256": "3a06c13b291a4902fa069e8c43141d414cc3a1005442724f53432e922a91c423",
+      "duration_seconds": 6,
+      "loop": true,
+      "fade_in_seconds": 0.6,
+      "fade_out_seconds": 0.4,
+      "parameter_ids": ["ParamZoeHairL", "ParamZoeHairR", "ParamZoeHairFront"],
+      "description": "Low-amplitude sway of the draft's three existing hair sections. This is authored motion, not physics, strand simulation, wet hair or playing with hair."
+    }
+  ]
+}

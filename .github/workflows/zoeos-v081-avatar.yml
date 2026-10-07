@@ -90,6 +90,7 @@ jobs:
           node --test tests/model_assets.test.js
           node --test tests/live2d_authoring.test.js
           node --test tests/live2d_motion.test.js tests/live2d_package.test.js tests/live2d_wardrobe.test.js
+          node --test tests/live2d_core_preview.test.js tests/live2d_draft_motions.test.js tests/live2d_playback.test.js
           node --test tests/chat_attachments.test.js
           node --test tests/animation_setup.test.js
 
@@ -108,6 +109,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_approved_model_assets.py' -v
           python -m pip install -r character/live2d/requirements-authoring.txt
           python -m unittest discover -s tests -p 'test_live2d_authoring.py' -v
+          python -m unittest discover -s tests -p 'test_live2d_core.py' -v
           node --test tests/avatar_rig_loading.test.cjs tests/avatar_rig_lifecycle.test.cjs
 
       - name: Check truthful dashboard markup

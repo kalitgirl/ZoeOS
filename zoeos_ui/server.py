@@ -28,11 +28,13 @@ from zoeos_integration.skill_registry import SkillRegistry
 from zoeos_integration.skill_execution import SkillExecutionError
 from zoeos_integration.zoecode_host import OwnerSessionGate, ZoeCodeHost, ZoeCodeHostError
 from .runtime import ZoeVisualRuntime
+from .live2d_core import CORE_URL, LocalCubismCore
 
 ROOT = Path(__file__).resolve().parent
 PROJECT_ROOT = ROOT.parent
 WEB = ROOT / "web"
 ASSETS = ROOT / "assets"
+CUBISM_CORE = LocalCubismCore(PROJECT_ROOT)
 RUNTIME = ZoeVisualRuntime()
 ZOEFORGE = ZoeForgeRunner()
 VOICEGEN = ZoeVoiceGenRunner(PROJECT_ROOT / ".zoeos_runtime" / "voicegen")
@@ -313,6 +315,20 @@ class ZoeHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         query = parse_qs(parsed.query)
+        if parsed.path == "/api/live2d/core/status":
+            return _json(self, 200, CUBISM_CORE.status())
+        if parsed.path == CORE_URL:
+            raw, error = CUBISM_CORE.read()
+            if raw is None:
+                return _json(self, 503, {"available": False, "error": error})
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if parsed.path == "/api/chat/attachments" or parsed.path.startswith("/api/animation/"):
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
