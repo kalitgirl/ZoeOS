@@ -175,6 +175,20 @@
             <details><summary>Deformer hierarchy</summary><ul id="live2DDeformerTree"></ul></details>
           </div>
         </div>
+        <section class="live2d-playback" aria-labelledby="live2DPlaybackTitle">
+          <header><h4 id="live2DPlaybackTitle">Earlier Cubism draft playback</h4><span id="live2DPlaybackStatus" class="model-assets-status" role="status" aria-live="polite">Start to load the compiled draft.</span></header>
+          <p class="live2d-layer-details">Earlier base artwork · Small breathing, head and hair motion demos. Facial animation and production artwork are still pending.</p>
+          <div class="live2d-playback-layout">
+            <canvas id="live2DPlaybackCanvas" width="450" height="1024" role="img" aria-label="Earlier Zoe Cubism draft motion preview"></canvas>
+            <div class="live2d-controls">
+              <button id="live2DPlaybackStart" type="button">Start draft preview</button>
+              <label for="live2DPlaybackMotion">Draft motion</label>
+              <select id="live2DPlaybackMotion" disabled><option value="idle-breathe">Draft breathing</option><option value="small-nod">Draft head dip</option><option value="hair-sway">Draft hair sway</option></select>
+              <p id="live2DPlaybackDescription" class="live2d-layer-details">The preview loads only when you start it.</p>
+              <div class="live2d-actions"><button id="live2DPlaybackPlay" type="button" disabled>Play draft motion</button><button id="live2DPlaybackPause" type="button" disabled>Pause draft motion</button><button id="live2DPlaybackReset" type="button" disabled>Reset draft to neutral</button></div>
+            </div>
+          </div>
+        </section>
       </section>
       <div class="same-shell-note">Zoe and the primary ChatBox stay with you here. This is still the same ZoeOS application.</div>
     </section>
@@ -216,6 +230,9 @@
 <script src="/web/app.js"></script>
 <script src="/web/model-assets.js"></script>
 <script src="/web/live2d-authoring.js"></script>
+<script src="/web/live2d-motion.js"></script>
+<script src="/web/live2d-core-preview.js"></script>
+<script src="/web/live2d-playback.js"></script>
 <script src="/web/animation-setup.js"></script>
 <script src="/web/chat-attachments.js"></script>
 <script src="/web/voice-attachments.js"></script>

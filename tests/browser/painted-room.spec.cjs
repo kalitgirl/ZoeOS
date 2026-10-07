@@ -113,6 +113,34 @@ test('full-body artwork stays visible through workspace changes', async ({page},
   await canvas.dispose();
 });
 
+test('missing local Cubism Core leaves draft playback unavailable and Zoe present', async ({page}) => {
+  const runtimeRequests = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/runtime/live2d/')) runtimeRequests.push(request.url());
+  });
+  await page.route('**/api/live2d/core/status', route => route.fulfill({
+    contentType: 'application/json', body: JSON.stringify({
+      available: false, core_version: '6.0.1',
+      url: '/runtime/live2d/live2dcubismcore.min.js',
+      sha256: '8741f739779b5d5210872bd3d7d99f0f1e56e6c87409e7d26d6bb4b80aa1ef47',
+      error: 'cubism_core_not_installed', bundled: false,
+    }),
+  }));
+  const worldCanvas = await page.locator('#zoeWorldCanvas').elementHandle();
+  await page.locator('.nav-item[data-view="settings"]').click();
+  await expect(page.locator('#live2DAuthoringPanel')).toBeVisible();
+  await expect(page.locator('#live2DPlaybackTitle')).toHaveText('Earlier Cubism draft playback');
+  await expect(page.locator('#live2DPlaybackPlay')).toBeDisabled();
+  expect(runtimeRequests).toEqual([]);
+  await page.locator('#live2DPlaybackStart').click();
+  await expect(page.locator('#live2DPlaybackStatus')).toContainText(/Core.*(install|unavailable)|install.*Core/i);
+  await expect(page.locator('#live2DPlaybackPlay')).toBeDisabled();
+  expect(runtimeRequests).toEqual([]);
+  expect(await worldCanvas.evaluate(node => node === document.getElementById('zoeWorldCanvas'))).toBe(true);
+  await expectPaintedPresence(page);
+  await worldCanvas.dispose();
+});
+
 test('agent task entry focuses the shared input without executing a request', async ({page}) => {
   const submitted = [];
   page.on('request', request => {
