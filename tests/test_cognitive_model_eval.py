@@ -14,6 +14,17 @@ from benchmarks.cognitive_eval import evaluate as ev
 
 
 class CognitiveEvalTests(unittest.TestCase):
+    def fixture_pricing_proof(self):
+        return json.loads((ev.HERE / "pricing_verification.json").read_text())
+
+    def fixture_report(self):
+        suite = {"suite_id": "fixture", "tasks": [{"id": "answer", "rubric": {"contains_all": ["12"]}}]}
+        report = {"suite_id": suite["suite_id"], "profile_id": "luna_low", "records": [{
+            "task_id": "answer", "ok": True, "output": "12",
+            "metrics": {"input_tokens": 100, "output_tokens": 20},
+        }]}
+        return suite, report
+
     def test_default_suite_and_profiles_validate(self):
         suite = ev.load_suite()
         profiles = ev.load_profiles()
@@ -73,6 +84,54 @@ class CognitiveEvalTests(unittest.TestCase):
                 },
                 {"input": 1, "cached_input": .1, "cache_write": 1.25, "output": 5},
             )
+
+    def test_captured_reports_cannot_be_relabelled_as_another_suite(self):
+        suite, report = self.fixture_report()
+        report["suite_id"] = "unrelated-suite"
+        with self.assertRaisesRegex(ev.CognitiveEvalError, "report_suite_mismatch"):
+            ev.score_report(report, suite)
+
+    def test_malformed_provider_flags_and_records_are_rejected(self):
+        suite, report = self.fixture_report()
+        report["records"][0]["ok"] = "false"
+        with self.assertRaisesRegex(ev.CognitiveEvalError, "report_ok_must_be_boolean"):
+            ev.score_report(report, suite)
+        report["records"] = [None]
+        with self.assertRaisesRegex(ev.CognitiveEvalError, "report_record_must_be_object"):
+            ev.score_report(report, suite)
+
+    def test_token_counts_have_the_same_validity_rules_for_costs_and_summaries(self):
+        suite, report = self.fixture_report()
+        scored = ev.score_report(report, suite)
+        self.assertEqual(scored["summary"]["input_tokens"], 100)
+        self.assertAlmostEqual(scored["summary"]["total_cost_usd"], 0.00002)
+        for field, value in [("input_tokens", "100"), ("input_tokens", -1),
+                             ("output_tokens", True), ("cached_input_tokens", 0.5),
+                             ("reasoning_tokens", "1"), ("total_tokens", -1)]:
+            with self.subTest(field=field, value=value):
+                suite, report = self.fixture_report()
+                report["records"][0]["metrics"][field] = value
+                with self.assertRaisesRegex(ev.CognitiveEvalError, "metric_token_count_invalid:" + field):
+                    ev.score_report(report, suite)
+
+    def test_stale_pricing_stops_live_execution_before_transport_construction(self):
+        suite, _ = self.fixture_report()
+        with patch.object(ev, "_paid_run_guard"), \
+             patch.object(ev, "_live_pricing_proof", side_effect=ev.CognitiveEvalError("pricing_verification_not_current")), \
+             patch.object(ev, "OpenAIResponsesTransport") as transport:
+            with self.assertRaisesRegex(ev.CognitiveEvalError, "pricing_verification_not_current"):
+                ev.run_live(ev.profile_by_id("luna_low"), suite, confirm_paid=True)
+        transport.assert_not_called()
+
+    def test_changed_provenance_inputs_stop_live_execution_before_provider_calls(self):
+        with TemporaryDirectory() as directory:
+            provenance = Path(directory) / "approval.json"
+            provenance.write_text(json.dumps({"ok": True, "input_sha256": {}}))
+            with patch.object(ev, "run_live") as live:
+                with self.assertRaisesRegex(ev.CognitiveEvalError, "approval_provenance_invalid"):
+                    ev.main(["live", "--profile", "luna_low", "--confirm-paid", "--provenance", str(provenance),
+                             "--out", str(Path(directory) / "report.json")])
+            live.assert_not_called()
 
     def test_report_scoring_and_summary(self):
         suite = ev.load_suite()
@@ -203,7 +262,8 @@ class CognitiveEvalTests(unittest.TestCase):
                 }
                 stdout = StringIO()
                 with patch.object(ev, "load_suite", return_value=suite), \
-                     patch.object(ev, "run_live", return_value=raw), redirect_stdout(stdout):
+                     patch.object(ev, "run_live", return_value=raw), \
+                     patch.object(ev, "_live_pricing_proof", return_value=self.fixture_pricing_proof()), redirect_stdout(stdout):
                     result = ev.main([
                         "live", "--profile", "luna_low", "--confirm-paid", "--out", str(target),
                     ])
@@ -216,6 +276,7 @@ class CognitiveEvalTests(unittest.TestCase):
                 self.assertEqual(scored["summary"]["provider_failures"], 1)
                 self.assertEqual(scored["summary"]["passed"], 0)
                 self.assertEqual(scored["summary"]["mean_quality_score"], 0.0)
+                self.assertEqual(scored["pricing_verification"]["verified_date"], "2026-10-09")
 
     def test_live_successful_provider_with_low_quality_still_exits_zero(self):
         suite = {
@@ -230,7 +291,8 @@ class CognitiveEvalTests(unittest.TestCase):
         stdout = StringIO()
         with TemporaryDirectory() as directory, \
              patch.object(ev, "load_suite", return_value=suite), \
-             patch.object(ev, "run_live", return_value=raw), redirect_stdout(stdout):
+             patch.object(ev, "run_live", return_value=raw), \
+             patch.object(ev, "_live_pricing_proof", return_value=self.fixture_pricing_proof()), redirect_stdout(stdout):
             target = Path(directory) / "report.json"
             result = ev.main([
                 "live", "--profile", "luna_low", "--confirm-paid", "--out", str(target),
