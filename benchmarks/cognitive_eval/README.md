@@ -73,6 +73,12 @@ An amended request or another paid run requires a newly reviewed request PR and
 separate user approval. Matching a new main-history snapshot does not authorize
 changed prompts, models, or settings.
 
+The live CLI also requires the original `pull_request_target` attempt and valid
+checkout provenance in GitHub Actions. This blocks older workflow snapshots that
+check out current `main` from bypassing the new workflow's approval checks.
+Historical jobs that execute their own old branch revision retain that old code;
+do not rerun those jobs. Use a newly approved request after installing this fix.
+
 ## Measurements
 
 Scored reports contain:
