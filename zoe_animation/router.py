@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Iterable
 
+from Zoeanimation.model_presets import get_model_preset
+
 from .upstream import EXCLUDED_ADAPTERS, UPSTREAMS
 
 
@@ -26,6 +28,7 @@ class GenerationRequest:
     custom_workflow: bool = False
     preferred_adapter: str | None = None
     territory_override_confirmed: bool = False
+    preferred_model: str | None = None
 
 
 @dataclass(frozen=True)
@@ -33,6 +36,7 @@ class RouteCandidate:
     adapter_id: str
     score: int
     reasons: tuple[str, ...]
+    model_id: str | None = None
 
 
 TASK_SCORES: dict[str, dict[str, int]] = {
@@ -86,11 +90,19 @@ class GeneratorRouter:
 
     def candidates(self, request: GenerationRequest, hardware: HardwareProfile) -> list[RouteCandidate]:
         task = "custom_workflow" if request.custom_workflow else request.task
+        preset = get_model_preset(request.preferred_model) if request.preferred_model is not None else None
+        if preset is not None:
+            if request.preferred_adapter is not None and request.preferred_adapter not in preset.adapter_ids:
+                raise ValueError(f"Model preset {preset.preset_id!r} does not support adapter {request.preferred_adapter!r}")
+            if request.task not in preset.tasks:
+                return []
         base = TASK_SCORES.get(task, {})
         candidates: list[RouteCandidate] = []
         inventory_known = hardware.installed_inventory_known or bool(hardware.installed_adapters)
 
         for adapter_id, task_score in base.items():
+            if preset is not None and adapter_id not in preset.adapter_ids:
+                continue
             if adapter_id in EXCLUDED_ADAPTERS:
                 continue
             spec = UPSTREAMS.get(adapter_id)
@@ -107,6 +119,8 @@ class GeneratorRouter:
 
             score = task_score
             reasons: list[str] = [f"task:{task}+{task_score}"]
+            if preset is not None:
+                reasons.append(f"model_preset:{preset.preset_id}")
 
             if spec.requires_territory_confirmation:
                 reasons.append("territory_confirmed")
@@ -132,7 +146,7 @@ class GeneratorRouter:
                 score += 100
                 reasons.append("user_preference+100")
 
-            candidates.append(RouteCandidate(adapter_id, score, tuple(reasons)))
+            candidates.append(RouteCandidate(adapter_id, score, tuple(reasons), preset.preset_id if preset else None))
 
         return sorted(candidates, key=lambda item: (-item.score, item.adapter_id))
 

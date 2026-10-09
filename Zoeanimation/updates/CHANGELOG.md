@@ -1,5 +1,21 @@
 # Zoe Animation Studio Update Log
 
+## 2026-10-06: In-app video backend installation
+
+- Added install, start, repair and progress controls in ZoeOS Settings and Creations.
+- Added asynchronous owner-session setup routes and a managed ComfyUI installation in ignored local runtime storage.
+- Connected saved backend settings without restarting the app and enabled startup after an explicit install/start.
+- Added owned-process cleanup, native parent lifetime tracking and restart coordination; existing external services retain their process ownership.
+- Kept model inventory, hardware capacity and actual render validation separate from software installation.
+
+## 2026-10-06: ChatBox Wan runtime and image attachments
+
+- Connected the animation skill to a configurable ComfyUI executor and the ChatBox's trusted source-image attachments.
+- Added native high/low four-step workflow construction, backend inventory preflight, uploaded-image conditioning, job polling and validated H.264 MP4 artifact publication.
+- Adapted video export to the tracked ComfyUI 0.33.1 codec schema and the newer format schema. Completed artifacts have provenance and playback/download controls.
+- Added a reproducible isolated ComfyUI installer and checksum-verified paired-LoRA downloads. Large base checkpoints remain separate setup prerequisites.
+- Tested HTTP backend contracts and real video validation without claiming a Wan GPU inference run. Missing base weights or hardware remain visible setup blockers.
+
 ## 2026-10-06: Wan2.2 LightX2V four-step bucket profile
 
 - Registered `KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket` as a Hugging Face storage bucket rather than a model repository.
@@ -7,6 +23,14 @@
 - Added the source workflow's separate four-step sampler stages at CFG 1 and LoRA strength 1, under the existing Wan2.2/ComfyUI families.
 - Added an offline profile API/CLI that distinguishes incomplete local assets from an available pair requiring validation. It never claims generation readiness or changes backend rankings.
 - Added local setup documentation and regression checks. Real GPU generation and the production ChatBox animation executor remain unverified/unconnected.
+
+## 2026-10-04: Wan2.2 LightX2V four-step model preset
+
+- Registered the owner's `KaliyaTGirl/Wan2.2_LightX2V_4Step_Uncensored-bucket` Hugging Face bucket, its paired high/low-noise LoRAs and source workflow settings.
+- Added explicit model selection to the existing animation router, restricted to ComfyUI and the source's declared image-to-video/text-to-video tasks. The native Wan2.2 backend cannot load these paired LoRAs. A selected model cannot silently fall back to an unrelated backend or model.
+- Added a read-only preparation plan and setup instructions for four steps, CFG 1.0 and separate high/low stages at LoRA strength 1.0. Base checkpoints, encoder, VAE and execution validation remain external requirements.
+- Kept existing backend version recommendations and exclusions unchanged. No weights are bundled and no generation readiness or ChatBox execution is claimed.
+- Added offline model-preset regression tests to the existing animation CI suite.
 
 ## 2026-09-11: Read-only dependency preflight
 
