@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "verified_date": "2026-10-09",
+  "source": "https://developers.openai.com/api/docs/pricing",
+  "source_content_sha256": "3e2a04cd2bc1eee9ff8731e4018cb585fa77e0ca523423ddc257af60d815c11e",
+  "profiles_sha256": "e2e74ab7bded0457fe303f2f1ea5f902d38934c7ebfda94c8dd46078551d7854",
+  "processing": "standard",
+  "context_band": "short",
+  "units": "usd_per_million_tokens",
+  "rates": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cached_input": 0.01,
+      "cache_write": 0.125,
+      "output": 0.5
+    },
+    "gpt-6.1-sol": {
+      "input": 2,
+      "cached_input": 0.1,
+      "cache_write": 2.5,
+      "output": 10
+    }
+  }
+}
