@@ -55,12 +55,23 @@ rubric without making the command itself fail.
 
 The paid workflow accepts only a same-repository PR on a `cognitive-paid-eval/`
 branch with `[cognitive-paid-eval]` in its title and a valid `RUN_REQUEST.json`.
-It uses the PR head's request as data while executing trusted `main`. The approval
-is bound to the original 14-task Luna/Sol comparison (28 requests total) and its
-pinned base commit. The pin must be a full commit SHA in trusted `main`'s history,
-and `main`'s task and profile files must match that base exactly.
-The workflow runs only for the PR event, avoiding duplicate push and PR runs.
-New tasks, model settings or approval scope need a separately reviewed update.
+Its `pull_request_target` workflow comes from the base branch and reads the PR
+head's request as JSON data while executing trusted `main`; it never checks out
+or executes PR code. The provider key is available only to the two live steps.
+The approval is bound to the original 14-task Luna/Sol comparison (28 requests
+per approved request PR), immutable task and profile digests, and its pinned base
+commit. The pin must be a full commit SHA in trusted `main`'s history, and
+`main`'s task and profile files must match that base exactly. Current execution
+sources must match the reviewed execution manifest. Older approved pins remain
+usable with that reviewed runtime; the approval artifact and each live report
+retain the request pin, actual trusted checkout, input fingerprints, and both
+execution fingerprints, including changes from the pin.
+
+Only the PR's initial `opened` event can run the comparison. Pushes, reopened PRs,
+and rerun attempts cannot reuse its approval; reruns fail before provider calls.
+An amended request or another paid run requires a newly reviewed request PR and
+separate user approval. Matching a new main-history snapshot does not authorize
+changed prompts, models, or settings.
 
 ## Measurements
 
@@ -98,7 +109,12 @@ Reasoning tokens are reported separately for diagnostics but are already include
 within billed output tokens, so they are not charged a second time.
 
 Pricing in `profiles.json` is a dated benchmark input, not a permanent pricing
-claim. It must be revalidated before a later paid comparison.
+claim. The original profile bytes stay bound to the approval. Their rates were
+revalidated against the official pricing page on **2026-10-09** and recorded in
+`pricing_verification.json`, including the bound profile digest and source
+fingerprint. Live evaluation requires a fresh verification matching the approved
+profiles on the same UTC date as the run; later paid comparisons must renew that
+proof. Reports include the verified pricing basis.
 
 Current references used when this harness was created:
 
