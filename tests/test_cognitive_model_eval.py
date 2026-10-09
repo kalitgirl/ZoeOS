@@ -114,6 +114,40 @@ class CognitiveEvalTests(unittest.TestCase):
                 with self.assertRaisesRegex(ev.CognitiveEvalError, "metric_token_count_invalid:" + field):
                     ev.score_report(report, suite)
 
+    def test_partial_usage_keeps_record_and_aggregate_cost_unknown(self):
+        pricing = ev.profile_by_id("luna_low")["pricing"]
+        for partial in ({"input_tokens": 100}, {"output_tokens": 20},
+                        {"input_tokens": None, "output_tokens": 20}, None):
+            with self.subTest(metrics=partial):
+                self.assertIsNone(ev.calculate_cost_usd(partial, pricing))
+                suite, report = self.fixture_report()
+                suite["tasks"].append({**suite["tasks"][0], "id": "second"})
+                report["records"].append({
+                    **report["records"][0], "task_id": "second", "metrics": partial,
+                })
+                summary = ev.score_report(report, suite)["summary"]
+                self.assertEqual(summary["passed"], 2)
+                self.assertIsNone(summary["total_cost_usd"])
+                self.assertIsNone(summary["cost_per_pass_usd"])
+        suite, report = self.fixture_report()
+        report["records"][0]["metrics"] = {"input_tokens": 0, "output_tokens": 0}
+        summary = ev.score_report(report, suite)["summary"]
+        self.assertEqual(summary["total_cost_usd"], 0)
+        self.assertEqual(summary["cost_per_pass_usd"], 0)
+
+    def test_supplied_latency_must_be_a_finite_nonnegative_number(self):
+        for value in (True, "100", None, float("nan"), float("inf"), float("-inf"), -1):
+            with self.subTest(latency=value):
+                suite, report = self.fixture_report()
+                report["records"][0]["metrics"]["latency_ms"] = value
+                with self.assertRaisesRegex(ev.CognitiveEvalError, "metric_latency_invalid"):
+                    ev.score_report(report, suite)
+        suite, report = self.fixture_report()
+        report["records"][0]["metrics"]["latency_ms"] = 0
+        summary = ev.score_report(report, suite)["summary"]
+        self.assertEqual(summary["latency_ms_p50"], 0)
+        self.assertEqual(summary["latency_ms_p95"], 0)
+
     def test_stale_pricing_stops_live_execution_before_transport_construction(self):
         suite, _ = self.fixture_report()
         with patch.object(ev, "_paid_run_guard"), \

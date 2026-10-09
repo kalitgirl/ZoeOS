@@ -181,7 +181,7 @@ def calculate_cost_usd(metrics: dict[str, Any] | None, pricing: dict[str, float]
     cached = _token_count(metrics, "cached_input_tokens")
     writes = _token_count(metrics, "cache_write_tokens")
     output = _token_count(metrics, "output_tokens")
-    if metrics.get("input_tokens") is None and metrics.get("output_tokens") is None:
+    if metrics.get("input_tokens") is None or metrics.get("output_tokens") is None:
         return None
     if cached + writes > input_tokens:
         raise CognitiveEvalError("cache_token_counts_exceed_input_tokens")
@@ -219,12 +219,15 @@ def summarize_records(records: list[dict[str, Any]], pricing: dict[str, float]) 
         raise CognitiveEvalError("records_required")
     scores = [float(row["quality"]["score"]) for row in records]
     passes = sum(1 for row in records if row["quality"]["passed"])
-    latencies = [
-        float(row["metrics"]["latency_ms"])
-        for row in records
-        if isinstance(row.get("metrics"), dict)
-        and isinstance(row["metrics"].get("latency_ms"), (int, float))
-    ]
+    latencies = []
+    for row in records:
+        metrics = row.get("metrics")
+        if not isinstance(metrics, dict) or "latency_ms" not in metrics:
+            continue
+        latency = metrics["latency_ms"]
+        if isinstance(latency, bool) or not isinstance(latency, (int, float)) or not math.isfinite(latency) or latency < 0:
+            raise CognitiveEvalError("metric_latency_invalid")
+        latencies.append(float(latency))
     costs = [calculate_cost_usd(row.get("metrics"), pricing) for row in records]
     known_costs = [value for value in costs if value is not None]
 
@@ -237,7 +240,7 @@ def summarize_records(records: list[dict[str, Any]], pricing: dict[str, float]) 
 
     total_input = token_total("input_tokens")
     total_cached = token_total("cached_input_tokens")
-    total_cost = sum(known_costs) if known_costs else None
+    total_cost = sum(known_costs) if len(known_costs) == len(records) else None
     return {
         "attempted": len(records),
         "provider_failures": sum(_provider_failed(row) for row in records),
