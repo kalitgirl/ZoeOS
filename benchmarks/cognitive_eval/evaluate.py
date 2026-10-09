@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import statistics
+import subprocess
 from typing import Any
 
 from .approval import ApprovalError, execution_fingerprints, validate_pricing_verification
@@ -398,6 +399,15 @@ def _validated_provenance(path: Path) -> dict[str, Any]:
     }
     if provenance.get("ok") is not True or provenance.get("input_sha256") != expected_inputs or provenance.get("execution_sha256") != execution_fingerprints(ROOT):
         raise CognitiveEvalError("approval_provenance_invalid_or_inputs_changed")
+    try:
+        observed_commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT,
+            check=True, capture_output=True, text=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise CognitiveEvalError("approval_runtime_commit_unavailable") from exc
+    if provenance.get("actual_checkout_sha") != observed_commit:
+        raise CognitiveEvalError("approval_runtime_commit_mismatch")
     return provenance
 
 

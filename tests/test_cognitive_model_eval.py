@@ -5,7 +5,9 @@ import os
 from contextlib import redirect_stdout
 from io import StringIO
 import json
+import hashlib
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -166,6 +168,37 @@ class CognitiveEvalTests(unittest.TestCase):
                     ev.main(["live", "--profile", "luna_low", "--confirm-paid", "--provenance", str(provenance),
                              "--out", str(Path(directory) / "report.json")])
             live.assert_not_called()
+
+    def test_provenance_requires_the_observed_checkout_revision_before_live_calls(self):
+        current_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ev.ROOT, text=True).strip()
+        provenance = {
+            "ok": True,
+            "actual_checkout_sha": current_sha,
+            "input_sha256": {
+                name: hashlib.sha256((ev.HERE / (filename + ".json")).read_bytes()).hexdigest()
+                for name, filename in (("tasks", "tasks"), ("profiles", "profiles"))
+            },
+            "execution_sha256": ev.execution_fingerprints(ev.ROOT),
+        }
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "approval.json"
+            path.write_text(json.dumps(provenance))
+            self.assertEqual(ev._validated_provenance(path), provenance)
+            path.write_text(json.dumps({**provenance, "actual_checkout_sha": "0" * 40}))
+            with patch.object(ev, "run_live") as live:
+                with self.assertRaisesRegex(ev.CognitiveEvalError, "approval_runtime_commit_mismatch"):
+                    ev.main(["live", "--profile", "luna_low", "--confirm-paid", "--provenance", str(path),
+                             "--out", str(Path(directory) / "report.json")])
+            live.assert_not_called()
+            path.write_text(json.dumps(provenance))
+            for failure in (OSError("git unavailable"), subprocess.CalledProcessError(128, ["git"])):
+                with self.subTest(failure=type(failure).__name__), \
+                     patch.object(ev.subprocess, "run", side_effect=failure), \
+                     patch.object(ev, "run_live") as live:
+                    with self.assertRaisesRegex(ev.CognitiveEvalError, "approval_runtime_commit_unavailable"):
+                        ev.main(["live", "--profile", "luna_low", "--confirm-paid", "--provenance", str(path),
+                                 "--out", str(Path(directory) / "report.json")])
+                live.assert_not_called()
 
     def test_report_scoring_and_summary(self):
         suite = ev.load_suite()
