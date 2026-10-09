@@ -73,6 +73,7 @@ class CognitiveEvalProviderFailureTests(unittest.TestCase):
                 "OPENAI_API_KEY": self.API_KEY,
                 "ZOEOS_ALLOW_PAID_MODEL_EVAL": "1",
                 "ZOEOS_OPENAI_BASE_URL": "https://example.invalid/v1",
+                "GITHUB_ACTIONS": "false",
             }, clear=True), \
                  patch.object(ev, "load_suite", return_value=self.SUITE), \
                  patch.object(ev, "load_profiles", return_value=self.PROFILES), \

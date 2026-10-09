@@ -373,7 +373,16 @@ def compare_reports(left: dict[str, Any], right: dict[str, Any]) -> dict[str, An
     }
 
 
+def _actions_run_guard() -> None:
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        if os.getenv("GITHUB_EVENT_NAME") != "pull_request_target":
+            raise CognitiveEvalError("paid_eval_actions_requires_pull_request_target")
+        if os.getenv("GITHUB_RUN_ATTEMPT") != "1":
+            raise CognitiveEvalError("paid_eval_actions_requires_first_attempt")
+
+
 def _paid_run_guard(confirm_paid: bool) -> None:
+    _actions_run_guard()
     if not confirm_paid:
         raise CognitiveEvalError("paid_eval_requires_confirm_paid")
     if os.getenv("ZOEOS_ALLOW_PAID_MODEL_EVAL") != "1":
@@ -508,6 +517,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "live":
+        _actions_run_guard()
+        if os.getenv("GITHUB_ACTIONS") == "true" and args.provenance is None:
+            raise CognitiveEvalError("paid_eval_actions_requires_provenance")
         profile = profile_by_id(args.profile, profiles)
         provenance = _validated_provenance(args.provenance) if args.provenance is not None else None
         raw = run_live(profile, suite, confirm_paid=args.confirm_paid)

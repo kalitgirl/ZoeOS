@@ -41,7 +41,7 @@ EXECUTION_PATHS = (
     "skills/evolution/service.py",
 )
 APPROVED_EXECUTION_SHA256 = {
-    "benchmarks/cognitive_eval/evaluate.py": "593ac9e6cab3e4217f9f9fd05d9786a0a01d50585fd5b4d576b0181db1699d6b",
+    "benchmarks/cognitive_eval/evaluate.py": "277f63ea1c9c3b3016c3c2c419ab5fb944aa4dfed481914023555cd69bbf2efc",
     "zoeos_integration/cognitive_transport.py": "061ef5ea2acb353bd7050e6d26ab91421b326ce92a8de5ece7183c14ba403416",
     "zoeos_integration/cognitive_session.py": "0ce8407f3aad4cc5a5c6d14624d5efef8fecfb337eb4e604054f18419ba3ed4c",
     "zoeos_integration/chat_context.py": "6fd681df69bc74f89ac1aecc99c81a2864bae4a27adc71b58cd69bd7f7732b8f",

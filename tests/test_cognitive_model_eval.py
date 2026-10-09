@@ -16,6 +16,11 @@ from benchmarks.cognitive_eval import evaluate as ev
 
 
 class CognitiveEvalTests(unittest.TestCase):
+    def setUp(self):
+        local_environment = patch.dict(os.environ, {"GITHUB_ACTIONS": "false"})
+        local_environment.start()
+        self.addCleanup(local_environment.stop)
+
     def fixture_pricing_proof(self):
         return json.loads((ev.HERE / "pricing_verification.json").read_text())
 
@@ -310,6 +315,57 @@ class CognitiveEvalTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(ev.CognitiveEvalError, "OPENAI_API_KEY"):
                 ev._paid_run_guard(True)
+
+    def test_actions_legacy_events_reruns_and_missing_provenance_stop_before_transport(self):
+        cases = [
+            ("pull_request", "1", "paid_eval_actions_requires_pull_request_target"),
+            ("push", "1", "paid_eval_actions_requires_pull_request_target"),
+            ("pull_request_target", "2", "paid_eval_actions_requires_first_attempt"),
+            ("pull_request_target", "", "paid_eval_actions_requires_first_attempt"),
+            ("pull_request_target", "1", "paid_eval_actions_requires_provenance"),
+        ]
+        suite, _ = self.fixture_report()
+        for event, attempt, error in cases:
+            with self.subTest(event=event, attempt=attempt), TemporaryDirectory() as directory, \
+                 patch.dict(os.environ, {
+                     "GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": event,
+                     "GITHUB_RUN_ATTEMPT": attempt, "ZOEOS_ALLOW_PAID_MODEL_EVAL": "1",
+                     "OPENAI_API_KEY": "synthetic-actions-fixture",
+                 }, clear=True), \
+                 patch.object(ev, "OpenAIResponsesTransport") as transport, \
+                 patch.object(ev, "_live_pricing_proof") as pricing:
+                with self.assertRaisesRegex(ev.CognitiveEvalError, error):
+                    ev.main(["live", "--profile", "luna_low", "--confirm-paid",
+                             "--out", str(Path(directory) / "report.json")])
+                if error != "paid_eval_actions_requires_provenance":
+                    with self.assertRaisesRegex(ev.CognitiveEvalError, error):
+                        ev.run_live(ev.profile_by_id("luna_low"), suite, confirm_paid=True)
+                transport.assert_not_called()
+                pricing.assert_not_called()
+
+    def test_actions_first_target_attempt_accepts_validated_provenance(self):
+        suite, report = self.fixture_report()
+        report["profile_id"] = "luna_low"
+        provenance = {"ok": True, "actual_checkout_sha": "a" * 40}
+        with TemporaryDirectory() as directory, \
+             patch.dict(os.environ, {
+                 "GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request_target",
+                 "GITHUB_RUN_ATTEMPT": "1", "ZOEOS_ALLOW_PAID_MODEL_EVAL": "1",
+                 "OPENAI_API_KEY": "synthetic-actions-fixture",
+             }, clear=True), \
+             patch.object(ev, "load_suite", return_value=suite), \
+             patch.object(ev, "_validated_provenance", return_value=provenance) as validator, \
+             patch.object(ev, "run_live", return_value=report) as live, \
+             patch.object(ev, "_live_pricing_proof", return_value=self.fixture_pricing_proof()), \
+             redirect_stdout(StringIO()):
+            ev._paid_run_guard(True)
+            target = Path(directory) / "report.json"
+            approval = Path(directory) / "approval.json"
+            self.assertEqual(ev.main(["live", "--profile", "luna_low", "--confirm-paid",
+                                     "--provenance", str(approval), "--out", str(target)]), 0)
+            validator.assert_called_once_with(approval)
+            live.assert_called_once()
+            self.assertEqual(json.loads(target.read_text())["provenance"], provenance)
 
     def test_validate_command_is_offline(self):
         self.assertEqual(ev.main(["validate", "--json"]), 0)
