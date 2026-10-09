@@ -1,0 +1,15 @@
+ZoeOS v0.94.0-p17-si7 | 2026-10-09 | candidate only
+
+Improvement: Exact Checkpoint Field and Workflow Contract Hardening.
+Closed a demonstrated si6 integrity gap: re-fingerprinted extra command fields or
+injected workflow instructions were previously accepted. The verifier now
+requires the exact ten top-level fields and the exact ordered five-step
+owner-review workflow, independently of packet SHA-256.
+
+Updated StableSelfMaintenanceCheckpoint to v0.1.1, component manifest and
+reuse guidance. Added 16 regression tests and advisory learning/failure codes.
+63/63 focused tests passed; reconstructed cumulative and incremental patches
+passed integrity checks. No new edit, execution, approval, learning write,
+commit, push, merge, deployment or promotion authority.
+
+Canonical stable remains v0.94.0-p17. Full repository/remote CI not run.
