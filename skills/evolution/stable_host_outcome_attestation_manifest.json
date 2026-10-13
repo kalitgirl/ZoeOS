@@ -1,0 +1,41 @@
+{
+  "schema": "zoeos.evolution-component.v1",
+  "name": "StableHostOutcomeAttestation",
+  "version": "0.1.0",
+  "build_step": "0.94.0-p17-si11",
+  "module": "skills.evolution.stable_host_outcome_attestation",
+  "stdlib_only": true,
+  "host_owned": true,
+  "exposed_to_untrusted_chat": false,
+  "key_material_in_artifacts": false,
+  "purpose": "Require HMAC-SHA256 authenticated checkpoint/outcome bindings before host reconciliation",
+  "preconditions": [
+    "Host authenticates StableOutcomeRecorder and obtains its exact genuine packet",
+    "Host supplies at least 32 random bytes of secret from protected runtime configuration",
+    "Host allocates an attempt ID and persists replay prevention outside this component",
+    "Host checks that checkpoint still matches the current stable state"
+  ],
+  "verification_rules": [
+    "Reject any non-dict envelope or extra/missing fields",
+    "Require fixed schema, version, and state",
+    "Compare exact attempt ID with host expected value",
+    "Compare full checkpoint and outcome fingerprints with supplied packets",
+    "Verify HMAC-SHA256 using domain-separated canonical JSON and constant-time comparison",
+    "Revalidate the checkpoint and recorder outcome before returning reconciliation"
+  ],
+  "permissions": {
+    "may_execute_commands": false,
+    "may_edit_source": false,
+    "may_write_learning": false,
+    "may_commit": false,
+    "may_push": false,
+    "may_merge": false,
+    "may_deploy": false,
+    "may_promote": false
+  },
+  "known_limitations": [
+    "A properly keyed HMAC authenticates its holder, not the validity of external tests",
+    "Replay prevention requires a separate durable host-owned ledger",
+    "This opt-in verifier does not change the existing unkeyed reconcile API"
+  ]
+}
