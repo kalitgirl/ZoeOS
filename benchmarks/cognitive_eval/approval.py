@@ -5,6 +5,7 @@ import argparse
 from datetime import date, datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -27,32 +28,10 @@ APPROVED_INPUT_SHA256 = {
     "tasks": "7c3a2475796d6942dd1ff45692c135b7279a05bad5da206f0d9e445a0c3f23d6",
     "profiles": "e2e74ab7bded0457fe303f2f1ea5f902d38934c7ebfda94c8dd46078551d7854",
 }
-EXECUTION_PATHS = (
-    "benchmarks/cognitive_eval/evaluate.py",
-    "zoeos_integration/cognitive_transport.py",
-    "zoeos_integration/cognitive_session.py",
-    "zoeos_integration/chat_context.py",
-    "zoeos_integration/attachment_context.py",
-    "zoeos_integration/identity.py",
-    "zoeos_integration/orchestrator.py",
-    "zoeos_integration/skill_registry.py",
-    "zoeos_integration/avatar_activity.py",
-    "zoeos_integration/connectivity.py",
-    "skills/evolution/service.py",
-)
-APPROVED_EXECUTION_SHA256 = {
-    "benchmarks/cognitive_eval/evaluate.py": "277f63ea1c9c3b3016c3c2c419ab5fb944aa4dfed481914023555cd69bbf2efc",
-    "zoeos_integration/cognitive_transport.py": "061ef5ea2acb353bd7050e6d26ab91421b326ce92a8de5ece7183c14ba403416",
-    "zoeos_integration/cognitive_session.py": "0ce8407f3aad4cc5a5c6d14624d5efef8fecfb337eb4e604054f18419ba3ed4c",
-    "zoeos_integration/chat_context.py": "6fd681df69bc74f89ac1aecc99c81a2864bae4a27adc71b58cd69bd7f7732b8f",
-    "zoeos_integration/attachment_context.py": "f86a131af545dd99af05e940ca825f5290f39e03d776ca3c1f88f6bc551219ea",
-    "zoeos_integration/identity.py": "d6fc75b5aa630e0dd52adf812b188f3fa9ebd5a615621508cb9158bb825810dd",
-    "zoeos_integration/orchestrator.py": "e5dd2f8a18563fcb55186f8ed4629a5cb7d957b353da0f0ac99e4a2685a0f839",
-    "zoeos_integration/skill_registry.py": "6c105375958306b6fa34b0928e39222603399faa112598492bc29989fc87a2c1",
-    "zoeos_integration/avatar_activity.py": "abff47acff47fe7c28e0cf831c4ec085d371092e589eed55a5d91e766f61e71f",
-    "zoeos_integration/connectivity.py": "39af223a4fc7bed23af5aa1aca6264bdefc3dce2b3f5f839bde99e7143374afe",
-    "skills/evolution/service.py": "3f4da9f4b1fa2f9ccfd1d97952f7db30795c1ff1f146ccd223855b935456add4"
-}
+# Approval data is the only file allowed to change after the runtime is pinned.
+# All executable code, package initializers, configuration and file modes bind.
+APPROVAL_REGISTRY = "benchmarks/cognitive_eval/run_approvals.json"
+
 
 
 class ApprovalError(ValueError):
@@ -65,29 +44,85 @@ def _commit_sha(value: Any) -> str:
     return value.lower()
 
 
-def execution_fingerprints(root: Path, commit: str | None = None) -> dict[str, str | None]:
-    """Hash reviewed execution files locally or read them from a pinned Git tree."""
-    if commit is not None:
-        commit = _commit_sha(commit)
-        try:
-            subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], cwd=root, check=True, capture_output=True)
-        except subprocess.CalledProcessError as exc:
-            raise ApprovalError("approval_execution_snapshot_unavailable") from exc
-    result = {}
-    for name in EXECUTION_PATHS:
-        if commit is None:
-            content = (root / name).read_bytes()
-        else:
-            try:
-                content = subprocess.run(
-                    ["git", "show", f"{commit}:{name}"], cwd=root,
-                    check=True, capture_output=True,
-                ).stdout
-            except subprocess.CalledProcessError:
-                result[name] = None
+def execution_fingerprints(root: Path, commit: str | None = None) -> dict[str, str]:
+    """Fingerprint the complete tracked tree, not a hand-maintained import list."""
+    ref = _commit_sha(commit) if commit is not None else "HEAD"
+    try:
+        entries = subprocess.run(
+            ["git", "ls-tree", "-rz", "--full-tree", ref], cwd=root,
+            check=True, capture_output=True,
+        ).stdout.split(b"\0")
+        result = {}
+        for entry in filter(None, entries):
+            metadata, raw_name = entry.split(b"\t", 1)
+            mode, kind, oid = metadata.decode("ascii").split()
+            name = raw_name.decode("utf-8")
+            if name == APPROVAL_REGISTRY:
                 continue
-        result[name] = hashlib.sha256(content).hexdigest()
-    return result
+            if kind != "blob":
+                raise ApprovalError("approval_submodules_not_supported")
+            if commit is None:
+                path = root / name
+                # Hash the actual checkout, including symlink targets and modes.
+                if path.is_symlink():
+                    content = os.fsencode(os.readlink(path))
+                    mode = "120000"
+                else:
+                    content = path.read_bytes()
+                    mode = "100755" if path.stat().st_mode & 0o111 else "100644"
+                oid = hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
+            result[name] = hashlib.sha256((mode + " " + oid).encode()).hexdigest()
+        return result
+    except (OSError, ValueError, UnicodeError, subprocess.CalledProcessError) as exc:
+        raise ApprovalError("approval_execution_snapshot_unavailable") from exc
+
+
+def validate_run_approval(registry: Any, event: Any, env: Any) -> dict[str, Any]:
+    """A trusted record authorizes exactly one immutable GitHub run attempt."""
+    if env.get("GITHUB_EVENT_NAME") != "pull_request_target":
+        raise ApprovalError("paid_eval_actions_requires_pull_request_target")
+    if not isinstance(registry, dict) or type(registry.get("schema_version")) is not int or registry.get("schema_version") != 1 or not isinstance(registry.get("approvals"), list):
+        raise ApprovalError("approval_registry_invalid")
+    try:
+        pr = event["pull_request"]
+        identity = {
+            "repository": env["GITHUB_REPOSITORY"],
+            "pr_number": event["number"],
+            "head_sha": pr["head"]["sha"],
+            "run_id": env["GITHUB_RUN_ID"],
+            "run_attempt": env["GITHUB_RUN_ATTEMPT"],
+        }
+        if (event.get("action") != "opened" or pr["head"]["repo"]["full_name"] != identity["repository"]
+                or pr["base"]["repo"]["full_name"] != identity["repository"]
+                or pr["base"]["ref"] != "main"
+                or type(identity["pr_number"]) is not int or identity["pr_number"] < 1
+                or not isinstance(identity["head_sha"], str)
+                or re.fullmatch(r"[0-9a-f]{40}", identity["head_sha"]) is None
+                or any(not isinstance(identity[key], str) or re.fullmatch(r"[1-9][0-9]*", identity[key]) is None
+                       for key in ("run_id", "run_attempt"))):
+            raise ApprovalError("approval_run_identity_invalid")
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ApprovalError("approval_run_identity_invalid") from exc
+    matches = [record for record in registry["approvals"] if isinstance(record, dict)
+               and all(type(record.get(key)) is type(value) and record.get(key) == value
+                       for key, value in identity.items())]
+    if len(matches) != 1:
+        raise ApprovalError("approval_run_not_authorized")
+    record = dict(matches[0])
+    record["request_pin"] = _commit_sha(record.get("request_pin"))
+    return record
+
+
+def actions_approval() -> dict[str, Any]:
+    try:
+        root = Path(__file__).resolve().parents[2]
+        registry = json.loads((root / APPROVAL_REGISTRY).read_bytes())
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+        return validate_run_approval(registry, event, os.environ)
+    except (OSError, ValueError, KeyError) as exc:
+        if isinstance(exc, ApprovalError):
+            raise
+        raise ApprovalError("approval_run_context_unavailable") from exc
 
 
 def validate_pricing_verification(
@@ -168,12 +203,12 @@ def validate_request(
         raise ApprovalError("approval_original_inputs_changed")
     if execution_sha256 is None or approved_execution_sha256 is None or runtime_commit is None:
         raise ApprovalError("approval_execution_provenance_required")
-    if set(approved_execution_sha256) != set(EXECUTION_PATHS) or any(
-        value is not None and (not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None)
+    if not approved_execution_sha256 or any(
+        not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
         for value in approved_execution_sha256.values()
     ):
         raise ApprovalError("approval_pinned_execution_snapshot_invalid")
-    if execution_sha256 != APPROVED_EXECUTION_SHA256:
+    if execution_sha256 != approved_execution_sha256:
         raise ApprovalError("approval_unreviewed_execution_changed")
     runtime_commit = _commit_sha(runtime_commit)
     return {
@@ -189,7 +224,7 @@ def validate_request(
         "execution_sha256": execution_sha256,
         "approved_execution_sha256": approved_execution_sha256,
         "execution_matches_request_pin": execution_sha256 == approved_execution_sha256,
-        "execution_changes_from_pin": sorted(name for name in EXECUTION_PATHS if execution_sha256[name] != approved_execution_sha256[name]),
+        "execution_changes_from_pin": [],
         "configured_pricing_verified_date": profiles.get("pricing_basis", {}).get("verified_date"),
         "network_used": False,
     }
@@ -227,6 +262,9 @@ def main(argv: list[str] | None = None) -> int:
         ).stdout.strip()
         if _commit_sha(args.runtime_commit) != _commit_sha(observed_commit):
             raise ApprovalError("approval_runtime_commit_mismatch")
+        run_approval = actions_approval() if os.getenv("GITHUB_ACTIONS") == "true" else None
+        if run_approval is not None and run_approval["request_pin"] != base_commit:
+            raise ApprovalError("approval_run_pin_mismatch")
         result = validate_request(
             request,
             (directory / "tasks.json").read_bytes(),
@@ -237,6 +275,8 @@ def main(argv: list[str] | None = None) -> int:
             approved_execution_sha256=json.loads(args.approved_execution.read_bytes()),
             runtime_commit=observed_commit,
         )
+        if run_approval is not None:
+            result["run_approval"] = run_approval
     except ApprovalError as exc:
         result = {"ok": False, "error": str(exc)}
     except (OSError, ValueError, UnicodeError, subprocess.CalledProcessError):
