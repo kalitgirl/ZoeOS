@@ -1,12 +1,9 @@
 name: Cognitive paid model eval
 
 on:
-  push:
-    branches:
-      - 'cognitive-paid-eval/**'
-    paths:
-      - 'benchmarks/cognitive_eval/RUN_REQUEST.json'
-  pull_request:
+  pull_request_target:
+    types: [opened]
+    branches: [main]
     paths:
       - 'benchmarks/cognitive_eval/RUN_REQUEST.json'
 
@@ -16,31 +13,66 @@ permissions:
 jobs:
   paid-eval:
     if: >-
-      (github.event_name == 'push' &&
-       startsWith(github.ref_name, 'cognitive-paid-eval/') &&
-       contains(github.event.head_commit.message, '[cognitive-paid-eval]')) ||
-      (github.event_name == 'pull_request' &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       startsWith(github.head_ref, 'cognitive-paid-eval/') &&
-       contains(github.event.pull_request.title, '[cognitive-paid-eval]'))
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'cognitive-paid-eval/') &&
+      contains(github.event.pull_request.title, '[cognitive-paid-eval]')
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      ZOEOS_ALLOW_PAID_MODEL_EVAL: "1"
-
     steps:
+      - name: Reject reused approval attempts
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_RUN_ATTEMPT:-}" != "1" ]]; then
+            echo "Paid evaluation approval is limited to the original PR-opened run."
+            exit 1
+          fi
+
       - name: Checkout trusted main
         uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Fail closed if provider key is unavailable
+      - name: Bind approval to the pinned benchmark inputs
+        shell: bash
+        env:
+          REQUEST_COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "$REQUEST_COMMIT"
+          approval_directory="$RUNNER_TEMP/cognitive-eval-approval"
+          mkdir -p "$approval_directory"
+          git show "$REQUEST_COMMIT:benchmarks/cognitive_eval/RUN_REQUEST.json" > "$approval_directory/request.json"
+          approved_base_commit="$(python -m benchmarks.cognitive_eval.approval --request "$approval_directory/request.json" --base-only)"
+          git merge-base --is-ancestor "$approved_base_commit" HEAD
+          git show "$approved_base_commit:benchmarks/cognitive_eval/tasks.json" > "$approval_directory/tasks.json"
+          git show "$approved_base_commit:benchmarks/cognitive_eval/profiles.json" > "$approval_directory/profiles.json"
+          python -m benchmarks.cognitive_eval.approval \
+            --request "$approval_directory/request.json" \
+            --snapshot-execution > "$approval_directory/execution.json"
+          mkdir -p benchmark-output
+          python -m benchmarks.cognitive_eval.approval \
+            --request "$approval_directory/request.json" \
+            --approved-suite "$approval_directory/tasks.json" \
+            --approved-profiles "$approval_directory/profiles.json" \
+            --approved-execution "$approval_directory/execution.json" \
+            --runtime-commit "$(git rev-parse HEAD)" \
+            --provenance-out benchmark-output/approval.json
+
+      - name: Validate the offline suite and profiles
+        run: python -m benchmarks.cognitive_eval.evaluate validate --json
+
+      - name: Run Luna profile
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ZOEOS_ALLOW_PAID_MODEL_EVAL: "1"
         shell: bash
         run: |
           set -euo pipefail
@@ -48,22 +80,32 @@ jobs:
             echo "OPENAI_API_KEY repository secret is not configured."
             exit 1
           fi
-
-      - name: Validate the offline suite and profiles
-        run: python -m benchmarks.cognitive_eval.evaluate validate --json
-
-      - name: Run Luna profile
-        run: |
           mkdir -p benchmark-output
-          python -m benchmarks.cognitive_eval.evaluate live             --profile luna_low             --confirm-paid             --out benchmark-output/luna.json
+          python -m benchmarks.cognitive_eval.evaluate live \
+            --profile luna_low \
+            --confirm-paid \
+            --provenance benchmark-output/approval.json \
+            --out benchmark-output/luna.json
 
       - name: Run Sol profile
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ZOEOS_ALLOW_PAID_MODEL_EVAL: "1"
+        shell: bash
         run: |
-          python -m benchmarks.cognitive_eval.evaluate live             --profile sol_medium             --confirm-paid             --out benchmark-output/sol.json
+          set -euo pipefail
+          python -m benchmarks.cognitive_eval.evaluate live \
+            --profile sol_medium \
+            --confirm-paid \
+            --provenance benchmark-output/approval.json \
+            --out benchmark-output/sol.json
 
       - name: Compare measured reports
         run: |
-          python -m benchmarks.cognitive_eval.evaluate compare             benchmark-output/luna.json             benchmark-output/sol.json             --out benchmark-output/comparison.json
+          python -m benchmarks.cognitive_eval.evaluate compare \
+            benchmark-output/luna.json \
+            benchmark-output/sol.json \
+            --out benchmark-output/comparison.json
 
       - name: Print sanitized summaries
         shell: bash
@@ -79,9 +121,10 @@ jobs:
           PY
 
       - name: Upload benchmark artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cognitive-paid-eval-20261003
           path: benchmark-output/*.json
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 14

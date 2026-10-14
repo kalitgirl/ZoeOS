@@ -10,13 +10,17 @@ second paid judge model.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
 from pathlib import Path
 import re
 import statistics
+import subprocess
 from typing import Any
+
+from .approval import ApprovalError, execution_fingerprints, validate_pricing_verification
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -91,7 +95,7 @@ def load_profiles(path: Path | None = None) -> dict[str, Any]:
             raise CognitiveEvalError("profile_pricing_required:" + profile_id)
         for name in ("input", "cached_input", "cache_write", "output"):
             amount = pricing.get(name)
-            if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount < 0:
+            if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount) or amount < 0:
                 raise CognitiveEvalError("profile_price_invalid:" + profile_id + ":" + name)
     return value
 
@@ -161,19 +165,24 @@ def score_text(text: str, rubric: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _token_count(metrics: dict[str, Any], name: str) -> int:
+    raw = metrics.get(name)
+    if raw is None:
+        return 0
+    if type(raw) is not int or raw < 0:
+        raise CognitiveEvalError("metric_token_count_invalid:" + name)
+    return raw
+
+
 def calculate_cost_usd(metrics: dict[str, Any] | None, pricing: dict[str, float]) -> float | None:
     if not isinstance(metrics, dict):
         return None
 
-    def value(name: str) -> int:
-        raw = metrics.get(name)
-        return raw if type(raw) is int and raw >= 0 else 0
-
-    input_tokens = value("input_tokens")
-    cached = value("cached_input_tokens")
-    writes = value("cache_write_tokens")
-    output = value("output_tokens")
-    if metrics.get("input_tokens") is None and metrics.get("output_tokens") is None:
+    input_tokens = _token_count(metrics, "input_tokens")
+    cached = _token_count(metrics, "cached_input_tokens")
+    writes = _token_count(metrics, "cache_write_tokens")
+    output = _token_count(metrics, "output_tokens")
+    if metrics.get("input_tokens") is None or metrics.get("output_tokens") is None:
         return None
     if cached + writes > input_tokens:
         raise CognitiveEvalError("cache_token_counts_exceed_input_tokens")
@@ -202,32 +211,40 @@ def _percentile(values: list[float], fraction: float) -> float | None:
     return ordered[low] * (1 - weight) + ordered[high] * weight
 
 
+def _provider_failed(record: dict[str, Any]) -> bool:
+    return record.get("ok") is False or bool(record.get("provider_error"))
+
+
 def summarize_records(records: list[dict[str, Any]], pricing: dict[str, float]) -> dict[str, Any]:
     if not records:
         raise CognitiveEvalError("records_required")
     scores = [float(row["quality"]["score"]) for row in records]
     passes = sum(1 for row in records if row["quality"]["passed"])
-    latencies = [
-        float(row["metrics"]["latency_ms"])
-        for row in records
-        if isinstance(row.get("metrics"), dict)
-        and isinstance(row["metrics"].get("latency_ms"), (int, float))
-    ]
+    latencies = []
+    for row in records:
+        metrics = row.get("metrics")
+        if not isinstance(metrics, dict) or "latency_ms" not in metrics:
+            continue
+        latency = metrics["latency_ms"]
+        if isinstance(latency, bool) or not isinstance(latency, (int, float)) or not math.isfinite(latency) or latency < 0:
+            raise CognitiveEvalError("metric_latency_invalid")
+        latencies.append(float(latency))
     costs = [calculate_cost_usd(row.get("metrics"), pricing) for row in records]
     known_costs = [value for value in costs if value is not None]
 
     def token_total(name: str) -> int:
         return sum(
-            int(row["metrics"].get(name) or 0)
+            _token_count(row["metrics"], name)
             for row in records
             if isinstance(row.get("metrics"), dict)
         )
 
     total_input = token_total("input_tokens")
     total_cached = token_total("cached_input_tokens")
-    total_cost = sum(known_costs) if known_costs else None
+    total_cost = sum(known_costs) if len(known_costs) == len(records) else None
     return {
         "attempted": len(records),
+        "provider_failures": sum(_provider_failed(row) for row in records),
         "passed": passes,
         "pass_rate": passes / len(records),
         "mean_quality_score": statistics.fmean(scores),
@@ -248,26 +265,39 @@ def summarize_records(records: list[dict[str, Any]], pricing: dict[str, float]) 
 def score_report(report: dict[str, Any], suite: dict[str, Any] | None = None,
                  profiles: dict[str, Any] | None = None) -> dict[str, Any]:
     suite = suite or load_suite()
+    if report.get("suite_id") != suite["suite_id"]:
+        raise CognitiveEvalError("report_suite_mismatch")
     profile = profile_by_id(str(report.get("profile_id")), profiles)
     task_by_id = {task["id"]: task for task in suite["tasks"]}
     raw_records = report.get("records")
     if not isinstance(raw_records, list) or not raw_records:
         raise CognitiveEvalError("report_records_required")
+    if any(not isinstance(row, dict) for row in raw_records):
+        raise CognitiveEvalError("report_record_must_be_object")
     if [row.get("task_id") for row in raw_records] != [task["id"] for task in suite["tasks"]]:
         raise CognitiveEvalError("report_task_order_mismatch")
 
     records = []
     for row in raw_records:
+        if "ok" in row and type(row["ok"]) is not bool:
+            raise CognitiveEvalError("report_ok_must_be_boolean")
         task_id = row.get("task_id")
         if task_id not in task_by_id:
             raise CognitiveEvalError("report_unknown_task")
         output = row.get("output")
         if not isinstance(output, str):
             raise CognitiveEvalError("report_output_must_be_string:" + str(task_id))
-        quality = score_text(output, task_by_id[task_id]["rubric"])
+        if _provider_failed(row):
+            quality = {
+                "passed": False,
+                "score": 0.0,
+                "checks": [{"check": "provider_success", "passed": False}],
+            }
+        else:
+            quality = score_text(output, task_by_id[task_id]["rubric"])
         records.append({**row, "quality": quality})
 
-    return {
+    result = {
         "schema_version": 1,
         "suite_id": suite["suite_id"],
         "profile_id": profile["id"],
@@ -283,6 +313,12 @@ def score_report(report: dict[str, Any], suite: dict[str, Any] | None = None,
         "pricing_basis": (profiles or load_profiles())["pricing_basis"],
         "limits": suite.get("limitations", []),
     }
+    for key in ("provenance", "pricing_verification"):
+        if key in report:
+            if not isinstance(report[key], dict):
+                raise CognitiveEvalError("report_" + key + "_must_be_object")
+            result[key] = report[key]
+    return result
 
 
 def compare_reports(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
@@ -337,7 +373,16 @@ def compare_reports(left: dict[str, Any], right: dict[str, Any]) -> dict[str, An
     }
 
 
+def _actions_run_guard() -> None:
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        if os.getenv("GITHUB_EVENT_NAME") != "pull_request_target":
+            raise CognitiveEvalError("paid_eval_actions_requires_pull_request_target")
+        if os.getenv("GITHUB_RUN_ATTEMPT") != "1":
+            raise CognitiveEvalError("paid_eval_actions_requires_first_attempt")
+
+
 def _paid_run_guard(confirm_paid: bool) -> None:
+    _actions_run_guard()
     if not confirm_paid:
         raise CognitiveEvalError("paid_eval_requires_confirm_paid")
     if os.getenv("ZOEOS_ALLOW_PAID_MODEL_EVAL") != "1":
@@ -346,8 +391,40 @@ def _paid_run_guard(confirm_paid: bool) -> None:
         raise CognitiveEvalError("paid_eval_requires_OPENAI_API_KEY")
 
 
+def _live_pricing_proof() -> dict[str, Any]:
+    try:
+        return validate_pricing_verification(
+            (HERE / "profiles.json").read_bytes(), read_json(HERE / "pricing_verification.json"),
+        )
+    except ApprovalError as exc:
+        raise CognitiveEvalError(str(exc)) from exc
+
+
+def _validated_provenance(path: Path) -> dict[str, Any]:
+    provenance = read_json(path)
+    expected_inputs = {
+        "tasks": hashlib.sha256((HERE / "tasks.json").read_bytes()).hexdigest(),
+        "profiles": hashlib.sha256((HERE / "profiles.json").read_bytes()).hexdigest(),
+    }
+    if provenance.get("ok") is not True or provenance.get("input_sha256") != expected_inputs or provenance.get("execution_sha256") != execution_fingerprints(ROOT):
+        raise CognitiveEvalError("approval_provenance_invalid_or_inputs_changed")
+    try:
+        observed_commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT,
+            check=True, capture_output=True, text=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise CognitiveEvalError("approval_runtime_commit_unavailable") from exc
+    if provenance.get("actual_checkout_sha") != observed_commit:
+        raise CognitiveEvalError("approval_runtime_commit_mismatch")
+    return provenance
+
+
 def run_live(profile: dict[str, Any], suite: dict[str, Any], *, confirm_paid: bool) -> dict[str, Any]:
     _paid_run_guard(confirm_paid)
+    pricing_proof = _live_pricing_proof()
+    if pricing_proof["rates"].get(profile["model"]) != profile["pricing"]:
+        raise CognitiveEvalError("pricing_verification_profile_mismatch")
     transport = OpenAIResponsesTransport(
         model=profile["model"],
         reasoning_effort=profile["reasoning_effort"],
@@ -376,6 +453,7 @@ def run_live(profile: dict[str, Any], suite: dict[str, Any], *, confirm_paid: bo
         "suite_id": suite["suite_id"],
         "profile_id": profile["id"],
         "records": records,
+        "pricing_verification": pricing_proof,
     }
 
 
@@ -404,6 +482,7 @@ def main(argv: list[str] | None = None) -> int:
     live.add_argument("--profile", required=True)
     live.add_argument("--confirm-paid", action="store_true")
     live.add_argument("--out", type=Path, required=True)
+    live.add_argument("--provenance", type=Path, help="approval result carrying the checked-out execution provenance")
 
     args = parser.parse_args(argv)
     suite = load_suite()
@@ -438,17 +517,27 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "live":
+        _actions_run_guard()
+        if os.getenv("GITHUB_ACTIONS") == "true" and args.provenance is None:
+            raise CognitiveEvalError("paid_eval_actions_requires_provenance")
         profile = profile_by_id(args.profile, profiles)
+        provenance = _validated_provenance(args.provenance) if args.provenance is not None else None
         raw = run_live(profile, suite, confirm_paid=args.confirm_paid)
+        if provenance is not None:
+            raw["provenance"] = provenance
+        if "pricing_verification" not in raw:
+            raw["pricing_verification"] = _live_pricing_proof()
         scored = score_report(raw, suite, profiles)
         write_json(args.out, scored)
+        provider_failures = scored["summary"]["provider_failures"]
         print(json.dumps({
-            "ok": True,
+            "ok": provider_failures == 0,
             "profile_id": profile["id"],
             "report": str(args.out),
             "requests": len(suite["tasks"]),
+            "provider_failures": provider_failures,
         }, sort_keys=True))
-        return 0
+        return 1 if provider_failures else 0
 
     raise AssertionError(args.command)
 
