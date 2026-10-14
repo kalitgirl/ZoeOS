@@ -6,6 +6,8 @@ import copy
 from datetime import date
 from io import StringIO
 import json
+import os
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -17,6 +19,9 @@ from benchmarks.cognitive_eval import approval
 
 class CognitiveEvalApprovalTests(unittest.TestCase):
     def setUp(self):
+        environment = patch.dict(os.environ, {"GITHUB_ACTIONS": "false"})
+        environment.start()
+        self.addCleanup(environment.stop)
         self.request = copy.deepcopy(approval.APPROVED_FIELDS)
         self.request["workflow_base_commit"] = "e9baac52846f4b1ca4f3722f0e7a4009b459b40d"
         directory = Path(approval.__file__).parent
@@ -101,15 +106,91 @@ class CognitiveEvalApprovalTests(unittest.TestCase):
         with self.assertRaisesRegex(approval.ApprovalError, "approval_original_inputs_changed"):
             self.validate(profiles=data, approved_profiles=data)
 
-    def test_unreviewed_runtime_changes_are_rejected_and_old_pin_drift_is_visible(self):
-        changed = {**self.execution, "benchmarks/cognitive_eval/evaluate.py": "0" * 64}
-        with self.assertRaisesRegex(approval.ApprovalError, "approval_unreviewed_execution_changed"):
-            self.validate(execution=changed, approved_execution=changed)
+    def test_runtime_changes_and_old_pin_drift_are_rejected(self):
+        for name in ("benchmarks/cognitive_eval/approval.py", "zoeos_integration/chat_context.py"):
+            changed = {**self.execution, name: "0" * 64}
+            with self.subTest(name=name), self.assertRaisesRegex(approval.ApprovalError, "approval_unreviewed_execution_changed"):
+                self.validate(execution=changed)
         pinned = {**self.execution, "zoeos_integration/chat_context.py": None}
-        result = self.validate(approved_execution=pinned)
-        self.assertFalse(result["execution_matches_request_pin"])
-        self.assertEqual(result["execution_changes_from_pin"], ["zoeos_integration/chat_context.py"])
-        self.assertIsNone(result["approved_execution_sha256"]["zoeos_integration/chat_context.py"])
+        with self.assertRaisesRegex(approval.ApprovalError, "approval_pinned_execution_snapshot_invalid"):
+            self.validate(approved_execution=pinned)
+        pinned = {**self.execution, "zoeos_integration/chat_context.py": "0" * 64}
+        with self.assertRaisesRegex(approval.ApprovalError, "approval_unreviewed_execution_changed"):
+            self.validate(approved_execution=pinned)
+
+    def test_full_tree_covers_initializers_dependencies_data_modes_and_new_files(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root).decode().strip()
+            git("init", "-q")
+            names = ("package/__init__.py", "package/approval.py", "package/dependency.py", "runtime.json", "loader")
+            for name in (*names, approval.APPROVAL_REGISTRY):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("original")
+            git("add", ".")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture")
+            pin = git("rev-parse", "HEAD")
+            baseline = approval.execution_fingerprints(root, pin)
+            self.assertEqual(approval.execution_fingerprints(root), baseline)
+            self.assertNotIn(approval.APPROVAL_REGISTRY, baseline)
+            for name in names:
+                path = root / name
+                path.write_text("changed")
+                self.assertNotEqual(approval.execution_fingerprints(root), baseline)
+                path.write_text("original")
+            path = root / "package/dependency.py"
+            path.unlink()
+            with self.assertRaisesRegex(approval.ApprovalError, "snapshot_unavailable"):
+                approval.execution_fingerprints(root)
+            path.symlink_to("__init__.py")
+            self.assertNotEqual(approval.execution_fingerprints(root), baseline)
+            path.unlink()
+            path.write_text("original")
+            (root / "loader").chmod(0o755)
+            self.assertNotEqual(approval.execution_fingerprints(root), baseline)
+            (root / "loader").chmod(0o644)
+            (root / approval.APPROVAL_REGISTRY).write_text("new approval")
+            self.assertEqual(approval.execution_fingerprints(root), baseline)
+            (root / "new_dependency.py").write_text("new")
+            git("add", ".")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "new file")
+            self.assertNotEqual(approval.execution_fingerprints(root), baseline)
+
+    def run_fixture(self):
+        record = {"repository": "owner/repo", "pr_number": 42, "head_sha": "a" * 40,
+                  "run_id": "12345", "run_attempt": "2", "request_pin": "b" * 40}
+        registry = {"schema_version": 1, "approvals": [record]}
+        event = {"action": "opened", "number": 42, "pull_request": {
+            "head": {"sha": "a" * 40, "repo": {"full_name": "owner/repo"}},
+            "base": {"ref": "main", "repo": {"full_name": "owner/repo"}}}}
+        env = {"GITHUB_EVENT_NAME": "pull_request_target", "GITHUB_REPOSITORY": "owner/repo",
+               "GITHUB_RUN_ID": "12345", "GITHUB_RUN_ATTEMPT": "2"}
+        return registry, event, env
+
+    def test_only_exact_trusted_run_attempt_can_consume_approval(self):
+        registry, event, env = self.run_fixture()
+        self.assertEqual(approval.validate_run_approval(registry, event, env), registry["approvals"][0])
+        for field, value in (("GITHUB_RUN_ID", "67890"), ("GITHUB_RUN_ATTEMPT", "1"),
+                             ("GITHUB_RUN_ATTEMPT", "3"), ("GITHUB_REPOSITORY", "other/repo")):
+            with self.subTest(field=field, value=value), self.assertRaises(approval.ApprovalError):
+                approval.validate_run_approval(registry, event, {**env, field: value})
+        for changed in ({**event, "number": 43}, {**event, "action": "reopened"}):
+            with self.assertRaises(approval.ApprovalError):
+                approval.validate_run_approval(registry, changed, env)
+        changed = copy.deepcopy(event)
+        changed["pull_request"]["head"]["sha"] = "c" * 40
+        with self.assertRaises(approval.ApprovalError):
+            approval.validate_run_approval(registry, changed, env)
+        for records in ([], registry["approvals"] * 2, [dict(registry["approvals"][0], pr_number=True)]):
+            with self.assertRaisesRegex(approval.ApprovalError, "approval_run_not_authorized"):
+                approval.validate_run_approval({"schema_version": 1, "approvals": records}, event, env)
+
+    def test_empty_registry_does_not_treat_a_request_as_approval(self):
+        _, event, env = self.run_fixture()
+        with self.assertRaisesRegex(approval.ApprovalError, "approval_run_not_authorized"):
+            approval.validate_run_approval({"schema_version": 1, "approvals": []}, event, env)
 
     def test_cli_records_observed_git_head_and_rejects_a_false_runtime_sha(self):
         with TemporaryDirectory() as directory:
@@ -126,9 +207,23 @@ class CognitiveEvalApprovalTests(unittest.TestCase):
             args = ["--request", str(request), "--approved-suite", str(tasks),
                     "--approved-profiles", str(profiles), "--approved-execution", str(execution),
                     "--runtime-commit", self.runtime_commit, "--provenance-out", str(provenance)]
-            with patch.object(approval.subprocess, "run", return_value=SimpleNamespace(stdout=self.runtime_commit)), redirect_stdout(StringIO()):
+            with patch.object(approval.subprocess, "run", return_value=SimpleNamespace(stdout=self.runtime_commit)), patch.object(approval, "execution_fingerprints", return_value=self.execution), redirect_stdout(StringIO()):
                 self.assertEqual(approval.main(args), 0)
             self.assertEqual(json.loads(provenance.read_text())["actual_checkout_sha"], self.runtime_commit)
+            approved_run = {"request_pin": self.request["workflow_base_commit"], "run_id": "123", "run_attempt": "2"}
+            with patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}), \
+                 patch.object(approval, "actions_approval", return_value=approved_run), \
+                 patch.object(approval.subprocess, "run", return_value=SimpleNamespace(stdout=self.runtime_commit)), \
+                 patch.object(approval, "execution_fingerprints", return_value=self.execution), redirect_stdout(StringIO()):
+                self.assertEqual(approval.main(args), 0)
+            self.assertEqual(json.loads(provenance.read_text())["run_approval"], approved_run)
+            with patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}), \
+                 patch.object(approval, "actions_approval", return_value={**approved_run, "request_pin": "c" * 40}), \
+                 patch.object(approval.subprocess, "run", return_value=SimpleNamespace(stdout=self.runtime_commit)), \
+                 redirect_stdout(StringIO()) as output:
+                self.assertEqual(approval.main(args), 1)
+            self.assertEqual(json.loads(output.getvalue())["error"], "approval_run_pin_mismatch")
+
             with patch.object(approval.subprocess, "run", return_value=SimpleNamespace(stdout="b" * 40)), redirect_stdout(StringIO()) as output:
                 self.assertEqual(approval.main(args), 1)
             self.assertEqual(json.loads(output.getvalue())["error"], "approval_runtime_commit_mismatch")

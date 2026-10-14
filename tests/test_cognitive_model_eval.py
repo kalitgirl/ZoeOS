@@ -320,9 +320,9 @@ class CognitiveEvalTests(unittest.TestCase):
         cases = [
             ("pull_request", "1", "paid_eval_actions_requires_pull_request_target"),
             ("push", "1", "paid_eval_actions_requires_pull_request_target"),
-            ("pull_request_target", "2", "paid_eval_actions_requires_first_attempt"),
-            ("pull_request_target", "", "paid_eval_actions_requires_first_attempt"),
-            ("pull_request_target", "1", "paid_eval_actions_requires_provenance"),
+            ("pull_request_target", "2", "approval_run_context_unavailable"),
+            ("pull_request_target", "", "approval_run_context_unavailable"),
+            ("pull_request_target", "1", "approval_run_context_unavailable"),
         ]
         suite, _ = self.fixture_report()
         for event, attempt, error in cases:
@@ -343,7 +343,7 @@ class CognitiveEvalTests(unittest.TestCase):
                 transport.assert_not_called()
                 pricing.assert_not_called()
 
-    def test_actions_first_target_attempt_accepts_validated_provenance(self):
+    def test_actions_approved_target_attempt_accepts_validated_provenance(self):
         suite, report = self.fixture_report()
         report["profile_id"] = "luna_low"
         provenance = {"ok": True, "actual_checkout_sha": "a" * 40}
@@ -354,6 +354,7 @@ class CognitiveEvalTests(unittest.TestCase):
                  "OPENAI_API_KEY": "synthetic-actions-fixture",
              }, clear=True), \
              patch.object(ev, "load_suite", return_value=suite), \
+             patch.object(ev, "actions_approval", return_value={"run_id": "123", "run_attempt": "1"}), \
              patch.object(ev, "_validated_provenance", return_value=provenance) as validator, \
              patch.object(ev, "run_live", return_value=report) as live, \
              patch.object(ev, "_live_pricing_proof", return_value=self.fixture_pricing_proof()), \

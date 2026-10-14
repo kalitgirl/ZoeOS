@@ -20,25 +20,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Reject reused approval attempts
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_RUN_ATTEMPT:-}" != "1" ]]; then
-            echo "Paid evaluation approval is limited to the original PR-opened run."
-            exit 1
-          fi
-
       - name: Checkout trusted main
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
+          clean: true
+
+      - name: Require a clean checkout before importing benchmark code
+        shell: bash
+        run: test -z "$(git status --porcelain --untracked-files=all)"
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      - name: Validate trusted one-shot run approval
+        run: python -c "from benchmarks.cognitive_eval.approval import actions_approval; actions_approval()"
 
       - name: Bind approval to the pinned benchmark inputs
         shell: bash

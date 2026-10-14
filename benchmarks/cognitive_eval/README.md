@@ -55,29 +55,46 @@ rubric without making the command itself fail.
 
 The paid workflow accepts only a same-repository PR on a `cognitive-paid-eval/`
 branch with `[cognitive-paid-eval]` in its title and a valid `RUN_REQUEST.json`.
-Its `pull_request_target` workflow comes from the base branch and reads the PR
-head's request as JSON data while executing trusted `main`; it never checks out
-or executes PR code. The provider key is available only to the two live steps.
-The approval is bound to the original 14-task Luna/Sol comparison (28 requests
-per approved request PR), immutable task and profile digests, and its pinned base
-commit. The pin must be a full commit SHA in trusted `main`'s history, and
-`main`'s task and profile files must match that base exactly. Current execution
-sources must match the reviewed execution manifest. Older approved pins remain
-usable with that reviewed runtime; the approval artifact and each live report
-retain the request pin, actual trusted checkout, input fingerprints, and both
-execution fingerprints, including changes from the pin.
+Its `pull_request_target` workflow reads the PR head's request as JSON data while
+executing trusted `main`; it never checks out or executes PR code. The provider
+key is available only to the two live steps.
 
-Only the PR's initial `opened` event can run the comparison. Pushes, reopened PRs,
-and rerun attempts cannot reuse its approval; reruns fail before provider calls.
-An amended request or another paid run requires a newly reviewed request PR and
-separate user approval. Matching a new main-history snapshot does not authorize
-changed prompts, models, or settings.
+A request file is not an approval. The trusted `run_approvals.json` registry is
+empty by default. A separately approved entry must match the GitHub repository,
+PR number, head SHA, workflow run ID, one exact run attempt, and request pin.
+These identities are read from GitHub's event and environment, not request data.
+GitHub keeps the run ID across reruns and increments the attempt number, so a
+copied request, a new PR, and any later attempt cannot reuse the entry. Retain
+consumed entries as the audit record; never automatically advance an attempt.
 
-The live CLI also requires the original `pull_request_target` attempt and valid
-checkout provenance in GitHub Actions. This blocks older workflow snapshots that
-check out current `main` from bypassing the new workflow's approval checks.
-Historical jobs that execute their own old branch revision retain that old code;
-do not rerun those jobs. Use a newly approved request after installing this fix.
+For a future explicitly approved paid comparison:
+1. Prepare a trusted runtime commit with the intended suite and same-day pricing
+   verification. Use its full SHA in the request's `workflow_base_commit`.
+2. Open the request PR. Its first run intentionally fails before provider access
+   because no run approval exists yet. Record its actual run ID and head SHA.
+3. Obtain separate user approval for that comparison and one exact next attempt.
+   Add a reviewed registry entry on trusted `main` with `repository` (string),
+   `pr_number` (integer), `head_sha` (full SHA), `run_id` and `run_attempt` (decimal
+   strings), and `request_pin` (the approved full SHA). Change only that registry
+   file after the runtime pin. This code fix grants no paid approvals.
+4. Rerun that specific workflow once. Failure consumes that attempt too; another
+   attempt requires separate approval and a newly reviewed registry entry.
+
+The pin must be an ancestor of trusted `main`. Every tracked file and its Git
+mode must match the approved tree, except the trusted run registry itself.
+This includes package initializers, approval validation, all dependency files,
+configuration and workflows; even unrelated changes require a fresh runtime pin
+and approval. Missing files and submodules fail closed. The workflow requires a clean checkout
+before importing benchmark code; do not add steps that inject untracked runtime
+code before the live commands. The task/profile digests
+also retain the original 14-task, two-profile (28-request) limit. The approval
+artifact and live reports retain both snapshots and the exact approved run.
+
+Only an initial `opened` event creates the run. Pushes and reopened PRs do not.
+The live CLI independently checks the trusted run record in GitHub Actions,
+blocking older workflows that check out current `main` from bypassing approval.
+Historical jobs executing their own old branch revision retain that old code;
+do not rerun those jobs. Create a new request only after explicit paid approval.
 
 ## Measurements
 

@@ -20,7 +20,7 @@ import statistics
 import subprocess
 from typing import Any
 
-from .approval import ApprovalError, execution_fingerprints, validate_pricing_verification
+from .approval import ApprovalError, actions_approval, execution_fingerprints, validate_pricing_verification
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -377,8 +377,10 @@ def _actions_run_guard() -> None:
     if os.getenv("GITHUB_ACTIONS") == "true":
         if os.getenv("GITHUB_EVENT_NAME") != "pull_request_target":
             raise CognitiveEvalError("paid_eval_actions_requires_pull_request_target")
-        if os.getenv("GITHUB_RUN_ATTEMPT") != "1":
-            raise CognitiveEvalError("paid_eval_actions_requires_first_attempt")
+        try:
+            actions_approval()
+        except ApprovalError as exc:
+            raise CognitiveEvalError(str(exc)) from exc
 
 
 def _paid_run_guard(confirm_paid: bool) -> None:
@@ -406,7 +408,11 @@ def _validated_provenance(path: Path) -> dict[str, Any]:
         "tasks": hashlib.sha256((HERE / "tasks.json").read_bytes()).hexdigest(),
         "profiles": hashlib.sha256((HERE / "profiles.json").read_bytes()).hexdigest(),
     }
-    if provenance.get("ok") is not True or provenance.get("input_sha256") != expected_inputs or provenance.get("execution_sha256") != execution_fingerprints(ROOT):
+    try:
+        execution = execution_fingerprints(ROOT)
+    except ApprovalError as exc:
+        raise CognitiveEvalError("approval_runtime_commit_unavailable") from exc
+    if provenance.get("ok") is not True or provenance.get("input_sha256") != expected_inputs or provenance.get("execution_sha256") != execution:
         raise CognitiveEvalError("approval_provenance_invalid_or_inputs_changed")
     try:
         observed_commit = subprocess.run(
@@ -417,6 +423,13 @@ def _validated_provenance(path: Path) -> dict[str, Any]:
         raise CognitiveEvalError("approval_runtime_commit_unavailable") from exc
     if provenance.get("actual_checkout_sha") != observed_commit:
         raise CognitiveEvalError("approval_runtime_commit_mismatch")
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        try:
+            approved_run = actions_approval()
+        except ApprovalError as exc:
+            raise CognitiveEvalError(str(exc)) from exc
+        if provenance.get("run_approval") != approved_run or provenance.get("request_pin") != approved_run["request_pin"]:
+            raise CognitiveEvalError("approval_run_provenance_mismatch")
     return provenance
 
 
