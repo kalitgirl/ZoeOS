@@ -1,0 +1,83 @@
+{
+  "authority": {
+    "may_approve": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning": false
+  },
+  "canonical_stable_base": {
+    "artifact_sha256_inherited_from_verified_parent_record": "1dbe200d91e7b054c3902cf48e1d495ab8d290dee2f507891174be6b18d669de",
+    "changed": false,
+    "original_artifact_rechecked_this_run": false,
+    "version": "0.94.0-p17"
+  },
+  "change": {
+    "activated_in_production": false,
+    "existing_overlay_files_modified": 0,
+    "grants_new_authority": false,
+    "known_limitations": [
+      "Only historical si19->si20 transition supported. Normal new releases remain strict by default.",
+      "Host must independently authenticate pins; ZIP integrity is not author authentication.",
+      "Source overlay not integrated into private ZoeOS repo; no application/Xcode/CI tests."
+    ],
+    "new_files": [
+      "skills/evolution/stable_legacy_parent_bridge.py",
+      "skills/evolution/stable_legacy_parent_bridge_manifest.json",
+      "skills/evolution/STABLE_LEGACY_SI19_BRIDGE.md",
+      "tests/test_evolution_stable_legacy_si19_bridge_si21.py"
+    ],
+    "scope": "Host-pinned read-only compatibility inspection limited to legacy si19->si20 checksum manifest paths, without modifying previously published releases or frozen si14 inspector.",
+    "what_it_does": [
+      "Verifies original, host-pinned si19 and si20 ZIP snapshots, each raw bundle/source SHA-256 manifest, and exact si19 release-relative checksum entries.",
+      "Creates RAM-only canonical path view strictly for si19; delegates all authority and semantic validation to unchanged si14 inspector.",
+      "Verifies si20 parent linkage and inherited source bytes against the actual si19 artifact; creates non-authorizing learning evidence for owner review."
+    ]
+  },
+  "date": "2026-10-23",
+  "destination_sync": {
+    "complete_implementation_uploaded": false,
+    "implementation_uploaded": false,
+    "merged": false,
+    "note": "Repository read-access verified using connected GitHub. Artifact is attached locally, not yet uploaded or merged; no remote source changes assumed.",
+    "promoted": false,
+    "repository": "kalitgirl/ZoeOS",
+    "verified_connected": true
+  },
+  "name": "Host-pinned historical release checksum bridge si19 to si20",
+  "next_safe_step": "Use strict pinned si20->si21 integrity preflight, then integrate si1-si21 into isolated ZoeOS checkout with app, Xcode and CI review before owner approval.",
+  "product": "ZoeOS Evolution / Zoe Cognitive Core",
+  "schema": "zoeos.verified-build-step.v1",
+  "status": "locally_verified_candidate_not_promoted",
+  "validation": {
+    "cumulative_patch_reconstruction_files": 76,
+    "cumulative_patch_sha256": "18bf81ef81f7c6c724a8fe96db51f46fc715210671d6e6ea72ae11d851f8beb7",
+    "existing_tests_passed": 335,
+    "full_private_repository_suite": "not_run",
+    "historical_si19_si20_real_archive_bridge": "passed",
+    "incremental_patch_reconstruction_files": 76,
+    "incremental_patch_sha256": "8054ebb7d256a75dd1e57617a040260d45158c814b6b2007e5105cab1ecf50f6",
+    "new_tests_passed": 22,
+    "parent_si20_artifact_sha256_verified": true,
+    "previous_source_files_byte_identical": 72,
+    "remote_ci": "not_run",
+    "source_json_ast": "passed",
+    "source_overlay_total_files": 76,
+    "tests_failed": 0,
+    "tests_passed": 357,
+    "xcode_build": "not_run",
+    "zip_integrity": "postbuild_validation_report"
+  },
+  "verified_parent_step": {
+    "artifact_sha256": "94116230dfdfa2094a8451efd5796d8c0793424fa458ae3779aaf010f10ef284",
+    "bundle_sha256": "76be01362fb721941221a674c4362b9265f9641bd48ccab0ca3806e115053913",
+    "previous_overlay_files_byte_identical": 72,
+    "version": "0.94.0-p17-si20"
+  },
+  "version": "0.94.0-p17-si21"
+}
