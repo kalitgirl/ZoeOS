@@ -18,5 +18,14 @@
   "Xcode_build_run": false,
   "merged_into_main": false,
   "canonical_production_stable": "0.94.0-p17",
-  "owner_review_required": true
+  "owner_review_required": true,
+  "binary_zip_path": "candidate_releases/v0.94.0-p17-si21/ZoeOS_v0.94.0-p17-si21_legacy_manifest_bridge.zip",
+  "binary_zip_verified_blob_sha1": "74b81cfed3894c9e6b0149810e90b41aaf95f26b",
+  "binary_zip_commit": "bce522a2a28a25215b74e438254ebe74d5c9ff9b",
+  "binary_zip_refetched_base64_equals_original": true,
+  "binary_zip_sha256": "27740a4db7b18fed066b0a15bd6279dbf9300f580ee8477d54df6899295e99fc",
+  "binary_zip_uploaded": true,
+  "production_repository_source_files_modified": false,
+  "integration_state": "archived_candidate_on_isolated_branch_not_integrated",
+  "original_main_head_verified_unchanged": "b4644ed96ca5f5108f1d68702681625a519caf50"
 }
