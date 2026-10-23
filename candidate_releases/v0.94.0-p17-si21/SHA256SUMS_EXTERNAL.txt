@@ -1,0 +1,5 @@
+27740a4db7b18fed066b0a15bd6279dbf9300f580ee8477d54df6899295e99fc  ZoeOS_v0.94.0-p17-si21_legacy_manifest_bridge.zip
+74b4ec6f56a736e58d449e24f941d16178b16bcd934fe7d3490d2067a7438243  ZoeOS_v0.94.0-p17-si21_legacy_manifest_bridge/candidate_releases/v0.94.0-p17-si21/ZoeOS_v0.94.0-p17-si21_build_step.json
+641960aab42a513b2dd6498e7c65c567b52be3762f5ffba5e5f0b4a51247e1de  ZoeOS_v0.94.0-p17-si21_legacy_manifest_bridge/candidate_releases/v0.94.0-p17-si21/CHANGELOG.txt
+8054ebb7d256a75dd1e57617a040260d45158c814b6b2007e5105cab1ecf50f6  ZoeOS_v0.94.0-p17-si21_legacy_manifest_bridge/ZoeOS_v0.94.0-p17-si21_legacy_manifest_bridge_incremental.patch
+18bf81ef81f7c6c724a8fe96db51f46fc715210671d6e6ea72ae11d851f8beb7  ZoeOS_v0.94.0-p17-si21_legacy_manifest_bridge/ZoeOS_v0.94.0-p17-si21_legacy_manifest_bridge_cumulative.patch
