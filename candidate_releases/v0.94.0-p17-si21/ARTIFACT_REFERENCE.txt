@@ -1,0 +1,7 @@
+ZoeOS 0.94.0-p17-si21 | historical si19->si20 checksum bridge
+Date: 2026-10-23
+Status: locally_verified_candidate_not_promoted
+Candidate ZIP SHA-256: 27740a4db7b18fed066b0a15bd6279dbf9300f580ee8477d54df6899295e99fc
+Parent si20 ZIP SHA-256: 76be01362fb721941221a674c4362b9265f9641bd48ccab0ca3806e115053913
+Tests: 357/357 (22 new)
+Note: this file is a reference receipt ONLY, not a source-code integration or a claim of completed remote ZIP upload. The complete local ZIP, patches, manifests and tests are attached in the ChatGPT conversation. Owner review and full ZoeOS/Xcode/CI required before integration.
