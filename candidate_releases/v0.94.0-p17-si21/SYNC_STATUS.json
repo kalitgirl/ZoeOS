@@ -1,0 +1,22 @@
+{
+  "schema": "zoeos.si21-remote-artifact-sync.v1",
+  "date": "2026-10-23",
+  "source_repository": "kalitgirl/ZoeOS",
+  "isolated_branch": "evolution-p17-si21-legacy-manifest-bridge-20261023",
+  "version": "0.94.0-p17-si21",
+  "candidate_zip_original_sha256": "27740a4db7b18fed066b0a15bd6279dbf9300f580ee8477d54df6899295e99fc",
+  "parent_zip_sha256": "76be01362fb721941221a674c4362b9265f9641bd48ccab0ca3806e115053913",
+  "zip_transport": "Base64 ASCII, 76-character lines, .zip.b64; decode to recover exact ZIP bytes",
+  "zip_base64_path": "candidate_releases/v0.94.0-p17-si21/ZoeOS_v0.94.0-p17-si21_legacy_manifest_bridge.zip.b64",
+  "zip_base64_remote_blob_sha1": "40fa6d884b79e0917847a23a4ed9c979a52d23d6",
+  "zip_base64_full_content_refetched_and_compared": true,
+  "increment_patch_path": "candidate_releases/v0.94.0-p17-si21/ZoeOS_v0.94.0-p17-si21_incremental.patch",
+  "incremental_patch_refetched_and_compared": true,
+  "release_record_and_changelog_uploaded": true,
+  "source_code_applied_to_application_checkout": false,
+  "remote_CI_run": false,
+  "Xcode_build_run": false,
+  "merged_into_main": false,
+  "canonical_production_stable": "0.94.0-p17",
+  "owner_review_required": true
+}
