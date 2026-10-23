@@ -1,0 +1,525 @@
+diff --git a/source_overlay/skills/evolution/STABLE_LEGACY_SI19_BRIDGE.md b/source_overlay/skills/evolution/STABLE_LEGACY_SI19_BRIDGE.md
+new file mode 100644
+--- /dev/null
++++ b/source_overlay/skills/evolution/STABLE_LEGACY_SI19_BRIDGE.md
+@@ -0,0 +1,36 @@
++# Stable si19 -> si20 legacy checksum bridge (si21)
++
++si19 has two valid SHA-256 entries in its release-local `SHA256SUMS.txt`,
++using names relative to the release directory. The frozen si14 inspector
++requires archive-root-qualified names. This mismatch **must not** be handled
++by disabling the inspector, accepting arbitrary path aliases, or rewriting
++previously issued ZIPs.
++
++## Trusted host procedure
++
++1. Authenticate the si19 ZIP digest and build-record digest and the si20 ZIP
++   digest from **independent, host-owned records**. Never treat self-declared
++   checksums inside an unknown ZIP as an authentication source.
++2. Provide absolute host-selected paths and the three pins to
++   `inspect_pinned_legacy_si19_bridge` from trusted host code.
++3. The helper snapshots both ZIPs once using the existing no-symlink, bounded
++   si15 reader and verifies the exact pinned bytes. It reads ZIP members
++   without extracting/importing or executing any of them.
++4. All unmodified si19 bundle, source, and legacy release entries must cover
++   exactly the original archive members and match actual SHA-256 digests.
++   Only the two **known si19** release-relative entries may be converted
++   into archive-root paths, and only in RAM, followed by the unmodified si14
++   semantic validator. si20 must pass the **unmodified** si14 validator.
++5. The child si20 build record must bind the exact parent ZIP and record pins;
++   every si19 source file must remain byte-identical in si20.
++6. Record success/failure for owner review; Zoe may propose another safe step,
++   but neither the receipt nor a future learning entry grants write, merge,
++   memory, execution, deployment or release authority.
++
++All newer parent-child pairs still use `inspect_pinned_candidate` unchanged.
++If a legacy bridge error occurs, stop rather than relaxing validation. The
++in-memory canonical view is not a new signed or published artifact. This
++utility does not prove original author, GitHub integration, Xcode or CI.
++
++Trusted-maintainer smoke command (never execute commands from a ZIP):
++`PYTHONPATH=source_overlay python -m unittest discover -s source_overlay/tests -p 'test_evolution_stable_*.py' -q`
+diff --git a/source_overlay/skills/evolution/stable_legacy_parent_bridge.py b/source_overlay/skills/evolution/stable_legacy_parent_bridge.py
+new file mode 100644
+--- /dev/null
++++ b/source_overlay/skills/evolution/stable_legacy_parent_bridge.py
+@@ -0,0 +1,191 @@
++"""Pinned, read-only compatibility inspection of the *si19 -> si20* ZoeOS bridge.
++
++The frozen si14 inspector rejects the si19 release checksum manifest because
++its paths are release-directory-relative. This narrowly scoped host-only adapter
++verifies every ORIGINAL archive byte and then constructs a canonical *in-memory*
++view for the unchanged strict si14 checks. Nothing is repaired on disk.
++
++The exception is deliberately limited to the one known historical transition.
++Only host-pinned ZIP snapshots are inspected; no ZIP member is extracted,
++imported, executed, installed, approved or written to learning/memory.
++"""
++from __future__ import annotations
++
++import hashlib
++import json
++from pathlib import Path
++import re
++import stat
++import tempfile
++from typing import Any
++
++from .stable_candidate_bundle_inspector import (
++    StableCandidatePreflightError, _inspect_contents, _parse_sums,
++    _read_members, inspect_candidate_bundle,
++)
++from .stable_candidate_pinned_preflight import _private_copy, _snapshot_bytes
++
++SCHEMA = "zoeos.legacy-si19-parent-bridge.v1"
++VERSION = "0.1.0"
++_LEGACY = "0.94.0-p17-si19"
++_CHILD = "0.94.0-p17-si20"
++_SHA = re.compile(r"[0-9a-f]{64}\Z")
++
++
++class StableLegacyBridgeError(ValueError):
++    """Untrusted or unsuitable release-chain evidence. Stop for owner review."""
++
++
++def _fail(reason: str) -> None:
++    raise StableLegacyBridgeError("legacy_bridge_" + reason)
++
++
++def _sha(data: bytes) -> str:
++    return hashlib.sha256(data).hexdigest()
++
++
++def _manifest(items: dict[str, str]) -> bytes:
++    return "".join(f"{digest}  {name}\n" for name, digest in sorted(items.items())).encode("utf-8")
++
++
++def _canonical_view_of_legacy_si19(original: dict[str, bytes]) -> dict[str, bytes]:
++    """Validate *raw* si19 manifests, then normalize ONLY manifest paths in RAM.
++
++    This creates a temporary *logical view*, not a rewritten/released ZIP. It
++    cannot hide unknown ZIP members or forgive invalid source/bundle digests.
++    """
++    prefix = f"candidate_releases/v{_LEGACY}/"
++    record_path = prefix + f"ZoeOS_v{_LEGACY}_build_step.json"
++    changelog_path = prefix + "CHANGELOG.txt"
++    release_path = prefix + "SHA256SUMS.txt"
++    source_path = "SOURCE_SHA256SUMS.txt"
++    bundle_path = "BUNDLE_SHA256SUMS.txt"
++    if any(key not in original for key in (record_path, changelog_path, release_path,
++                                            source_path, bundle_path)):
++        _fail("required_files_missing")
++    # Validate exact raw checksums and coverage before creating any transformed view.
++    bundle = _parse_sums(original[bundle_path])
++    if set(bundle) != set(original) - {bundle_path}:
++        _fail("raw_bundle_manifest_coverage_invalid")
++    if any(_sha(original[key]) != digest for key, digest in bundle.items()):
++        _fail("raw_bundle_digest_mismatch")
++    source = _parse_sums(original[source_path])
++    actual_sources = {key for key in original if key.startswith("source_overlay/")}
++    if not actual_sources or set(source) != actual_sources:
++        _fail("raw_source_manifest_coverage_invalid")
++    if any(_sha(original[key]) != digest for key, digest in source.items()):
++        _fail("raw_source_digest_mismatch")
++    legacy_sums = _parse_sums(original[release_path])
++    # EXACTLY two expected relative entries. Never accept `../`, extra fields,
++    # mixed formats, or an arbitrary path mapping supplied by the candidate.
++    names = {"CHANGELOG.txt", f"ZoeOS_v{_LEGACY}_build_step.json"}
++    if set(legacy_sums) != names:
++        _fail("legacy_paths_not_exactly_expected")
++    mapping = {
++        "CHANGELOG.txt": changelog_path,
++        f"ZoeOS_v{_LEGACY}_build_step.json": record_path,
++    }
++    if any(_sha(original[mapping[key]]) != digest for key, digest in legacy_sums.items()):
++        _fail("raw_release_digest_mismatch")
++    changed: dict[str, bytes] = dict(original)
++    changed[release_path] = _manifest({mapping[key]: digest for key, digest in legacy_sums.items()})
++    new_bundle = dict(bundle)
++    new_bundle[release_path] = _sha(changed[release_path])
++    changed[bundle_path] = _manifest(new_bundle)
++    return changed
++
++
++def inspect_pinned_legacy_si19_bridge(
++    child_path: Path,
++    *,
++    expected_child_sha256: str,
++    legacy_parent_path: Path,
++    expected_legacy_parent_sha256: str,
++    expected_legacy_build_record_sha256: str,
++) -> dict[str, Any]:
++    """Inspect host-pinned si19 -> si20 without weakening the standard inspector.
++
++    Trusted host MUST supply independent SHA-256 pins, not hashes learned from
++    candidate-supplied text. The adapter neither creates nor approves a patch.
++    """
++    if type(expected_legacy_build_record_sha256) is not str or not _SHA.fullmatch(expected_legacy_build_record_sha256):
++        _fail("host_build_record_pin_invalid")
++    # The si15 snapshot helper independently checks each host-owned absolute
++    # path, file type and size, O_NOFOLLOW, mid-read stability and host pin.
++    child_bytes = _snapshot_bytes(child_path, expected_child_sha256)
++    parent_bytes = _snapshot_bytes(legacy_parent_path, expected_legacy_parent_sha256)
++    with tempfile.TemporaryDirectory(prefix="zoeos-legacy-si19-bridge-") as temp:
++        stage = Path(temp)
++        if stat.S_IMODE(stage.stat().st_mode) != 0o700:
++            _fail("staging_not_private")
++        child_zip = _private_copy(stage, "si20.zip", child_bytes)
++        parent_zip = _private_copy(stage, "si19.zip", parent_bytes)
++        # Keep the si14 original format check *strict* and unchanged for child.
++        child = inspect_candidate_bundle(child_zip)
++        original, original_sha = _read_members(parent_zip)
++        child_members, child_sha = _read_members(child_zip)
++        if original_sha != expected_legacy_parent_sha256 or child_sha != expected_child_sha256:
++            _fail("staged_zip_pin_mismatch")
++        # First verify ALL original manifest coverage and bytes, so corruption
++        # has a precise fail-closed reason before assessing the legacy exception.
++        canonical_view = _canonical_view_of_legacy_si19(original)
++        # Only the documented path mismatch is eligible for compatibility.
++        try:
++            _inspect_contents(original, original_sha)
++        except StableCandidatePreflightError as error:
++            if str(error) != "candidate_preflight_release_manifest_incomplete":
++                _fail("unexpected_legacy_preflight_failure")
++        else:
++            _fail("legacy_exception_not_needed")
++        parent = _inspect_contents(canonical_view, original_sha)
++
++    if parent["candidate_version"] != _LEGACY or child["candidate_version"] != _CHILD:
++        _fail("unsupported_version_pair")
++    if parent["build_record_sha256"] != expected_legacy_build_record_sha256:
++        _fail("host_build_record_pin_mismatch")
++    child_record_path = f"candidate_releases/v{_CHILD}/ZoeOS_v{_CHILD}_build_step.json"
++    child_record = json.loads(child_members[child_record_path].decode("utf-8"))
++    binding = child_record.get("verified_parent_step")
++    if type(binding) is not dict or (
++        binding.get("version") != _LEGACY
++        or binding.get("bundle_sha256") != original_sha
++        or binding.get("artifact_sha256") != parent["build_record_sha256"]
++    ):
++        _fail("child_lineage_binding_mismatch")
++    old_sources = {name: data for name, data in original.items() if name.startswith("source_overlay/")}
++    if any(child_members.get(name) != data for name, data in old_sources.items()):
++        _fail("parent_source_regressed")
++    child_sources = {name for name in child_members if name.startswith("source_overlay/")}
++    if not set(old_sources).issubset(child_sources):
++        _fail("source_coverage_regressed")
++    report: dict[str, Any] = {
++        "schema": SCHEMA,
++        "component_version": VERSION,
++        "state": "historical_bridge_verified_owner_review_required",
++        "parent_version": _LEGACY,
++        "child_version": _CHILD,
++        "parent_sha256": original_sha,
++        "child_sha256": child_sha,
++        "parent_build_record_sha256": parent["build_record_sha256"],
++        "parent_source_files_unchanged": len(old_sources),
++        "child_source_file_count": len(child_sources),
++        "checks": [
++            "host_pinned_private_snapshots",
++            "original_parent_bundle_source_and_release_digests_verified",
++            "only_si19_relative_release_paths_normalized_in_memory",
++            "strict_si14_checks_passed_on_canonical_logical_view",
++            "strict_si14_checks_passed_on_unmodified_si20_child",
++            "si19_to_si20_record_and_source_lineage_verified",
++        ],
++        "authority": parent["authority"],
++        "learning_hook": {
++            "classification": "historical_manifest_compatibility_success",
++            "allowed_action": "propose_owner_review_only",
++            "memory_written": False,
++        },
++        "next_safe_step": "Run strict pinned si20-to-si21 preflight; then owner-review integration and full application/Xcode tests.",
++        "warning": "Compatibility applies ONLY to si19->si20; synthetic in-memory manifest is not an altered archive or proof of authorship, safety, CI, or promotion.",
++    }
++    report["report_fingerprint_sha256"] = _sha(json.dumps(report, sort_keys=True,
++        separators=(",", ":")).encode("utf-8"))
++    return report
+diff --git a/source_overlay/skills/evolution/stable_legacy_parent_bridge_manifest.json b/source_overlay/skills/evolution/stable_legacy_parent_bridge_manifest.json
+new file mode 100644
+--- /dev/null
++++ b/source_overlay/skills/evolution/stable_legacy_parent_bridge_manifest.json
+@@ -0,0 +1,40 @@
++{
++  "build_step": "0.94.0-p17-si21",
++  "exposed_to_untrusted_chat": false,
++  "host_owned": true,
++  "inputs": [
++    "Absolute trusted-host child si20 and parent si19 ZIP paths",
++    "Independent expected SHA-256 for child ZIP, parent ZIP and parent build record"
++  ],
++  "known_limitations": [
++    "Only known si19->si20 transition is compatible; no generic downgrade of strict manifest validation",
++    "Logical normalization is never persisted",
++    "Host supplies independent authenticated SHA-256 pins; code authenticity and application/Xcode tests remain separate"
++  ],
++  "module": "skills.evolution.stable_legacy_parent_bridge",
++  "name": "StableLegacySi19Bridge",
++  "permissions": {
++    "may_approve": false,
++    "may_commit": false,
++    "may_deploy": false,
++    "may_edit_source": false,
++    "may_execute_commands": false,
++    "may_merge": false,
++    "may_promote": false,
++    "may_push": false,
++    "may_self_approve": false,
++    "may_write_learning": false
++  },
++  "purpose": "Host-pinned read-only validation of historical si19->si20 release-relative checksum-manifest transition without modifying frozen si14 inspector or archives.",
++  "schema": "zoeos.evolution-component.v1",
++  "stdlib_only": true,
++  "validation_rules": [
++    "One-read bounded host SHA-256 snapshots; reject symlinks, archive abuse and file replacement",
++    "Only si19 historical release-local paths CHANGELOG.txt and exact si19 build-record basename permitted",
++    "Before RAM-only normalization, require exact raw BUNDLE and SOURCE coverage and matching hashes",
++    "Require strict frozen si14 validation of si20 child and normalized logical view of si19 parent",
++    "Require independent parent build-record SHA-256, verified parent-binding and byte-identical inherited source",
++    "Never execute, extract, mutate original artifacts, write memory, approve, merge or promote"
++  ],
++  "version": "0.1.0"
++}
+diff --git a/source_overlay/tests/test_evolution_stable_legacy_si19_bridge_si21.py b/source_overlay/tests/test_evolution_stable_legacy_si19_bridge_si21.py
+new file mode 100644
+--- /dev/null
++++ b/source_overlay/tests/test_evolution_stable_legacy_si19_bridge_si21.py
+@@ -0,0 +1,238 @@
++"""Hostile-case regression tests for narrowly scoped si19 checksum compatibility."""
++from __future__ import annotations
++
++from copy import deepcopy
++import json
++from pathlib import Path
++import tempfile
++import unittest
++
++from skills.evolution.stable_candidate_bundle_inspector import StableCandidatePreflightError
++from skills.evolution.stable_candidate_pinned_preflight import StablePinnedPreflightError
++from skills.evolution.stable_legacy_parent_bridge import (
++    StableLegacyBridgeError, inspect_pinned_legacy_si19_bridge,
++)
++from test_evolution_stable_candidate_preflight_si14 import build_parts, sha, sums, write_zip
++
++PARENT = "0.94.0-p17-si19"
++CHILD = "0.94.0-p17-si20"
++BASE = "source_overlay/skills/evolution/tool.py"
++NEW = "source_overlay/skills/evolution/next.py"
++
++
++def make_legacy_parent() -> dict[str, bytes]:
++    parts = build_parts(PARENT)
++    prefix = f"candidate_releases/v{PARENT}/"
++    release = prefix + "SHA256SUMS.txt"
++    record = f"ZoeOS_v{PARENT}_build_step.json"
++    parts[release] = sums({
++        "CHANGELOG.txt": parts[prefix + "CHANGELOG.txt"],
++        record: parts[prefix + record],
++    })
++    parts["BUNDLE_SHA256SUMS.txt"] = sums({k: v for k, v in parts.items()
++                                           if k != "BUNDLE_SHA256SUMS.txt"})
++    return parts
++
++
++def parent_record_hash(parts: dict[str, bytes]) -> str:
++    return sha(parts[f"candidate_releases/v{PARENT}/ZoeOS_v{PARENT}_build_step.json"])
++
++
++class LegacySi19BridgeTests(unittest.TestCase):
++    def setUp(self):
++        tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(tmp.cleanup)
++        self.folder = Path(tmp.name)
++        self.parent = self.folder / "parent.zip"
++        self.child = self.folder / "child.zip"
++        self.old = make_legacy_parent()
++        self.old_record_sha = parent_record_hash(self.old)
++        write_zip(self.parent, self.old)
++        self.binding = {
++            "version": PARENT,
++            "bundle_sha256": sha(self.parent.read_bytes()),
++            "artifact_sha256": self.old_record_sha,
++        }
++        self.new = build_parts(CHILD, sources={BASE: b"# safe\n", NEW: b"# added\n"},
++                               parent=self.binding)
++        write_zip(self.child, self.new)
++
++    def call(self, **kwargs):
++        args = {
++            "expected_child_sha256": sha(self.child.read_bytes()),
++            "legacy_parent_path": self.parent,
++            "expected_legacy_parent_sha256": sha(self.parent.read_bytes()),
++            "expected_legacy_build_record_sha256": self.old_record_sha,
++        }
++        args.update(kwargs)
++        return inspect_pinned_legacy_si19_bridge(self.child, **args)
++
++    def rejects(self, reason: str, **kwargs):
++        with self.assertRaisesRegex((StableLegacyBridgeError,
++                                     StableCandidatePreflightError,
++                                     StablePinnedPreflightError), reason):
++            self.call(**kwargs)
++
++    def save_old(self):
++        write_zip(self.parent, self.old)
++
++    def save_new(self):
++        write_zip(self.child, self.new)
++
++    def test_exact_legacy_parent_and_strict_child_pass(self):
++        report = self.call()
++        self.assertEqual(report["state"], "historical_bridge_verified_owner_review_required")
++        self.assertEqual(report["parent_version"], PARENT)
++        self.assertEqual(report["child_version"], CHILD)
++        self.assertEqual(report["parent_source_files_unchanged"], 1)
++        self.assertEqual(report["child_source_file_count"], 2)
++        self.assertTrue(all(value is False for value in report["authority"].values()))
++        self.assertFalse(report["learning_hook"]["memory_written"])
++        self.assertEqual(report, self.call())
++
++    def test_host_parent_zip_pin_mismatch_fails_closed(self):
++        self.rejects("host_digest_pin_mismatch", expected_legacy_parent_sha256="0" * 64)
++
++    def test_host_child_zip_pin_mismatch_fails_closed(self):
++        self.rejects("host_digest_pin_mismatch", expected_child_sha256="0" * 64)
++
++    def test_bad_parent_build_record_pin_fails_closed(self):
++        self.rejects("host_build_record_pin_mismatch", expected_legacy_build_record_sha256="0"*64)
++
++    def test_boolean_and_bad_build_record_pins_rejected(self):
++        for value in (True, 123, None, "f" * 63, "F" * 64):
++            with self.subTest(value=value):
++                self.rejects("host_build_record_pin_invalid", expected_legacy_build_record_sha256=value)
++
++    def test_unpinned_archive_path_rejected(self):
++        self.rejects("path_not_absolute", legacy_parent_path=Path("relative.zip"))
++
++    def test_parent_symlink_path_rejected(self):
++        link = self.folder / "alias.zip"
++        link.symlink_to(self.parent)
++        self.rejects("source_read_failed", legacy_parent_path=link)
++
++    def test_stale_parent_pin_after_mutation_rejected(self):
++        old_digest = sha(self.parent.read_bytes())
++        self.old[BASE] = b"# changed"
++        self.save_old()
++        self.rejects("host_digest_pin_mismatch", expected_legacy_parent_sha256=old_digest)
++
++    def test_tampered_raw_bundle_entry_rejected_even_with_fresh_pin(self):
++        self.old["README.txt"] = b"tampered"
++        self.save_old()
++        self.rejects("raw_bundle_digest_mismatch")
++
++    def test_unknown_raw_bundle_file_rejected(self):
++        self.old["injected.py"] = b"dangerous()\n"
++        self.save_old()
++        self.rejects("raw_bundle_manifest_coverage_invalid")
++
++    def test_wrong_legacy_release_digest_rejected_with_rehashed_bundle(self):
++        key = f"candidate_releases/v{PARENT}/SHA256SUMS.txt"
++        self.old[key] = ("f" * 64 + "  CHANGELOG.txt\n" +
++                         self.old[key].decode().splitlines()[1] + "\n").encode()
++        self.old["BUNDLE_SHA256SUMS.txt"] = sums({k:v for k,v in self.old.items()
++                                                   if k!="BUNDLE_SHA256SUMS.txt"})
++        self.save_old()
++        self.rejects("raw_release_digest_mismatch")
++
++    def test_extra_legacy_release_entry_rejected_even_with_rehashed_bundle(self):
++        key = f"candidate_releases/v{PARENT}/SHA256SUMS.txt"
++        self.old[key] += ("f" * 64 + "  unexpected.txt\n").encode()
++        self.old["BUNDLE_SHA256SUMS.txt"] = sums({k:v for k,v in self.old.items()
++                                                   if k!="BUNDLE_SHA256SUMS.txt"})
++        self.save_old()
++        self.rejects("legacy_paths_not_exactly_expected")
++
++    def test_release_alias_or_traversal_rejected(self):
++        key = f"candidate_releases/v{PARENT}/SHA256SUMS.txt"
++        self.old[key] = self.old[key].replace(b"CHANGELOG.txt", b"../CHANGELOG.txt")
++        self.old["BUNDLE_SHA256SUMS.txt"] = sums({k:v for k,v in self.old.items()
++                                                   if k!="BUNDLE_SHA256SUMS.txt"})
++        self.save_old()
++        self.rejects("manifest_path_invalid_or_duplicate")
++
++    def test_missing_source_manifest_coverage_rejected(self):
++        self.old["source_overlay/skills/evolution/unlisted.py"] = b"pass\n"
++        self.old["BUNDLE_SHA256SUMS.txt"] = sums({k:v for k,v in self.old.items()
++                                                   if k!="BUNDLE_SHA256SUMS.txt"})
++        self.save_old()
++        self.rejects("raw_source_manifest_coverage_invalid")
++
++    def test_rehashed_parent_source_mutation_still_violates_lineage(self):
++        self.old[BASE] = b"# different parent content\n"
++        self.old["SOURCE_SHA256SUMS.txt"] = sums({BASE:self.old[BASE]})
++        self.old["BUNDLE_SHA256SUMS.txt"] = sums({k:v for k,v in self.old.items()
++                                                   if k!="BUNDLE_SHA256SUMS.txt"})
++        self.save_old()
++        # Original child's pin/binding is now stale, so either failure proves fail-closed.
++        self.rejects("child_lineage_binding_mismatch")
++
++    def test_new_child_must_preserve_parent_source(self):
++        self.new[BASE] = b"# changed\n"
++        sources = {k:v for k,v in self.new.items() if k.startswith("source_overlay/")}
++        self.new["SOURCE_SHA256SUMS.txt"] = sums(sources)
++        self.new["BUNDLE_SHA256SUMS.txt"] = sums({k:v for k,v in self.new.items()
++                                                  if k!="BUNDLE_SHA256SUMS.txt"})
++        self.save_new()
++        self.rejects("parent_source_regressed")
++
++    def test_child_parent_binding_mismatch_rejected(self):
++        record_path = f"candidate_releases/v{CHILD}/ZoeOS_v{CHILD}_build_step.json"
++        record = json.loads(self.new[record_path].decode())
++        record["verified_parent_step"]["artifact_sha256"] = "f"*64
++        self.new[record_path] = (json.dumps(record, sort_keys=True, indent=2)+"\n").encode()
++        self.new[f"candidate_releases/v{CHILD}/SHA256SUMS.txt"] = sums({
++            record_path:self.new[record_path],f"candidate_releases/v{CHILD}/CHANGELOG.txt":
++                self.new[f"candidate_releases/v{CHILD}/CHANGELOG.txt"]})
++        self.new["BUNDLE_SHA256SUMS.txt"] = sums({k:v for k,v in self.new.items()
++                                                  if k!="BUNDLE_SHA256SUMS.txt"})
++        self.save_new()
++        self.rejects("child_lineage_binding_mismatch")
++
++    def test_child_malicious_permission_rejected_with_rehashed_manifest(self):
++        record_path = f"candidate_releases/v{CHILD}/ZoeOS_v{CHILD}_build_step.json"
++        record = json.loads(self.new[record_path].decode())
++        record["authority"]["may_push"] = True
++        self.new[record_path] = (json.dumps(record, sort_keys=True)+"\n").encode()
++        self.new[f"candidate_releases/v{CHILD}/SHA256SUMS.txt"] = sums({
++            record_path:self.new[record_path],f"candidate_releases/v{CHILD}/CHANGELOG.txt":
++                self.new[f"candidate_releases/v{CHILD}/CHANGELOG.txt"]})
++        self.new["BUNDLE_SHA256SUMS.txt"] = sums({k:v for k,v in self.new.items()
++                                                  if k!="BUNDLE_SHA256SUMS.txt"})
++        self.save_new()
++        self.rejects("authority_invalid")
++
++    def test_wrong_child_version_fails_closed(self):
++        self.new = build_parts("0.94.0-p17-si22", sources={BASE:b"# safe\n"},
++                               parent=self.binding)
++        self.save_new()
++        self.rejects("unsupported_version_pair")
++
++    def test_strict_formatted_parent_not_eligible_for_exception(self):
++        # A strict si19 archive should not be routed through the compatibility path.
++        self.old = build_parts(PARENT)
++        self.save_old()
++        self.rejects("legacy_paths_not_exactly_expected")
++
++    def test_parent_build_record_authority_cannot_upgrade(self):
++        path=f"candidate_releases/v{PARENT}/ZoeOS_v{PARENT}_build_step.json"
++        rec=json.loads(self.old[path].decode())
++        rec["authority"]["may_merge"]=True
++        self.old[path]=(json.dumps(rec,sort_keys=True)+"\n").encode()
++        self.old_record_sha=sha(self.old[path])
++        release=f"candidate_releases/v{PARENT}/SHA256SUMS.txt"
++        self.old[release]=sums({"CHANGELOG.txt":self.old[f"candidate_releases/v{PARENT}/CHANGELOG.txt"],
++                               f"ZoeOS_v{PARENT}_build_step.json":self.old[path]})
++        self.old["BUNDLE_SHA256SUMS.txt"]=sums({k:v for k,v in self.old.items() if k!="BUNDLE_SHA256SUMS.txt"})
++        self.save_old()
++        self.rejects("authority_invalid")
++
++    def test_parent_not_zip_rejected(self):
++        self.parent.write_text("not a zip", encoding="utf-8")
++        self.rejects("archive_read_failed")
++
++
++if __name__ == "__main__":
++    unittest.main()
