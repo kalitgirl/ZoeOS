@@ -1,0 +1,10 @@
+ZoeOS 0.94.0-p17-si21 | 2026-10-23 | LOCALLY VERIFIED CANDIDATE
+- Added one read-only historical si19->si20 checksum-manifest compatibility bridge.
+- Authenticates both ZIP snapshots against host-supplied pins and si19 build-record hash.
+- Verifies ALL raw si19 manifests before RAM-only path normalization; unchanged
+  si14 inspector still checks authority and record semantics of both releases.
+- Re-verified REAL si19->si20 lineage: 68 parent source files preserved in si20.
+- 22 new hostile-case tests; 357 total tests pass; 72 si20 source files unchanged.
+- Added reusable documentation, component manifest and proposed learning evidence;
+  no execution, memory write, deployment, merge or permission escalation.
+- NOT integrated into private application; no full ZoeOS/Xcode/CI validation.
