@@ -1,0 +1,8 @@
+ZoeOS 0.94.0-p17-si22 | 2026-10-24 | LOCALLY VERIFIED CANDIDATE
+- Added read-only host-pinned application integration evidence gate (si22).
+- Requires seven exact validation statuses, independent host evidence SHA-256 pin,
+  <=300-second observation, and real si21->si22 parent/child ZIP verification.
+- Blocks on failed/unrun app checks; even all-pass requires explicit owner approval.
+- 35 new regression tests; 392 focused tests pass; 76 inherited source files unchanged.
+- Adds bounded proposed learning reason codes; no self-execution or memory write.
+- Full application, Xcode and remote CI not run. Not integrated or promoted.
