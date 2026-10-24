@@ -1,0 +1,39 @@
+{
+  "schema": "zoeos.evolution-component.v1",
+  "name": "StableIntegrationEvidenceGate",
+  "version": "0.1.0",
+  "build_step": "0.94.0-p17-si22",
+  "module": "skills.evolution.stable_integration_evidence_gate",
+  "stdlib_only": true,
+  "host_owned": true,
+  "exposed_to_untrusted_chat": false,
+  "purpose": "Fail-closed candidate application-readiness review linked to pinned bundles and fresh independently host-pinned test evidence",
+  "verification_rules": [
+    "Host SHA-256 evidence pin is independently trusted and matches exact canonical fields",
+    "Fresh UTC host observation must be within 300 seconds and not in the future",
+    "Host evidence must exactly bind independently trusted candidate and parent SHA-256 pins and repository",
+    "All seven named validation checks must use exact pass, fail, or not_run states",
+    "Pinned immediate parent and candidate must pass si15 archive, authority, version and unchanged source lineage checks",
+    "Any failure blocks readiness, and any not_run check prevents owner-review-ready status",
+    "Even seven passing checks never grant edit, execution, memory write, approval, commit, push, merge, deploy or promotion authority"
+  ],
+  "learning_hook": "Return bounded validation reason codes as a non-written proposal for existing authenticated owner-reviewed outcome learning",
+  "permissions": {
+    "may_execute_commands": false,
+    "may_edit_source": false,
+    "may_approve": false,
+    "may_self_approve": false,
+    "may_write_learning": false,
+    "may_commit": false,
+    "may_push": false,
+    "may_merge": false,
+    "may_deploy": false,
+    "may_promote": false
+  },
+  "known_limitations": [
+    "Pinning an evidence JSON does not independently authenticate who produced the evidence",
+    "A success result is not proof that underlying external tests truly ran",
+    "Branch/ref freshness and explicit owner approval must be verified separately",
+    "No private ZoeOS application integration, Xcode or CI is performed by this component"
+  ]
+}
