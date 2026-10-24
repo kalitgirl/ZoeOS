@@ -1,0 +1,83 @@
+{
+  "authority": {
+    "may_approve": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning": false
+  },
+  "canonical_stable_base": {
+    "artifact_sha256_inherited_from_verified_parent_record": "1dbe200d91e7b054c3902cf48e1d495ab8d290dee2f507891174be6b18d669de",
+    "changed": false,
+    "original_artifact_rechecked_this_run": false,
+    "version": "0.94.0-p17"
+  },
+  "change": {
+    "activated_in_production": false,
+    "existing_overlay_files_modified": 0,
+    "grants_new_authority": false,
+    "known_limitations": [
+      "External host must authenticate test-result provenance; JSON hashes alone are not signatures.",
+      "Application-level tests, Xcode compilation and remote CI not run here.",
+      "Source overlay not integrated into ZoeOS application; no stable promotion."
+    ],
+    "new_files": [
+      "skills/evolution/STABLE_INTEGRATION_EVIDENCE_GATE.md",
+      "skills/evolution/stable_integration_evidence_gate.py",
+      "skills/evolution/stable_integration_evidence_gate_manifest.json",
+      "tests/test_evolution_stable_integration_evidence_gate_si22.py"
+    ],
+    "scope": "Fail-closed read-only review binding independently pinned app validation evidence to strict pinned candidate-parent artifact integrity.",
+    "what_it_does": [
+      "Rejects missing, stale, malformed or tampered host validation matrices; requires exact known pass/fail/not_run statuses.",
+      "Revalidates candidate and immediate parent host-pinned immutable ZIP snapshots and inherited source lineage.",
+      "Blocks application readiness until real source review, clean checkout, Python, integration, app smoke, Xcode and CI evidence is supplied by trusted host.",
+      "Emits fingerprinted non-authorizing review and bounded failure-learning reason codes without memory writes."
+    ]
+  },
+  "date": "2026-10-24",
+  "destination_sync": {
+    "complete_implementation_uploaded": false,
+    "implementation_uploaded": false,
+    "merged": false,
+    "note": "Connection verified. Candidate remains local until explicitly verified GitHub upload; no remote change claimed in build record.",
+    "promoted": false,
+    "repository": "kalitgirl/ZoeOS",
+    "verified_connected": true
+  },
+  "name": "Host-pinned application integration evidence gate",
+  "next_safe_step": "Stage source overlay in isolated ZoeOS checkout; authenticate host app/Xcode/CI evidence and request owner review before integration.",
+  "product": "ZoeOS Evolution / Zoe Cognitive Core",
+  "schema": "zoeos.verified-build-step.v1",
+  "status": "locally_verified_candidate_not_promoted",
+  "validation": {
+    "cumulative_patch_reconstruction_files": 80,
+    "cumulative_patch_sha256": "3d529abd206f4fbd923c99adbcdd1c348a0a5e05cb30b5d1a5af3b48e4a5ba22",
+    "existing_tests_passed": 357,
+    "full_private_repository_suite": "not_run",
+    "incremental_patch_reconstruction_files": 80,
+    "incremental_patch_sha256": "b7dd01b1f9f8bc1f8eec89db4de88da8b11d56c339a9d9df1ddab7d6163fe9e7",
+    "new_tests_passed": 35,
+    "parent_si21_artifact_sha256_verified": true,
+    "previous_source_files_byte_identical": 76,
+    "remote_ci": "not_run",
+    "source_json_ast": "passed",
+    "source_overlay_total_files": 80,
+    "tests_failed": 0,
+    "tests_passed": 392,
+    "xcode_build": "not_run",
+    "zip_integrity": "postbuild_validation_report"
+  },
+  "verified_parent_step": {
+    "artifact_sha256": "74b4ec6f56a736e58d449e24f941d16178b16bcd934fe7d3490d2067a7438243",
+    "bundle_sha256": "27740a4db7b18fed066b0a15bd6279dbf9300f580ee8477d54df6899295e99fc",
+    "previous_overlay_files_byte_identical": 76,
+    "version": "0.94.0-p17-si21"
+  },
+  "version": "0.94.0-p17-si22"
+}
