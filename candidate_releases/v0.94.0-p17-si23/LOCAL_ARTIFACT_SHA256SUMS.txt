@@ -1,0 +1,4 @@
+# Local conversation artifact only; binaries and patches are NOT uploaded to GitHub.
+a8f19ad8a9cbf28424d2b0d0873c175d9c2d3fbf74a15f23d21db4852959c607  ZoeOS_v0.94.0-p17-si23_integration_work_order.zip
+c01c11fdcf862c4e7233b4ea6ce4b64902fd98878493eadc9a5bfb24d7538701  ZoeOS_v0.94.0-p17-si23_integration_work_order_incremental.patch
+9e9c6d9d68e39ac6ad57fb43f316b2326dc49a5b5c298c358292b7df65784dd2  ZoeOS_v0.94.0-p17-si23_integration_work_order_cumulative.patch
