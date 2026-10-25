@@ -1,0 +1,33 @@
+{
+  "schema": "zoeos.evolution-component-manifest.v1",
+  "component": "stable_integration_work_order",
+  "version": "0.1.0",
+  "build_step": "0.94.0-p17-si23",
+  "status": "read_only_candidate_not_application_integrated",
+  "entry_point": "skills.evolution.stable_integration_work_order.prepare_integration_work_order",
+  "requires": ["skills.evolution.stable_integration_evidence_gate"],
+  "input_evidence": ["independently pinned si22 report", "independently observed Git head and branch", "optional bounded host-attested attempt history"],
+  "outputs": ["single non-executable next action", "signed-by-no-one SHA-256 work-order fingerprint", "proposed non-writing learning reason"],
+  "safety_rules": [
+    "reject unpinned or mutated integration review",
+    "reject inconsistent gate summary or boolean authority",
+    "reject stale or malformed Git observation",
+    "never execute candidate commands or modify checkout",
+    "never grant source, commit, push, learning, approval or promotion permission",
+    "require explicit owner review even if all host checks report pass"
+  ],
+  "validation": "tests/test_evolution_stable_integration_work_order_si23.py",
+  "platform": "Python 3.10+ standard library",
+  "permissions": {
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_approve": false,
+    "may_self_approve": false,
+    "may_write_learning": false,
+    "may_commit": false,
+    "may_push": false,
+    "may_merge": false,
+    "may_deploy": false,
+    "may_promote": false
+  }
+}
