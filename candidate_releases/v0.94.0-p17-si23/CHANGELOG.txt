@@ -1,0 +1,8 @@
+ZoeOS 0.94.0-p17-si23 | 2026-10-25 | LOCALLY VERIFIED SOURCE-OVERLAY CANDIDATE
+- Added a deterministic evidence-backed work-order planner (si23) for the next safe app validation step.
+- Requires an independently pinned si22 report plus fresh Git branch/commit observation.
+- Detects inconsistent gate evidence, replayed attempt IDs, numeric authority aliases and retry exhaustion.
+- Prioritizes failures, then missing checks; all-pass requests owner review only.
+- 39 new regressions; 431 focused tests passed; inherited 80 source files unchanged.
+- Real si21->si22 ZIP parent/child integrity smoke passed with synthetic all-not-run gates.
+- App build, Xcode, remote CI and production integration NOT run; no promotion.
