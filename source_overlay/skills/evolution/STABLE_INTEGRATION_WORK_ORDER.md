@@ -20,8 +20,11 @@ candidate into a stable ZoeOS application release.
 5. Verify the deterministic work-order fingerprint. Perform the proposed
    validation manually or with a separately approved, audited host runner.
    Record real success/failure as a host-attested outcome before a fresh review.
-6. A `fail` always supersedes `not_run`. After three recorded failures of the
-   same gate, propose owner escalation rather than another automatic retry.
+6. A `fail` always supersedes `not_run`. For each gate, process trusted-host
+   attempt receipts in **oldest-to-newest order**. Three consecutive failures
+   of the target gate trigger owner review. A later pass for that gate resets
+   its streak, while other gates' outcomes do not. The total failure count is
+   still retained separately for diagnostic history.
    An all-`pass` review *still* only recommends explicit owner review.
 
 ## Contract and failure learning
@@ -31,7 +34,13 @@ candidate into a stable ZoeOS application release.
 - A Git branch and SHA are observation bindings, **not** authorization to push.
 - Attempts accept only named gates, exact pass/fail outcomes, and bounded unique
   host-issued attempt IDs; they are not executable instructions or validated
-  proof of test execution.
+  proof of test execution. The report now includes a SHA-256 of **all ordered
+  attempt receipts** so reports generated from different history contents do
+  not accidentally share the same work-order fingerprint. This SHA-256 is an
+  integrity fingerprint, **not** a signature or independent attestation.
+- If a trusted host cannot establish attempt order or provenance, supply no
+  attempts and do not infer retry history from a model response. Do not deduce
+  that a newer pass occurred merely because the current gate status says pass.
 - The output has a proposed `learning_hook`, no memory-write capability, and no
   mutable state. ZoeOS can use it to decide *what to inspect next*, but a
   trusted host and owner still control checks, commits and promotion.

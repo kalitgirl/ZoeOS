@@ -1,0 +1,73 @@
+{
+  "authority": {
+    "may_approve": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning": false
+  },
+  "canonical_stable_base": {
+    "changed": false,
+    "original_artifact_rechecked_this_run": false,
+    "version": "0.94.0-p17"
+  },
+  "change": {
+    "activated_in_production": false,
+    "existing_overlay_files_modified": 3,
+    "grants_new_authority": false,
+    "known_limitations": [
+      "Attempt receipt ordering/provenance supplied by trusted host; SHA-256 digest alone does not authenticate provenance.",
+      "Actual application integration, Xcode and remote CI remain not_run."
+    ],
+    "modified_files": [
+      "skills/evolution/STABLE_INTEGRATION_WORK_ORDER.md",
+      "skills/evolution/stable_integration_work_order.py",
+      "skills/evolution/stable_integration_work_order_manifest.json"
+    ],
+    "new_files": [
+      "tests/test_evolution_stable_integration_work_order_history_si24.py"
+    ],
+    "scope": "Improve evidence-backed integration work-order failure learning and fingerprint provenance"
+  },
+  "date": "2026-10-26",
+  "destination_sync": {
+    "implementation_uploaded": false,
+    "merged": false,
+    "note": "GitHub sync recorded separately; this local release manifest makes no upload claims.",
+    "promoted": false,
+    "repository": "kalitgirl/ZoeOS",
+    "verified_connected": true
+  },
+  "name": "Consecutive retry history and exact receipt commitment",
+  "next_safe_step": "Review and integrate the overlay in isolated ZoeOS app checkout, then obtain real app/Xcode/remote CI results and owner review.",
+  "product": "ZoeOS Evolution / Zoe Cognitive Core",
+  "schema": "zoeos.verified-build-step.v1",
+  "status": "locally_verified_candidate_not_promoted",
+  "validation": {
+    "cumulative_patch_reconstruction": "85/85 exact",
+    "cumulative_patch_sha256": "e6b2c2e26f7324d4aed6afbd2691fe6f9035ddd94d1434f836ced6f60ca1fdfd",
+    "existing_tests_passed": 431,
+    "incremental_patch_reconstruction": "85/85 exact",
+    "incremental_patch_sha256": "298605bd44e32e7fdffd54010740a3be5dcf3eb2835fa460403b1afc3e54068e",
+    "new_tests_passed": 20,
+    "previous_source_files_byte_identical": 81,
+    "private_app_suite": "not_run",
+    "remote_ci": "not_run",
+    "source_json_ast": "passed",
+    "source_overlay_total_files": 85,
+    "tests_failed": 0,
+    "tests_passed": 451,
+    "xcode_build": "not_run"
+  },
+  "verified_parent_step": {
+    "bundle_sha256": "a8f19ad8a9cbf28424d2b0d0873c175d9c2d3fbf74a15f23d21db4852959c607",
+    "source_overlay_files_byte_identical": 81,
+    "version": "0.94.0-p17-si23"
+  },
+  "version": "0.94.0-p17-si24"
+}

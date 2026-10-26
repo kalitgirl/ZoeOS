@@ -23,7 +23,7 @@ from .stable_integration_evidence_gate import (
 )
 
 SCHEMA = "zoeos.integration-validation-work-order.v1"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 _SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 _SHA1 = re.compile(r"[0-9a-f]{40}\Z")
 _REPOSITORY = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
@@ -156,9 +156,12 @@ def prepare_integration_work_order(
 ) -> dict[str, Any]:
     """Validate si22 evidence and return ONE non-executable next-step work order.
 
-    `recent_attempts` contains only exact {gate, outcome, attempt_id} receipts
-    recorded by a trusted host, not instructions or authorizations. A third
-    recorded failed attempt for the same gate stops repeated retries.
+    `recent_attempts` is ordered oldest to newest; entries contain only exact
+    {gate, outcome, attempt_id} receipts recorded by a trusted host. The
+    three-failure stop rule uses *consecutive* failures for the same gate,
+    resetting after a recorded pass for that gate. Output pins the full ordered
+    history so different histories cannot share an otherwise equal work-order
+    fingerprint. Host authentication of attempt receipts remains external.
     """
     pin = _hex(independently_expected_report_sha256, _SHA256, "report_pin")
     candidate = _hex(expected_candidate_sha256, _SHA256, "candidate_pin")
@@ -190,6 +193,7 @@ def prepare_integration_work_order(
     if type(attempts) is not list or len(attempts) > _MAX_HISTORY:
         _fail("history_invalid")
     failures: dict[str, int] = {g: 0 for g in GATE_NAMES}
+    consecutive_failures: dict[str, int] = {g: 0 for g in GATE_NAMES}
     seen = set()
     for entry in attempts:
         if type(entry) is not dict or set(entry) != {"gate", "outcome", "attempt_id"}:
@@ -204,10 +208,20 @@ def prepare_integration_work_order(
         seen.add(attempt_id)
         if outcome == "fail":
             failures[gate] += 1
+            consecutive_failures[gate] += 1
+        else:
+            # A success resets only this gate's failure streak; unrelated
+            # gates must not affect it. The input order is chronological.
+            consecutive_failures[gate] = 0
+
+    # Bind the exact ordered, validated attempt receipts to the result. Prior
+    # versions only emitted count + target failure count, letting materially
+    # different input histories produce indistinguishable report fingerprints.
+    history_sha256 = _digest(attempts)
 
     target = (failed or missing or [None])[0]
     if failed:
-        if failures[target] >= 3:
+        if consecutive_failures[target] >= 3:
             action = "stop_repeated_failures_request_owner_review"
             reason = "validation_failure_retry_limit"
         else:
@@ -240,12 +254,16 @@ def prepare_integration_work_order(
         "failed_gates": failed,
         "not_run_gates": missing,
         "recorded_failures_for_target": failures[target] if target is not None else 0,
+        "consecutive_failures_for_target": consecutive_failures[target] if target is not None else 0,
         "recent_attempt_count": len(attempts),
+        "ordered_attempt_history_sha256": history_sha256,
         "learning_hook": {
             "state": "proposed_observation_not_written",
             "reason_code": reason,
             "no_memory_write": True,
             "next_attempt_must_be_attested_by_trusted_host": True,
+            "retry_limit_uses_consecutive_failure_streak": True,
+            "attempt_history_is_authenticated_by_this_component": False,
         },
         "steps": [
             "Confirm connected repository and branch at the pinned observed commit.",

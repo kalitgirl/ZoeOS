@@ -1,0 +1,10 @@
+ZoeOS 0.94.0-p17-si24 | 2026-10-26 | LOCALLY VERIFIED SOURCE-OVERLAY CANDIDATE
+- Improved si23 integration work-order retry learning: use consecutive failed host attempts, resetting only after a same-gate pass.
+- Preserve cumulative recorded failure totals for diagnostics; stop at 3 consecutive failures, not 3 lifetime failures.
+- Bind the full ordered attempt history SHA-256 into the work-order fingerprint so different histories cannot silently yield identical work orders.
+- Maintain owner approval, no code execution, no memory writes, and no promotion permissions.
+- Updated module (v0.2.0), runbook, manifest; added 20 focused regression cases.
+- Verified parent si23 ZIP SHA-256 and per-file manifests; 81/84 parent source files remain byte-identical.
+- 451/451 focused stdlib tests passed, incremental/cumulative patch reconstruction 85/85.
+- Whole ZoeOS application, Xcode compilation, browser/device acceptance and GitHub CI NOT RUN.
+- Production stable remains 0.94.0-p17. Any GitHub branch sync is tracked separately.
