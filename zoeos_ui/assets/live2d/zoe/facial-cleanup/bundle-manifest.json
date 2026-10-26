@@ -1,0 +1,473 @@
+{
+  "schema_version": 1,
+  "source_repository": "kalitgirl/ZoeOS",
+  "source_commit": "b4644ed96ca5f5108f1d68702681625a519caf50",
+  "generated_date_utc": "2026-10-26",
+  "status": "cleaned_facial_sources_pending_alignment_and_keyforms",
+  "source_images": 29,
+  "head_pixel_layers": 6,
+  "activation_ready": false,
+  "body_processed": false,
+  "files": {
+    "README.md": {
+      "bytes": 5271,
+      "sha256": "11152ef8fae4f9a7a0187820227219684b30b5243a74a5ec41aae80324043f70"
+    },
+    "cleaned/zoeos-facial-eye-open-skin-patch-variant-a.png": {
+      "bytes": 501596,
+      "sha256": "a6ebd9bb41a4fb7cd18455dd1b53e824400debb2d0d558f586ce918be63231a0"
+    },
+    "cleaned/zoeos-facial-eye-open-skin-patch-variant-b.png": {
+      "bytes": 499611,
+      "sha256": "6306c5726473a507381bc3beec00e2f1e3dee05158ec89f6823b37fa36371a7a"
+    },
+    "cleaned/zoeos-facial-eye-open-with-brow-variant-a.png": {
+      "bytes": 370158,
+      "sha256": "0e948a50bf8dce97f72d8f8f85d0c7e8a939b7670844c088d7f10d2722e593a9"
+    },
+    "cleaned/zoeos-facial-eye-open-with-brow-variant-b.png": {
+      "bytes": 346831,
+      "sha256": "5886bfd617b12fa724efc8dcdc7b0b98c5c46e5425f9d46bc8653f40bc711528"
+    },
+    "cleaned/zoeos-facial-eyebrows-two-shapes-combined.png": {
+      "bytes": 135914,
+      "sha256": "3996c348f6e3e515a20cde67d5a0584315432f75fe98287a2b01f0f777d6ceb9"
+    },
+    "cleaned/zoeos-facial-eyelid-closed-curved-variant-a.png": {
+      "bytes": 317076,
+      "sha256": "1de2eff647858a6256eabd00dcd8a55307e0d5ecb3f2296e44e5bb55596e9fce"
+    },
+    "cleaned/zoeos-facial-eyelid-closed-curved-variant-b.png": {
+      "bytes": 343765,
+      "sha256": "f8ee617b21f772c7c12fafe730236dd8932c2575a7240a8a3b039edbe0d904d1"
+    },
+    "cleaned/zoeos-facial-eyelid-closed-flat-variant-a.png": {
+      "bytes": 364319,
+      "sha256": "dc8f1849a5991b1210de388b05835773b6a84fb330e4a6ea5db96a6ffb54d3ab"
+    },
+    "cleaned/zoeos-facial-eyelid-closed-flat-variant-b.png": {
+      "bytes": 298248,
+      "sha256": "39b08d8bdd6fe9bef8f5c0d0b0d132405d863d3d8d492a18963610c5f5ef1dc2"
+    },
+    "cleaned/zoeos-facial-eyelid-closed-skin-variant-a.png": {
+      "bytes": 146203,
+      "sha256": "16516d2fc752e281781d5502f8257f8583d1bbaa99e0899866190d42071e3f50"
+    },
+    "cleaned/zoeos-facial-eyelid-closed-skin-variant-b.png": {
+      "bytes": 156804,
+      "sha256": "05847df78bc89fa420547be524340a5e4230857f1b85c0419879bd02e8a2dcfd"
+    },
+    "cleaned/zoeos-facial-face-front-combined.png": {
+      "bytes": 331012,
+      "sha256": "09daa2b5cd372e4be3390f3258f353d72c5cfbf7150f5e4e008f4635bcffe647"
+    },
+    "cleaned/zoeos-facial-iris-purple-highlighted-variant-b.png": {
+      "bytes": 286049,
+      "sha256": "0b3a70bc6b173e0f12c468756f5a592a8416813c20cc048f28d4962f414538ee"
+    },
+    "cleaned/zoeos-facial-iris-purple-highlighted.png": {
+      "bytes": 289399,
+      "sha256": "f06b6b98094c0e4876acfdc5f1ac85105a848e6997f7a0b91067ab90ca4783db"
+    },
+    "cleaned/zoeos-facial-mouth-closed-variant-a.png": {
+      "bytes": 288406,
+      "sha256": "1819dfc827030346af3ceff82159c2e334e0b268612a66343fb05bbebcbf0cd1"
+    },
+    "cleaned/zoeos-facial-mouth-closed-variant-b.png": {
+      "bytes": 244594,
+      "sha256": "49d3ccd7182f971de2a6e5b1ac0c418e9f65655d483d83f33037ceb0fd89a796"
+    },
+    "cleaned/zoeos-facial-mouth-closed-variant-c.png": {
+      "bytes": 283597,
+      "sha256": "9e8f6954376f9e16dd683baafb1313f856d8c47f514072732f9d4f1ea1f4d02f"
+    },
+    "cleaned/zoeos-facial-mouth-closed-variant-d.png": {
+      "bytes": 179047,
+      "sha256": "ffeb9b007994d88631b93cba5f7f0b26a54830685b0feede14b2416d36a07ae8"
+    },
+    "cleaned/zoeos-facial-mouth-closed-variant-e.png": {
+      "bytes": 192284,
+      "sha256": "dfa7beb694191331b53e2c1273a39419f792b2a5613d03ff29ddf25bc90ece5b"
+    },
+    "cleaned/zoeos-facial-mouth-closed-variant-f.png": {
+      "bytes": 180181,
+      "sha256": "8a8680d7bc8e798f52303ac28e161fd539fd3301e9fa5addb7d89b35ca6dc3bd"
+    },
+    "cleaned/zoeos-facial-mouth-open-tongue-extended-variant-a.png": {
+      "bytes": 136041,
+      "sha256": "a25e86f4c29919af8c96fc1677473b98bf58d37a838632dd93f4aa63034a6c4c"
+    },
+    "cleaned/zoeos-facial-mouth-open-tongue-extended-variant-b.png": {
+      "bytes": 412602,
+      "sha256": "1000691921ca4a5ca74b2cce2e38b4e041a7c20407ef44a3b1b34aac75c4f553"
+    },
+    "cleaned/zoeos-facial-mouth-open-tongue-extended-variant-c.png": {
+      "bytes": 331390,
+      "sha256": "386e05b2166030df417eeedc65af6fbbca40d42899797d78add90fb16d12480f"
+    },
+    "cleaned/zoeos-facial-mouth-open-tongue-extended-with-edge-content.png": {
+      "bytes": 298728,
+      "sha256": "24acc6f8b17bcca1515f5ebcb5b7290aced77ac5012ef9e255c435c29d08d77a"
+    },
+    "cleaned/zoeos-facial-mouth-open-tongue-visible.png": {
+      "bytes": 329734,
+      "sha256": "29ed93b5e8c2788fec8f904a13ab76d8ac4bc05c244568fd5b1d81a3fcdb909c"
+    },
+    "cleaned/zoeos-facial-mouth-parted-teeth.png": {
+      "bytes": 246591,
+      "sha256": "333766f84573a15f5f2aa6431b66df8a80f4a2cddcd3991442fd8668c2f66ebe"
+    },
+    "cleaned/zoeos-facial-mouth-parted-variant-b.png": {
+      "bytes": 178342,
+      "sha256": "9a63cd3f6ce6b23b3bd8d5eab02fb02e714ff3c14066248d16b78903338ce33e"
+    },
+    "cleaned/zoeos-facial-mouth-smile-open-teeth.png": {
+      "bytes": 545019,
+      "sha256": "b28a1b74bf8d395c58c26c2975de12dd2b8709cf52e7ae1165b02887f6afa72e"
+    },
+    "cleaned/zoeos-facial-mouth-smile-teeth-closed.png": {
+      "bytes": 541706,
+      "sha256": "dfe1745d5dcf8fbf8bd3a13623d2b1b629c8e6b8026752328707aade5b9c5f92"
+    },
+    "cleanup-report.json": {
+      "bytes": 34914,
+      "sha256": "b4d4d3650e7ec1a59f792511f558053ceb25edb73b1f57c69327bd8a5ef8b68e"
+    },
+    "cleanup_facial_layers.py": {
+      "bytes": 8783,
+      "sha256": "29868a1100ca475112de64d75c8266f4f412fdd5e0ff2dcf6885f4ef7f4bd204"
+    },
+    "cropped/zoeos-facial-eye-open-skin-patch-variant-a.png": {
+      "bytes": 484830,
+      "sha256": "d8e5ba16af23a48f54ab34e7b165fd4bb3ca714c4206e8a58c30d55847a19dee"
+    },
+    "cropped/zoeos-facial-eye-open-skin-patch-variant-b.png": {
+      "bytes": 483493,
+      "sha256": "34c8f5ebe9ae773c3a031c1c811c17594cbaf8be86b2d9925482e632295cacd1"
+    },
+    "cropped/zoeos-facial-eye-open-with-brow-variant-a.png": {
+      "bytes": 358153,
+      "sha256": "f8394230b6f3188216218cd33eb26fae960ecfb104b0a2ef76d4a8f4d4230fff"
+    },
+    "cropped/zoeos-facial-eye-open-with-brow-variant-b.png": {
+      "bytes": 334809,
+      "sha256": "8e56781964113f95654af2e132766999cdeee7e6a882f7122614bc14ad366b31"
+    },
+    "cropped/zoeos-facial-eyebrows-two-shapes-combined.png": {
+      "bytes": 125353,
+      "sha256": "16f9dccb4b6a625af82c0f98cc5a52b75ee439d534a18e9c9ca7e6e40f90888a"
+    },
+    "cropped/zoeos-facial-eyelid-closed-curved-variant-a.png": {
+      "bytes": 313281,
+      "sha256": "e82b5bc114db48147aee9344bc65478d709f55355ad2705493a8e2c19e275d1b"
+    },
+    "cropped/zoeos-facial-eyelid-closed-curved-variant-b.png": {
+      "bytes": 339055,
+      "sha256": "92a093304ec088ad279615920b70dc5dedf2071f0ac08025b506dde09672e6f8"
+    },
+    "cropped/zoeos-facial-eyelid-closed-flat-variant-a.png": {
+      "bytes": 359000,
+      "sha256": "4a18e012f07bb185105ce96afc1f9fad8b22871d3f83623578d0c7386c8f2035"
+    },
+    "cropped/zoeos-facial-eyelid-closed-flat-variant-b.png": {
+      "bytes": 287165,
+      "sha256": "20d1cfc2f56c3545c835ce01e16682c22aa2906a2551af19719571de25400133"
+    },
+    "cropped/zoeos-facial-eyelid-closed-skin-variant-a.png": {
+      "bytes": 136356,
+      "sha256": "e85322aee592a7f1453c385512735d3173befafbadd9809afc556ed054ee15b1"
+    },
+    "cropped/zoeos-facial-eyelid-closed-skin-variant-b.png": {
+      "bytes": 145567,
+      "sha256": "9db3233b501e6e27ea5b4c8c66d1f74cfb88428f9ad589782e85d208835d4044"
+    },
+    "cropped/zoeos-facial-face-front-combined.png": {
+      "bytes": 316508,
+      "sha256": "87ec515600d0e967decdac37798b90770abdb3d31711708338d8dad63b07f571"
+    },
+    "cropped/zoeos-facial-iris-purple-highlighted-variant-b.png": {
+      "bytes": 272562,
+      "sha256": "fd962dc6a8f392b4b9785f5c45481cf22ee523af9f56c0de85321ad08cdb4c76"
+    },
+    "cropped/zoeos-facial-iris-purple-highlighted.png": {
+      "bytes": 275608,
+      "sha256": "59f41c2310d5b266c869a11ea0cd6fb3f9edabf841a694c522da9b2e75b1e9dc"
+    },
+    "cropped/zoeos-facial-mouth-closed-variant-a.png": {
+      "bytes": 284024,
+      "sha256": "660ce95df003852e6f89c214326eadc98175973bbf701b4410ab6c3ea97431b7"
+    },
+    "cropped/zoeos-facial-mouth-closed-variant-b.png": {
+      "bytes": 237052,
+      "sha256": "09b4031f2b5c8a5c6eb604c35b66352d84fdbf02515c94ba5c322e44729c6af9"
+    },
+    "cropped/zoeos-facial-mouth-closed-variant-c.png": {
+      "bytes": 276731,
+      "sha256": "92b0698800d18417ac987708e1dccbb295877ab2316e8485e4bd314d3aca8f84"
+    },
+    "cropped/zoeos-facial-mouth-closed-variant-d.png": {
+      "bytes": 167649,
+      "sha256": "3870ed6c9f1cac1dd9c832c2d4519abec1bf37c1d8ef9de9b9a89b2225ddebc9"
+    },
+    "cropped/zoeos-facial-mouth-closed-variant-e.png": {
+      "bytes": 182359,
+      "sha256": "d75eefdd33a9f86222da1f0a178f54c1d4ab4de9b4f6f7cc42953a71d2bea8bc"
+    },
+    "cropped/zoeos-facial-mouth-closed-variant-f.png": {
+      "bytes": 171183,
+      "sha256": "e406924bb9b8d563294089a473ffeb32f2a29c464f72e21f1580a42d801a71e7"
+    },
+    "cropped/zoeos-facial-mouth-open-tongue-extended-variant-a.png": {
+      "bytes": 122115,
+      "sha256": "0d3e0bc1568530f382aaa4ede9c6b464156737d6561916379d69477168c4ae17"
+    },
+    "cropped/zoeos-facial-mouth-open-tongue-extended-variant-b.png": {
+      "bytes": 402559,
+      "sha256": "2675852d109339a332fce17aae333a34f73d57ba0d0e6f1e5853bdf7e8bd0c2f"
+    },
+    "cropped/zoeos-facial-mouth-open-tongue-extended-variant-c.png": {
+      "bytes": 320309,
+      "sha256": "35e626319b60b4a652ef1b061075b46fe1f261a79b431c3f875059b67080f02f"
+    },
+    "cropped/zoeos-facial-mouth-open-tongue-extended-with-edge-content.png": {
+      "bytes": 289088,
+      "sha256": "2b584a4c9d59ea6c86f91e5794dd7ee27d3d350c68de94ddbb1431e5d24f35f2"
+    },
+    "cropped/zoeos-facial-mouth-open-tongue-visible.png": {
+      "bytes": 322127,
+      "sha256": "ddd9f27db9fb695b0c82abc5594dbedf8538cdddcc14981da0f9edd684d06e2f"
+    },
+    "cropped/zoeos-facial-mouth-parted-teeth.png": {
+      "bytes": 240214,
+      "sha256": "81aaf8a3e73fba40afec6d5e62e5221f0e5a2a8e3af2e9cbd331e73430485fdf"
+    },
+    "cropped/zoeos-facial-mouth-parted-variant-b.png": {
+      "bytes": 168069,
+      "sha256": "30f2d1eb3d91c0946d6c1e0c3152d370b0e919ebdc287f7ebe0fb59432e8e927"
+    },
+    "cropped/zoeos-facial-mouth-smile-open-teeth.png": {
+      "bytes": 539889,
+      "sha256": "77438831f24b39c71f043bd23238c93852e6f17802da37aa553dae074a199258"
+    },
+    "cropped/zoeos-facial-mouth-smile-teeth-closed.png": {
+      "bytes": 535875,
+      "sha256": "8f926f4fd3723394c8974189806abacb79485e8751d16964f8c8b66765e57370"
+    },
+    "facial-cleanup-preview.png": {
+      "bytes": 899933,
+      "sha256": "1f2b69bf6b7eaf08cb8d359b349ec2b0bf57ddb054000bd93ee887b4c50a1c8d"
+    },
+    "facial-originals-contact-sheet.png": {
+      "bytes": 747175,
+      "sha256": "de4b409c91f35654d487d1c9a37939f425d487b12c73e306233092ff3b566abe"
+    },
+    "head-layers/Brow_Viewer_Left.png": {
+      "bytes": 23134,
+      "sha256": "54ea54461ae23650e8c41262bcc3ca5991cf1bbf8d9fe45947ed1e5b61f2b3c8"
+    },
+    "head-layers/Brow_Viewer_Right.png": {
+      "bytes": 22328,
+      "sha256": "32c21b8e9ad3f51f523c40e5d10c841968cdc25853f16795c28b2913b1cd5d79"
+    },
+    "head-layers/Eye_Viewer_Left.png": {
+      "bytes": 64465,
+      "sha256": "4c457f86c65828ab0aa7ddf2dcbae28e9f93a903e41f292fe37502c9367afe24"
+    },
+    "head-layers/Eye_Viewer_Right.png": {
+      "bytes": 63779,
+      "sha256": "6c858a2fd6e8a411318bd221ca7543f15343e4512538af8d55ff25d45d9e3d2e"
+    },
+    "head-layers/Face_Underpaint.png": {
+      "bytes": 276047,
+      "sha256": "73bfc2d7631729b77b22a4c82ccaabca66d0f775c58d7f0b2f0df2f396ea7e7b"
+    },
+    "head-layers/Head_Layer_Proof.png": {
+      "bytes": 161895,
+      "sha256": "c0e21dae9d38602bf646dceb9b72a724b414aca761114137d3a38fff0d9de09d"
+    },
+    "head-layers/Mouth_Closed.png": {
+      "bytes": 28174,
+      "sha256": "5a26f4f4df935188b50544e84951110f4d3bb9ca70a33e0143b1c8c36582f3dc"
+    },
+    "head-layers/Neutral_Recomposed.png": {
+      "bytes": 331012,
+      "sha256": "09daa2b5cd372e4be3390f3258f353d72c5cfbf7150f5e4e008f4635bcffe647"
+    },
+    "head-layers/README.md": {
+      "bytes": 2199,
+      "sha256": "9b2043745d9545c137389fde95fd8938d7cffb54ebd85c93d8b014adea8ec262"
+    },
+    "head-layers/Source_Head_Matted.png": {
+      "bytes": 331012,
+      "sha256": "09daa2b5cd372e4be3390f3258f353d72c5cfbf7150f5e4e008f4635bcffe647"
+    },
+    "head-layers/ZoeOS_Facial_Head_Layers.psd": {
+      "bytes": 2143448,
+      "sha256": "163af6747d815fc05de82b31048922cfe771873dcddc986d5fa2e6710c9fc705"
+    },
+    "head-layers/masks/Brow_Viewer_Left_Inpaint_Mask.png": {
+      "bytes": 1905,
+      "sha256": "a1b60d7628858a31b571dcf97379220c5c763ad447e9ccb85f474efc6ae6b6a7"
+    },
+    "head-layers/masks/Brow_Viewer_Right_Inpaint_Mask.png": {
+      "bytes": 1913,
+      "sha256": "8eaa1aca23667958e26dce0179937135a3a6f94fe34a958d946154c7c9e7da62"
+    },
+    "head-layers/masks/Eye_Viewer_Left_Inpaint_Mask.png": {
+      "bytes": 2432,
+      "sha256": "290a9cd27039d03d4b492fcb4cf2608504c7db492aa96b61f7c79b56cbbfb321"
+    },
+    "head-layers/masks/Eye_Viewer_Right_Inpaint_Mask.png": {
+      "bytes": 2366,
+      "sha256": "3d60e087922036a19dcefeaec82e0547469c76d1ee97873565e424b41d455aac"
+    },
+    "head-layers/masks/Mouth_Closed_Inpaint_Mask.png": {
+      "bytes": 2133,
+      "sha256": "f1444e2afed292ce7223e1bdb9f7ca76ee07de39c5ad5538e1a15aac3bd6a94c"
+    },
+    "head-layers/requirements.txt": {
+      "bytes": 60,
+      "sha256": "68f9009d3e3ffbbc0aab03bfe47df33acbcb29116aa7db4bccc0c09e3d5ff851"
+    },
+    "head-layers/run-report.json": {
+      "bytes": 2900,
+      "sha256": "9dcb331c1f42c5ede1b3d41b4462811b25d4dbf89c30377efbfbf8554233ed89"
+    },
+    "head_layers.py": {
+      "bytes": 14380,
+      "sha256": "13ec3c8c4fc46571e2e4aaa6ef3387acdcd1df2f6385054e466a37199ae8a5cf"
+    },
+    "head_layers_report.json": {
+      "bytes": 3754,
+      "sha256": "b00d08851f05948692521a9050fc852ee8c10455be5b9a73a8329c7e5eb06e90"
+    },
+    "matte-review.md": {
+      "bytes": 9739,
+      "sha256": "a6f3c377959b4f815e540e80611c6c3caea9f5fe1d74ed8c5da641c87758d0e2"
+    },
+    "originals/zoeos-facial-eye-open-skin-patch-variant-a.jpg": {
+      "bytes": 64806,
+      "sha256": "999f62619f9f2ca9f3b626f7de59a368d1030615527e56a12fb35d04c7b40824"
+    },
+    "originals/zoeos-facial-eye-open-skin-patch-variant-b.jpg": {
+      "bytes": 65068,
+      "sha256": "ccdb8ca9c23e9a71068f768ad8d1cc8b653e0f6aeb376bd35d5c231d0cce3f83"
+    },
+    "originals/zoeos-facial-eye-open-with-brow-variant-a.jpg": {
+      "bytes": 55751,
+      "sha256": "b999496f7826f512fcb110efecd4e7f76fc5aed939062fc464e194f5c6a64742"
+    },
+    "originals/zoeos-facial-eye-open-with-brow-variant-b.jpg": {
+      "bytes": 54759,
+      "sha256": "d43e656c75a7ce2e8a1e8ba9a76a03d1c435e473b5ee163389eb1e991ec99631"
+    },
+    "originals/zoeos-facial-eyebrows-two-shapes-combined.jpg": {
+      "bytes": 34655,
+      "sha256": "f3635cb449434b2d6c93000c4d3af92cbcd6fa4fb8fc074ec4910ade774e2a86"
+    },
+    "originals/zoeos-facial-eyelid-closed-curved-variant-a.jpg": {
+      "bytes": 58634,
+      "sha256": "18426ec59522ffd4229e92087e611e41681f297f7fb41cc87d1b6f93022695c5"
+    },
+    "originals/zoeos-facial-eyelid-closed-curved-variant-b.jpg": {
+      "bytes": 60489,
+      "sha256": "870ea5bcfe5068d778c8240653086e9710f9505714cc7cc888382684b81ad4c3"
+    },
+    "originals/zoeos-facial-eyelid-closed-flat-variant-a.jpg": {
+      "bytes": 61896,
+      "sha256": "ade5a4a8c3dc5dfa8c8b6a6426b616a8f125b73d3ea667f36f21ba6e730f60aa"
+    },
+    "originals/zoeos-facial-eyelid-closed-flat-variant-b.jpg": {
+      "bytes": 50847,
+      "sha256": "ae2503330360122f663465a724e44f89b33de91ab2c8cd36224e11452f2c673c"
+    },
+    "originals/zoeos-facial-eyelid-closed-skin-variant-a.jpg": {
+      "bytes": 35511,
+      "sha256": "e1317349fda3cb5bc207cd3e828f3604bfd406134e5bf7f63c2aea4ce7ad3751"
+    },
+    "originals/zoeos-facial-eyelid-closed-skin-variant-b.jpg": {
+      "bytes": 35017,
+      "sha256": "87303679bc3c9eff37a979868d5872f10662a4ee5dbf2d35d7e34387b91fb77e"
+    },
+    "originals/zoeos-facial-face-front-combined.jpg": {
+      "bytes": 51939,
+      "sha256": "d35be6c314baee861b67b9df325c168d74c1ed46d412d51744bd19abc7de2487"
+    },
+    "originals/zoeos-facial-iris-purple-highlighted-variant-b.jpg": {
+      "bytes": 48417,
+      "sha256": "b71bad9e2375df7903d71710ff33d796fa0152e73955bdee573632cff35cc8ac"
+    },
+    "originals/zoeos-facial-iris-purple-highlighted.jpg": {
+      "bytes": 48963,
+      "sha256": "2dc82e059343510cf2b18c4e0d1705b57f207ada4d98814baad85d36ff4380f6"
+    },
+    "originals/zoeos-facial-mouth-closed-variant-a.jpg": {
+      "bytes": 46882,
+      "sha256": "32eb2be75894a9905b843e9cd524d504f95719eb1c75320ce05fea164c349163"
+    },
+    "originals/zoeos-facial-mouth-closed-variant-b.jpg": {
+      "bytes": 41136,
+      "sha256": "8d3b2807769dbeb0c1da798dcd8b4c33586f978b490bea15f88f888996f4dc6c"
+    },
+    "originals/zoeos-facial-mouth-closed-variant-c.jpg": {
+      "bytes": 42061,
+      "sha256": "6705f8ceded27795c394c122489f0d28fac62446be793c6b5f0a0868977a1a35"
+    },
+    "originals/zoeos-facial-mouth-closed-variant-d.jpg": {
+      "bytes": 37357,
+      "sha256": "3d69b4c8f87e7908562eb600e4be27748c1b7249f1fd1763f3136e7eed405df8"
+    },
+    "originals/zoeos-facial-mouth-closed-variant-e.jpg": {
+      "bytes": 38369,
+      "sha256": "fba4589fb730855e2238db5e121cda8482a0f4093b25ef72561490902e85e9a9"
+    },
+    "originals/zoeos-facial-mouth-closed-variant-f.jpg": {
+      "bytes": 37649,
+      "sha256": "e76f87d47b50a2235e67722d33c7a5a436cc9e3597870fc8683f0ca8afdd7840"
+    },
+    "originals/zoeos-facial-mouth-open-tongue-extended-variant-a.jpg": {
+      "bytes": 34370,
+      "sha256": "4bd9ca86768c35a8497208498d9b2bc174d510168e4dbef29630ebf5b54f02b6"
+    },
+    "originals/zoeos-facial-mouth-open-tongue-extended-variant-b.jpg": {
+      "bytes": 60212,
+      "sha256": "44b4a733127b9b3534b537668a738fbfe24e7b37e3d5e577a7b52c85efbbca16"
+    },
+    "originals/zoeos-facial-mouth-open-tongue-extended-variant-c.jpg": {
+      "bytes": 50187,
+      "sha256": "29aa49ded040e0abeadadbbc458b2be9c24d5e54485cbff76135021df92f3be9"
+    },
+    "originals/zoeos-facial-mouth-open-tongue-extended-with-edge-content.jpg": {
+      "bytes": 55643,
+      "sha256": "2d3e591ba9566be4bfc8f8c6e3f0a74c1b5c4287a8675ebdbbb6434f582c2a60"
+    },
+    "originals/zoeos-facial-mouth-open-tongue-visible.jpg": {
+      "bytes": 46703,
+      "sha256": "e8ed5936ca6ca996bf97705d0e62a66677da65d94c4a536d674d847afb2a0181"
+    },
+    "originals/zoeos-facial-mouth-parted-teeth.jpg": {
+      "bytes": 41000,
+      "sha256": "733706f3d1c87c6b9013ee09acbd8a9665e37b0130fa2a7ac3e28b210430f643"
+    },
+    "originals/zoeos-facial-mouth-parted-variant-b.jpg": {
+      "bytes": 37896,
+      "sha256": "651d8d45ab6c28b06739dfbf881d0e35e35f419c24b0534dd0f255eaaf5e7744"
+    },
+    "originals/zoeos-facial-mouth-smile-open-teeth.jpg": {
+      "bytes": 71429,
+      "sha256": "d6be385e639e8db8bdc508628df3c31e70c7b6c80829b6a665ba9fe947438ee1"
+    },
+    "originals/zoeos-facial-mouth-smile-teeth-closed.jpg": {
+      "bytes": 71316,
+      "sha256": "584aee43b94f21ab739376001a09ec2a8e96cc6a85de9d76a6b966fc10a5f059"
+    },
+    "requirements.txt": {
+      "bytes": 60,
+      "sha256": "156b4411f689446a8fa1bf2cdcf7e1103c772d2e1667c4852efc417b1b77c160"
+    },
+    "test_facial_cleanup.py": {
+      "bytes": 3194,
+      "sha256": "84db492f6739a67f8299693dbc374dee854f7531f14587ec22f17366a415a8ec"
+    }
+  }
+}
