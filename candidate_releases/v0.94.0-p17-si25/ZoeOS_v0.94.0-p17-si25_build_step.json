@@ -1,0 +1,75 @@
+{
+  "authority": {
+    "may_approve": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning": false
+  },
+  "canonical_stable_base": {
+    "changed": false,
+    "original_artifact_rechecked_this_run": false,
+    "version": "0.94.0-p17"
+  },
+  "change": {
+    "activated_in_production": false,
+    "existing_overlay_files_modified": 0,
+    "grants_new_authority": false,
+    "known_limitations": [
+      "Host must authenticate provenance of pinned attempt history and real test results.",
+      "si24 has inherited incompatible packaging; strict parent-chain inspector does not pass.",
+      "Full ZoeOS application, Xcode compilation and remote CI have not run."
+    ],
+    "new_files": [
+      "skills/evolution/stable_scoped_attempt_work_order.py",
+      "skills/evolution/stable_scoped_attempt_work_order_manifest.json",
+      "skills/evolution/STABLE_SCOPED_ATTEMPT_WORK_ORDER.md",
+      "tests/test_evolution_stable_scoped_attempt_work_order_si25.py"
+    ],
+    "scope": "Require independent, candidate-and-commit-bound retry-history evidence for new integration plans"
+  },
+  "date": "2026-10-27",
+  "destination_sync": {
+    "implementation_uploaded": false,
+    "merged": false,
+    "note": "GitHub sync receipts produced separately; no upload claim in this record.",
+    "promoted": false,
+    "repository": "kalitgirl/ZoeOS",
+    "verified_connected": true
+  },
+  "name": "Independently pinned candidate-scoped validation attempts",
+  "next_safe_step": "Audit/bridge historical si23-si24 release-manifest packaging and integrate source in isolated ZoeOS application checkout for real validation.",
+  "product": "ZoeOS Evolution / Zoe Cognitive Core",
+  "schema": "zoeos.verified-build-step.v1",
+  "status": "locally_verified_candidate_not_promoted",
+  "validation": {
+    "candidate_strict_self_inspection": "passed",
+    "cumulative_patch_reconstruction": "89/89 exact",
+    "existing_tests_passed": 451,
+    "incremental_patch_reconstruction": "89/89 exact",
+    "new_tests_passed": 30,
+    "parent_raw_checksums": "verified",
+    "parent_source_files_byte_identical": 85,
+    "parent_strict_preflight": "fails inherited build record ambiguity",
+    "private_app_suite": "not_run",
+    "python_ast_json_validation": "passed",
+    "remote_ci": "not_run",
+    "source_overlay_total_files": 89,
+    "tests_failed": 0,
+    "tests_passed": 481,
+    "xcode_build": "not_run"
+  },
+  "verified_parent_step": {
+    "artifact_sha256": "6dcb6463166b6771defc5b03794ee1bb03ed34f9d5da3afcf2d3452c1c99c8bc",
+    "bundle_sha256": "ccecd94f680e9e4afc3193d4a4c637097f253da13b5699623bf23884407ca2a0",
+    "legacy_parent_archive_inspection": "blocked_duplicate_build_record",
+    "source_overlay_files_byte_identical": 85,
+    "version": "0.94.0-p17-si24"
+  },
+  "version": "0.94.0-p17-si25"
+}
