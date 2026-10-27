@@ -1,0 +1,43 @@
+{
+  "schema": "zoeos.evolution-component-manifest.v1",
+  "component": "stable_scoped_attempt_work_order",
+  "version": "0.1.0",
+  "build_step": "0.94.0-p17-si25",
+  "status": "read_only_candidate_not_application_integrated",
+  "entry_point": "skills.evolution.stable_scoped_attempt_work_order.prepare_scoped_integration_work_order",
+  "requires": [
+    "skills.evolution.stable_integration_work_order",
+    "skills.evolution.stable_integration_evidence_gate"
+  ],
+  "input_evidence": [
+    "independently pinned si22 integration-review report",
+    "independently pinned current candidate SHA-256",
+    "host observed repository, ref, commit and UTC clock",
+    "host-issued ordered attempt array with independent SHA-256 pin"
+  ],
+  "outputs": [
+    "one scoped, non-executable next validation action",
+    "bound candidate, repository, ref and commit history scope",
+    "validated ordered-attempt SHA-256 and deterministic work-order fingerprint",
+    "proposed unreviewed learning observation without memory writes"
+  ],
+  "safety_rules": [
+    "reject cross-repository, cross-ref, cross-commit and cross-candidate attempts",
+    "reject missing independent history pin, replay and nonchronological attempts",
+    "reject status injection and inconsistent si22 evidence",
+    "never execute code, inspect credentials or modify repository or memory",
+    "owner approval required even when tests are all reported passed"
+  ],
+  "permissions": {
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_approve": false,
+    "may_self_approve": false,
+    "may_write_learning": false,
+    "may_commit": false,
+    "may_push": false,
+    "may_merge": false,
+    "may_deploy": false,
+    "may_promote": false
+  }
+}
