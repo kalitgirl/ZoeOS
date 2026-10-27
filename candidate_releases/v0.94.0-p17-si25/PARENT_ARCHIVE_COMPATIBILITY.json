@@ -1,0 +1,16 @@
+{
+  "bridge_executed": false,
+  "parent_archive": "ZoeOS_v0.94.0-p17-si24_attempt_history_integrity.zip",
+  "parent_build_record_sha256": "6dcb6463166b6771defc5b03794ee1bb03ed34f9d5da3afcf2d3452c1c99c8bc",
+  "parent_bundle_manifest_verified": true,
+  "parent_historical_release_manifests_verified": true,
+  "parent_sha256": "ccecd94f680e9e4afc3193d4a4c637097f253da13b5699623bf23884407ca2a0",
+  "parent_sha256_verified": true,
+  "parent_source_file_count": 85,
+  "parent_source_manifest_verified": true,
+  "parent_strict_inspector_result": "candidate_preflight_build_record_ambiguous",
+  "recommended_next_step": "Build a narrowly scoped, in-memory legacy-si24 bridge and verify exact parent lineage before app integration.",
+  "root_cause": "si24 includes an inherited si23 build record plus a noncanonical si24 build record path, violating the si14 single-record constraint",
+  "schema": "zoeos.si25-inherited-parent-packaging-review.v1",
+  "stable_promotion_allowed": false
+}
