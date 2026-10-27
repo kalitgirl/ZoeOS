@@ -1,0 +1,2 @@
+56fbb5d56f4c05ab8a798be77e29c95cd607df00345f88bc7cbb53ec6fe64279  candidate_releases/v0.94.0-p17-si25/CHANGELOG.txt
+d31ce7f40566652860c4b622736a6fb93a1979382f8374d838faa115f2a5bb32  candidate_releases/v0.94.0-p17-si25/ZoeOS_v0.94.0-p17-si25_build_step.json
