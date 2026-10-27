@@ -1,0 +1,10 @@
+ZoeOS 0.94.0-p17-si25 | 2026-10-27 | LOCALLY VERIFIED SOURCE-OVERLAY CANDIDATE
+- New strictly scoped retry-history planner requires a separately pinned receipt array.
+- Rejects cross-candidate/commit/ref/repository attempt reuse, stale ordering, replay and tampered receipt pins.
+- Preserves all 85 si24 source-overlay bytes and the legacy si24 work-order API.
+- Adds 4 source-overlay files and 30 focused stdlib regression tests; 481/481 focused tests pass.
+- Parent si24 ZIP verified bytewise via SHA-256, complete source and bundle manifests.
+- KNOWN INHERITED ISSUE: frozen si14 inspector rejects si24 packaging (duplicate build records and noncanonical release paths).
+- Candidate si25 self-inspection uses strict canonical archive packaging; parent chain needs a separately reviewed compatibility bridge.
+- GitHub source upload, full app/Xcode/CI and stable promotion are separate; none are implied by ZIP integrity.
+- Canonical stable remains 0.94.0-p17; no new autonomous permissions.
