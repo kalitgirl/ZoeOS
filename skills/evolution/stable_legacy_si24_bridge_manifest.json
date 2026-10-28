@@ -1,0 +1,41 @@
+{
+  "schema": "zoeos.evolution-component.v1",
+  "name": "StableLegacySi24Bridge",
+  "version": "0.1.0",
+  "build_step": "0.94.0-p17-si26",
+  "module": "skills.evolution.stable_legacy_si24_bridge",
+  "host_owned": true,
+  "stdlib_only": true,
+  "exposed_to_untrusted_chat": false,
+  "purpose": "Pinned read-only verification of the exact si23→si24→si25 historical release-packaging exception without changing the strict inspector.",
+  "inputs": [
+    "Trusted absolute si23, si24 and si25 host ZIP paths",
+    "Independently authenticated SHA-256 pins for three ZIPs and two build records"
+  ],
+  "validation_rules": [
+    "No archive extraction, import, execution or on-disk historical rewrite",
+    "Reject unsafe ZIP members, path aliases, source/bundle checksum mismatches and unexpected historical metadata",
+    "Require inherited si23 release metadata byte-identical in si24",
+    "Permit only three known si24 source edits and one known added test compared with pinned si23",
+    "Validate historical canonical logical views through unchanged si14 semantic inspector",
+    "Validate si25 unmodified through strict si14 and verify exact parent record and archive binding",
+    "All approval, edit, command, memory, commit, push, merge, deploy and promotion authority remains false"
+  ],
+  "permissions": {
+    "may_approve": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning": false
+  },
+  "known_limitations": [
+    "Only the exact si23→si24→si25 chain is supported; historical ZIPs remain unchanged",
+    "Host must authenticate independent digests; hashes alone do not prove author identity",
+    "Application, Xcode and CI are outside this component"
+  ]
+}
