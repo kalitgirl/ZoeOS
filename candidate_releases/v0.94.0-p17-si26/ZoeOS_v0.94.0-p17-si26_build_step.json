@@ -1,0 +1,74 @@
+{
+  "authority": {
+    "may_approve": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning": false
+  },
+  "canonical_stable_base": {
+    "changed": false,
+    "original_artifact_rechecked_this_run": false,
+    "version": "0.94.0-p17"
+  },
+  "change": {
+    "activated_in_production": false,
+    "existing_overlay_files_modified": 0,
+    "grants_new_authority": false,
+    "known_limitations": [
+      "The legacy si24 raw archive still fails frozen strict inspection; only the exact triad has a verified logical bridge.",
+      "Host must independently authenticate archived SHA-256 pins.",
+      "No full application/Xcode/CI or production integration tests."
+    ],
+    "new_files": [
+      "skills/evolution/stable_legacy_si24_bridge.py",
+      "skills/evolution/stable_legacy_si24_bridge_manifest.json",
+      "skills/evolution/STABLE_LEGACY_SI24_BRIDGE.md",
+      "tests/test_evolution_stable_legacy_si24_bridge_si26.py"
+    ],
+    "scope": "Fail-closed, read-only pinned bridge of si23→si24→si25 legacy archive packaging"
+  },
+  "date": "2026-10-28",
+  "destination_sync": {
+    "implementation_uploaded": false,
+    "merged": false,
+    "note": "Remote uploads, if any, tracked separately in readback receipt.",
+    "promoted": false,
+    "repository": "kalitgirl/ZoeOS",
+    "verified_connected": true
+  },
+  "name": "Host-pinned si24 historical packaging integrity bridge",
+  "next_safe_step": "Review isolated application checkout integration and run full app/Xcode/CI validation before stable promotion.",
+  "product": "ZoeOS Evolution / Zoe Cognitive Core",
+  "schema": "zoeos.verified-build-step.v1",
+  "status": "locally_verified_candidate_not_promoted",
+  "validation": {
+    "cumulative_patch_reconstruction": "93/93 exact",
+    "historical_si23_si24_si25_bridge": "passed",
+    "historical_si24_original_strict_inspection": "expected_blocked",
+    "incremental_patch_reconstruction": "93/93 exact",
+    "new_regression_tests_passed": 26,
+    "parent_source_files_byte_identical": 89,
+    "parent_strict_self_inspection": "passed",
+    "previous_regression_tests_passed": 481,
+    "private_app_suite": "not_run",
+    "python_ast_json_validation": "passed",
+    "remote_ci": "not_run",
+    "source_overlay_total_files": 93,
+    "tests_failed": 0,
+    "tests_passed": 507,
+    "xcode_build": "not_run"
+  },
+  "verified_parent_step": {
+    "artifact_sha256": "d31ce7f40566652860c4b622736a6fb93a1979382f8374d838faa115f2a5bb32",
+    "bundle_sha256": "58bb9137d32a41814b52c0eac61b944ded2a61aa6b470ab4c17b3439b4d906a0",
+    "source_overlay_files_byte_identical": 89,
+    "version": "0.94.0-p17-si25"
+  },
+  "version": "0.94.0-p17-si26"
+}
