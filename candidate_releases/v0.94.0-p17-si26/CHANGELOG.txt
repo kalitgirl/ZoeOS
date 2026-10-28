@@ -1,0 +1,13 @@
+ZoeOS v0.94.0-p17-si26 | 2026-10-28
+Candidate-only source-overlay improvement: legacy si24 evidence bridge.
+- New host-pinned read-only inspection of exact si23→si24→si25 lineage.
+- Verify all original raw ZIP, source, bundle and release checksums; reject unknown history.
+- Authenticate inherited si23 release metadata and precise si24 change scope.
+- Canonicalize only known si24 historical packaging in memory, never on disk.
+- Run unchanged strict si14 semantic validation on logical views and strict si25.
+- Produce deterministic owner-review and non-writing learning evidence.
+- 26 additional synthetic hostile-case tests; 507/507 focused regression tests pass.
+- Real si23→si24→si25 bridge inspection passes against pinned October artifacts.
+- 89 inherited source files unchanged; 4 files added; 93 in overlay.
+- No application integration, Xcode build, remote CI or production promotion.
+- Strict raw si24 archive remains incompatible by design; compatibility is explicit.
