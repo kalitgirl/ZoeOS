@@ -1,0 +1,27 @@
+{
+  "schema": "zoeos.si27-remote-patch-manifest.v1",
+  "version": "0.94.0-p17-si27",
+  "repository": "kalitgirl/ZoeOS",
+  "parent_candidate_sha256": "aed517b5a8e4c3288679a57e24827344694712f6d99ee921309f83c949563779",
+  "complete_candidate_zip_sha256": "5f1de69d7c18e661b9f88b9873e0da346823e77c65825c5ef68554a90f595fcd",
+  "patch_compression": "gzip",
+  "patch_name": "ZoeOS_si27_incremental.patch.gz",
+  "patch_gzip_sha256": "f355f61b3619a597a46c0838290aa02a17dbe29ba74f49c3150605b9366678ee",
+  "patch_git_blob_sha1": "ab91b6c0e306b12ac25b5f66c7024c768d2a8184",
+  "files": {
+    "skills/evolution/STABLE_IMPORT_READINESS.md": "50aa016efbcead2ff9fed4d0f6776bf5b56abb36c0f926fbcb6f8cf168cc688d",
+    "skills/evolution/stable_import_readiness.py": "792bcef445313ed432328be96e512c79a2666f518c39be9ebd8b5688cb655a09",
+    "skills/evolution/stable_import_readiness_manifest.json": "03d5aac6b54e915e526f498b1c85ea63fa31dd1daf16e5009a7e81c6df4b5c99",
+    "tests/test_evolution_stable_import_readiness_si27.py": "850e4d87b59fc0d590a5e5c6e07a3b2bdf84c0868ee3d2331a99be98231c8164"
+  },
+  "regression_tests": {
+    "passed": 531,
+    "failed": 0,
+    "new": 24
+  },
+  "candidate_is_application_build": false,
+  "integrated": false,
+  "merged": false,
+  "promoted": false,
+  "instructions": "Download patch.gz, verify SHA-256, decompress and review patch in a disposable checkout. The complete source-overlay ZIP is attached in the ChatGPT conversation, not uploaded here."
+}

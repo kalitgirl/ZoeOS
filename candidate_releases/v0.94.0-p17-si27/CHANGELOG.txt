@@ -1,0 +1,8 @@
+ZoeOS 0.94.0-p17-si27 | 2026-10-29
+Read-only static import readiness preflight, packaged as an incremental source patch.
+- Parse overlay Python modules/tests without executing them.
+- Detect missing internal import symbols, invalid relative imports and cycles.
+- Compute deterministic module order and list external checkout requirements.
+- Host independently observed three required external source files on main at b4644ed96ca5f5108f1d68702681625a519caf50.
+- 24 added tests; 531/531 focused regressions passed; 93 previous files unchanged.
+- Application, Xcode and CI untested; main unchanged; no promotion or autonomous actions.
