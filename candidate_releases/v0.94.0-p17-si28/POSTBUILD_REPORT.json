@@ -1,0 +1,63 @@
+{
+  "candidate_pinned_lineage": "passed si27->si28",
+  "candidate_sha256": "d119309f8608d90f1abb5d44381d60e0b9799fa658d695bda2fda3e859cd28e4",
+  "canonical_stable": "0.94.0-p17 unchanged",
+  "date": "2026-10-30",
+  "fresh_extraction_tests": "passed 563/563",
+  "full_application_xcode_ci": "not_run",
+  "git_apply_cumulative_reconstruction": "passed 101/101",
+  "git_apply_incremental_reconstruction": "passed 4/4",
+  "owner_approval_required_for": [
+    "apply",
+    "merge",
+    "promote",
+    "deploy",
+    "learning_memory_write"
+  ],
+  "parent_lineage": "passed si26->si27",
+  "parent_sha256": "5f1de69d7c18e661b9f88b9873e0da346823e77c65825c5ef68554a90f595fcd",
+  "pinned_preflight": {
+    "authority": {
+      "may_approve": false,
+      "may_commit": false,
+      "may_deploy": false,
+      "may_edit_source": false,
+      "may_execute_commands": false,
+      "may_merge": false,
+      "may_promote": false,
+      "may_push": false,
+      "may_self_approve": false,
+      "may_write_learning": false
+    },
+    "candidate_sha256": "d119309f8608d90f1abb5d44381d60e0b9799fa658d695bda2fda3e859cd28e4",
+    "candidate_version": "0.94.0-p17-si28",
+    "component_version": "0.1.0",
+    "inspector_report_fingerprint_sha256": "89c032c1d116c0ca790b1c59a05dc62555205f2a7a36167ee53347518dc809de",
+    "parent_sha256": "5f1de69d7c18e661b9f88b9873e0da346823e77c65825c5ef68554a90f595fcd",
+    "parent_version": "0.94.0-p17-si27",
+    "provenance_warning": "Host SHA-256 pins must be independently trusted; a matching hash does not establish authorship, code safety, runtime compatibility, CI success, or permission to promote.",
+    "report_fingerprint_sha256": "2ea05d98fad10e359d2981d7e5f02f385458759e768d94da78022dda22ba825f",
+    "schema": "zoeos.evolution-stable-pinned-preflight.v1",
+    "source_overlay_member_count": 101,
+    "state": "pinned_snapshot_verified_owner_review_required",
+    "validation": [
+      "both_host_sha256_pins_match_once_read_snapshots",
+      "candidate_and_parent_inspected_from_host_private_copies",
+      "all_si14_bundle_and_lineage_checks_passed",
+      "candidate_version_is_immediate_parent_successor"
+    ]
+  },
+  "python_ast_and_manifests": "passed",
+  "real_external_host_blob_bytes": "not_supplied review blocked",
+  "schema": "zoeos.si28-postbuild-validation.v1",
+  "source_added": 4,
+  "source_previous_identical": 97,
+  "source_previous_total": 97,
+  "source_total": 101,
+  "tests_added": 32,
+  "tests_before": 531,
+  "tests_failed": 0,
+  "tests_passed": 563,
+  "version": "0.94.0-p17-si28",
+  "zip_integrity": "passed"
+}
