@@ -1,0 +1,3 @@
+d119309f8608d90f1abb5d44381d60e0b9799fa658d695bda2fda3e859cd28e4  ZoeOS_v0.94.0-p17-si28_external_symbol_review.zip
+6bfc4b1d8045e212101325bf9992afc8df754d3f2f92878dbd9ed78385fa5a60  candidate_releases/v0.94.0-p17-si28/CHANGELOG.txt
+b10e85bc9236f60df9ac6a08e03255d80a126c1ff724a9323a79451ab57f250d  candidate_releases/v0.94.0-p17-si28/ZoeOS_v0.94.0-p17-si28_build_step.json
