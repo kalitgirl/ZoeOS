@@ -1,0 +1,9 @@
+# ZoeOS pinned external symbol review (si28)
+
+`prepare_pinned_external_symbol_review` builds upon the si27 read-only import inventory. It first checks the candidate and parent ZIP SHA-256 pins and release lineage, then examines host-supplied **actual bytes** for each required external Python module. It compares each file with its reported Git blob SHA-1 (`sha1(b"blob <byte_count>\\0" + bytes)`), computes an additional SHA-256 fingerprint, and parses the AST without importing or executing the source. Only unconditional top-level definitions or value-bearing assignments count as statically declared symbols. Imported re-exports, conditional declarations and annotation-only names are not treated as proven.
+
+The trusted host supplies repository identity, an exact commit SHA-1, Git blob SHA-1 values and corresponding raw bytes obtained from the same authenticated repository/commit. **This function does not prove that the claimed commit contains the blobs**. That binding must come from the trusted GitHub/repository adapter and be reviewed independently. SHA-1 is Git's object identifier format, not a replacement for a trusted origin, and even complete static declarations are not evidence of executable or runtime-safe imports.
+
+A missing blob, missing symbol or unreviewable re-export produces a blocked report. Invalid or mismatching digests are rejected. Reports are deterministic and fingerprinted for comparison, not for authorizing changes. Repeated failures are advisory learning observations only. Do not write learning memory or modify repository state based on these observations without trusted-host evidence and owner approval.
+
+**Next safe integration step:** obtain full authenticated Git blob bytes, run this read-only review, use a disposable checkout for focused runtime import and application tests, then validate Xcode/CI and request approval before merging or deploying. None of these runtime steps is performed by this component.
