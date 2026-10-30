@@ -1,0 +1,27 @@
+{
+  "schema": "zoeos.evolution-component-manifest.v1",
+  "component": "stable_external_symbol_review",
+  "version": "0.1.0",
+  "introduced_in": "0.94.0-p17-si28",
+  "module": "skills.evolution.stable_external_symbol_review",
+  "entrypoint": "prepare_pinned_external_symbol_review",
+  "mode": "read_only_external_blob_and_symbol_preflight",
+  "dependencies": ["stable_import_readiness", "stable_candidate_pinned_preflight"],
+  "validation": [
+    "independent_candidate_parent_sha256_pins_and_lineage",
+    "exact_required_host_module_set_and_git_blob_sha1_match",
+    "bounded_ast_top_level_symbol_review_without_execution",
+    "flag_missing_or_dynamic_exports_and_transitive_imports",
+    "deterministic_review_only_report_with_no_authority"
+  ],
+  "permissions": {
+    "execute_candidate_code": false,
+    "edit_source": false,
+    "write_memory": false,
+    "commit": false,
+    "push": false,
+    "merge": false,
+    "deploy": false,
+    "promote": false
+  }
+}
