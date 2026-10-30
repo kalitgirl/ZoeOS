@@ -1,0 +1,11 @@
+ZoeOS 0.94.0-p17-si28 | 2026-10-30
+Added: read-only, Git-blob-pinned external Python symbol review.
+Checks exact Git blob SHA-1 from supplied bytes, reports SHA-256, parses AST
+without execution, and blocks missing, conditional or re-exported symbols.
+Includes deterministic report and owner-review-only learning hook.
+Preserved: all 97 previous overlay files, byte-identical.
+Tests: 531 inherited + 32 new = 563/563 passing.
+Pinned si26→si27 and si27→si28 lineage: verified locally.
+Not done: authenticated Git commit/tree membership by local review,
+full host blob materialization, runtime/application integration, Xcode, CI,
+merge, deployment or promotion. Canonical production stable remains p17.
