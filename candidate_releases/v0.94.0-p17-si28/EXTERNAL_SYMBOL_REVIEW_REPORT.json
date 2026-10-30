@@ -1,0 +1,42 @@
+{
+  "authority": {
+    "may_approve": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning": false
+  },
+  "blob_observations": [],
+  "candidate_sha256": "5f1de69d7c18e661b9f88b9873e0da346823e77c65825c5ef68554a90f595fcd",
+  "candidate_version": "0.94.0-p17-si27",
+  "commit_tree_membership": "not_cryptographically_verified_by_this_component",
+  "component_version": "0.1.0",
+  "host_observed_commit_sha1": "b4644ed96ca5f5108f1d68702681625a519caf50",
+  "imported_reexports_unverified": {},
+  "learning_review_hook": {
+    "memory_write_permitted": false,
+    "observation": "external_static_symbol_review_blocked",
+    "status": "proposed_unreviewed_only"
+  },
+  "limitations": "No external source is imported or executed. Matching a Git blob SHA-1 and finding top-level AST declarations do not authenticate the Git commit/tree, prove those symbols exist after runtime execution, check transitive imports, guarantee application compatibility or authorize integration, memory writes or deployment. The connected host must independently authenticate the pinned repo and commit.",
+  "missing_declarations": {},
+  "missing_external_modules": [
+    "evolution_journal",
+    "safe_evolution_proposal_engine",
+    "stable_step_orchestrator"
+  ],
+  "next_safe_action": "collect_or_review_missing_external_source_evidence",
+  "observed_module_count": 0,
+  "parent_sha256": "aed517b5a8e4c3288679a57e24827344694712f6d99ee921309f83c949563779",
+  "pinned_inventory_report_sha256": "c33caf7bd1b5999c06f3b6f677dd39484b22c6b32eba13710a9e811d63318b51",
+  "report_fingerprint_sha256": "dc89bdd7cc888301e30c635a880613fa26036e633550d96d16acd98fc18f46b6",
+  "repository": "kalitgirl/ZoeOS",
+  "required_module_count": 3,
+  "schema": "zoeos.evolution-external-symbol-review.v1",
+  "state": "blocked_missing_or_unreviewable_external_symbols"
+}
