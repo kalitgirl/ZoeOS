@@ -1,0 +1,65 @@
+{
+  "authority": {
+    "may_approve": false,
+    "may_commit": false,
+    "may_deploy": false,
+    "may_edit_source": false,
+    "may_execute_commands": false,
+    "may_merge": false,
+    "may_promote": false,
+    "may_push": false,
+    "may_self_approve": false,
+    "may_write_learning": false
+  },
+  "canonical_stable_base": {
+    "changed": false,
+    "version": "0.94.0-p17"
+  },
+  "change": {
+    "activated_in_production": false,
+    "deleted_files": [],
+    "existing_overlay_files_modified": 3,
+    "existing_overlay_files_preserved_byte_identically": 102,
+    "grants_new_authority": false,
+    "known_limitations": [
+      "Host must independently authenticate the pinned commit ID and repository identity.",
+      "Git commit signatures are not verified.",
+      "Git object IDs do not prove source bytes, runtime behavior, code safety, Xcode, CI, deployment or approval.",
+      "The complete ZoeOS application and Xcode build were not run."
+    ],
+    "new_files": [
+      "tests/test_evolution_stable_git_commit_object_binding_si30.py"
+    ],
+    "scope": "Read-only raw Git commit object verification bound to root/skills/evolution tree evidence"
+  },
+  "date": "2026-11-01",
+  "name": "Raw Git commit object binding for pinned tree provenance",
+  "next_safe_step": "Obtain raw commit object bytes from the authenticated GitHub host, run commit-bound tree-chain verification, then proceed to isolated runtime import and application tests.",
+  "product": "ZoeOS Evolution / Zoe Cognitive Core",
+  "schema": "zoeos.verified-build-step.v1",
+  "status": "locally_verified_candidate_not_promoted",
+  "validation": {
+    "application_runtime_smoke": "not_run",
+    "commit_object_binding_smoke": "passed synthetic raw Git commit object and tree-chain fixtures",
+    "cumulative_patch_reconstruction": "passed 106/106 exact",
+    "fresh_zip_extraction_and_retest": "passed after archive creation",
+    "full_regression_suite": "passed",
+    "incremental_patch_reconstruction": "passed 3 modified, 1 added, 102 preserved",
+    "json_validation": "passed 27 files",
+    "new_regression_tests_passed": 17,
+    "parent_source_checksums": "passed 105/105",
+    "previous_regression_tests_passed": 590,
+    "python_ast_validation": "passed 52 files",
+    "remote_ci": "not_run",
+    "tests_failed": 0,
+    "tests_passed": 607,
+    "xcode_build": "not_run"
+  },
+  "verified_parent_step": {
+    "artifact_sha256": "408b767f4d3b48e4874a7eb00d55996380b98178bc262e2444948fa989b5724c",
+    "source_checksums_verified": 105,
+    "source_overlay_files": 105,
+    "version": "0.94.0-p17-si29"
+  },
+  "version": "0.94.0-p17-si30"
+}
