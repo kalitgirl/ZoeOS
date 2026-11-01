@@ -4,6 +4,7 @@ Added commit-object binding to the existing read-only Git provenance checker.
 - Verify Git commit object framing and SHA-1 against an independently pinned commit ID.
 - Derive the root tree OID from the commit's single leading tree header, then verify the existing root/skills/evolution chain.
 - Reject malformed/duplicate tree headers, missing author/committer, malformed parents, bad separators, oversized objects and mismatched commit hashes.
+- Pass a real local Git commit-tree/cat-file end-to-end smoke through the full chain verifier.
 - Preserve explicit limits: host must authenticate repository/commit pin; commit signatures are not verified; no source execution, memory writes, approval or deployment.
 
 Preserved: 102/105 prior overlay files byte-for-byte.
