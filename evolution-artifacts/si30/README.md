@@ -20,8 +20,8 @@ pathlib.Path("si30.patch").write_bytes(gzip.decompress(base64.b64decode(encoded)
 ## Integrity
 
 - Parent si29 ZIP SHA-256: `408b767f4d3b48e4874a7eb00d55996380b98178bc262e2444948fa989b5724c`
-- Complete si30 ZIP SHA-256: `2a45bb9e8a77e33ea83419ba57dab8490db04d39ac34feb3b47378697b0cbac8`
+- Complete si30 ZIP SHA-256: `2afa234a92556bb932fe93c7c3d07f42e70d3ca7a014cb99633605c399dff8db`
 - Gzip patch SHA-256: `ab3e7b16fb392ff2e9d391b0cc2bafac744196e47767a1e6b466876dbc5417dc`
 - Base64 patch file SHA-256: `4236ef48383280cc0b48bc49431b3378b625c65d7f0531505983e006273f8dad`
 
-The ZIP is attached to the ChatGPT conversation. The Library upload was blocked by the account's storage limit. This branch is isolated from `main`; no application integration, merge, deployment or promotion occurred.
+The candidate also passed a real local Git commit-tree/cat-file end-to-end smoke. The ZIP is attached to the ChatGPT conversation. The Library upload was blocked by the account's storage limit. This branch is isolated from `main`; no application integration, merge, deployment or promotion occurred.
