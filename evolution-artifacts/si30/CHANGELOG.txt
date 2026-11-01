@@ -1,0 +1,14 @@
+ZoeOS 0.94.0-p17-si30 | 2026-11-01
+
+Added commit-object binding to the existing read-only Git provenance checker.
+- Verify Git commit object framing and SHA-1 against an independently pinned commit ID.
+- Derive the root tree OID from the commit's single leading tree header, then verify the existing root/skills/evolution chain.
+- Reject malformed/duplicate tree headers, missing author/committer, malformed parents, bad separators, oversized objects and mismatched commit hashes.
+- Preserve explicit limits: host must authenticate repository/commit pin; commit signatures are not verified; no source execution, memory writes, approval or deployment.
+
+Preserved: 102/105 prior overlay files byte-for-byte.
+Modified: 3 existing component files. Added: 1 focused regression test file.
+Tests: 590 inherited + 17 new = 607 passed.
+Patch replay: incremental 3 modified + 1 added; cumulative 106/106 exact.
+Full ZoeOS application, Xcode, runtime imports and remote CI were not run. Candidate is not integrated, merged, deployed or promoted.
+Canonical production stable remains 0.94.0-p17.
