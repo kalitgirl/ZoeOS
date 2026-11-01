@@ -40,7 +40,7 @@
   "status": "locally_verified_candidate_not_promoted",
   "validation": {
     "application_runtime_smoke": "not_run",
-    "commit_object_binding_smoke": "passed synthetic raw Git commit object and tree-chain fixtures",
+    "commit_object_binding_smoke": "passed synthetic fixtures and local Git commit-tree/cat-file end-to-end smoke",
     "cumulative_patch_reconstruction": "passed 106/106 exact",
     "fresh_zip_extraction_and_retest": "passed after archive creation",
     "full_regression_suite": "passed",
