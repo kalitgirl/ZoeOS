@@ -48,6 +48,10 @@ HunyuanVideo remains excluded for UK territory; Wav2Lip remains excluded under Z
 
 `request.py` validates explicit local reference-image and driving-video paths, accepted file extensions, prompt, base/distilled preset, frame convention, dimensions, FPS and inference-step bounds. `prepare_request()` returns a reviewable plan with official model IDs and preset sampling defaults. It is deliberately non-executable: it does not import Torch/Diffusers, download weights, or modify files. `test_request.py` provides offline contract tests with temporary fixture files; tests have been authored but are not claimed as executed in this GitHub-only workflow.
 
+## Progress: gated local executor scaffold
+
+`executor.py` defines an explicit `execute_plan()` boundary. Model loading requires `confirm_model_load=True`, accepts only the registered base/distilled model IDs, imports heavy dependencies lazily, and forces `local_files_only=True` for model/component loading. It uses the documented ModularPipeline interface and writes a local video artifact. It is not registered in the router and is not yet validated against the target checkpoint, a live Diffusers environment, GPU memory, or output decoding. Treat it as an execution scaffold, not as a tested renderer.
+
 ## Readiness
 
-The registry, preflight profile, typed request and review-only planner are metadata/contract foundations. They do not install packages, download model files, add a runnable router backend, verify local GPU capacity or enable generation. Do not report this adapter as installed or generation-ready until milestones 3–6 pass.
+The registry, preflight profile, typed request, review-only planner, and gated executor scaffold are in place. They do not install packages or automatically download model files, and they do not verify local GPU capacity or enable generation through ZoeOS routing. Do not report this adapter as installed or generation-ready until dependency checks, mocked execution-contract tests, actual local GPU rendering, and video artifact decoding pass.
