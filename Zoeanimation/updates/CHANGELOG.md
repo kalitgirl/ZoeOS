@@ -1,3 +1,9 @@
+## 2026-11-02: Wan-Animate-2 request contract
+
+- Added a pure-standard-library typed request contract and review-only plan builder for the reference image, driving video, prompt, base/distilled preset, output dimensions/FPS, segment length and sampling steps.
+- Validates local absolute image/video paths, supported file suffixes, prompt presence, bounded integer settings, and the 4k+1 segment frame rule. Distilled mode defaults to 10 steps with guidance scale 1.0; base defaults to 40 steps with CFG guidance. Plan remains `needs_validation` and `generation_ready=false`.
+- Added offline unit tests for successful plan creation and invalid input rejection. No Diffusers/Torch import, model download, GPU operation or output rendering occurs.
+
 ## 2026-11-02: Wan-Animate-2 read-only dependency preflight
 
 - Added a preflight profile that checks the pinned Diffusers target and upstream Python 3.11 / Torch 2.7.0 / torchvision 0.22.0 / torchaudio 2.7.0 requirements against the selected environment.
