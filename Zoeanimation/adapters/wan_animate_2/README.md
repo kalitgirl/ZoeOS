@@ -44,6 +44,10 @@ HunyuanVideo remains excluded for UK territory; Wav2Lip remains excluded under Z
 
 `config/preflight_profiles.json` now contains a read-only profile for the pinned Diffusers version and upstream Python/Torch stack. Offline tests cover expected dependency metadata and missing-package setup reporting. This checks distribution versions only; it does not confirm CUDA build, drivers, GPU memory, flash-attn, checkpoint component pairing or pipeline execution.
 
+## Progress: typed request and review-only plan
+
+`request.py` validates explicit local reference-image and driving-video paths, accepted file extensions, prompt, base/distilled preset, frame convention, dimensions, FPS and inference-step bounds. `prepare_request()` returns a reviewable plan with official model IDs and preset sampling defaults. It is deliberately non-executable: it does not import Torch/Diffusers, download weights, or modify files. `test_request.py` provides offline contract tests with temporary fixture files; tests have been authored but are not claimed as executed in this GitHub-only workflow.
+
 ## Readiness
 
-The registry and preflight profile are policy/dependency metadata only. They do not install packages, download model files, add a runnable router backend, verify local GPU capacity or enable generation. Do not report this adapter as installed or generation-ready until milestones 2–6 pass.
+The registry, preflight profile, typed request and review-only planner are metadata/contract foundations. They do not install packages, download model files, add a runnable router backend, verify local GPU capacity or enable generation. Do not report this adapter as installed or generation-ready until milestones 3–6 pass.
