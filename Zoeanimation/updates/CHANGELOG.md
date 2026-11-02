@@ -1,3 +1,9 @@
+## 2026-11-02: Wan-Animate-2 read-only dependency preflight
+
+- Added a preflight profile that checks the pinned Diffusers target and upstream Python 3.11 / Torch 2.7.0 / torchvision 0.22.0 / torchaudio 2.7.0 requirements against the selected environment.
+- Added offline unit tests for matching dependency metadata, missing Torch setup reporting, and the invariant that preflight never marks generation-ready.
+- This remains an environment compatibility probe only. CUDA/VRAM, flash-attn, official checkpoint pairing, actual modular pipeline execution, output decode, and visual quality remain unverified. No install or GPU render was run in this session.
+
 ## 2026-11-02: Wan-Animate-2 adapter foundation and Diffusers security pin
 
 - Registered official Wan-Animate-2 as a separate optional upstream adapter with private UK personal-use policy metadata, Apache-2.0 declaration, and future licence recheck triggers.
