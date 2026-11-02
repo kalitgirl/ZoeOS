@@ -49,7 +49,7 @@ class WanAnimate2RequestTests(unittest.TestCase):
         plan = prepare_request(self.request(preset="base"))
         self.assertEqual(plan.model_id, MODEL_IDS["base"])
         self.assertEqual(plan.num_inference_steps, 40)
-        self.assertEqual(plan.guidance_scale, 5.0)
+        self.assertEqual(plan.guidance_scale, 3.0)
 
     def test_user_step_override_is_validated(self):
         self.assertEqual(prepare_request(self.request(num_inference_steps=7)).num_inference_steps, 7)
