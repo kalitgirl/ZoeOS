@@ -30,6 +30,9 @@ class PreflightTests(unittest.TestCase):
             "ltx-core": self.registry["upstreams"]["ltx2"]["recommended_version"],
             "ltx-pipelines": self.registry["upstreams"]["ltx2"]["recommended_version"],
             "diffusers": self.registry["upstreams"]["diffusers"]["recommended_version"],
+            "torch": "2.7.0",
+            "torchvision": "0.22.0",
+            "torchaudio": "2.7.0",
             "torch": "2.7.1+cu128",
             "transformers": "5.14.1",
             "torchvision": "0.22.1",
@@ -72,6 +75,19 @@ class PreflightTests(unittest.TestCase):
 
     def test_matching_diffusers(self):
         self.assertTrue(self.inspect("diffusers").dependency_checks_passed)
+
+    def test_wan_animate_2_preflight_checks_diffusers_and_torch_stack(self):
+        report = self.inspect("wan_animate_2")
+        self.assertTrue(any(c.name == "diffusers" and c.status == "passed" for c in report.checks))
+        for name, version in (("torch", "2.7.0"), ("torchvision", "0.22.0"), ("torchaudio", "2.7.0")):
+            self.assertTrue(any(c.name == name and c.status == "passed" and c.installed == version for c in report.checks))
+        self.assertFalse(report.to_dict()["generation_ready"])
+
+    def test_wan_animate_2_missing_torch_is_needs_setup(self):
+        del self.versions["torch"]
+        report = self.inspect("wan_animate_2")
+        self.assertTrue(any(c.name == "torch" and c.status == "needs_setup" for c in report.checks))
+        self.assertFalse(report.dependency_checks_passed)
 
     def test_missing_all_packages_never_passes(self):
         self.versions.clear()
