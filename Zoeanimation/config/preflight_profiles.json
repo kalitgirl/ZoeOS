@@ -3,13 +3,22 @@
   "scope": "recorded_dependency_compatibility_only",
   "profiles": {
     "ltx2": {
-      "version_distributions": ["ltx-core", "ltx-pipelines"],
-      "additional_requirements": ["python>=3.10", "torchvision", "torchaudio"],
+      "version_distributions": [
+        "ltx-core",
+        "ltx-pipelines"
+      ],
+      "additional_requirements": [
+        "python>=3.10",
+        "torchvision",
+        "torchaudio"
+      ],
       "source_version": null,
       "source_note": "Official Lightricks/LTX-2 packages/ltx-core and packages/ltx-pipelines pyproject.toml. Version pins and primary constraints are read from upstreams.json."
     },
     "diffusers": {
-      "version_distributions": ["diffusers"],
+      "version_distributions": [
+        "diffusers"
+      ],
       "additional_requirements": [],
       "source_version": null
     },
@@ -21,6 +30,19 @@
         "symbol": "__version__"
       },
       "source_note": "Official Comfy-Org/ComfyUI comfyui_version.py. Read a literal declaration only, without importing the checkout."
+    },
+    "wan_animate_2": {
+      "version_distributions": [
+        "diffusers"
+      ],
+      "additional_requirements": [
+        "python>=3.11",
+        "torch==2.7.0",
+        "torchvision==0.22.0",
+        "torchaudio==2.7.0"
+      ],
+      "source_version": null,
+      "source_note": "Read-only dependency compatibility probe for official Wan-Animate-2 Modular Diffusers implementation. Python/Torch pins reflect upstream repository install guidance; they are compatibility requirements, not a command to install. GPU driver, CUDA build, flash-attn, checkpoint pairing, VRAM and actual execution remain unverified."
     }
   }
 }
