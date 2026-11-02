@@ -31,12 +31,9 @@ class PreflightTests(unittest.TestCase):
             "ltx-pipelines": self.registry["upstreams"]["ltx2"]["recommended_version"],
             "diffusers": self.registry["upstreams"]["diffusers"]["recommended_version"],
             "torch": "2.7.0",
+            "transformers": "5.14.1",
             "torchvision": "0.22.0",
             "torchaudio": "2.7.0",
-            "torch": "2.7.1+cu128",
-            "transformers": "5.14.1",
-            "torchvision": "0.22.1",
-            "torchaudio": "2.7.1",
         }
 
     def reader(self, name):
