@@ -1,3 +1,11 @@
+## 2026-11-02: Wan-Animate-2 adapter foundation and Diffusers security pin
+
+- Registered official Wan-Animate-2 as a separate optional upstream adapter with private UK personal-use policy metadata, Apache-2.0 declaration, and future licence recheck triggers.
+- Documented the planned reference-character plus driving-video workflow, base/distilled modes, Modular Diffusers API boundary, ComfyUI workflow reference, preflight and artifact-validation milestones.
+- Kept upstream code and model weights external; this is metadata/specification only and does not claim an executable adapter, installed model, or GPU render.
+- Updated Zoe's Diffusers target to 0.42.1, the official 2026-10-27 security patch for component resolution / trust_remote_code bypass. Regression validation of local workflows remains required.
+- Preserved the UK HunyuanVideo exclusion and Wav2Lip project exclusion.
+
 # Zoe Animation Studio Update Log
 
 ## 2026-10-06: In-app video backend installation
