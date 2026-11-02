@@ -42,7 +42,7 @@ class RequestPlanTests(unittest.TestCase):
         plan = prepare_request(self.request(preset="base"))
         self.assertEqual(plan.model_id, MODEL_IDS["base"])
         self.assertEqual(plan.num_inference_steps, 40)
-        self.assertEqual(plan.guidance_scale, 5.0)
+        self.assertEqual(plan.guidance_scale, 3.0)
 
     def test_relative_paths_rejected(self):
         with self.assertRaisesRegex(ValueError, "absolute local path"):
