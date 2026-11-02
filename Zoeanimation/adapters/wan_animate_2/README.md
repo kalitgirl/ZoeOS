@@ -1,0 +1,45 @@
+# Wan-Animate-2 optional adapter foundation
+
+Zoe Animation Studio is beginning an adapter for the official [Wan-Video/Wan-Animate-2](https://github.com/Wan-Video/Wan-Animate-2) model family. This is an integration specification and policy registration, **not yet an executable renderer**.
+
+## Intended Zoe workflow
+
+- Reference input: the canonical Zoe character image, with framing and identity settings held stable.
+- Motion input: a user-selected driving video.
+- Prompt input: a local prompt describing Zoe's look and desired camera viewpoint.
+- Output: a locally generated video artifact with provenance, validated frame count, dimensions, codec/container, and playback/download handling.
+- Default preset: distilled checkpoint for fewer denoising steps; base checkpoint is a quality option.
+- Fallback: keep the existing Wan2.2-Animate-14B character-animation/replacement workflow independently selectable. Never silently swap the selected model.
+
+## Official integration facts
+
+- Upstream source: https://github.com/Wan-Video/Wan-Animate-2
+- Official model: https://huggingface.co/Wan-AI/Wan2.2-Animate-2-14B
+- Diffusers guide: https://huggingface.co/docs/diffusers/main/en/api/pipelines/wan_animate_2
+- ComfyUI official template: https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan_animate2.json
+- Diffusers 0.40.0 introduced this model as **Modular Diffusers blocks**, not a conventional `DiffusionPipeline`. Use the current ModularPipeline interface documented upstream; do not assume a `WanAnimate2Pipeline` class.
+- Upstream Python install instructions currently specify Python 3.11 and Torch 2.7.0 / torchvision 0.22.0 / torchaudio 2.7.0, plus flash-attn. Treat these as upstream installation inputs, not proof that they suit every local CUDA build.
+- Base generation uses classifier-free guidance; distilled generation uses few steps and its guider fixes guidance_scale to 1.0. Do not pass a removed/unsupported guidance argument.
+- The official ComfyUI workflow describes the WanAnimate2ToVideo conditioning node and optional WanAnimate2Cache. Pose-cache use trades system RAM for lower latency. Model/precision assets vary by workflow.
+
+## License / territory gate
+
+The upstream repository and official Wan-AI model card declare Apache-2.0. No UK territorial exclusion was identified in the reviewed official terms. This adapter is recorded as allowed for Zoe's private, local personal use in the UK.
+
+Keep upstream code and weights external, downloaded by explicit user action or an owner-controlled local setup flow. Do not redistribute them inside Zoe. Recheck before distribution, public release, paid use, SaaS use or ZoeOS distribution. Model license statements are not a legal opinion.
+
+HunyuanVideo remains excluded for UK territory; Wav2Lip remains excluded under Zoe's project policy. This adapter must not alter either exclusion.
+
+## Implementation milestones
+
+1. **Registry/policy (current):** source URL, personal-use/UK flags, license recheck triggers and Diffusers security pin recorded.
+2. **Adapter contract:** typed request for reference image, driving-video path, prompt, output settings and model preset; validated paths and explicit selected adapter.
+3. **Dependency preflight:** Python/Torch/CUDA/attention backend, Diffusers version, checkpoint presence, component pairing, device memory and precision capability; report setup/validation states without claiming readiness.
+4. **Executor:** isolated environment, official modular pipeline loading, safe model cache paths, cancellation, bounded logs and cleanup.
+5. **Artifact validation:** actual video decode, frame/duration checks, metadata/provenance and failure handling.
+6. **Regression tests:** offline policy/contract tests, mocked pipeline contract tests, and hardware-specific smoke render. No GPU test is represented as passed until performed locally.
+7. **Studio autonomy:** local asset library, animation timeline, keyframe/clip assembly, retiming, compositing, rendering queue, project save/reopen and local prompt/character tools.
+
+## Readiness
+
+The registration in `config/upstreams.json` is policy metadata only. It does not install packages, download model files, add a runnable router backend, verify local GPU capacity or enable generation. Do not report this adapter as installed or generation-ready until milestones 2–6 pass.
