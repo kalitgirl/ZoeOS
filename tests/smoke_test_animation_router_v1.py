@@ -120,7 +120,17 @@ assert "InsightFace" in liveportrait.notes
 
 diffusers = UPSTREAMS["diffusers"]
 assert diffusers.repo_url == "https://github.com/huggingface/diffusers.git"
-assert diffusers.recommended_version == "0.40.0"
+assert diffusers.recommended_version == "0.42.1"
+assert "trust_remote_code bypass" in diffusers.notes
+
+wan_animate_2 = UPSTREAMS["wan_animate_2"]
+assert wan_animate_2.repo_url == "https://github.com/Wan-Video/Wan-Animate-2.git"
+assert wan_animate_2.redistribution == "do_not_bundle_upstream_code_or_weights"
+assert wan_animate_2.local_personal_enabled is True
+assert wan_animate_2.uk_personal_use_compatible is True
+assert wan_animate_2.requires_territory_confirmation is False
+assert wan_animate_2.recommended_model_family == "Wan2.2-Animate-2-14B"
+assert set(wan_animate_2.licence_recheck_triggers) == set(FUTURE_LICENCE_RECHECK_TRIGGERS)
 
 assert EXCLUDED_ADAPTERS["wav2lip"] == "excluded_until_public_license_changes_for_project_integration"
 
@@ -134,7 +144,8 @@ print(json.dumps({
     "ltx2_130_policy": "pass",
     "comfyui_0331_hold_with_0350_review": "pass",
     "canonical_upstream_urls": "pass",
-    "diffusers_0400_policy": "pass",
+    "diffusers_0421_security_policy": "pass",
+    "wan_animate_2_upstream_policy": "pass",
     "hardware_aware_selection": "pass",
     "known_empty_inventory": "pass",
     "legacy_adapter_routing": "pass",
