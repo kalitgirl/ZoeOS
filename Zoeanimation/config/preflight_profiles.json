@@ -35,6 +35,9 @@
       "version_distributions": [
         "diffusers"
       ],
+      "distribution_constraints": {
+        "diffusers": ">=0.40.0"
+      },
       "additional_requirements": [
         "python>=3.11",
         "torch==2.7.0",
