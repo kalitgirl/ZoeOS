@@ -40,6 +40,10 @@ HunyuanVideo remains excluded for UK territory; Wav2Lip remains excluded under Z
 6. **Regression tests:** offline policy/contract tests, mocked pipeline contract tests, and hardware-specific smoke render. No GPU test is represented as passed until performed locally.
 7. **Studio autonomy:** local asset library, animation timeline, keyframe/clip assembly, retiming, compositing, rendering queue, project save/reopen and local prompt/character tools.
 
+## Progress: dependency preflight profile added
+
+`config/preflight_profiles.json` now contains a read-only profile for the pinned Diffusers version and upstream Python/Torch stack. Offline tests cover expected dependency metadata and missing-package setup reporting. This checks distribution versions only; it does not confirm CUDA build, drivers, GPU memory, flash-attn, checkpoint component pairing or pipeline execution.
+
 ## Readiness
 
-The registration in `config/upstreams.json` is policy metadata only. It does not install packages, download model files, add a runnable router backend, verify local GPU capacity or enable generation. Do not report this adapter as installed or generation-ready until milestones 2–6 pass.
+The registry and preflight profile are policy/dependency metadata only. They do not install packages, download model files, add a runnable router backend, verify local GPU capacity or enable generation. Do not report this adapter as installed or generation-ready until milestones 2–6 pass.
