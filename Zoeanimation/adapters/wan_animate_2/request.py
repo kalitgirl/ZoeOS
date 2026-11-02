@@ -86,7 +86,7 @@ def prepare_request(request: WanAnimate2Request) -> WanAnimate2Plan:
         steps = 10 if request.preset == "distilled" else 40
     if type(steps) is not int or not 1 <= steps <= 100:
         raise ValueError("num_inference_steps must be an integer in range 1..100")
-    guidance = 1.0 if request.preset == "distilled" else 5.0
+    guidance = 1.0 if request.preset == "distilled" else 3.0
 
     image = _local_file(request.reference_image, "reference_image", IMAGE_SUFFIXES)
     video = _local_file(request.driving_video, "driving_video", VIDEO_SUFFIXES)
