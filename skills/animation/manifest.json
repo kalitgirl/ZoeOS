@@ -52,14 +52,14 @@
     "update_changelog": "Zoeanimation/updates/CHANGELOG.md",
     "core_isolation_policy": "routine_animation_updates_stay_under_Zoeanimation",
     "preferred_backends": [
-      "ltx2",
       "wan22",
       "comfyui",
       "diffusers"
     ],
     "conditional_backends": [
       "cogvideox",
-      "liveportrait"
+      "liveportrait",
+      "ltx2"
     ],
     "legacy_backends": [
       "ltx_video",
