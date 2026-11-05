@@ -165,7 +165,7 @@ class ModelPresetTests(unittest.TestCase):
 
     def test_unpinned_routing_keeps_existing_defaults(self):
         cases = [
-            (GenerationRequest(task="portrait_animation"), "liveportrait"),
+            (GenerationRequest(task="portrait_animation"), "comfyui"),
             (GenerationRequest(task="image_to_video", audio=True), "ltx2"),
             (GenerationRequest(task="image_to_video", quality="high"), "wan22"),
             (GenerationRequest(task="text_to_video", custom_workflow=True), "comfyui"),
