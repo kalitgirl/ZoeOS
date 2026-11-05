@@ -14,7 +14,7 @@
       "install_mode": "external_clone_or_upstream_download",
       "redistribution": "do_not_bundle_upstream_code_or_weights",
       "local_personal_enabled": true,
-      "recommended_version": "1.3.0",
+      "recommended_version": "1.6.0",
       "recommended_model_family": "LTX-2.5",
       "dependency_constraints": [
         "torch~=2.7",
@@ -29,7 +29,7 @@
         "saas",
         "zoeos_distribution"
       ],
-      "notes": "Preferred Lightricks backend. Use official upstream code and model downloads externally rather than redistributing them inside ZoeOS. LTX-2.x Community License dated 2026-08-11 grants a worldwide licence and expressly includes individual personal research, experimentation, learning, private study, hobby, recreational projects and personal entertainment as non-commercial purposes when unconnected to commercial activity. LTX-2 1.3.0 remains the current release and changes video pipeline returns to PipelineOutput and changes/removes several DFR and decoder APIs, so any executable Zoe LTX adapter must use result.video/result.audio fields, distilled-checkpoint DFR inputs and the current decode_video(keyframes=) interface. Reassess the licence before distribution, public release, paid use, SaaS use or ZoeOS distribution."
+      "notes": "Preferred Lightricks backend. Use official upstream code and model downloads externally rather than redistributing them inside ZoeOS. LTX-2.x Community License dated 2026-08-11 (amended 2026-10-29) grants a worldwide licence and expressly includes individual personal research, experimentation, learning, private study, hobby, recreational projects and personal entertainment as non-commercial purposes when unconnected to commercial activity; no UK territorial exclusion is stated. Preserve safety, watermark, disclosure, metadata and content-provenance features; do not disable or bypass them. Official LTX-2 repository release v1.6.0 on 2026-11-04 is the current code target for a future adapter. Its API changes include `create_initial_video_latent` and `create_initial_av_latents` now taking `pixel_shape=VideoPixelShape(...)`, `DiffusionStage.resident()` removed in favour of shared `active_weights`, and denoiser context arguments moving to `ModalitySpec.context` or per-call. A future adapter must target v1.6.0 APIs and preserve output disclosures. Reassess the licence before distribution, public release, paid use, SaaS use or ZoeOS distribution."
     },
     "ltx_video": {
       "name": "LTX-Video legacy",
@@ -72,9 +72,9 @@
       "repo_url": "https://github.com/zai-org/CogVideo.git",
       "install_mode": "external_clone_or_upstream_download",
       "redistribution": "upstream_managed",
-      "local_personal_enabled": true,
+      "local_personal_enabled": false,
       "dependency_constraints": [],
-      "uk_personal_use_compatible": true,
+      "uk_personal_use_compatible": false,
       "requires_territory_confirmation": false,
       "licence_recheck_triggers": [
         "distribution",
@@ -83,7 +83,7 @@
         "saas",
         "zoeos_distribution"
       ],
-      "notes": "Canonical official repository is now zai-org/CogVideo (the former THUDM URL redirects). Repository code is Apache-2.0. CogVideoX model parameters use the separate CogVideoX Model License, which grants a worldwide copyright licence, expressly permits academic research, and requires registration for commercial model use. No UK territorial exclusion was identified. Keep model terms separate from the code licence and recheck before non-research, commercial or distributed use."
+      "notes": "Canonical official repository is now zai-org/CogVideo (the former THUDM URL redirects). Repository code is Apache-2.0. CogVideoX model parameters use the separate CogVideoX Model License: it grants a worldwide, non-transferable, revocable, royalty-free copyright licence and expressly permits academic research, but does not clearly grant ordinary private hobby/personal use. No UK territorial exclusion is listed, yet UK location alone does not resolve the use-scope ambiguity. Keep this adapter disabled for Zoe’s personal-use policy until upstream clarifies or model terms change; commercial use requires registration. Keep model terms separate from the code licence."
     },
     "liveportrait": {
       "name": "LivePortrait",
@@ -101,7 +101,7 @@
         "saas",
         "zoeos_distribution"
       ],
-      "notes": "Canonical official repository is now KlingAIResearch/LivePortrait (the former KwaiVGI URL redirects). LivePortrait code is MIT. Its licence notice states that the InsightFace detection models are for non-commercial research purposes only; keep those model terms separate from the MIT code and replace/reassess that dependency before use outside the permitted non-commercial research context. No UK geographic exclusion was identified."
+      "notes": "Canonical official repository is now KlingAIResearch/LivePortrait (the former KwaiVGI URL redirects). LivePortrait code is MIT. Its licence notice states that default InsightFace detection models are for non-commercial research only, which does not expressly cover ordinary private hobby animation. No UK territorial exclusion is identified. Keep model terms separate from the MIT code and replace or clarify the detector-weight licence before relying on this adapter for non-research personal use."
     },
     "comfyui": {
       "name": "ComfyUI",
@@ -116,7 +116,7 @@
       "uk_personal_use_compatible": true,
       "requires_territory_confirmation": false,
       "licence_recheck_triggers": [],
-      "notes": "Use as a local workflow execution backend under GPL-3.0. Official v0.35.0 was released 2026-09-09 with Zoe-relevant LTXV generated-keyframe and Freeze Latent nodes, LTXV latent-guide support, Gemma4/quantized text-encoder fixes, HEVC video remux fixes, VideoTrim/VideoCrop nodes and WAN3-Prime support. Do not advance Zoe's tested recommendation from 0.33.1 yet: an upstream issue filed immediately after v0.35.0 reports a built-in video SamplerCustomAdvanced regression, and the previous 0.34.x hold had unresolved video regression concerns. Re-test Zoe video workflows before changing the recommended version."
+      "notes": "Use as a local workflow execution backend under GPL-3.0. Latest official v0.44.0 was released on 2026-11-04; Zoe-relevant changes include a VAE compute-dtype node, a fix for the LTX-2.5 diffusion-VAE decoder dtype crash, and ProRes/chroma-subsampling video export. Keep Zoe’s tested recommendation at 0.33.1 for now: v0.44.0 has a newly reported video-metadata FPS issue for variable-frame-rate/SPS-timed inputs (#17517; not reproduced), and the export/precision changes still need workflow regression testing. Treat 0.44.0 as a staged test candidate, not the installed or validated target."
     },
     "diffusers": {
       "name": "Hugging Face Diffusers",
@@ -170,7 +170,7 @@
         "torch==2.7.0",
         "torchvision==0.22.0",
         "torchaudio==2.7.0",
-        "diffusers>=0.40.0"
+        "diffusers>=0.42.1"
       ],
       "uk_personal_use_compatible": true,
       "requires_territory_confirmation": false,
