@@ -13,14 +13,14 @@
       "repo_url": "https://github.com/Lightricks/LTX-2.git",
       "install_mode": "external_clone_or_upstream_download",
       "redistribution": "do_not_bundle_upstream_code_or_weights",
-      "local_personal_enabled": true,
+      "local_personal_enabled": false,
       "recommended_version": "1.6.0",
       "recommended_model_family": "LTX-2.5",
       "dependency_constraints": [
         "torch~=2.7",
         "transformers>=5.8.0,<5.15"
       ],
-      "uk_personal_use_compatible": true,
+      "uk_personal_use_compatible": false,
       "requires_territory_confirmation": false,
       "licence_recheck_triggers": [
         "distribution",
@@ -29,7 +29,7 @@
         "saas",
         "zoeos_distribution"
       ],
-      "notes": "Preferred Lightricks backend. Use official upstream code and model downloads externally rather than redistributing them inside ZoeOS. LTX-2.x Community License dated 2026-08-11 (amended 2026-10-29) grants a worldwide licence and expressly includes individual personal research, experimentation, learning, private study, hobby, recreational projects and personal entertainment as non-commercial purposes when unconnected to commercial activity; no UK territorial exclusion is stated. Preserve safety, watermark, disclosure, metadata and content-provenance features; do not disable or bypass them. Official LTX-2 repository release v1.6.0 on 2026-11-04 is the current code target for a future adapter. v1.6.0 adds optional source-audio conditioning/refinement to IC-LoRA, fixes STG attention gating for video/audio, and adds typed segmented-media encoding including ProRes 4444. Its API changes include `create_initial_video_latent` and `create_initial_av_latents` now taking `pixel_shape=VideoPixelShape(...)`, `DiffusionStage.resident()` removed in favour of shared `active_weights`, and denoiser context arguments moving to `ModalitySpec.context` or per-call. A future adapter must target v1.6.0 APIs and preserve output disclosures. The current Zoe ComfyUI runner remains Wan2.2-based; no LTX render path is implemented. Reassess the licence before distribution, public release, paid use, SaaS use or ZoeOS distribution."
+      "notes": "Preferred Lightricks upstream target for a future adapter; use official code and weights externally, not bundled in ZoeOS. LTX-2.x Community License dated 2026-08-11 (amended 2026-10-29) expressly includes individual personal research, experimentation, learning, private study, hobby, recreational projects and personal entertainment as non-commercial purposes, and no UK territorial exclusion is stated. However Attachment A §20 separately restricts use in any product, service or application that directly competes with Lightricks' commercial products/services or is designed to replace/substitute its offerings in the market without a separate commercial license. Whether Zoe's private, local, non-distributed Animation Studio is in scope is unclear; keep LTX-2.5 conditional/disabled in routing pending written clarification. The current code target is official v1.6.0 (2026-11-04): optional source-audio conditioning/refinement for IC-LoRA, video/audio STG gating fix, typed segmented-media encoding including ProRes 4444, and API changes (`pixel_shape=VideoPixelShape(...)`, shared `active_weights`, denoiser context via `ModalitySpec.context`/per-call). Preserve all safety/security measures, disclosures, metadata, watermarking, content provenance and latent-disclosure features if integration is later cleared. Reassess before distribution, public release, paid use, SaaS or ZoeOS distribution."
     },
     "ltx_video": {
       "name": "LTX-Video legacy",
