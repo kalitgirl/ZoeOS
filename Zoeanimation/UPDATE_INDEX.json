@@ -30,7 +30,8 @@
   "preflight_scope": "recorded_dependency_compatibility_only",
   "conditional_backends": [
     "cogvideox",
-    "liveportrait"
+    "liveportrait",
+    "ltx2"
   ],
   "excluded_backends": [
     "hunyuanvideo",
