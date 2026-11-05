@@ -24,7 +24,12 @@ assert router.select(GenerationRequest(task="portrait_animation"), hardware).ada
 assert router.select(GenerationRequest(task="image_to_video", audio=True), hardware).adapter_id == "ltx2"
 assert router.select(GenerationRequest(task="image_to_video", quality="high"), hardware).adapter_id == "wan22"
 assert router.select(GenerationRequest(task="text_to_video", custom_workflow=True), hardware).adapter_id == "comfyui"
-assert router.select(GenerationRequest(task="image_to_video", preferred_adapter="cogvideox"), hardware).adapter_id == "cogvideox"
+try:
+    router.select(GenerationRequest(task="image_to_video", preferred_adapter="cogvideox"), hardware)
+except RuntimeError:
+    pass
+else:
+    raise AssertionError("CogVideoX unexpectedly routed for private personal use without clear model permission")
 
 chain = router.fallback_chain(GenerationRequest(task="image_to_video"), hardware)
 assert chain[0] in {"ltx2", "wan22"}
@@ -98,25 +103,31 @@ assert registry["excluded_adapters"]["hunyuanvideo"] == "uk_territory_excluded_b
 ltx2 = UPSTREAMS["ltx2"]
 assert ltx2.repo_url == "https://github.com/Lightricks/LTX-2.git"
 assert ltx2.redistribution == "do_not_bundle_upstream_code_or_weights"
-assert ltx2.recommended_version == "1.3.0"
+assert ltx2.recommended_version == "1.6.0"
 assert ltx2.recommended_model_family == "LTX-2.5"
 assert "torch~=2.7" in ltx2.dependency_constraints
 assert "transformers>=5.8.0,<5.15" in ltx2.dependency_constraints
 assert ltx2.uk_personal_use_compatible is True
+assert "2026-10-29" in ltx2.notes and "watermark" in ltx2.notes
 assert ltx2.licence_recheck_triggers == FUTURE_LICENCE_RECHECK_TRIGGERS
 
 comfyui = UPSTREAMS["comfyui"]
 assert comfyui.repo_url == "https://github.com/Comfy-Org/ComfyUI.git"
 assert comfyui.recommended_version == "0.33.1"
 assert "torch>=2.7" in comfyui.dependency_constraints
-assert "v0.35.0" in comfyui.notes
+assert "v0.44.0" in comfyui.notes
 
 # Track canonical upstream repository moves without changing adapter IDs.
 cogvideox = UPSTREAMS["cogvideox"]
 assert cogvideox.repo_url == "https://github.com/zai-org/CogVideo.git"
+assert cogvideox.local_personal_enabled is False
+assert cogvideox.uk_personal_use_compatible is False
+assert "academic research" in cogvideox.notes and "private hobby" in cogvideox.notes
 liveportrait = UPSTREAMS["liveportrait"]
 assert liveportrait.repo_url == "https://github.com/KlingAIResearch/LivePortrait.git"
 assert "InsightFace" in liveportrait.notes
+assert "non-commercial research" in liveportrait.notes
+assert "UK territorial exclusion" in liveportrait.notes
 
 diffusers = UPSTREAMS["diffusers"]
 assert diffusers.repo_url == "https://github.com/huggingface/diffusers.git"
@@ -141,8 +152,8 @@ print(json.dumps({
     "hunyuan_uk_exclusion": "pass",
     "legacy_hunyuan_override_blocked": "pass",
     "ltx2_external_upstream_contract": "pass",
-    "ltx2_130_policy": "pass",
-    "comfyui_0331_hold_with_0350_review": "pass",
+    "ltx2_160_policy": "pass",
+    "comfyui_0331_hold_with_0440_review": "pass",
     "canonical_upstream_urls": "pass",
     "diffusers_0421_security_policy": "pass",
     "wan_animate_2_upstream_policy": "pass",
