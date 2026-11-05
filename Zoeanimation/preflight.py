@@ -233,10 +233,19 @@ def inspect_environment(
         checks.append(Check("packaging", "needs_setup", "Install Zoeanimation/requirements-preflight.txt in the selected backend environment"))
         return finish()
 
+    target: Version | None = None
     try:
-        target = Version(recommended)
-        if target.is_prerelease or target.is_devrelease or target.local is not None:
-            raise ValueError("A stable public recommended version is required")
+        # Some adapter registry versions are dated model revisions rather than
+        # PEP 440 package versions. Parse a semantic target only when at least
+        # one distribution is pinned to recommended_version or source_version
+        # is compared against that target.
+        needs_pinned_target = source is not None or any(
+            distribution not in distribution_constraints for distribution in distributions
+        )
+        if needs_pinned_target:
+            target = Version(recommended)
+            if target.is_prerelease or target.is_devrelease or target.local is not None:
+                raise ValueError("A stable public recommended version is required")
         for distribution in distributions:
             req = Requirement(distribution)
             if req.url or req.extras or req.marker or str(req.specifier):
@@ -269,6 +278,9 @@ def inspect_environment(
             checks.append(Check(name, "needs_validation", "Installed metadata has no valid version", required=required))
             return
         if pinned:
+            if target is None:
+                checks.append(Check(name, "blocked", "No semantic target is available for this pinned version check", value, required))
+                return
             matches = parsed == target
             status = "passed" if matches else "needs_validation"
             detail = "Declared version matches the registry target" if matches else "Version differs from the registry target; validate it before promotion"
