@@ -91,6 +91,11 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(report.status, "blocked")
         self.assertFalse(report.dependency_checks_passed)
 
+    def test_liveportrait_private_personal_use_policy_blocks_preflight(self):
+        report = self.inspect("liveportrait")
+        self.assertEqual(report.status, "blocked")
+        self.assertFalse(report.dependency_checks_passed)
+
     def test_wan_animate_2_missing_torch_is_needs_setup(self):
         del self.versions["torch"]
         report = self.inspect("wan_animate_2")
