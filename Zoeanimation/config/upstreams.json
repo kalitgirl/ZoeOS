@@ -90,9 +90,9 @@
       "repo_url": "https://github.com/KlingAIResearch/LivePortrait.git",
       "install_mode": "external_clone_or_upstream_download",
       "redistribution": "upstream_managed",
-      "local_personal_enabled": true,
+      "local_personal_enabled": false,
       "dependency_constraints": [],
-      "uk_personal_use_compatible": true,
+      "uk_personal_use_compatible": false,
       "requires_territory_confirmation": false,
       "licence_recheck_triggers": [
         "distribution",
@@ -101,7 +101,7 @@
         "saas",
         "zoeos_distribution"
       ],
-      "notes": "Canonical official repository is now KlingAIResearch/LivePortrait (the former KwaiVGI URL redirects). LivePortrait code is MIT. Its licence notice states that default InsightFace detection models are for non-commercial research only, which does not expressly cover ordinary private hobby animation. No UK territorial exclusion is identified. Keep model terms separate from the MIT code and replace or clarify the detector-weight licence before relying on this adapter for non-research personal use."
+      "notes": "Canonical official repository is now KlingAIResearch/LivePortrait (the former KwaiVGI URL redirects). LivePortrait code is MIT. Its licence notice states that default InsightFace detection models are for non-commercial research only, which does not expressly cover ordinary private hobby animation. No UK territorial exclusion is identified. Keep this adapter disabled/conditional for Zoe's private personal-use policy until the detector weights are replaced with a clearly permitted alternative or upstream provides explicit permission; code and model terms remain separate."
     },
     "comfyui": {
       "name": "ComfyUI",
