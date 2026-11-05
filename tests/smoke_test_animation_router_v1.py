@@ -21,7 +21,7 @@ hardware = HardwareProfile(
 )
 
 assert router.select(GenerationRequest(task="portrait_animation"), hardware).adapter_id == "comfyui"
-assert router.select(GenerationRequest(task="image_to_video", audio=True), hardware).adapter_id == "ltx2"
+assert router.select(GenerationRequest(task="image_to_video", audio=True), hardware).adapter_id == "wan22"
 assert router.select(GenerationRequest(task="image_to_video", quality="high"), hardware).adapter_id == "wan22"
 assert router.select(GenerationRequest(task="text_to_video", custom_workflow=True), hardware).adapter_id == "comfyui"
 cogvideox_preference_fallback = router.select(
@@ -30,7 +30,7 @@ cogvideox_preference_fallback = router.select(
 assert cogvideox_preference_fallback.adapter_id != "cogvideox", "CogVideoX unexpectedly routed for private personal use without clear model permission"
 
 chain = router.fallback_chain(GenerationRequest(task="image_to_video"), hardware)
-assert chain[0] in {"ltx2", "wan22"}
+assert chain[0] == "wan22"
 assert "hunyuanvideo" not in chain
 assert "wav2lip" not in chain
 assert set(EXCLUDED_ADAPTERS) == {"hunyuanvideo", "wav2lip"}
@@ -105,7 +105,10 @@ assert ltx2.recommended_version == "1.6.0"
 assert ltx2.recommended_model_family == "LTX-2.5"
 assert "torch~=2.7" in ltx2.dependency_constraints
 assert "transformers>=5.8.0,<5.15" in ltx2.dependency_constraints
-assert ltx2.uk_personal_use_compatible is True
+assert ltx2.local_personal_enabled is False
+assert ltx2.uk_personal_use_compatible is False
+assert "Attachment A" in ltx2.notes and "§20" in ltx2.notes
+assert "private, local, non-distributed" in ltx2.notes
 assert "2026-10-29" in ltx2.notes and "watermark" in ltx2.notes
 assert ltx2.licence_recheck_triggers == FUTURE_LICENCE_RECHECK_TRIGGERS
 
@@ -158,7 +161,7 @@ print(json.dumps({
     "hunyuan_uk_exclusion": "pass",
     "legacy_hunyuan_override_blocked": "pass",
     "ltx2_external_upstream_contract": "pass",
-    "ltx2_160_policy": "pass",
+    "ltx2_160_conditional_policy": "pass",
     "comfyui_0331_hold_with_0440_review": "pass",
     "canonical_upstream_urls": "pass",
     "diffusers_0421_security_policy": "pass",
