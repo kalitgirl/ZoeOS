@@ -20,7 +20,7 @@ hardware = HardwareProfile(
     installed_adapters=frozenset({"ltx2", "wan22", "cogvideox", "comfyui", "liveportrait", "diffusers", "hunyuanvideo"}),
 )
 
-assert router.select(GenerationRequest(task="portrait_animation"), hardware).adapter_id == "liveportrait"
+assert router.select(GenerationRequest(task="portrait_animation"), hardware).adapter_id == "comfyui"
 assert router.select(GenerationRequest(task="image_to_video", audio=True), hardware).adapter_id == "ltx2"
 assert router.select(GenerationRequest(task="image_to_video", quality="high"), hardware).adapter_id == "wan22"
 assert router.select(GenerationRequest(task="text_to_video", custom_workflow=True), hardware).adapter_id == "comfyui"
@@ -128,6 +128,14 @@ assert liveportrait.repo_url == "https://github.com/KlingAIResearch/LivePortrait
 assert "InsightFace" in liveportrait.notes
 assert "non-commercial research" in liveportrait.notes
 assert "UK territorial exclusion" in liveportrait.notes
+assert liveportrait.local_personal_enabled is False
+assert liveportrait.uk_personal_use_compatible is False
+try:
+    router.select(GenerationRequest(task="portrait_animation", preferred_adapter="liveportrait"), hardware)
+except RuntimeError:
+    pass
+else:
+    raise AssertionError("LivePortrait unexpectedly routed with research-only InsightFace detector weights")
 
 diffusers = UPSTREAMS["diffusers"]
 assert diffusers.repo_url == "https://github.com/huggingface/diffusers.git"
@@ -147,6 +155,8 @@ assert EXCLUDED_ADAPTERS["wav2lip"] == "excluded_until_public_license_changes_fo
 
 print(json.dumps({
     "animation_router_v1": "pass",
+    "portrait_animation_comfyui_fallback": "pass",
+    "liveportrait_personal_use_blocked": "pass",
     "zoeanimation_module_boundary": "pass",
     "isolated_upstream_registry": "pass",
     "hunyuan_uk_exclusion": "pass",
