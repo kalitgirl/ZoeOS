@@ -23,6 +23,10 @@ class PreflightTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        # Dependency tests inject an eligible policy; the committed policy gate
+        # is tested separately and remains disabled pending license clarification.
+        self.registry["upstreams"]["ltx2"]["local_personal_enabled"] = True
+        self.registry["upstreams"]["ltx2"]["uk_personal_use_compatible"] = True
         self.profiles = json.loads(PROFILES.read_text(encoding="utf-8"))
         self.registry_path = self.root / "registry.json"
         self.profiles_path = self.root / "profiles.json"
@@ -58,7 +62,7 @@ class PreflightTests(unittest.TestCase):
         (path / "comfyui_version.py").write_text(text, encoding="utf-8")
         return path
 
-    def test_matching_ltx_is_dependency_pass_only(self):
+    def test_matching_ltx_dependencies_pass_only_when_policy_is_injected(self):
         report = self.inspect()
         self.assertTrue(report.dependency_checks_passed)
         data = report.to_dict()
@@ -69,6 +73,14 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(data["observation"], "injected_inventory")
         self.assertIn("model_weights_and_checkpoint_encoder_pairing", data["not_verified"])
         self.assertEqual(json.loads(json.dumps(data))["status"], "passed")
+
+    def test_ltx2_competing_application_policy_blocks_preflight(self):
+        self.registry["upstreams"]["ltx2"]["local_personal_enabled"] = False
+        self.registry["upstreams"]["ltx2"]["uk_personal_use_compatible"] = False
+        report = self.inspect("ltx2")
+        self.assertEqual(report.status, "blocked")
+        self.assertFalse(report.dependency_checks_passed)
+        self.assertEqual(report.checks[0].name, "project_policy")
 
     def test_matching_diffusers(self):
         self.assertTrue(self.inspect("diffusers").dependency_checks_passed)
@@ -286,10 +298,12 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(report, repeated)
         self.assertEqual(before, self.registry_path.read_bytes())
 
-    def test_committed_registry_works_without_changing_targets(self):
+    def test_committed_registry_keeps_ltx2_policy_gate_without_state_changes(self):
         report = inspect_environment("ltx2", version_reader=self.reader)
-        self.assertTrue(report.dependency_checks_passed)
+        self.assertEqual(report.status, "blocked")
+        self.assertFalse(report.dependency_checks_passed)
         self.assertEqual(report.registry_sha256, hashlib.sha256(REGISTRY.read_bytes()).hexdigest())
+        self.assertFalse(report.to_dict()["state_modified"])
 
     def test_cli_without_packaging_returns_setup_not_traceback(self):
         run = subprocess.run([sys.executable, "-S", str(ROOT / "Zoeanimation/preflight.py"), "diffusers"], cwd=self.root, capture_output=True, text=True, timeout=15)
