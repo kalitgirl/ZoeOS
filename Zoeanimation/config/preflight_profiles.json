@@ -36,7 +36,7 @@
         "diffusers"
       ],
       "distribution_constraints": {
-        "diffusers": ">=0.40.0"
+        "diffusers": ">=0.42.1"
       },
       "additional_requirements": [
         "python>=3.11",
