@@ -80,6 +80,17 @@ class PreflightTests(unittest.TestCase):
             self.assertTrue(any(c.name == name and c.status == "passed" and c.installed == version for c in report.checks))
         self.assertFalse(report.to_dict()["generation_ready"])
 
+    def test_wan_animate_2_requires_diffusers_security_target(self):
+        self.versions["diffusers"] = "0.42.0"
+        report = self.inspect("wan_animate_2")
+        self.assertTrue(any(c.name == "diffusers" and c.status == "blocked" and c.installed == "0.42.0" and c.required == ">=0.42.1" for c in report.checks))
+        self.assertFalse(report.dependency_checks_passed)
+
+    def test_cogvideox_private_personal_use_policy_blocks_preflight(self):
+        report = self.inspect("cogvideox")
+        self.assertEqual(report.status, "blocked")
+        self.assertFalse(report.dependency_checks_passed)
+
     def test_wan_animate_2_missing_torch_is_needs_setup(self):
         del self.versions["torch"]
         report = self.inspect("wan_animate_2")
