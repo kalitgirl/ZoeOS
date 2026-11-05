@@ -24,12 +24,10 @@ assert router.select(GenerationRequest(task="portrait_animation"), hardware).ada
 assert router.select(GenerationRequest(task="image_to_video", audio=True), hardware).adapter_id == "ltx2"
 assert router.select(GenerationRequest(task="image_to_video", quality="high"), hardware).adapter_id == "wan22"
 assert router.select(GenerationRequest(task="text_to_video", custom_workflow=True), hardware).adapter_id == "comfyui"
-try:
-    router.select(GenerationRequest(task="image_to_video", preferred_adapter="cogvideox"), hardware)
-except RuntimeError:
-    pass
-else:
-    raise AssertionError("CogVideoX unexpectedly routed for private personal use without clear model permission")
+cogvideox_preference_fallback = router.select(
+    GenerationRequest(task="image_to_video", preferred_adapter="cogvideox"), hardware
+)
+assert cogvideox_preference_fallback.adapter_id != "cogvideox", "CogVideoX unexpectedly routed for private personal use without clear model permission"
 
 chain = router.fallback_chain(GenerationRequest(task="image_to_video"), hardware)
 assert chain[0] in {"ltx2", "wan22"}
@@ -130,12 +128,10 @@ assert "non-commercial research" in liveportrait.notes
 assert "UK territorial exclusion" in liveportrait.notes
 assert liveportrait.local_personal_enabled is False
 assert liveportrait.uk_personal_use_compatible is False
-try:
-    router.select(GenerationRequest(task="portrait_animation", preferred_adapter="liveportrait"), hardware)
-except RuntimeError:
-    pass
-else:
-    raise AssertionError("LivePortrait unexpectedly routed with research-only InsightFace detector weights")
+liveportrait_preference_fallback = router.select(
+    GenerationRequest(task="portrait_animation", preferred_adapter="liveportrait"), hardware
+)
+assert liveportrait_preference_fallback.adapter_id == "comfyui", "LivePortrait must fall back to ComfyUI while its detector weights are conditional"
 
 diffusers = UPSTREAMS["diffusers"]
 assert diffusers.repo_url == "https://github.com/huggingface/diffusers.git"
@@ -156,7 +152,7 @@ assert EXCLUDED_ADAPTERS["wav2lip"] == "excluded_until_public_license_changes_fo
 print(json.dumps({
     "animation_router_v1": "pass",
     "portrait_animation_comfyui_fallback": "pass",
-    "liveportrait_personal_use_blocked": "pass",
+    "liveportrait_personal_use_fallback": "pass",
     "zoeanimation_module_boundary": "pass",
     "isolated_upstream_registry": "pass",
     "hunyuan_uk_exclusion": "pass",
