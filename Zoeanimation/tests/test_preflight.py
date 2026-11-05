@@ -191,9 +191,12 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(self.inspect().status, "blocked")
 
     def test_missing_profile_is_not_ready(self):
-        for adapter in ["wan21", "wan22", "ltx_video", "liveportrait", "cogvideox"]:
+        for adapter in ["wan21", "wan22", "ltx_video"]:
             with self.subTest(adapter=adapter):
                 self.assertEqual(self.inspect(adapter).status, "needs_validation")
+        for adapter in ["liveportrait", "cogvideox"]:
+            with self.subTest(adapter=adapter):
+                self.assertEqual(self.inspect(adapter).status, "blocked")
 
     def test_malformed_registry_and_duplicate_keys_fail_closed(self):
         for text in ["{", "[]", '{"schema_version":2,"schema_version":1}', '{"schema_version":true}', "x" * 1_000_001]:
