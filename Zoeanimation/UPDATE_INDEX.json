@@ -28,7 +28,7 @@
   "preflight_requirements": "Zoeanimation/requirements-preflight.txt",
   "preflight_tests": "Zoeanimation/tests/test_preflight.py",
   "preflight_scope": "recorded_dependency_compatibility_only",
-  "conditional_backends": [],
+  "conditional_backends": ["cogvideox"],
   "excluded_backends": ["hunyuanvideo", "wav2lip"],
   "update_policy": "Prefer changes under Zoeanimation for routine animation updates. Change the ZoeOS bridge only when the stable Zoe Animation sub-skill interface contract changes.",
   "third_party_policy": "Use official upstream code and weights externally; do not vendor by default.",
