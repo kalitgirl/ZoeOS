@@ -26,11 +26,5 @@ jobs:
         run: python -m compileall -q zoeos_integration/research_feed.py zoeos_integration/research_classification.py zoeos_integration/research_evidence.py zoeos_integration/research_pipeline.py zoeos_integration/research_history.py zoeos_integration/research_cycle.py zoeos_integration/evolution_research.py
       - name: Run offline research tests
         run: |
-          python -m unittest -v \
-            tests.test_evolution_research \
-            tests.test_research_evidence \
-            tests.test_research_feed \
-            tests.test_research_classification \
-            tests.test_research_pipeline \
-            tests.test_research_history \
-            tests.test_research_cycle
+          python -m unittest discover -s tests -p 'test_research_*.py' -v
+          python -m unittest discover -s tests -p 'test_evolution_research.py' -v
