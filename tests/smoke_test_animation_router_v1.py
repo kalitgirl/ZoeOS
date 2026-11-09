@@ -116,7 +116,7 @@ comfyui = UPSTREAMS["comfyui"]
 assert comfyui.repo_url == "https://github.com/Comfy-Org/ComfyUI.git"
 assert comfyui.recommended_version == "0.33.1"
 assert "torch>=2.7" in comfyui.dependency_constraints
-assert "v0.44.0" in comfyui.notes
+assert "v0.44.0" in comfyui.notes and "v0.44.2" in comfyui.notes
 
 # Track canonical upstream repository moves without changing adapter IDs.
 cogvideox = UPSTREAMS["cogvideox"]
