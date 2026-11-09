@@ -62,6 +62,9 @@ class ExecutorContractTests(unittest.TestCase):
         fake_diffusers = types.ModuleType("diffusers")
         fake_diffusers.ModularPipeline = object
         fake_utils = types.ModuleType("diffusers.utils")
+        fake_utils.export_to_video = lambda *args, **kwargs: None
+        fake_utils.load_image = lambda path: ("image", path)
+        fake_utils.load_video = lambda path, return_fps: (["frames"], 25)
         with patch.dict(sys.modules, {"torch": fake_torch, "diffusers": fake_diffusers, "diffusers.utils": fake_utils}):
             with self.assertRaisesRegex(RuntimeError, "CUDA was selected"):
                 execute_plan(self.plan, self.root / "cuda-result.mp4", device="cuda", confirm_model_load=True)
