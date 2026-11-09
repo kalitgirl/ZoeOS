@@ -9,6 +9,7 @@ from zoeos_integration.canonical_identity import (
     CanonicalIdentity, EmbodimentRequest, validate_embodiment,
 )
 from zoeos_integration.character_mesh import MeshSnapshot
+from zoeos_integration.motion_personality import MotionStyle
 
 
 def prepare_controller_commands(
@@ -17,6 +18,7 @@ def prepare_controller_commands(
     *,
     avatar_asset_sha256: str,
     voice_asset_sha256: str,
+    motion: MotionStyle | None = None,
 ) -> dict:
     if snapshot.audit.get("character_simulation") is not True:
         raise ValueError("trusted character mesh snapshot required")
@@ -40,6 +42,14 @@ def prepare_controller_commands(
             "expression": validated["expression"],
             "gesture": validated["gesture"],
         },
+        "motion": ({
+            "posture": motion.posture,
+            "locomotion": motion.locomotion,
+            "gesture": motion.gesture,
+            "gaze": motion.gaze,
+            "tempo": motion.tempo,
+            "gesture_intensity": motion.gesture_intensity,
+        } if motion is not None else None),
         "voice": {
             "asset_sha256": validated["voice_asset_sha256"],
             "delivery": validated["delivery"],
