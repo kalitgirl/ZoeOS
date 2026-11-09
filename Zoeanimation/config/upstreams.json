@@ -14,7 +14,7 @@
       "install_mode": "external_clone_or_upstream_download",
       "redistribution": "do_not_bundle_upstream_code_or_weights",
       "local_personal_enabled": false,
-      "recommended_version": "1.6.0",
+      "recommended_version": "1.6.1",
       "recommended_model_family": "LTX-2.5",
       "dependency_constraints": [
         "torch~=2.7",
@@ -29,7 +29,7 @@
         "saas",
         "zoeos_distribution"
       ],
-      "notes": "Preferred Lightricks upstream target for a future adapter; use official code and weights externally, not bundled in ZoeOS. LTX-2.x Community License dated 2026-08-11 (amended 2026-10-29) expressly includes individual personal research, experimentation, learning, private study, hobby, recreational projects and personal entertainment as non-commercial purposes, and no UK territorial exclusion is stated. However Attachment A §20 separately restricts use in any product, service or application that directly competes with Lightricks' commercial products/services or is designed to replace/substitute its offerings in the market without a separate commercial license. Whether Zoe's private, local, non-distributed Animation Studio is in scope is unclear; keep LTX-2.5 conditional/disabled in routing pending written clarification. The current code target is official v1.6.0 (2026-11-04): optional source-audio conditioning/refinement for IC-LoRA, video/audio STG gating fix, typed segmented-media encoding including ProRes 4444, and API changes (`pixel_shape=VideoPixelShape(...)`, shared `active_weights`, denoiser context via `ModalitySpec.context`/per-call). Preserve all safety/security measures, disclosures, metadata, watermarking, content provenance and latent-disclosure features if integration is later cleared. Reassess before distribution, public release, paid use, SaaS or ZoeOS distribution."
+      "notes": "Preferred Lightricks upstream target for a future adapter; use official code and weights externally, not bundled in ZoeOS. LTX-2.x Community License dated 2026-08-11 (amended 2026-10-29) expressly includes individual personal research, experimentation, learning, private study, hobby, recreational projects and personal entertainment as non-commercial purposes, and no UK territorial exclusion is stated. However Attachment A §20 separately restricts use in any product, service or application that directly competes with Lightricks' commercial products/services or is designed to replace/substitute its offerings in the market without a separate commercial license. Whether Zoe's private, local, non-distributed Animation Studio is in scope is unclear; keep LTX-2.5 conditional/disabled in routing pending written clarification. The current code target is official v1.6.1 (2026-11-05): adds SMPTE ST 2065-1/AP0 EXR input/output support for HDR colour workflows, changes the Python caller contract for Dub-It and TI2VidTwoStagesHQ so callers should wrap inference in torch.inference_mode(), clamps sub-black AP1 HDR values correctly, and fuses bias-free linear+tanh GELU for LTX-2.5. Preserve all safety/security measures, disclosures, metadata, watermarking, content provenance and latent-disclosure features if integration is later cleared. Reassess before distribution, public release, paid use, SaaS or ZoeOS distribution."
     },
     "ltx_video": {
       "name": "LTX-Video legacy",
@@ -116,7 +116,7 @@
       "uk_personal_use_compatible": true,
       "requires_territory_confirmation": false,
       "licence_recheck_triggers": [],
-      "notes": "Use as a local workflow execution backend under GPL-3.0. Latest official v0.44.0 was released on 2026-11-04; Zoe-relevant changes include a VAE compute-dtype node, a fix for the LTX-2.5 diffusion-VAE decoder dtype crash, and ProRes/chroma-subsampling video export. Keep Zoe’s tested recommendation at 0.33.1 for now: v0.44.0 has a newly reported video-metadata FPS issue for variable-frame-rate/SPS-timed inputs (#17517; not reproduced), and the export/precision changes still need workflow regression testing. Treat 0.44.0 as a staged test candidate, not the installed or validated target."
+      "notes": "Use as a local workflow execution backend under GPL-3.0. Latest official v0.44.0 was released on 2026-11-04; Zoe-relevant changes include a VAE compute-dtype node, a fix for the LTX-2.5 diffusion-VAE decoder dtype crash, and ProRes/chroma-subsampling video export. Keep Zoe’s tested recommendation at 0.33.1: an upstream issue filed 2026-11-08 (#17618) reports LTXVImgToVideo first-frame anchoring broken in v0.44.x, with roughly the first 30 frames black. This is a Potential Bug report, not yet reproduced or fixed; v0.44.0 remains a staged test candidate, not the installed or validated target."
     },
     "diffusers": {
       "name": "Hugging Face Diffusers",
