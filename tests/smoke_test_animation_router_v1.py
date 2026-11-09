@@ -101,7 +101,7 @@ assert registry["excluded_adapters"]["hunyuanvideo"] == "uk_territory_excluded_b
 ltx2 = UPSTREAMS["ltx2"]
 assert ltx2.repo_url == "https://github.com/Lightricks/LTX-2.git"
 assert ltx2.redistribution == "do_not_bundle_upstream_code_or_weights"
-assert ltx2.recommended_version == "1.6.0"
+assert ltx2.recommended_version == "1.6.1"
 assert ltx2.recommended_model_family == "LTX-2.5"
 assert "torch~=2.7" in ltx2.dependency_constraints
 assert "transformers>=5.8.0,<5.15" in ltx2.dependency_constraints
@@ -123,7 +123,8 @@ cogvideox = UPSTREAMS["cogvideox"]
 assert cogvideox.repo_url == "https://github.com/zai-org/CogVideo.git"
 assert cogvideox.local_personal_enabled is False
 assert cogvideox.uk_personal_use_compatible is False
-assert "academic research" in cogvideox.notes and "private hobby" in cogvideox.notes
+assert "CogVideoX-2B" in cogvideox.notes and "Apache-2.0" in cogvideox.notes
+assert "CogVideoX-5B" in cogvideox.notes and "academic research" in cogvideox.notes and "private hobby" in cogvideox.notes
 liveportrait = UPSTREAMS["liveportrait"]
 assert liveportrait.repo_url == "https://github.com/KlingAIResearch/LivePortrait.git"
 assert "InsightFace" in liveportrait.notes
@@ -161,9 +162,10 @@ print(json.dumps({
     "hunyuan_uk_exclusion": "pass",
     "legacy_hunyuan_override_blocked": "pass",
     "ltx2_external_upstream_contract": "pass",
-    "ltx2_160_conditional_policy": "pass",
+    "ltx2_161_conditional_policy": "pass",
     "comfyui_0331_hold_with_0440_review": "pass",
     "canonical_upstream_urls": "pass",
+    "cogvideox_model_variant_license_split": "pass",
     "diffusers_0421_security_policy": "pass",
     "wan_animate_2_upstream_policy": "pass",
     "hardware_aware_selection": "pass",
