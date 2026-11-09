@@ -7,11 +7,28 @@
   "user_surface": "single_chatbox",
   "status": "registered",
   "independent_app": false,
-  "inputs": ["image", "video", "audio", "text", "3d_model"],
-  "outputs": ["animation", "video", "preview"],
+  "inputs": [
+    "image",
+    "video",
+    "audio",
+    "text",
+    "3d_model"
+  ],
+  "outputs": [
+    "animation",
+    "video",
+    "preview"
+  ],
   "requires_internet": false,
-  "permissions": ["files.read", "models.use", "workspace.write"],
-  "tests": ["tests/smoke_test_v080.py", "tests/smoke_test_animation_router_v1.py"],
+  "permissions": [
+    "files.read",
+    "models.use",
+    "workspace.write"
+  ],
+  "tests": [
+    "tests/smoke_test_v080.py",
+    "tests/smoke_test_animation_router_v1.py"
+  ],
   "entrypoint": "zoe_animation.router.GeneratorRouter",
   "metadata": {
     "component_type": "sub_skill",
@@ -24,7 +41,9 @@
     "upstream_registry": "Zoeanimation/config/upstreams.json",
     "model_preset_registry": "Zoeanimation/config/model_presets.json",
     "model_plan_entrypoint": "Zoeanimation.model_presets.prepare_model_plan",
-    "registered_model_presets": ["wan22_lightx2v_4step_uncensored"],
+    "registered_model_presets": [
+      "wan22_lightx2v_4step_uncensored"
+    ],
     "model_profiles": "Zoeanimation/config/model_profiles.json",
     "model_profile_entrypoint": "Zoeanimation.model_profiles.inspect_profile",
     "runtime_entrypoint": "Zoeanimation.runner.AnimationRunner",
@@ -32,10 +51,24 @@
     "update_index": "Zoeanimation/UPDATE_INDEX.json",
     "update_changelog": "Zoeanimation/updates/CHANGELOG.md",
     "core_isolation_policy": "routine_animation_updates_stay_under_Zoeanimation",
-    "preferred_backends": ["ltx2", "wan22", "liveportrait", "comfyui", "cogvideox", "diffusers"],
-    "conditional_backends": [],
-    "legacy_backends": ["ltx_video", "wan21"],
-    "excluded_backends": ["hunyuanvideo", "wav2lip"],
+    "preferred_backends": [
+      "wan22",
+      "comfyui",
+      "diffusers"
+    ],
+    "conditional_backends": [
+      "cogvideox",
+      "liveportrait",
+      "ltx2"
+    ],
+    "legacy_backends": [
+      "ltx_video",
+      "wan21"
+    ],
+    "excluded_backends": [
+      "hunyuanvideo",
+      "wav2lip"
+    ],
     "territory_confirmation_required_for": []
   }
 }

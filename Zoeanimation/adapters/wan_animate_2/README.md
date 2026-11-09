@@ -1,0 +1,57 @@
+# Wan-Animate-2 optional adapter foundation
+
+Zoe Animation Studio is beginning an adapter for the official [Wan-Video/Wan-Animate-2](https://github.com/Wan-Video/Wan-Animate-2) model family. This is an integration specification and policy registration, **not yet an executable renderer**.
+
+## Intended Zoe workflow
+
+- Reference input: the canonical Zoe character image, with framing and identity settings held stable.
+- Motion input: a user-selected driving video.
+- Prompt input: a local prompt describing Zoe's look and desired camera viewpoint.
+- Output: a locally generated video artifact with provenance, validated frame count, dimensions, codec/container, and playback/download handling.
+- Default preset: distilled checkpoint for fewer denoising steps; base checkpoint is a quality option.
+- Fallback: keep the existing Wan2.2-Animate-14B character-animation/replacement workflow independently selectable. Never silently swap the selected model.
+
+## Official integration facts
+
+- Upstream source: https://github.com/Wan-Video/Wan-Animate-2
+- Official model: https://huggingface.co/Wan-AI/Wan2.2-Animate-2-14B
+- Diffusers guide: https://huggingface.co/docs/diffusers/main/en/api/pipelines/wan_animate_2
+- ComfyUI official template: https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_wan_animate2.json
+- Diffusers 0.40.0 introduced this model as **Modular Diffusers blocks**, not a conventional `DiffusionPipeline`. Use the current ModularPipeline interface documented upstream; do not assume a `WanAnimate2Pipeline` class.
+- Upstream Python install instructions currently specify Python 3.11 and Torch 2.7.0 / torchvision 0.22.0 / torchaudio 2.7.0, plus flash-attn. Treat these as upstream installation inputs, not proof that they suit every local CUDA build.
+- Base generation uses classifier-free guidance; distilled generation uses few steps and its guider fixes guidance_scale to 1.0. Do not pass a removed/unsupported guidance argument.
+- The official ComfyUI workflow describes the WanAnimate2ToVideo conditioning node and optional WanAnimate2Cache. Pose-cache use trades system RAM for lower latency. Model/precision assets vary by workflow.
+
+## License / territory gate
+
+The upstream repository and official Wan-AI model card declare Apache-2.0. No UK territorial exclusion was identified in the reviewed official terms. This adapter is recorded as allowed for Zoe's private, local personal use in the UK.
+
+Keep upstream code and weights external, downloaded by explicit user action or an owner-controlled local setup flow. Do not redistribute them inside Zoe. Recheck before distribution, public release, paid use, SaaS use or ZoeOS distribution. Model license statements are not a legal opinion.
+
+HunyuanVideo remains excluded for UK territory; Wav2Lip remains excluded under Zoe's project policy. This adapter must not alter either exclusion.
+
+## Implementation milestones
+
+1. **Registry/policy (current):** source URL, personal-use/UK flags, license recheck triggers and Diffusers security pin recorded.
+2. **Adapter contract:** typed request for reference image, driving-video path, prompt, output settings and model preset; validated paths and explicit selected adapter.
+3. **Dependency preflight:** Python/Torch/CUDA/attention backend, Diffusers version, checkpoint presence, component pairing, device memory and precision capability; report setup/validation states without claiming readiness.
+4. **Executor:** isolated environment, official modular pipeline loading, safe model cache paths, cancellation, bounded logs and cleanup.
+5. **Artifact validation:** actual video decode, frame/duration checks, metadata/provenance and failure handling.
+6. **Regression tests:** offline policy/contract tests, mocked pipeline contract tests, and hardware-specific smoke render. No GPU test is represented as passed until performed locally.
+7. **Studio autonomy:** local asset library, animation timeline, keyframe/clip assembly, retiming, compositing, rendering queue, project save/reopen and local prompt/character tools.
+
+## Progress: dependency preflight profile added
+
+`config/preflight_profiles.json` now contains a read-only profile for the pinned Diffusers version and upstream Python/Torch stack. Offline tests cover expected dependency metadata and missing-package setup reporting. This checks distribution versions only; it does not confirm CUDA build, drivers, GPU memory, flash-attn, checkpoint component pairing or pipeline execution.
+
+## Progress: typed request and review-only plan
+
+`request.py` validates explicit local reference-image and driving-video paths, accepted file extensions, prompt, base/distilled preset, frame convention, dimensions, FPS and inference-step bounds. `prepare_request()` returns a reviewable plan with official model IDs and preset sampling defaults. It is deliberately non-executable: it does not import Torch/Diffusers, download weights, or modify files. `test_request.py` provides offline contract tests with temporary fixture files; tests have been authored but are not claimed as executed in this GitHub-only workflow.
+
+## Progress: gated local executor scaffold
+
+`executor.py` defines an explicit `execute_plan()` boundary. Model loading requires `confirm_model_load=True`, accepts only the registered base/distilled model IDs, imports heavy dependencies lazily, and forces `local_files_only=True` for model/component loading. It uses the documented ModularPipeline interface and writes a local video artifact. It is not registered in the router and is not yet validated against the target checkpoint, a live Diffusers environment, GPU memory, or output decoding. Treat it as an execution scaffold, not as a tested renderer.
+
+## Readiness
+
+The registry, preflight profile, typed request, review-only planner, and gated executor scaffold are in place. They do not install packages or automatically download model files, and they do not verify local GPU capacity or enable generation through ZoeOS routing. Do not report this adapter as installed or generation-ready until dependency checks, mocked execution-contract tests, actual local GPU rendering, and video artifact decoding pass.
