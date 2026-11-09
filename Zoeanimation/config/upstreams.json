@@ -83,7 +83,7 @@
         "saas",
         "zoeos_distribution"
       ],
-      "notes": "Canonical official repository is now zai-org/CogVideo (the former THUDM URL redirects). Repository code is Apache-2.0. CogVideoX model parameters use the separate CogVideoX Model License: it grants a worldwide, non-transferable, revocable, royalty-free copyright licence and expressly permits academic research, but does not clearly grant ordinary private hobby/personal use. No UK territorial exclusion is listed, yet UK location alone does not resolve the use-scope ambiguity. Keep this adapter disabled for Zoe’s personal-use policy until upstream clarifies or model terms change; commercial use requires registration. Keep model terms separate from the code licence."
+      "notes": "Canonical official repository is zai-org/CogVideo (the former THUDM URL redirects). Repository code is Apache-2.0. Model terms are variant-specific: the official model card/repository states CogVideoX-2B (including its Transformer and VAE) is Apache-2.0, while CogVideoX-5B T2V/I2V weights use the separate CogVideoX Model License, which expressly permits academic research and requires registration for commercial use but does not clearly grant ordinary private hobby use. No UK territorial exclusion was identified for either license. Keep the generic CogVideoX adapter family disabled in Zoe's private-use router until it can pin and enforce a specific model variant; a future variant-specific CogVideoX-2B profile may be eligible for personal UK use under Apache-2.0. Check the exact model card/license for each 1.5/5B checkpoint before enabling. Keep code and model terms separate."
     },
     "liveportrait": {
       "name": "LivePortrait",
