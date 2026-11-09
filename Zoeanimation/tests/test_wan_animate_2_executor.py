@@ -54,6 +54,44 @@ class ExecutorContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mp4 or .webm"):
             execute_plan(self.plan, self.root / "result.mov", confirm_model_load=True)
 
+    def test_cuda_unavailable_fails_closed(self):
+        fake_torch = types.SimpleNamespace(
+            bfloat16="bf16", float16="fp16", float32="fp32",
+            cuda=types.SimpleNamespace(is_available=lambda: False, is_bf16_supported=lambda: False),
+        )
+        fake_diffusers = types.ModuleType("diffusers")
+        fake_utils = types.ModuleType("diffusers.utils")
+        with patch.dict(sys.modules, {"torch": fake_torch, "diffusers": fake_diffusers, "diffusers.utils": fake_utils}):
+            with self.assertRaisesRegex(RuntimeError, "CUDA was selected"):
+                execute_plan(self.plan, self.root / "cuda-result.mp4", device="cuda", confirm_model_load=True)
+
+    def test_pipeline_empty_video_result_fails_without_export(self):
+        calls = {"export": False}
+        class FakePipeline:
+            @classmethod
+            def from_pretrained(cls, model_id, **kwargs):
+                return cls()
+            def load_components(self, **kwargs):
+                pass
+            def to(self, device):
+                pass
+            def __call__(self, **kwargs):
+                return types.SimpleNamespace(videos=[None])
+        fake_torch = types.SimpleNamespace(
+            bfloat16="bf16", float16="fp16", float32="fp32",
+            cuda=types.SimpleNamespace(is_available=lambda: False, is_bf16_supported=lambda: False),
+        )
+        fake_diffusers = types.ModuleType("diffusers")
+        fake_diffusers.ModularPipeline = FakePipeline
+        fake_utils = types.ModuleType("diffusers.utils")
+        fake_utils.export_to_video = lambda *args, **kwargs: calls.update(export=True)
+        fake_utils.load_image = lambda path: ("image", path)
+        fake_utils.load_video = lambda path, return_fps: (["frames"], 25)
+        with patch.dict(sys.modules, {"torch": fake_torch, "diffusers": fake_diffusers, "diffusers.utils": fake_utils}):
+            with self.assertRaisesRegex(RuntimeError, "no video frames"):
+                execute_plan(self.plan, self.root / "empty-result.mp4", device="mps", confirm_model_load=True)
+        self.assertFalse(calls["export"])
+
     def test_mocked_runtime_uses_local_cache_only_and_exports_artifact(self):
         calls = {}
 
