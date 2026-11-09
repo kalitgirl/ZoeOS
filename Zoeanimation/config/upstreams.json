@@ -116,7 +116,7 @@
       "uk_personal_use_compatible": true,
       "requires_territory_confirmation": false,
       "licence_recheck_triggers": [],
-      "notes": "Use as a local workflow execution backend under GPL-3.0. Latest official v0.44.0 was released on 2026-11-04; Zoe-relevant changes include a VAE compute-dtype node, a fix for the LTX-2.5 diffusion-VAE decoder dtype crash, and ProRes/chroma-subsampling video export. Keep Zoe’s tested recommendation at 0.33.1: an upstream issue filed 2026-11-08 (#17618) reports LTXVImgToVideo first-frame anchoring broken in v0.44.x, with roughly the first 30 frames black. This is a Potential Bug report, not yet reproduced or fixed; v0.44.0 remains a staged test candidate, not the installed or validated target."
+      "notes": "Use as a local workflow execution backend under GPL-3.0. Official ComfyUI v0.44.0 was released on 2026-11-04; Zoe-relevant changes include a VAE compute-dtype node, a fix for the LTX-2.5 diffusion-VAE decoder dtype crash, and ProRes/chroma-subsampling video export. The official upstream version-bump commit on 2026-11-06 records source version v0.44.2 (the GitHub Releases page still lists v0.44.0 as its latest release object). Keep Zoe's tested recommendation at 0.33.1: open Potential Bug #17618 (reported 2026-11-08 on a v0.44.2 build) documents LTXVImgToVideo first-frame anchoring failing, with roughly the first 30 frames black. This report is not reproduced or resolved here. Treat v0.44.2 as the staged test candidate, not the installed or validated target."
     },
     "diffusers": {
       "name": "Hugging Face Diffusers",
