@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from Zoeanimation.adapters.wan_animate_2.request import WanAnimate2Request, prepare_request
@@ -60,6 +60,7 @@ class ExecutorContractTests(unittest.TestCase):
             cuda=types.SimpleNamespace(is_available=lambda: False, is_bf16_supported=lambda: False),
         )
         fake_diffusers = types.ModuleType("diffusers")
+        fake_diffusers.ModularPipeline = object
         fake_utils = types.ModuleType("diffusers.utils")
         with patch.dict(sys.modules, {"torch": fake_torch, "diffusers": fake_diffusers, "diffusers.utils": fake_utils}):
             with self.assertRaisesRegex(RuntimeError, "CUDA was selected"):
