@@ -1,0 +1,144 @@
+/* ZoeOS v5.10 — primary avatar visual owner.
+ * Motion and hit testing remain owned by ZoeMotionRig. Retired painted
+ * renderer stays available only for missing assets / canvas failure.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.ZoeV510Primary = api; if (root.document) api.start(root, root.document); }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  const CHANNEL = 'zoeos-primary-v510';
+  const SOURCE = '/assets/zoe-v510-primary.html';
+  const SOURCE_SHA256 = '8366a42bc6612f4469f27d67700b22c9cd434457ef90a5fdec0d076da2726f86';
+  const WIDTH = 700, HEIGHT = 1000;
+  const safeRect = rect => rect && [rect.left, rect.top, rect.width, rect.height].every(Number.isFinite)
+    && rect.width > 0 && rect.height > 0;
+  function fitRect(rect, maxWidth, maxHeight) {
+    if (!safeRect(rect)) return null;
+    const h = Math.max(1, Math.min(rect.height, maxHeight));
+    const w = Math.min(h * WIDTH / HEIGHT, maxWidth);
+    const scale = w / WIDTH;
+    return {left:rect.left + rect.width/2-w/2,top:rect.top+rect.height-h,
+      width:w,height:h,scale};
+  }
+  function makeToken(win) {
+    if (!win.crypto || typeof win.crypto.getRandomValues !== 'function')
+      throw new Error('secure_random_unavailable');
+    const bytes=new Uint8Array(24);
+    win.crypto.getRandomValues(bytes);
+    return Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  async function verifySource(win) {
+    if (!win.crypto || !win.crypto.subtle) throw new Error('sha256_unavailable');
+    const response=await win.fetch(SOURCE,{cache:'no-store',credentials:'same-origin'});
+    if (!response.ok) throw new Error('primary_art_missing');
+    const bytes=await response.arrayBuffer();
+    if (bytes.byteLength < 800000 || bytes.byteLength > 1000000)
+      throw new Error('primary_art_size_mismatch');
+    const digest=await win.crypto.subtle.digest('SHA-256',bytes);
+    const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+    if (hex !== SOURCE_SHA256) throw new Error('primary_art_checksum_mismatch');
+    return true;
+  }
+  function start(win,doc) {
+    const host=doc.getElementById('zoePresence');
+    const avatar=doc.getElementById('zoeAvatar');
+    if (!host || !avatar || !win.ZoeV5MotionBridge || !win.ZoeMotionRig) return null;
+    if (host.querySelector('.zoe-v510-primary-frame')) return null;
+    const token=makeToken(win);
+    let ready=false,alive=true,interval=null,frame=null,watchdog=null,lastSeen=0,posted=0;
+    const now=()=>win.performance.now();
+    const stop = reason => {
+      if (!alive) return;
+      alive=false;
+      ready=false;
+      win.ZoeV510PrimaryReady=false;
+      delete doc.documentElement.dataset.zoeAvatar;
+      if (avatar.dataset.rig === 'zoe-v510-primary') avatar.dataset.rig='painted-room-v0.4.2-recovery';
+      win.removeEventListener('message',onMessage);
+      win.removeEventListener('pagehide',onPageHide);
+      if (interval!=null) win.clearInterval(interval);
+      if (watchdog!=null) win.clearTimeout(watchdog);
+      if (frame) frame.remove();
+      win.ZoeV510PrimaryStatus={ready:false,recovery:true,reason:String(reason)};
+    };
+    const onPageHide=()=>stop('pagehide');
+    const onMessage = evt => {
+      if (!alive || !frame || evt.source!==frame.contentWindow) return;
+      const msg=evt.data;
+      if (!msg || msg.channel!==CHANNEL || msg.version!==1 || msg.token!==token) return;
+      if (msg.type==='failed') {stop('preview_draw_failed');return;}
+      if (msg.type!=='ready') return;
+      const snap=win.ZoeMotionRig?.snapshot?.();
+      if (!snap || !snap.ready) return;
+      ready=true;
+      lastSeen=now();
+      win.ZoeV510PrimaryReady=true;
+      doc.documentElement.dataset.zoeAvatar='v510';
+      avatar.dataset.rig='zoe-v510-primary';
+      win.ZoeV510PrimaryStatus={ready:true,recovery:false,version:'5.10.00'};
+      layout();
+      renderPose();
+    };
+    const layout=()=>{
+      if (!frame || !alive) return;
+      const rect=avatar.getBoundingClientRect();
+      const dest=fitRect(rect,Math.max(1,win.innerWidth),Math.max(1,win.innerHeight));
+      if (!dest) return;
+      // An iframe has its own layout viewport. Keep the source canvas at
+      // 700x1000 internally and scale the entire surface externally; changing
+      // iframe width/height to the displayed size would crop most of Zoe.
+      frame.style.left=dest.left+'px';
+      frame.style.top=dest.top+'px';
+      frame.style.width=WIDTH+'px';
+      frame.style.height=HEIGHT+'px';
+      frame.style.transformOrigin='0 0';
+      frame.style.transform='scale('+dest.scale+')';
+    };
+    const renderPose=()=>{
+      if (!ready || !frame || !alive || doc.hidden) return;
+      const snap=win.ZoeMotionRig?.snapshot?.();
+      if (!snap || !snap.ready) {stop('motion_controller_not_ready');return;}
+      const state=win.ZoeV5MotionBridge.selectState(snap);
+      if (!state) return;
+      const pose=win.ZoeV5MotionBridge.poseFromState(state);
+      frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',token,pose},'*');
+      posted++;
+    };
+    const tick=()=>{
+      if (!alive) return;
+      // Keep the avatar attached to ZoeOS's original hit target and UI avoidance.
+      layout();
+      if (!ready) {
+        if(frame?.contentWindow) frame.contentWindow.postMessage({channel:CHANNEL,version:1,type:'init',token},'*');
+      } else renderPose();
+    };
+    win.addEventListener('message',onMessage);
+    win.addEventListener('pagehide',onPageHide);
+    const initialize=async()=>{
+      try {
+        await verifySource(win);
+        if (!alive) return;
+        frame=doc.createElement('iframe');
+        frame.className='zoe-v510-primary-frame';
+        frame.title='Zoe v5.10 primary animated character';
+        frame.setAttribute('sandbox','allow-scripts');
+        frame.setAttribute('aria-hidden','true');
+        frame.setAttribute('tabindex','-1');
+        frame.src=SOURCE;
+        frame.addEventListener('error',()=>stop('primary_iframe_load_failed'),{once:true});
+        host.appendChild(frame);
+        frame.addEventListener('load',()=>{if(alive)tick();});
+        interval=win.setInterval(tick,80);
+        watchdog=win.setTimeout(()=>{if(alive && !ready)stop('primary_avatar_startup_timeout');},20000);
+      } catch (error) {
+        stop(error?.message || 'primary_art_not_verified');
+      }
+    };
+    void initialize();
+    win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
+    return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
+  }
+  return Object.freeze({start,verifySource,fitRect,SOURCE,SOURCE_SHA256,CHANNEL});
+});
