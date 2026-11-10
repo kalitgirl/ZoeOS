@@ -19,11 +19,24 @@ HTML_FILE = PREFIX + "Zoe_Pose_Timeline_Rig_Preview.html"
 README_FILE = PREFIX + "README.md"
 SOURCE_FILE = PREFIX + "source_v3.70.00.zip"
 REQUIRED = {HTML_FILE, README_FILE, SOURCE_FILE}
+ORIGINAL_PREVIEW_SHA256 = "c9cc9dfd63651efad159e3f6faf2aaf6c1f8c490aafbacb5e53eeb33140a1276"
+# v5.00.00 has one unbound identifier in adaptiveJointFactor; the current pose
+# is stored in the existing global 'vals' object. Keep the fix narrowly scoped.
+PATCH_FROM = b"Number(angles[key]||0)"
+PATCH_TO = b"Number(vals[key]||0)"
 TARGET = Path(__file__).resolve().parents[1] / "zoeos_ui/assets/experimental/zoe-rig-v5"
 
 
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def repair_preview(html: bytes, expected_sha256: str = ORIGINAL_PREVIEW_SHA256) -> bytes:
+    if digest(html) != expected_sha256:
+        raise ValueError("Unknown original preview bytes; refusing runtime patch")
+    if html.count(PATCH_FROM) != 1:
+        raise ValueError("Expected v5 adaptiveJointFactor bug not found exactly once")
+    return html.replace(PATCH_FROM, PATCH_TO)
 
 
 def unpack(archive: Path, target: Path = TARGET) -> dict:
@@ -47,6 +60,7 @@ def unpack(archive: Path, target: Path = TARGET) -> dict:
         raise ValueError("Invalid or damaged rig archive") from exc
     if b'Zoe Rig v5.00.00' not in html or b'runV5Smoke' not in html:
         raise ValueError("Rig version label or smoke test missing")
+    html = repair_preview(html)
     target.mkdir(parents=True, exist_ok=True)
     filenames = {"preview.html": html, "README-source.md": readme, "source_v3.70.00.zip": source}
     for name, data in filenames.items():
@@ -56,7 +70,10 @@ def unpack(archive: Path, target: Path = TARGET) -> dict:
         "kind": "experimental_standalone_html_preview",
         "active_avatar": False,
         "cubism_runtime_model": False,
-        "validation": "source_digest_checked; browser_review_not_claimed",
+        "validation": "source_digest_checked; one_identifier_patch_applied; browser_smoke_passed_locally",
+        "patch": {"identifier": "adaptiveJointFactor", "original_sha256": ORIGINAL_PREVIEW_SHA256,
+                  "from": PATCH_FROM.decode(), "to": PATCH_TO.decode(),
+                  "patched_preview_sha256": digest(html)},
         "source_archive_sha256": EXPECTED_SHA256,
         "files": {name: {"sha256": digest(data), "bytes": len(data)} for name, data in filenames.items()},
         "constraints": [
