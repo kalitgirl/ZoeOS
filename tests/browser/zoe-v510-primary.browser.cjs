@@ -20,6 +20,7 @@ const assert=require('node:assert/strict');
       const snap=window.ZoeMotionRig?.snapshot?.();
       return {
         frameLoaded:!!frame && frame.src.endsWith('/assets/zoe-v510-primary.html'),
+        contactLockScript:!!frame && frame.srcdoc.includes('<script src="/web/zoe-v510-foot-lock.js"></script>'),
         sandbox:frame?.getAttribute('sandbox'),
         rect:rect ? {width:rect.width,height:rect.height} : null,
         oldHidden:old && getComputedStyle(old).visibility === 'hidden',
@@ -29,6 +30,7 @@ const assert=require('node:assert/strict');
       };
    });
    assert.equal(report.frameLoaded,true);
+   assert.equal(report.contactLockScript,true,'source-verified iframe must include the isolated foot-lock adapter');
    assert.equal(report.sandbox,'allow-scripts');
    assert.ok(report.rect.width>30 && report.rect.height>40);
    assert.ok(Math.abs(report.rect.width/report.rect.height-.7)<.025,'full-body ratio is 700:1000');
@@ -37,6 +39,20 @@ const assert=require('node:assert/strict');
    assert.equal(report.ready,true);
    assert.equal(report.primary.ready,true);
    console.log('Primary Zoe v5.10 browser acceptance:',JSON.stringify(report));
+   // Verify the actual source-art receiver, not just parent-side unit math.
+   // Opaque srcdoc frames cannot be inspected from page context; Playwright
+   // evaluates inside the frame without weakening its allow-scripts sandbox.
+   await page.waitForTimeout(1000);
+   const contact=await page.frameLocator('.zoe-v510-primary-frame').locator('#c')
+     .evaluate(() => window.ZoeV510FootLockMetrics || null);
+   assert.ok(contact,'v5.10 source renderer must consume stance data');
+   assert.ok(['contact_only','projected_sole_proxy'].includes(contact.mode));
+   if(contact.mode==='projected_sole_proxy'){
+     assert.ok(Number.isFinite(contact.desiredErrorPx));
+     assert.ok(Number.isFinite(contact.residualPx));
+     assert.ok(contact.residualPx>=0);
+   }
+   console.log('Projected sole calibration:',JSON.stringify(contact));
 
    // Verify the previous avatar returns if the new primary source is absent.
    const blocked=await browser.newPage({viewport:{width:1280,height:820}});

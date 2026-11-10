@@ -39,7 +39,17 @@
     const digest=await win.crypto.subtle.digest('SHA-256',bytes);
     const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
     if (hex !== SOURCE_SHA256) throw new Error('primary_art_checksum_mismatch');
-    return true;
+    return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+  }
+  function attachFootLockSource(verifiedHTML) {
+    if(typeof verifiedHTML!=='string'||!verifiedHTML.endsWith('</body></html>'))
+      throw new Error('verified_primary_html_structure_unknown');
+    // Exact source HTML has already passed the canonical SHA-256 check.
+    // Load the optional foot-contact adapter inside the same sandboxed frame;
+    // never modify the committed canonical source bytes or the legacy fallback.
+    return verifiedHTML.replace('</body></html>',
+      '<script src="/web/zoe-v510-foot-lock.js"></'+'script>'+
+      '<script src="/web/zoe-v510-rendered-sole-probe.js"></'+'script></body></html>');
   }
   function start(win,doc) {
     const host=doc.getElementById('zoePresence');
@@ -103,7 +113,24 @@
       const state=win.ZoeV5MotionBridge.selectState(snap);
       if (!state) return;
       const pose=win.ZoeV5MotionBridge.poseFromState(state);
-      frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',token,pose},'*');
+      // The main ZoeOS gait generator owns foot contact and timing. Send only
+      // the two grounded contact booleans, never private world positions.
+      const contacts=state.feet ? {
+        left:state.feet.left.contact===true,
+        right:state.feet.right.contact===true,
+      } : {left:false,right:false};
+      const frameRect=fitRect(avatar.getBoundingClientRect(),
+        Math.max(1,win.innerWidth),Math.max(1,win.innerHeight));
+      const worldTargets=snap.presence?.mode==='room' && frameRect
+        && win.ZoeV510FootTargets && win.ZoeCharacter?.project
+        ? win.ZoeV510FootTargets.targets(snap,frameRect,win.ZoeCharacter.project)
+        : null;
+      const targets=worldTargets && win.ZoeV510FootTargets.validTargets(worldTargets)
+        ? worldTargets : null;
+      // The receiver treats targets as *sole* points, not ankle joints. If the
+      // room projection is unavailable, use the existing contact-only fallback.
+      frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
+        token,pose,contacts,targets},'*');
       posted++;
     };
     const tick=()=>{
@@ -118,8 +145,9 @@
     win.addEventListener('pagehide',onPageHide);
     const initialize=async()=>{
       try {
-        await verifySource(win);
+        const verifiedHTML=await verifySource(win);
         if (!alive) return;
+        const stagedHTML=attachFootLockSource(verifiedHTML);
         frame=doc.createElement('iframe');
         frame.className='zoe-v510-primary-frame';
         frame.title='Zoe v5.10 primary animated character';
@@ -127,6 +155,7 @@
         frame.setAttribute('aria-hidden','true');
         frame.setAttribute('tabindex','-1');
         frame.src=SOURCE;
+        frame.srcdoc=stagedHTML;
         frame.addEventListener('error',()=>stop('primary_iframe_load_failed'),{once:true});
         host.appendChild(frame);
         frame.addEventListener('load',()=>{if(alive)tick();});
@@ -140,5 +169,5 @@
     win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
     return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
   }
-  return Object.freeze({start,verifySource,fitRect,SOURCE,SOURCE_SHA256,CHANNEL});
+  return Object.freeze({start,verifySource,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,CHANNEL});
 });
