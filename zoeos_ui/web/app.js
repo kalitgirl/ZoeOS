@@ -735,6 +735,8 @@ fetch('/api/state')
   .then((response) => response.json())
   .then((state) => {
     if (!state.avatar) return;
+    // Persistent character identity must hydrate even when a local gesture races startup.
+    receiveCharacterHints(state.avatar);
     if (statusRevision === initialStateRevision) setStatus(state.avatar);
     else if (statusRevision === initialStateRevision + 1 && currentAnchor === 'center') {
       // Initial centering has started. Hydrate mood/prop without rewinding its UI.
