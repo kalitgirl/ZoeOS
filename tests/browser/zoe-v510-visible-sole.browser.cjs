@@ -7,45 +7,36 @@ const fs=require('node:fs'),path=require('node:path');
 const assert=require('node:assert/strict');
 const probe=require('../../zoeos_ui/web/zoe-v510-rendered-sole-probe.js');
 
-async function collectFrame(page,index){
-  const state=await page.evaluate(()=>{
-    const snap=window.ZoeMotionRig?.snapshot?.();
-    return snap ? {ready:snap.ready,phase:snap.pose?.phase,
-      moving:snap.motion?.status==='traveling'||snap.motion?.status==='stopping',
-      contacts:{L:snap.pose?.left?.contact===true,R:snap.pose?.right?.contact===true},
-      position:snap.motion?.position,pending:!!snap.pendingDestination} : null;
+async function enablePerPoseCapture(page){
+  await page.evaluate(()=>{
+    window.__zoeSoleStream=[];
+    window.addEventListener('message',event=>{
+      const frame=document.querySelector('.zoe-v510-primary-frame');
+      const data=event.data;
+      if(!frame||event.source!==frame.contentWindow||!data
+        ||data.channel!=='zoeos-primary-v510'||data.version!==1
+        ||data.type!=='sole_pixel_sample')return;
+      const snap=window.ZoeMotionRig?.snapshot?.();
+      if(!snap?.ready)return;
+      const side=data.support,raw=data.rendered;
+      if(!['L','R'].includes(side)||!raw||typeof raw.valid!=='boolean')return;
+      const rect=frame.getBoundingClientRect();
+      const p=raw.center;
+      const screenCenter=raw.valid&&p&&Number.isFinite(p.x)&&Number.isFinite(p.y)
+        ?{x:Math.round((rect.left+p.x*rect.width/700)*100)/100,
+          y:Math.round((rect.top+p.y*rect.height/1000)*100)/100}:null;
+      const arr=window.__zoeSoleStream;
+      if(arr.length>=1600)return;
+      arr.push({index:arr.length,phase:snap.pose?.phase,
+        moving:snap.motion?.status==='traveling'||snap.motion?.status==='stopping',
+        position:snap.motion?.position,support:side,
+        contact:side==='L'?snap.pose?.left?.contact===true:snap.pose?.right?.contact===true,
+        pixel:raw,screenCenter,correctionMode:data.correctionMode||null});
+    });
   });
-  if(!state?.ready)return {index,contact:false,reason:'controller_not_ready'};
-  const host=page.locator('.zoe-v510-primary-frame');
-  const rect=await host.boundingBox();
-  if(!rect||rect.width<10)return {index,contact:false,reason:'iframe_unavailable'};
-  let measured;
-  try{
-    measured=await page.frameLocator('.zoe-v510-primary-frame').locator('#c')
-      .evaluate(canvas=>{
-        const metric=window.ZoeV510FootLockMetrics;
-        const side=metric?.support;
-        const bridge=window.ZoeV510FootLock, analyser=window.ZoeV510SoleProbe;
-        if(!bridge||!analyser||!['L','R'].includes(side))
-          return {reason:'rendered_probe_or_contact_not_ready'};
-        const ankle=footForwardKinematics(side,vals);
-        const proxy=bridge.soleProxy(side,vals,ankle);
-        const shift=appliedRootOffset();
-        const predicted={x:proxy.x+shift.x,y:proxy.y+shift.y};
-        return {support:side,pixel:analyser.sample(canvas.getContext('2d'),predicted),
-                correctionMode:metric.mode,residualProxyPx:metric.residualPx};
-      });
-  }catch(e){return {index,contact:false,reason:'frame_read_error',error:String(e).slice(0,180)};}
-  const support=measured.support;
-  const screenCenter=measured.pixel?.valid?{
-    x:Math.round((rect.x+measured.pixel.center.x*rect.width/700)*100)/100,
-    y:Math.round((rect.y+measured.pixel.center.y*rect.height/1000)*100)/100
-  }:null;
-  return {index,phase:state.phase,moving:state.moving,
-    position:state.position,support,contact:!!state.contacts[support],
-    pixel:measured.pixel||{valid:false,reason:measured.reason},
-    screenCenter,correctionMode:measured.correctionMode||null,
-    residualProxyPx:measured.residualProxyPx??null};
+  const enabled=await page.frameLocator('.zoe-v510-primary-frame').locator('#c')
+     .evaluate(()=>window.ZoeV510SoleProbe?.enableCapture(true)===true);
+  assert.equal(enabled,true,'source iframe opt-in pixel stream must be available');
 }
 async function main(){
  const output=path.resolve(process.env.ZOE_SOLE_REPORT_DIR||'artifacts/zoe-v510-sole-pixels');
@@ -60,20 +51,18 @@ async function main(){
    await page.locator('#zoeStage').scrollIntoViewIfNeeded();
    await page.waitForFunction(()=>window.ZoeV510PrimaryStatus?.ready===true&&
       window.ZoeMotionRig?.snapshot?.().ready===true,undefined,{timeout:70000});
-   let index=0;
+   await enablePerPoseCapture(page);
    for(const goal of [{x:.74,depth:.23},{x:.22,depth:.23},{x:.76,depth:.23},
                       {x:.23,depth:.23}]){
      await page.evaluate(g=>{void window.ZoeMotionRig.moveToPoint(g,{gait:'walk',pace:1});},goal);
-     for(let i=0;i<50;i++){
-       await page.waitForTimeout(80);
-       samples.push(await collectFrame(page,index++));
-       const done=await page.evaluate(()=>{
-         const s=window.ZoeMotionRig?.snapshot?.();
-         return !s?.pendingDestination && !['traveling','stopping'].includes(s?.motion?.status);
-       });
-       if(done&&i>8)break;
-     }
+     await page.waitForFunction(goal=>{
+       const s=window.ZoeMotionRig?.snapshot?.();
+       return s?.ready&&!s.pendingDestination && s.motion?.position &&
+         Math.hypot(s.motion.position.x-goal.x,s.motion.position.depth-goal.depth)<.016;
+     },goal,{timeout:35000});
+     await page.waitForTimeout(220);
    }
+   samples.push(...await page.evaluate(()=>window.__zoeSoleStream.slice()));
    await page.screenshot({path:path.join(output,'movement-evidence.png'),fullPage:false});
    await page.close();
  }finally{await browser.close();}
@@ -83,6 +72,7 @@ async function main(){
    (modeCounts[s.correctionMode||s.pixel?.reason||'unknown']||0)+1;
  const report={schema:'zoeos.visible-sole-pixels.v1',test:'real ZoeOS navigation with v5.10 primary artwork',
    runType:'diagnostic_only',productionFootQualityApproved:false,
+   sampling:'opt_in_source_frame_pose_messages_not_serial_browser_poll',
    measurementKind:'lower opaque-band centroid of composited rendered foot ROI',
    gaitGoals:4,sampledFrames:samples.length,modeCounts,browserErrors:errors,
    metrics,
@@ -96,7 +86,7 @@ async function main(){
  console.log('Zoe v5.10 rendered foot pixel audit',JSON.stringify({
     frames:report.sampledFrames,metrics:report.metrics,modeCounts,browserErrors:errors.slice(0,3)
  },null,2));
- assert.ok(samples.length>=16,'must have recorded real runtime steps');
+ assert.ok(samples.length>=16,'must have recorded real avatar pose frames');
  assert.ok(!errors.length,'browser page JS should not throw');
  assert.ok(samples.some(s=>s.pixel?.valid),'at least one real foot pixel sample required');
 }
