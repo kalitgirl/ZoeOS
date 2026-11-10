@@ -53,7 +53,10 @@
       if (loaded && iframe.contentWindow) {
         iframe.contentWindow.postMessage({type:'zoe-v5-review-pose', version: 1, pose}, '*');
       }
-      statusText(`Live ${msg.state.moving ? 'walk' : 'idle'} and ${msg.state.gesture} preview; production avatar unchanged.`);
+      const contacts = msg.state.feet;
+      const footStatus = !contacts ? 'contact data unavailable'
+        : `L ${contacts.left.contact ? 'planted' : 'lifted'}, R ${contacts.right.contact ? 'planted' : 'lifted'}`;
+      statusText(`Live ${msg.state.moving ? 'walk' : 'idle'} · ${footStatus} · ${msg.state.gesture}; main avatar unchanged.`);
     };
     timer = setInterval(() => {
       if (lastReply && Date.now() - lastReply > 2000) statusText('Connection lost: check the main ZoeOS tab.');
