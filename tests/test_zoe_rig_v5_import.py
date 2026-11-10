@@ -35,6 +35,13 @@ class ZoeRigV5ImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not found exactly once"):
             self.module.repair_preview(b"no bug here", self.module.digest(b"no bug here"))
 
+    def test_v5_receiver_is_provenance_pinned_and_parent_only(self):
+        self.assertEqual(len(self.module.PRE_BRIDGE_SHA256), 64)
+        self.assertIn(b"event.source !== window.parent", self.module.BRIDGE_SCRIPT)
+        self.assertIn(b"zoe-v5-review-pose", self.module.BRIDGE_SCRIPT)
+        with self.assertRaisesRegex(ValueError, "controller bridge refused"):
+            self.module.attach_review_bridge(b"untrusted changed html")
+
     def test_unknown_archive_does_not_create_runtime_assets(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
