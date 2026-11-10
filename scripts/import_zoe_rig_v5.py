@@ -24,6 +24,39 @@ ORIGINAL_PREVIEW_SHA256 = "c9cc9dfd63651efad159e3f6faf2aaf6c1f8c490aafbacb5e53ee
 # is stored in the existing global 'vals' object. Keep the fix narrowly scoped.
 PATCH_FROM = b"Number(angles[key]||0)"
 PATCH_TO = b"Number(vals[key]||0)"
+PRE_BRIDGE_SHA256 = "9cb213475f320f8958f6843389ad892a7ff6d62e21cbb89c961bb7ac1dc808e7"
+# The sandboxed iframe accepts ONLY parent-originating numeric pose commands.
+# No eval, network, child-to-parent commands or main-renderer modification.
+BRIDGE_SCRIPT = r"""<script>
+(() => {
+  'use strict';
+  const keys = ['sl','el','sr','er','hl','kl','hr','kr'];
+  window.addEventListener('message', event => {
+    if (event.source !== window.parent) return;
+    const message = event.data;
+    if (!message || message.type !== 'zoe-v5-review-pose' || message.version !== 1
+        || !message.pose || typeof message.pose !== 'object'
+        || Array.isArray(message.pose)) return;
+    // Never mix the native v5 walk timeline with external review poses.
+    if (typeof walkInitial !== 'undefined' && walkInitial) stopAlternatingWalk();
+    for (const key of keys) {
+      if (!Object.prototype.hasOwnProperty.call(message.pose, key)) return;
+      const angle = message.pose[key];
+      if (typeof angle !== 'number' || !Number.isFinite(angle) || Math.abs(angle) > 65) return;
+    }
+    for (const key of keys) {
+      vals[key] = limitAngle(key, message.pose[key]);
+      const slider = document.getElementById(key);
+      if (slider) slider.value = String(vals[key]);
+      const value = document.getElementById('o_' + key);
+      if (value) value.textContent = vals[key] + '°';
+      const joint = document.getElementById('joint_' + key + '_val');
+      if (joint) joint.textContent = vals[key] + '°';
+    }
+    draw();
+  });
+})();
+</script>""".encode("utf-8")
 TARGET = Path(__file__).resolve().parents[1] / "zoeos_ui/assets/experimental/zoe-rig-v5"
 
 
@@ -37,6 +70,15 @@ def repair_preview(html: bytes, expected_sha256: str = ORIGINAL_PREVIEW_SHA256) 
     if html.count(PATCH_FROM) != 1:
         raise ValueError("Expected v5 adaptiveJointFactor bug not found exactly once")
     return html.replace(PATCH_FROM, PATCH_TO)
+
+
+def attach_review_bridge(html: bytes) -> bytes:
+    if digest(html) != PRE_BRIDGE_SHA256:
+        raise ValueError("Repaired preview changed; controller bridge refused")
+    marker = b"</body>"
+    if html.count(marker) != 1 or b'zoe-v5-review-pose' in html:
+        raise ValueError("Unexpected preview script location")
+    return html.replace(marker, BRIDGE_SCRIPT + marker)
 
 
 def unpack(archive: Path, target: Path = TARGET) -> dict:
@@ -60,7 +102,7 @@ def unpack(archive: Path, target: Path = TARGET) -> dict:
         raise ValueError("Invalid or damaged rig archive") from exc
     if b'Zoe Rig v5.00.00' not in html or b'runV5Smoke' not in html:
         raise ValueError("Rig version label or smoke test missing")
-    html = repair_preview(html)
+    html = attach_review_bridge(repair_preview(html))
     target.mkdir(parents=True, exist_ok=True)
     filenames = {"preview.html": html, "README-source.md": readme, "source_v3.70.00.zip": source}
     for name, data in filenames.items():
@@ -70,10 +112,11 @@ def unpack(archive: Path, target: Path = TARGET) -> dict:
         "kind": "experimental_standalone_html_preview",
         "active_avatar": False,
         "cubism_runtime_model": False,
-        "validation": "source_digest_checked; one_identifier_patch_applied; browser_smoke_passed_locally",
+        "validation": "source_digest_checked; identifier_repaired; opt_in_review_bridge_injected",
         "patch": {"identifier": "adaptiveJointFactor", "original_sha256": ORIGINAL_PREVIEW_SHA256,
                   "from": PATCH_FROM.decode(), "to": PATCH_TO.decode(),
-                  "patched_preview_sha256": digest(html)},
+                  "patched_preview_sha256": PRE_BRIDGE_SHA256,
+                  "review_bridge_preview_sha256": digest(html)},
         "source_archive_sha256": EXPECTED_SHA256,
         "files": {name: {"sha256": digest(data), "bytes": len(data)} for name, data in filenames.items()},
         "constraints": [

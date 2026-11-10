@@ -16,3 +16,19 @@ The original checkpoint contains a confirmed JavaScript bug: `adaptiveJointFacto
 The existing persistent painted avatar, its fallbacks, voice controller, semantic ZoeMotionRig contract and canonical identity are untouched. This checkpoint cannot be passed to ZoeLive2DPackage.importPackage: that requires a real validated .model3.json, .moc3, textures and provenance/binding manifests that are **not** in the v5 checkpoint. To make v5 the default character, an independently authored integrated runtime and visual acceptance tests are still needed. No release or live deployment is claimed.
 
 The original v5 checkpoint ZIP is not committed by this PR. It is retained in the owner's ChatGPT Library and is an optional local input to the importer. The separately delivered ZoeOS import package already includes the extracted preview, embedded predecessor ZIP, manifest and source README. An isolated review PR alone does not install the preview on a running machine.
+
+## Experimental ZoeOS motion bridge (opt-in, v5.00.00)
+
+The v5 staging importer now inserts a parent-only, numeric `postMessage` receiver into the **verified original** HTML checkpoint after its existing one-identifier repair. Any changed or unexpected source HTML is rejected by the checksum gate. Re-run the importer with the original v5 checkpoint archive to install this version of the preview; older staged HTML does not contain the receiver.
+
+With the regular ZoeOS interface open in one browser tab, go to **Settings → Live2D authoring → Open walking and gesture comparison** (or `/web/zoe-rig-v5-review.html`) in another tab. Click **Connect to running ZoeOS**. Both tabs must be from the **same ZoeOS origin** for `BroadcastChannel` to connect. The preview requires a staged local `manifest.json` with `review_bridge_preview_sha256`; if it is absent, connecting is refused and the manual pose controls remain available.
+
+The main ZoeOS page responds only to requested motion snapshots. Only clock, moving state, speed, a small gesture allowlist and bounded arm-swing values are transmitted. **Chat messages, goals, user files, source art, cognitive state and voice data are not transmitted.** The review page maps this state to eight v5 joint angles and sends them into the sandboxed iframe; only messages from its parent window with a complete finite, in-range joint pose are accepted. The default ZoeOS renderer is never changed.
+
+The bridge maps movement into an approximate *review pose*; it is not a direct skeletal retargeting system or proof of stable foot planting, precise contact physics, head turning, gaze, lip sync, outfit physics, or production readiness. The original v5 movement, manual controls, and smoke-test button remain available with the bridge disconnected. The user's 17 layered PNGs and atlas remain **separately delivered**, not GitHub-committed production avatar assets.
+
+Regression checks:
+```sh
+python -m unittest discover -s tests -p 'test_zoe_rig_v5_import.py' -v
+node --test tests/zoe_v5_motion_bridge.test.cjs
+```
