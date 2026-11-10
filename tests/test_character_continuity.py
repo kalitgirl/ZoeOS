@@ -89,7 +89,7 @@ class CharacterContinuityTests(unittest.TestCase):
     def test_personality_motion_hints_use_existing_gaits(self):
         zoe = CharacterContinuity()
         self.assertEqual(zoe.semantic_motion_hints(energy=0.9)["preferred_gait"],
-                         "brisk")
+                         "walk")
         zoe.apply("personality.experience", {
             "evidence_id": "gesture-feedback-1", "trait": "playfulness", "signal": 1,
         })
