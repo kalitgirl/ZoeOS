@@ -52,3 +52,24 @@ test('summarise preserves screen drift and counts lost contact samples',()=>{
  assert.equal(failed.measurementReady,false);
  assert.equal(failed.maxObservedSoleDriftCssPx,null);
 });
+
+test('arriving and then standing still never extends a walking support segment',()=>{
+ const item=(index,x,moving)=>({
+   index,phase:index/10,moving,support:'R',contact:true,
+   pixel:{valid:true},screenCenter:{x,y:420}
+ });
+ const r=probe.summarise([
+   item(0,200,true),item(1,201,true),
+   item(2,300,false),item(3,300,false),
+   item(4,300,false),item(5,400,true),
+ ]);
+ assert.equal(r.idleOrTransitionFrames,3);
+ assert.equal(r.trackedFootFrames,3);
+ assert.equal(r.qualifiedStanceRuns,0);
+ assert.equal(r.maxObservedSoleDriftCssPx,null);
+ assert.equal(r.measurementReady,false);
+});
+test('opt-in frame pixel capture is disabled by default and reversible',()=>{
+ assert.equal(probe.enableCapture(true),true);
+ assert.equal(probe.enableCapture(false),false);
+});
