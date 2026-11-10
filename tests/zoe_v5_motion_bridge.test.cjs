@@ -7,7 +7,7 @@ test('unready or missing state is never exposed to the preview', () => {
   assert.equal(bridge.selectState({ready: false}), null);
   assert.equal(bridge.selectState(null), null);
   const clean = bridge.selectState({ready: true, clock: 3, motion: {status: 'idle'}, gesture: 'idle'});
-  assert.deepEqual(clean, {clock:3, moving:false, speed:0, gesture:'idle', armSwing:0});
+  assert.deepEqual(clean, {clock:3, moving:false, speed:0, phase:0, feet:null, gesture:'idle', armSwing:0});
   assert.equal(clean.pendingDestination, undefined);
 });
 
@@ -67,4 +67,47 @@ test('sandbox iframe receiver requires parent source, exact joint keys and finit
   handlers.message({source:parent,data:{...valid,pose:{...valid.pose,hl:Infinity}}});assert.equal(draws,0);
   handlers.message({source:parent,data:valid});assert.equal(draws,1);
   assert.equal(pose.hl,valid.pose.hl);
+});
+
+
+test('stance-aware legs use the real gait foot contact and phase, never a wall clock', () => {
+  const pose = {phase:.25, armSwing:.24,
+    left:{forward:-.22, knee:.07, lift:0, contact:true, world:{x:42,depth:50}},
+    right:{forward:.17, knee:.66, lift:.10, contact:false, world:{x:100,depth:20}}};
+  const state=bridge.selectState({ready:true,clock:21,pose,
+    motion:{status:'traveling',speed:1.1},privateMessage:'secret'});
+  assert.equal(state.feet.left.contact,true);
+  assert.equal(state.feet.right.contact,false);
+  assert.equal(state.feet.left.world,undefined);
+  assert.equal(state.privateMessage,undefined);
+  const angles=bridge.poseFromState(state);
+  assert.ok(angles.kl<=7,'planted knee only has small stance bend');
+  assert.ok(angles.kr>angles.kl,'lifting right knee is flexed');
+  assert.ok(angles.hl>0 && angles.hr<0,'hip angles follow actual foot-relative offsets');
+  const another=bridge.poseFromState({...state,clock:5210,speed:4.2});
+  assert.deepEqual(another,angles,'wall-clock and claimed speed must not create independent steps');
+  const stopped=bridge.selectState({ready:true,clock:21,pose,
+    motion:{status:'idle',speed:0}});
+  assert.equal(stopped.moving,false);
+  assert.equal(bridge.poseFromState(stopped).kl,0);
+  assert.equal(bridge.poseFromState(stopped).kr,0);
+});
+
+test('bad, missing or extreme foot data cannot publish private world coordinates or invalid joints', () => {
+  const extreme = bridge.selectState({ready:true, motion:{status:'traveling'}, pose:{
+    phase:Infinity,
+    left:{forward:Infinity, knee:.3,lift:0,contact:true},
+    right:{forward:-99,knee:99,lift:99,contact:false, world:{x:3,y:7}},
+  }});
+  assert.equal(extreme.feet,null,'if either side invalid, no partial contact frame is published');
+  assert.ok(Object.values(bridge.poseFromState(extreme)).every(Number.isFinite));
+  const bounded=bridge.selectState({ready:true,motion:{status:'traveling'},pose:{
+    phase:.2,
+    left:{forward:-99,knee:99,lift:99,contact:false},
+    right:{forward:99,knee:99,lift:99,contact:true},
+  }});
+  const angles=bridge.poseFromState(bounded);
+  assert.ok(bridge.KEYS.every(k=>Number.isFinite(angles[k])&&Math.abs(angles[k])<=65));
+  assert.equal(angles.kl,51);
+  assert.ok(angles.kr<=7);
 });
