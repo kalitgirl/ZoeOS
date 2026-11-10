@@ -5,6 +5,8 @@ on:
       - 'zoeos_integration/character_continuity.py'
       - 'tests/test_character_continuity.py'
       - 'zoeos_integration/character_continuity_store.py'
+      - 'zoeos_integration/avatar_activity.py'
+      - 'tests/test_character_avatar_bridge.py'
       - 'tests/test_character_continuity_store.py'
       - 'docs/architecture/CHARACTER_CONTINUITY.md'
       - '.github/workflows/character-continuity.yml'
@@ -14,6 +16,8 @@ on:
       - 'zoeos_integration/character_continuity.py'
       - 'tests/test_character_continuity.py'
       - 'zoeos_integration/character_continuity_store.py'
+      - 'zoeos_integration/avatar_activity.py'
+      - 'tests/test_character_avatar_bridge.py'
       - 'tests/test_character_continuity_store.py'
       - '.github/workflows/character-continuity.yml'
 permissions:
@@ -32,5 +36,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Compile and run deterministic DNA, Chronicles, personality regression tests
         run: |
-          python -m py_compile zoeos_integration/character_continuity.py zoeos_integration/character_continuity_store.py tests/test_character_continuity.py tests/test_character_continuity_store.py
+          python -m py_compile zoeos_integration/character_continuity.py zoeos_integration/character_continuity_store.py zoeos_integration/avatar_activity.py tests/test_character_continuity.py tests/test_character_continuity_store.py tests/test_character_avatar_bridge.py
           python -m unittest discover -s tests -p 'test_character_continuity*.py' -v
+          python -m unittest discover -s tests -p 'test_character_avatar_bridge.py' -v
