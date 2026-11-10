@@ -54,6 +54,35 @@ const assert=require('node:assert/strict');
    }
    console.log('Projected sole calibration:',JSON.stringify(contact));
 
+   const anatomy=await page.frameLocator('.zoe-v510-primary-frame').locator('#c')
+     .evaluate(()=> {
+       const api=window.ZoeV510AnatomicalJoints;
+       if(!api||!window.__zoeAnatomicalJointAttached)return {loaded:false};
+       const knee=()=>ctx.getImageData(267,658,70,83).data;
+       const face=()=>ctx.getImageData(307,145,73,45).data;
+       window.ZoeV510AnatomicalJointsSetEnabled(false);draw();
+       const originalKnee=knee(),originalFace=face();
+       window.ZoeV510AnatomicalJointsSetEnabled(true);draw();
+       const refinedKnee=knee(),refinedFace=face();
+       let changedKnee=0,changedFace=0;
+       for(let i=0;i<originalKnee.length;i+=4)
+         if(Math.abs(originalKnee[i]-refinedKnee[i])
+            +Math.abs(originalKnee[i+1]-refinedKnee[i+1])
+            +Math.abs(originalKnee[i+2]-refinedKnee[i+2])>5)changedKnee++;
+       for(let i=0;i<originalFace.length;i+=4)
+         if(originalFace[i]!==refinedFace[i]
+           ||originalFace[i+1]!==refinedFace[i+1]
+           ||originalFace[i+2]!==refinedFace[i+2])changedFace++;
+       return {loaded:true,changedKnee,changedFace,
+         metrics:window.ZoeV510AnatomicalJointMetrics};
+     });
+   assert.equal(anatomy.loaded,true,'source rig must attach reversible joint correction');
+   assert.equal(anatomy.metrics.mode,'ok');
+   assert.equal(anatomy.metrics.jointCount,13);
+   assert.ok(anatomy.changedKnee>30,'actual knee art must differ between old and softened rendering');
+   assert.equal(anatomy.changedFace,0,'head and facial identity pixels must stay untouched');
+   console.log('Reference-aligned joint continuity:',JSON.stringify(anatomy));
+
    // Verify the previous avatar returns if the new primary source is absent.
    const blocked=await browser.newPage({viewport:{width:1280,height:820}});
    await blocked.route('**/assets/zoe-v510-primary.html',r=>r.abort());
