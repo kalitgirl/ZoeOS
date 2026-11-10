@@ -111,3 +111,17 @@ test('bad, missing or extreme foot data cannot publish private world coordinates
   assert.equal(angles.kl,51);
   assert.ok(angles.kr<=7);
 });
+
+test('signature character gestures use bounded existing v5 joints only while idle', () => {
+  const gestures = ['hair_play', 'hat_straighten', 'pendant_touch', 'weight_shift', 'boot_tap'];
+  for (const gesture of gestures) {
+    const state = bridge.selectState({ready:true, gesture, motion:{status:'idle'}, pose:{}});
+    assert.equal(state.gesture, gesture);
+    const pose = bridge.poseFromState(state);
+    assert.ok(bridge.KEYS.some(key => pose[key] !== 0), gesture);
+    assert.deepEqual(Object.keys(pose).sort(), [...bridge.KEYS].sort());
+    assert.ok(Object.values(pose).every(value => Number.isFinite(value) && Math.abs(value) <= 65));
+    const walking = bridge.poseFromState({...state, moving:true, phase:0, feet:null});
+    assert.equal(walking.sr, 0, 'idle arm signature must not interrupt locomotion');
+  }
+});
