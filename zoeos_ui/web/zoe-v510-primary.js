@@ -86,8 +86,15 @@
       const rect=avatar.getBoundingClientRect();
       const dest=fitRect(rect,Math.max(1,win.innerWidth),Math.max(1,win.innerHeight));
       if (!dest) return;
-      for (const key of ['left','top','width','height'])
-        frame.style[key]=dest[key]+'px';
+      // An iframe has its own layout viewport. Keep the source canvas at
+      // 700x1000 internally and scale the entire surface externally; changing
+      // iframe width/height to the displayed size would crop most of Zoe.
+      frame.style.left=dest.left+'px';
+      frame.style.top=dest.top+'px';
+      frame.style.width=WIDTH+'px';
+      frame.style.height=HEIGHT+'px';
+      frame.style.transformOrigin='0 0';
+      frame.style.transform='scale('+dest.scale+')';
     };
     const renderPose=()=>{
       if (!ready || !frame || !alive || doc.hidden) return;
