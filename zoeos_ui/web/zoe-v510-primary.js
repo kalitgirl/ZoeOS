@@ -48,7 +48,8 @@
     // Load the optional foot-contact adapter inside the same sandboxed frame;
     // never modify the committed canonical source bytes or the legacy fallback.
     return verifiedHTML.replace('</body></html>',
-      '<script src="/web/zoe-v510-foot-lock.js"></'+'script></body></html>');
+      '<script src="/web/zoe-v510-foot-lock.js"></'+'script>'+
+      '<script src="/web/zoe-v510-rendered-sole-probe.js"></'+'script></body></html>');
   }
   function start(win,doc) {
     const host=doc.getElementById('zoePresence');
