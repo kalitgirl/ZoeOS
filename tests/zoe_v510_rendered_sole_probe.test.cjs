@@ -73,3 +73,17 @@ test('opt-in frame pixel capture is disabled by default and reversible',()=>{
  assert.equal(probe.enableCapture(true),true);
  assert.equal(probe.enableCapture(false),false);
 });
+
+test('changing the ground world-contact anchor splits consecutive support-run drift',()=>{
+ const sample=(index,screen,world)=>({
+   index,phase:.1+index*.05,moving:true,support:'L',contact:true,
+   worldFoot:{x:world,y:.23},pixel:{valid:true},screenCenter:{x:screen,y:350}
+ });
+ const result=probe.summarise([
+   sample(0,100,.22),sample(1,101,.22),sample(2,102,.22),
+   sample(3,215,.38),sample(4,216,.38),sample(5,217,.38)
+ ]);
+ assert.equal(result.contactAnchorChanges,1);
+ assert.equal(result.qualifiedStanceRuns,2);
+ assert.equal(result.maxObservedSoleDriftCssPx,2);
+});
