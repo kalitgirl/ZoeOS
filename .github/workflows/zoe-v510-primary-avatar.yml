@@ -1,0 +1,56 @@
+name: Zoe v5.10 primary avatar and original source integrity
+on:
+  pull_request:
+    paths:
+      - 'zoeos_ui/web/zoe-v510-main-renderer.js'
+      - 'zoeos_ui/web/integrated-rig.js'
+      - 'zoeos_ui/web/index.html'
+      - 'zoeos_ui/assets/zoe-v510/source/**'
+      - 'character/source_art/zoe-v510/**'
+      - 'scripts/restore_zoe_v510_source_archives.py'
+      - 'tests/zoe_v510_main_avatar.test.cjs'
+      - 'tests/test_zoe_v510_committed_sources.py'
+      - 'tests/browser/painted-room.spec.cjs'
+      - '.github/workflows/zoe-v510-primary-avatar.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'zoeos_ui/web/zoe-v510-main-renderer.js'
+      - 'zoeos_ui/web/integrated-rig.js'
+      - 'zoeos_ui/web/index.html'
+      - 'zoeos_ui/assets/zoe-v510/source/**'
+      - 'scripts/restore_zoe_v510_source_archives.py'
+      - 'tests/zoe_v510_main_avatar.test.cjs'
+      - 'tests/test_zoe_v510_committed_sources.py'
+      - '.github/workflows/zoe-v510-primary-avatar.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  primary-art:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Source art and runtime JS syntax
+        run: |
+          node --check zoeos_ui/web/zoe-v510-main-renderer.js
+          node --check zoeos_ui/web/integrated-rig.js
+          python -m py_compile scripts/restore_zoe_v510_source_archives.py
+      - name: Retargeted image load, canvas draw and planted-foot regression
+        run: node --test tests/zoe_v510_main_avatar.test.cjs
+      - name: Reassemble all three authoring archives and verify actual 17 PNG files
+        run: python -m unittest discover -s tests -p 'test_zoe_v510_committed_sources.py' -v
+      - name: Make v5.10 the actual default while retaining old renderer for rollback
+        run: |
+          grep -q 'zoe-v510-main-renderer.js' zoeos_ui/web/index.html
+          grep -q "selected = 'zoe-v510-main'" zoeos_ui/web/integrated-rig.js
+          grep -q "avatar.dataset.rig = selected" zoeos_ui/web/integrated-rig.js
+          grep -q "painted-rollback" zoeos_ui/web/integrated-rig.js
