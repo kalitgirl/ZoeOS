@@ -7,6 +7,8 @@ on:
       - 'zoeos_integration/character_continuity_store.py'
       - 'zoeos_integration/avatar_activity.py'
       - 'tests/test_character_avatar_bridge.py'
+      - 'zoeos_ui/web/character-motion-policy.js'
+      - 'tests/character_motion_policy.test.cjs'
       - 'tests/test_character_continuity_store.py'
       - 'docs/architecture/CHARACTER_CONTINUITY.md'
       - '.github/workflows/character-continuity.yml'
@@ -18,6 +20,8 @@ on:
       - 'zoeos_integration/character_continuity_store.py'
       - 'zoeos_integration/avatar_activity.py'
       - 'tests/test_character_avatar_bridge.py'
+      - 'zoeos_ui/web/character-motion-policy.js'
+      - 'tests/character_motion_policy.test.cjs'
       - 'tests/test_character_continuity_store.py'
       - '.github/workflows/character-continuity.yml'
 permissions:
@@ -34,6 +38,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate character motion hints for the single avatar
+        run: |
+          node --check zoeos_ui/web/character-motion-policy.js
+          node --test tests/character_motion_policy.test.cjs
       - name: Compile and run deterministic DNA, Chronicles, personality regression tests
         run: |
           python -m py_compile zoeos_integration/character_continuity.py zoeos_integration/character_continuity_store.py zoeos_integration/avatar_activity.py tests/test_character_continuity.py tests/test_character_continuity_store.py tests/test_character_avatar_bridge.py
