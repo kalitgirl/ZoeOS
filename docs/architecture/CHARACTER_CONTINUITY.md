@@ -66,7 +66,27 @@ zoe.apply("personality.experience", {
 hints = zoe.semantic_motion_hints(energy=0.8, stress=0.1)
 saved = zoe.export()  # Trusted host saves; no automatic disk write.
 restored = CharacterContinuity.from_export(saved)
+
+# Trusted owner-session host can persist an authenticated event atomically:
+from zoeos_integration.character_continuity_store import CharacterContinuityStore
+store = CharacterContinuityStore(project_root)
+store.append("appearance.set", {"field": "hair_colour", "value": "pink"})
+reloaded = store.read()
 '''
+
+## Trusted persistence and access control
+
+'zoeos_integration/character_continuity_store.py' uses the trusted project root's
+'.zoeos_runtime/character/chronicles.json', not the development Evolution journal.
+It serializes writes under a process lock, verifies replay and schema before any
+append, refuses duplicate JSON keys, symlink journal paths and oversized files,
+and writes each revision with a same-directory atomic rename and fsync. Failed
+validation does not overwrite existing Chronicles data.
+
+Use 'CharacterContinuityStore.append' only from a trusted authenticated
+owner-session adapter with real owner-approval evidence, never directly from
+model instructions or unauthenticated web clients. Passing an 'owner_approved'
+boolean is not an authentication mechanism by itself.
 
 ## Renderer and voice handoff
 
@@ -75,7 +95,9 @@ ZoeMotionRig and ZoeGaitPose keep authority for physical locomotion, UI-safe
 anchors, interruptions, reduced-motion preferences, planted-foot calculations,
 head/eye motion and fallbacks. When the primary v5.10 layered-art renderer is
 accepted, its host adapter may *optionally* read 'preferred_gait', 'pace_bias',
-'gesture_expressiveness' and 'idle_curiosity' as bounded selection preferences.
+'gesture_expressiveness', 'signature_fidget_weights', 'stance_style',
+'gaze_curiosity' and 'idle_curiosity' as bounded selection preferences. The
+'speech_tone_hints' are only abstract performance preferences, not a voice swap.
 
 This file does not register new gait types, modify 'integrated-rig.js', replace
 the running renderer, mutate the voice controller, or trigger any walking by
@@ -86,11 +108,12 @@ speech habits evolve.
 
 ## Validation / next integration gates
 
-1. Run: 'python -m unittest discover -s tests -p test_character_continuity.py -v'.
+1. Run: 'python -m unittest discover -s tests -p "test_character_continuity*.py" -v'.
 2. Verify every malformed event leaves the state and chain unchanged, and every
    export replays to the same state. Preserve the ability to migrate schemas.
-3. Introduce a trusted per-user owner-session persistence adapter (no public
-   endpoint for submitting fabricated evidence), with atomic save and replay.
+3. Connect the now-implemented atomic store to a trusted *authenticated*
+   owner-session adapter (no public endpoint for fabricated evidence),
+   including backup, migration/version management and owner-approval checks.
 4. Expose renderer-neutral hints to the existing ZoeOS semantic activity
    controller after v5.10 art promotion, keeping v5.10 primary and the old
    fallback intact. Test realistic moving and stationary scenes, gaze, head,
