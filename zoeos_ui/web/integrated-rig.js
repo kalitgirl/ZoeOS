@@ -39,6 +39,13 @@
   let lastClassGesture = '', idleSeconds = 0, nextWander = 14;
   let gestureOffset = {armSwing: 0, headTilt: 0, bob: 0};
   let characterHints = null;
+  let lookTarget = {x: 0, y: 0};
+  let gazeState = {headYaw: 0, headPitch: 0, eyeX: 0, eyeY: 0};
+  function setLookTarget(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    lookTarget = {x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y))};
+    return true;
+  }
   const affect = () => moodSignals[mood] || moodSignals.calm;
   function setCharacterHints(value) {
     const policy = window.ZoeCharacterMotionPolicy;
@@ -104,6 +111,13 @@
     return displayMotion;
   }
   function draw(dt = 0) {
+    const gazePolicy = window.ZoeGazePolicy;
+    if (gazePolicy) {
+      const aim = gazePolicy.target(lookTarget.x, lookTarget.y, {
+        attending: attending(), reducedMotion: reducedMedia.matches,
+      });
+      gazeState = reducedMedia.matches ? aim : gazePolicy.smooth(gazeState, aim, dt);
+    }
     place();
     publishLocomotion();
     const target = {armSwing: 0, headTilt: 0, bob: 0};
@@ -414,6 +428,7 @@
     setAffect(value) { if (alive() && value && Object.hasOwn(moodSignals, value.emotion)) mood = value.emotion; },
     setGesture,
     setCharacterHints,
+    setLookTarget,
     refreshLayout: resize,
     isMoving: () => !!isMoving(),
     avoidRect(box, padding = 14) {
@@ -447,7 +462,7 @@
     },
     snapshot() {
       return JSON.parse(JSON.stringify({ready: phase === 'ready', phase, paused, suspended,
-        motion: motionState, pose: poseState, presence, mood, activity, faceViewer: attending(),
+        motion: motionState, pose: poseState, gaze: gazeState, presence, mood, activity, faceViewer: attending(),
         attentionSources: [...attention], clock, gesture, gestureOffset,
         pendingDestination: pending ? pending.destination : null}));
     },
