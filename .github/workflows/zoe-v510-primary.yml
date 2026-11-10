@@ -10,6 +10,8 @@ on:
       - "ZOEOS_SYSTEM_MANIFEST.json"
       - "scripts/verify_zoe_v510_artwork.py"
       - "tests/zoe_v510_primary.test.cjs"
+      - "tests/zoe_v510_foot_lock.test.cjs"
+      - "zoeos_ui/web/zoe-v510-foot-lock.js"
       - "tests/test_zoe_v510_primary.py"
       - "tests/browser/zoe-v510-primary.browser.cjs"
       - ".github/workflows/zoe-v510-primary.yml"
@@ -20,6 +22,8 @@ on:
       - "zoeos_ui/assets/zoe-v510-primary.html"
       - "zoeos_ui/web/zoe-v510-primary.*"
       - "tests/zoe_v510_primary.test.cjs"
+      - "tests/zoe_v510_foot_lock.test.cjs"
+      - "zoeos_ui/web/zoe-v510-foot-lock.js"
       - ".github/workflows/zoe-v510-primary.yml"
 permissions:
   contents: read
@@ -37,7 +41,8 @@ jobs:
           node-version: "22"
       - run: python scripts/verify_zoe_v510_artwork.py
       - run: python -m unittest discover -s tests -p 'test_zoe_v510_primary.py' -v
-      - run: node --test tests/zoe_v510_primary.test.cjs
+      - run: node --test tests/zoe_v510_primary.test.cjs tests/zoe_v510_foot_lock.test.cjs
+      - run: node --check zoeos_ui/web/zoe-v510-foot-lock.js
       - run: node --check zoeos_ui/web/zoe-v510-primary.js
   primary-browser:
     runs-on: ubuntu-latest
