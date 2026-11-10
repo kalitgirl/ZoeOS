@@ -20,10 +20,13 @@ README = ROOT + "README.md"
 SOURCE = ROOT + "source_v3.70.00.zip"
 ORIGINAL_HTML_HASH = "6fda26d78906d0705f4b6ea08d640cf65753a82200f736785f3d323e6b6777e5"
 FIXED_HTML_HASH = "5b84022ec18e650458a48e17b70fa23c3b2e9b587e4c414eae471535e86e7e1f"
+STAGED_HTML_HASH = "afcdff39202af2f6fa21c078c9cbe8bdf95998f960add25f69db0f9797f26d63"
 SOURCE_HASH = "0674cf08e6adb32ee4509c18f1b66952af2409467c2b47b9f5115099284100b8"
 SPRITE_FINGERPRINT = "cebbaebc3d3cb000884132bf0b58caa11c9b7a9621ef702fffa023217c4247b0"
 FIX_FROM = b"Number(angles[key]||0)"
 FIX_TO = b"Number(vals[key]||0)"
+LAYOUT_FROM = b"main{display:flex;gap:16px;padding:16px;flex-wrap:wrap}"
+LAYOUT_TO = b"main{display:flex;gap:16px;padding:16px;flex-wrap:wrap;align-items:flex-start}"
 TARGET = Path(__file__).resolve().parents[1] / "zoeos_ui/assets/experimental/zoe-rig-v510"
 
 def sha(data: bytes) -> str:
@@ -73,6 +76,14 @@ def verify(archive: Path) -> tuple[bytes, dict]:
     fixed = preview.replace(FIX_FROM, FIX_TO)
     if sha(fixed) != FIXED_HTML_HASH:
         raise ValueError("v510_patch_hash_mismatch")
+    # Original flex row stretched the 700x1000 stage to the entire long
+    # settings-panel height (>14,000px in the tested Chromium viewport).
+    # Correct only this exact, provenance-pinned CSS declaration.
+    if fixed.count(LAYOUT_FROM) != 1:
+        raise ValueError("v510_review_layout_unknown")
+    fixed = fixed.replace(LAYOUT_FROM, LAYOUT_TO)
+    if sha(fixed) != STAGED_HTML_HASH:
+        raise ValueError("v510_staged_html_hash_mismatch")
     manifest = {
         "version": VERSION,
         "status": "experimental_diagnostic_only",
@@ -80,7 +91,9 @@ def verify(archive: Path) -> tuple[bytes, dict]:
         "cubism_runtime_model": False,
         "source_zip_sha256": ZIP_HASH,
         "original_html_sha256": ORIGINAL_HTML_HASH,
-        "staged_html_sha256": FIXED_HTML_HASH,
+        "repaired_js_html_sha256": FIXED_HTML_HASH,
+        "staged_html_sha256": STAGED_HTML_HASH,
+        "preview_layout": "700x1000_aspect_preserved_no_flex_cross_axis_stretch",
         "same_17_sprites_as_v500": True,
         "sprite_fingerprint": SPRITE_FINGERPRINT,
         "features": ["neutral_vs_stride_difference_heatmap", "png_export", "decoded_sprite_report"],

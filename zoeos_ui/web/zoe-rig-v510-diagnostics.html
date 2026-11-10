@@ -18,7 +18,7 @@
     const m = await response.json();
     if (m.version !== '5.10.00' || m.active_avatar !== false
         || m.status !== 'experimental_diagnostic_only'
-        || m.staged_html_sha256 !== '5b84022ec18e650458a48e17b70fa23c3b2e9b587e4c414eae471535e86e7e1f')
+        || m.staged_html_sha256 !== 'afcdff39202af2f6fa21c078c9cbe8bdf95998f960add25f69db0f9797f26d63')
       throw new Error('version-or-integrity');
     const frame = document.getElementById('diagnostic');
     frame.src = '/assets/experimental/zoe-rig-v510/preview.html';
