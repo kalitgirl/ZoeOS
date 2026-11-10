@@ -34,7 +34,7 @@ test('corrected distal formula is rest-preserving and matches two-bone leg FK',(
   const shoulder={x:265,y:260},elbow={x:250,y:390},wrist={x:240,y:500};
   const rotate=(p,angle)=>({x:p.x*Math.cos(angle)-p.y*Math.sin(angle),
                              y:p.x*Math.sin(angle)+p.y*Math.cos(angle)});
-  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,\`expected \${a} near \${b}\`);
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,'expected '+a+' near '+b);
   const restAnkle=solve(knee,knee,ankle,0),restWrist=solve(elbow,elbow,wrist,0);
   near(restAnkle.x,ankle.x);near(restAnkle.y,ankle.y);
   near(restWrist.x,wrist.x);near(restWrist.y,wrist.y);
