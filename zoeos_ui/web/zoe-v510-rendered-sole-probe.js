@@ -47,13 +47,15 @@
   }
   function summarise(samples){
     const series=[],runs=[];
-    let active=null,previousPhase=null,phaseWraps=0,lost=0,valid=0;
+    let active=null,previousPhase=null,phaseWraps=0,lost=0,valid=0,idle=0;
     for(const s of samples){
-      if(Number.isFinite(s.phase)){
-        if(previousPhase!==null&&previousPhase>.78&&s.phase<.22&&s.moving)phaseWraps++;
+      if(s.moving&&Number.isFinite(s.phase)){
+        if(previousPhase!==null&&previousPhase>.78&&s.phase<.22)phaseWraps++;
         previousPhase=s.phase;
-      }
-      const seen=s.contact===true&&['L','R'].includes(s.support);
+      } else {previousPhase=null;idle++;}
+      // A planted but IDLE foot is not a walking stance interval. Mixing
+      // walking+idle manufactured a 115px "drift" on the first audit run.
+      const seen=s.moving===true&&s.contact===true&&['L','R'].includes(s.support);
       const good=seen&&s.pixel?.valid===true&&finite(s.screenCenter);
       if(seen){if(good)valid++;else lost++;}
       if(!seen||!good){
@@ -77,7 +79,7 @@
     if(active)runs.push(active);
     const qualified=runs.filter(r=>r.frames>=3);
     return {
-      phaseWraps,trackedFootFrames:valid,lostTrackFrames:lost,
+      phaseWraps,trackedFootFrames:valid,lostTrackFrames:lost,idleOrTransitionFrames:idle,
       qualifiedStanceRuns:qualified.length,
       maxObservedSoleDriftCssPx:qualified.length
         ?Math.max(...qualified.map(r=>r.maxDriftCssPx)):null,
@@ -91,5 +93,40 @@
       ],
     };
   }
-  return Object.freeze({sample,summarise});
+  // Browser-only, explicit developer opt-in: collect actual frame pixels at
+  // each accepted pose rather than slowly polling the iframe from Playwright.
+  // No ongoing production sampling unless capture is enabled by a direct
+  // same-frame testing action. No image data ever leaves this sandbox.
+  let capture=false;
+  function enableCapture(value){capture=value===true;return capture;}
+  function attach(win){
+    if(!win||typeof win.addEventListener!=='function')return;
+    let token=null;
+    const keys=['sl','el','sr','er','hl','kl','hr','kr'];
+    win.addEventListener('message',event=>{
+      if(event.source!==win.parent)return;
+      const msg=event.data;
+      if(!msg||msg.channel!=='zoeos-primary-v510'||msg.version!==1)return;
+      if(msg.type==='init'&&typeof msg.token==='string'&&/^[a-zA-Z0-9_-]{20,96}$/.test(msg.token)){
+        token=msg.token;return;
+      }
+      if(!capture||msg.type!=='pose'||!token||msg.token!==token||!msg.pose
+        ||!keys.every(k=>Number.isFinite(msg.pose[k])&&Math.abs(msg.pose[k])<=65
+                         &&Math.abs(vals[k]-msg.pose[k])<.001))return;
+      const support=win.ZoeV510FootLockMetrics?.support;
+      if(!['L','R'].includes(support)||!win.ZoeV510FootLock)return;
+      const raw=footForwardKinematics(support,vals);
+      const proxy=win.ZoeV510FootLock.soleProxy(support,vals,raw);
+      const correction=appliedRootOffset();
+      if(!finite(proxy)||!finite(correction))return;
+      const expected={x:proxy.x+correction.x,y:proxy.y+correction.y};
+      const rendered=sample(ctx,expected);
+      win.parent.postMessage({channel:'zoeos-primary-v510',version:1,
+        type:'sole_pixel_sample',token,support,rendered,
+        correctionMode:win.ZoeV510FootLockMetrics.mode},'*');
+    });
+  }
+  const api={sample,summarise,enableCapture,attach};
+  if(typeof window!=='undefined'&&typeof document!=='undefined')attach(window);
+  return Object.freeze(api);
 });
