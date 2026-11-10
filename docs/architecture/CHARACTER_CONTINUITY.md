@@ -90,8 +90,18 @@ boolean is not an authentication mechanism by itself.
 
 ## Renderer and voice handoff
 
-The returned 'semantic_motion_hints' is pure data. The existing
-ZoeMotionRig and ZoeGaitPose keep authority for physical locomotion, UI-safe
+The returned 'semantic_motion_hints' is pure data. An **opt-in bridge**
+now exists in the same 'AvatarActivityController': instantiate it with
+'AvatarActivityController(continuity)', or call
+'avatar.attach_character_continuity(continuity)' on the existing controller.
+'avatar.set_character_context(energy=..., stress=..., reduced_motion=...)'
+refreshes 'avatar.current.metadata["character_continuity"]'. The same
+activity controller retains its existing gestures, anchors, voice state,
+interruptions and external semantic contract. Without opt-in, its previous
+behaviour is unchanged. This is a metadata handoff: the browser renderer does
+not yet read these hints, and existing UI screens have not been modified.
+
+The existing ZoeMotionRig and ZoeGaitPose keep authority for physical locomotion, UI-safe
 anchors, interruptions, reduced-motion preferences, planted-foot calculations,
 head/eye motion and fallbacks. When the primary v5.10 layered-art renderer is
 accepted, its host adapter may *optionally* read 'preferred_gait', 'pace_bias',
@@ -99,7 +109,7 @@ accepted, its host adapter may *optionally* read 'preferred_gait', 'pace_bias',
 'gaze_curiosity' and 'idle_curiosity' as bounded selection preferences. The
 'speech_tone_hints' are only abstract performance preferences, not a voice swap.
 
-This file does not register new gait types, modify 'integrated-rig.js', replace
+These changes do not register new gait types, modify 'integrated-rig.js', replace
 the running renderer, mutate the voice controller, or trigger any walking by
 itself. ZoeVoiceGen can later consume semantic speech/style signals through
 its existing controller without changing Zoe's voice identity. Avatar and
@@ -109,8 +119,8 @@ speech habits evolve.
 ## Validation / next integration gates
 
 1. Run: 'python -m unittest discover -s tests -p "test_character_continuity*.py" -v'.
-2. Verify every malformed event leaves the state and chain unchanged, and every
-   export replays to the same state. Preserve the ability to migrate schemas.
+2. Verify every malformed event leaves the state and chain unchanged, every
+   export replays to the same state, and semantic avatar bridge tests pass. Preserve the ability to migrate schemas.
 3. Connect the now-implemented atomic store to a trusted *authenticated*
    owner-session adapter (no public endpoint for fabricated evidence),
    including backup, migration/version management and owner-approval checks.
