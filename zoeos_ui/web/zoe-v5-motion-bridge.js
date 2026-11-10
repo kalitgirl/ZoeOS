@@ -9,17 +9,32 @@
   const KEYS = Object.freeze(['sl', 'el', 'sr', 'er', 'hl', 'kl', 'hr', 'kr']);
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   const finite = (x, fallback = 0) => Number.isFinite(x) ? x : fallback;
+  function limitedFoot(foot) {
+    if (!foot || typeof foot !== 'object' ||
+        !Number.isFinite(foot.forward) || !Number.isFinite(foot.knee) ||
+        !Number.isFinite(foot.lift) || typeof foot.contact !== 'boolean') return null;
+    return {
+      forward: clamp(foot.forward, -1.25, 1.25),
+      knee: clamp(foot.knee, 0, 1.35),
+      lift: clamp(foot.lift, 0, .30),
+      contact: foot.contact,
+    };
+  }
   function selectState(snapshot) {
     if (!snapshot || snapshot.ready !== true) return null;
-    const motion = snapshot.motion || {};
+    const motion = snapshot.motion || {}, pose = snapshot.pose || {};
+    const left = limitedFoot(pose.left), right = limitedFoot(pose.right);
     return {
       clock: clamp(finite(snapshot.clock), 0, 1000000000),
+      // V5 review follows the source gait's travel and contact, not an extra clock.
       moving: !snapshot.paused && !snapshot.suspended
         && ['traveling', 'stopping'].includes(motion.status),
       speed: clamp(finite(motion.speed), 0, 5),
+      phase: clamp(finite(pose.phase), 0, 1),
+      feet: left && right ? {left, right} : null,
       gesture: ['wave', 'point', 'thinking', 'celebrate', 'nod', 'idle'].includes(snapshot.gesture)
         ? snapshot.gesture : 'idle',
-      armSwing: clamp(finite(snapshot.pose && snapshot.pose.armSwing), -1, 1),
+      armSwing: clamp(finite(pose.armSwing), -1, 1),
     };
   }
   function poseFromState(state) {
@@ -27,19 +42,30 @@
     if (!state || typeof state !== 'object') return out;
     const moving = state.moving === true;
     if (moving) {
-      const time = clamp(finite(state.clock), 0, 1e9);
-      const speed = clamp(finite(state.speed), 0, 5);
-      const amplitude = clamp(9 + speed * 12, 9, 28);
-      const phase = time * clamp(6.4 + speed * 1.1, 6.4, 10.5);
-      const stride = Math.sin(phase), opposite = -stride;
-      out.hl = amplitude * stride;
-      out.hr = amplitude * opposite;
-      out.kl = Math.max(0, stride) * amplitude * 1.1;
-      out.kr = Math.max(0, opposite) * amplitude * 1.1;
-      out.sl = -stride * amplitude * 0.7;
-      out.sr = stride * amplitude * 0.7;
-      out.el = Math.max(0, -stride) * amplitude * 0.35;
-      out.er = Math.max(0, stride) * amplitude * 0.35;
+      // Use the *already computed* distance-driven gait phase. Clock-derived
+      // sine cycles invented steps at stops and never respected foot contact.
+      const phase = clamp(finite(state.phase), 0, 1);
+      const stride = Math.sin(phase * Math.PI * 2);
+      out.sl = -stride * 21;
+      out.sr = stride * 21;
+      out.el = Math.max(0, -stride) * 7;
+      out.er = Math.max(0, stride) * 7;
+      const feet = state.feet;
+      if (feet && feet.left && feet.right) {
+        for (const [side, foot] of [['l', feet.left], ['r', feet.right]]) {
+          if (!foot || typeof foot.contact !== 'boolean') continue;
+          const forward = clamp(finite(foot.forward), -1.25, 1.25);
+          const lift = clamp(finite(foot.lift), 0, .30);
+          const knee = clamp(finite(foot.knee), 0, 1.35);
+          // Approximate retargeting from grounded gait offsets to v5 pivots.
+          // A planted foot gets very little knee flex; swing-foot knee bend
+          // follows the source lift instead of an independent fake stride.
+          out['h' + side] = clamp(-forward * 78, -39, 39);
+          out['k' + side] = foot.contact
+            ? clamp((knee - .07) * 12, 0, 7)
+            : clamp(4 + knee * 17 + lift * 165, 0, 51);
+        }
+      }
     }
     const gesture = typeof state.gesture === 'string' ? state.gesture : 'idle';
     if (gesture === 'wave') { out.sr = -38; out.er = -42; }
