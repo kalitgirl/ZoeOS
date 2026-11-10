@@ -139,7 +139,7 @@ class CharacterContinuity:
             if not owner_approved:
                 raise ContinuityError("dna_enrolment_requires_owner_approval")
             field = payload["field"]
-            if field not in DNA_ENROLMENT_FIELDS:
+            if not isinstance(field, str) or field not in DNA_ENROLMENT_FIELDS:
                 raise ContinuityError("dna_is_immutable")
             if next_state["dna"][field] is not None:
                 raise ContinuityError("dna_already_confirmed")
@@ -154,7 +154,7 @@ class CharacterContinuity:
         elif kind == "appearance.set":
             _only(payload, frozenset(("field", "value")))
             field = payload["field"]
-            if field not in STYLE_FIELDS:
+            if not isinstance(field, str) or field not in STYLE_FIELDS:
                 raise ContinuityError("cannot_style_identity_field")
             payload["value"] = _short_text(payload["value"], field, 120)
             next_state["appearance"][field] = payload["value"]
@@ -166,7 +166,7 @@ class CharacterContinuity:
             key = payload["id"]
             if not isinstance(key, str) or not IDENTIFIER.fullmatch(key):
                 raise ContinuityError("modification_id_invalid")
-            if payload["kind"] not in MOD_TYPES:
+            if not isinstance(payload["kind"], str) or payload["kind"] not in MOD_TYPES:
                 raise ContinuityError("modification_kind_invalid")
             if key in next_state["modifications"]:
                 raise ContinuityError("modification_id_already_used")
@@ -185,6 +185,8 @@ class CharacterContinuity:
             if not owner_approved:
                 raise ContinuityError("modification_requires_owner_approval")
             key = payload["id"]
+            if not isinstance(key, str):
+                raise ContinuityError("modification_id_invalid")
             item = next_state["modifications"].get(key)
             if item is None or item["status"] != "present":
                 raise ContinuityError("modification_not_present")
@@ -202,7 +204,7 @@ class CharacterContinuity:
             if evidence in next_state["experienced_evidence_ids"]:
                 raise ContinuityError("evidence_replayed")
             trait = payload["trait"]
-            if trait not in TRAITS:
+            if not isinstance(trait, str) or trait not in TRAITS:
                 raise ContinuityError("trait_invalid")
             signal = _bounded_number(payload["signal"], "signal", -1, 1)
             current = next_state["personality"][trait]
