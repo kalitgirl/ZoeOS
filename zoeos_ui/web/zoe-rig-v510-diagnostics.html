@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoe Rig v5.10 — Pose Difference Diagnostic</title>
+<style>html,body{min-height:100%;margin:0;font:14px system-ui;background:#201b2b;color:#f8f1ff}header{padding:1rem}p{line-height:1.5}code{color:#dac7f4}iframe{width:100%;height:calc(100vh - 185px);border:0;background:#eee6f2}a{color:#e7b6ff}</style></head>
+<body>
+<header><strong>Zoe Rig v5.10.00 — neutral versus stride difference</strong>
+<p>Experimental artwork inspection only. This does not replace Zoe's running avatar or certify foot planting, joints, facial movement or likeness.</p>
+<p id="status" role="status">Checking local preview installation…</p>
+<p><a href="/web/zoe-rig-v5-review.html">Return to v5.00 walking comparison</a></p>
+</header>
+<iframe id="diagnostic" title="Zoe v5.10 pose heatmap" sandbox="allow-scripts" hidden></iframe>
+<script>
+(async () => {
+  const status = document.getElementById('status');
+  try {
+    const response = await fetch('/assets/experimental/zoe-rig-v510/manifest.json',{cache:'no-store'});
+    if (!response.ok) throw new Error('not-staged');
+    const m = await response.json();
+    if (m.version !== '5.10.00' || m.active_avatar !== false
+        || m.status !== 'experimental_diagnostic_only'
+        || m.staged_html_sha256 !== '5b84022ec18e650458a48e17b70fa23c3b2e9b587e4c414eae471535e86e7e1f')
+      throw new Error('version-or-integrity');
+    const frame = document.getElementById('diagnostic');
+    frame.src = '/assets/experimental/zoe-rig-v510/preview.html';
+    frame.hidden = false;
+    status.textContent = 'Diagnostic staged. Use the v5.10 comparison and PNG export inside the review frame.';
+  } catch (_) {
+    status.textContent = 'v5.10 is not staged or the manifest is unrecognised. Run the verified v5.10 importer with the original ZIP.';
+  }
+})();
+</script></body></html>
