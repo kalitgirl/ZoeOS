@@ -57,6 +57,19 @@ BRIDGE_SCRIPT = r"""<script>
   });
 })();
 </script>""".encode("utf-8")
+REVIEW_UNFIXED_LAYOUT_SHA256 = "edbdc701b26f6fe735b799ded106f78176b5966e1bc15ba771ff23a9266e144b"
+REVIEW_FIXED_LAYOUT_SHA256 = "8d662968eb79fffb967999ddb43db7eebfe9391e3d86003baa6e90be31b489a4"
+FLEX_FROM = b"main{display:flex;gap:16px;padding:16px;flex-wrap:wrap}"
+FLEX_TO = b"main{display:flex;gap:16px;padding:16px;flex-wrap:wrap;align-items:flex-start}"
+
+def prevent_review_canvas_stretch(html: bytes) -> bytes:
+    if digest(html) != REVIEW_UNFIXED_LAYOUT_SHA256 or html.count(FLEX_FROM) != 1:
+        raise ValueError("Unexpected v5 review canvas source; layout change refused")
+    corrected = html.replace(FLEX_FROM, FLEX_TO)
+    if digest(corrected) != REVIEW_FIXED_LAYOUT_SHA256:
+        raise ValueError("Unexpected v5 reviewed layout digest")
+    return corrected
+
 TARGET = Path(__file__).resolve().parents[1] / "zoeos_ui/assets/experimental/zoe-rig-v5"
 
 
@@ -102,7 +115,7 @@ def unpack(archive: Path, target: Path = TARGET) -> dict:
         raise ValueError("Invalid or damaged rig archive") from exc
     if b'Zoe Rig v5.00.00' not in html or b'runV5Smoke' not in html:
         raise ValueError("Rig version label or smoke test missing")
-    html = attach_review_bridge(repair_preview(html))
+    html = prevent_review_canvas_stretch(attach_review_bridge(repair_preview(html)))
     target.mkdir(parents=True, exist_ok=True)
     filenames = {"preview.html": html, "README-source.md": readme, "source_v3.70.00.zip": source}
     for name, data in filenames.items():
@@ -118,6 +131,7 @@ def unpack(archive: Path, target: Path = TARGET) -> dict:
                   "patched_preview_sha256": PRE_BRIDGE_SHA256,
                   "review_bridge_preview_sha256": digest(html)},
         "source_archive_sha256": EXPECTED_SHA256,
+        "preview_layout": "preserve_700x1000_ratio_no_flex_column_stretch",
         "files": {name: {"sha256": digest(data), "bytes": len(data)} for name, data in filenames.items()},
         "constraints": [
             "Does not alter canonical character identity or active renderer",
