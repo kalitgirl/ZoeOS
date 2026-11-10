@@ -7,6 +7,7 @@ on:
       - 'zoeos_integration/character_continuity_store.py'
       - 'zoeos_integration/avatar_activity.py'
       - 'tests/test_character_avatar_bridge.py'
+      - 'tests/test_character_runtime_continuity.py'
       - 'zoeos_ui/web/character-motion-policy.js'
       - 'tests/character_motion_policy.test.cjs'
       - 'tests/test_character_continuity_store.py'
