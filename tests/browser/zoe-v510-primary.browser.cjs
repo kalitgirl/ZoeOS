@@ -20,6 +20,7 @@ const assert=require('node:assert/strict');
       const snap=window.ZoeMotionRig?.snapshot?.();
       return {
         frameLoaded:!!frame && frame.src.endsWith('/assets/zoe-v510-primary.html'),
+        contactLockScript:!!frame && frame.srcdoc.includes('<script src="/web/zoe-v510-foot-lock.js"></script>'),
         sandbox:frame?.getAttribute('sandbox'),
         rect:rect ? {width:rect.width,height:rect.height} : null,
         oldHidden:old && getComputedStyle(old).visibility === 'hidden',
@@ -29,6 +30,7 @@ const assert=require('node:assert/strict');
       };
    });
    assert.equal(report.frameLoaded,true);
+   assert.equal(report.contactLockScript,true,'source-verified iframe must include the isolated foot-lock adapter');
    assert.equal(report.sandbox,'allow-scripts');
    assert.ok(report.rect.width>30 && report.rect.height>40);
    assert.ok(Math.abs(report.rect.width/report.rect.height-.7)<.025,'full-body ratio is 700:1000');
