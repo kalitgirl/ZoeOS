@@ -25,6 +25,16 @@ class ZoeRigV5ImportTests(unittest.TestCase):
         self.assertEqual(self.module.EXPECTED_SHA256, "92e7895d87ef4fc0952f3c709e663df7d7ef502393e0489150315a609c31ccf5")
         self.assertIn("source_v3.70.00.zip", self.module.SOURCE_FILE)
 
+    def test_importer_fixes_only_known_unbound_angles_reference(self):
+        source = b"function adaptiveJointFactor(){return Number(angles[key]||0);}"
+        fixed = self.module.repair_preview(source, self.module.digest(source))
+        self.assertIn(b"Number(vals[key]||0)", fixed)
+        self.assertNotIn(b"Number(angles[key]||0)", fixed)
+        with self.assertRaisesRegex(ValueError, "original preview bytes"):
+            self.module.repair_preview(source, "0" * 64)
+        with self.assertRaisesRegex(ValueError, "not found exactly once"):
+            self.module.repair_preview(b"no bug here", self.module.digest(b"no bug here"))
+
     def test_unknown_archive_does_not_create_runtime_assets(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
