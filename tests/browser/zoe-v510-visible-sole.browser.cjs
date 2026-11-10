@@ -27,10 +27,16 @@ async function enablePerPoseCapture(page){
           y:Math.round((rect.top+p.y*rect.height/1000)*100)/100}:null;
       const arr=window.__zoeSoleStream;
       if(arr.length>=1600)return;
+      const foot=side==='L'?snap.pose?.left:snap.pose?.right;
       arr.push({index:arr.length,phase:snap.pose?.phase,
         moving:snap.motion?.status==='traveling'||snap.motion?.status==='stopping',
         position:snap.motion?.position,support:side,
-        contact:side==='L'?snap.pose?.left?.contact===true:snap.pose?.right?.contact===true,
+        contact:foot?.contact===true,
+        // Verify the authoritative planted world point does not change
+        // within a supposedly continuous stance interval.
+        worldFoot:foot?.world&&Number.isFinite(foot.world.x)
+          &&Number.isFinite(foot.world.depth)
+          ?{x:foot.world.x,y:foot.world.depth}:null,
         pixel:raw,screenCenter,correctionMode:data.correctionMode||null});
     });
   });
