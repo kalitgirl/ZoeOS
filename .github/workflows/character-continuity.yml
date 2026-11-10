@@ -1,0 +1,32 @@
+name: Character continuity DNA and Chronicles
+on:
+  pull_request:
+    paths:
+      - 'zoeos_integration/character_continuity.py'
+      - 'tests/test_character_continuity.py'
+      - 'docs/architecture/CHARACTER_CONTINUITY.md'
+      - '.github/workflows/character-continuity.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'zoeos_integration/character_continuity.py'
+      - 'tests/test_character_continuity.py'
+      - '.github/workflows/character-continuity.yml'
+permissions:
+  contents: read
+jobs:
+  continuity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.11']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile and run deterministic DNA, Chronicles, personality regression tests
+        run: |
+          python -m py_compile zoeos_integration/character_continuity.py tests/test_character_continuity.py
+          python -m unittest discover -s tests -p 'test_character_continuity.py' -v
