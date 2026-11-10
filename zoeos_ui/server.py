@@ -73,6 +73,11 @@ def _env_true(name: str, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+# Explicit trusted-host opt-in. Never admit Chronicle writes from chat text.
+# Failed replay leaves the current avatar untouched and aborts startup.
+if _env_true("ZOEOS_CHARACTER_CONTINUITY", False):
+    RUNTIME.load_character_continuity(PROJECT_ROOT)
+
 CONNECTIVITY = ConnectivityState(_env_true("ZOEOS_LIVE_WEB_AVAILABLE", False))
 ORCHESTRATOR = ZoeOrchestrator(SKILL_REGISTRY, CONNECTIVITY, RUNTIME.avatar)
 VERSION = str(json.loads((PROJECT_ROOT / "ZOEOS_SYSTEM_MANIFEST.json").read_text())["version"])
