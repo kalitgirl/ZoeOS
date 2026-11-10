@@ -13,6 +13,8 @@ on:
     paths:
       - 'zoeos_integration/character_continuity.py'
       - 'tests/test_character_continuity.py'
+      - 'zoeos_integration/character_continuity_store.py'
+      - 'tests/test_character_continuity_store.py'
       - '.github/workflows/character-continuity.yml'
 permissions:
   contents: read
