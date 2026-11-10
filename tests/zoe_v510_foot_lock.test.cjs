@@ -43,10 +43,13 @@ test('sandbox receiver ignores forged parent, invalid poses, and spoofed tokens'
   let paints=0,anchor=null,angles={sl:0,el:0,sr:0,er:0,hl:0,kl:0,hr:0,kr:0};
   const js=fs.readFileSync(path.join(__dirname,'../zoeos_ui/web/zoe-v510-foot-lock.js'),'utf8');
   const context={
-    window:sandbox,document:{getElementById:key=>elements[key]},
+    ...sandbox,document:{getElementById:key=>elements[key]},
     vals:angles,footForwardKinematics(side,p){return {x:side==='L'?100+p.hl:200+p.hr,y:850};},
     draw(){paints++;},appliedRootOffset(){return {x:0,y:0}},
   };
+  // In browsers globalThis and window are the same global object. A Node vm
+  // otherwise attaches its UMD receiver to a different object by accident.
+  context.window=context;
   Object.defineProperty(context,'footLockAnchor',{get(){return anchor},set(value){anchor=value}});
   vm.runInNewContext(js,context);
   const event=(type,source,pose,token='a'.repeat(40))=>({
