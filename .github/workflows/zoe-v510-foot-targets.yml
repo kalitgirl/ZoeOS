@@ -1,0 +1,27 @@
+name: Zoe v5.10 projected foot-target validation
+on:
+  pull_request:
+    paths:
+      - 'zoeos_ui/web/zoe-v510-foot-targets.js'
+      - 'tests/zoe_v510_foot_targets.test.cjs'
+      - 'docs/architecture/ZOE_V510_WORLD_FOOT_TARGETS.md'
+      - '.github/workflows/zoe-v510-foot-targets.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'zoeos_ui/web/zoe-v510-foot-targets.js'
+      - 'tests/zoe_v510_foot_targets.test.cjs'
+      - '.github/workflows/zoe-v510-foot-targets.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check zoeos_ui/web/zoe-v510-foot-targets.js
+      - run: node --test tests/zoe_v510_foot_targets.test.cjs
