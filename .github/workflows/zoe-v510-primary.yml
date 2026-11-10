@@ -13,6 +13,9 @@ on:
       - "tests/zoe_v510_foot_lock.test.cjs"
       - "tests/zoe_v510_projected_sole.test.cjs"
       - "zoeos_ui/web/zoe-v510-foot-lock.js"
+      - "zoeos_ui/web/zoe-v510-rendered-sole-probe.js"
+      - "tests/zoe_v510_rendered_sole_probe.test.cjs"
+      - "tests/browser/zoe-v510-visible-sole.browser.cjs"
       - "zoeos_ui/web/zoe-v510-foot-targets.js"
       - "tests/test_zoe_v510_primary.py"
       - "tests/browser/zoe-v510-primary.browser.cjs"
@@ -27,6 +30,9 @@ on:
       - "tests/zoe_v510_foot_lock.test.cjs"
       - "tests/zoe_v510_projected_sole.test.cjs"
       - "zoeos_ui/web/zoe-v510-foot-lock.js"
+      - "zoeos_ui/web/zoe-v510-rendered-sole-probe.js"
+      - "tests/zoe_v510_rendered_sole_probe.test.cjs"
+      - "tests/browser/zoe-v510-visible-sole.browser.cjs"
       - "zoeos_ui/web/zoe-v510-foot-targets.js"
       - ".github/workflows/zoe-v510-primary.yml"
 permissions:
@@ -45,9 +51,10 @@ jobs:
           node-version: "22"
       - run: python scripts/verify_zoe_v510_artwork.py
       - run: python -m unittest discover -s tests -p 'test_zoe_v510_primary.py' -v
-      - run: node --test tests/zoe_v510_primary.test.cjs tests/zoe_v510_foot_lock.test.cjs tests/zoe_v510_projected_sole.test.cjs
+      - run: node --test tests/zoe_v510_primary.test.cjs tests/zoe_v510_foot_lock.test.cjs tests/zoe_v510_projected_sole.test.cjs tests/zoe_v510_rendered_sole_probe.test.cjs
       - run: node --check zoeos_ui/web/zoe-v510-foot-targets.js
       - run: node --check zoeos_ui/web/zoe-v510-foot-lock.js
+      - run: node --check zoeos_ui/web/zoe-v510-rendered-sole-probe.js
       - run: node --check zoeos_ui/web/zoe-v510-primary.js
   primary-browser:
     runs-on: ubuntu-latest
@@ -69,3 +76,12 @@ jobs:
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
           for i in $(seq 1 40); do curl -fsS http://127.0.0.1:8876/api/health >/dev/null && break || sleep .3; done
           node tests/browser/zoe-v510-primary.browser.cjs
+          ZOE_SOLE_REPORT_DIR=tests/browser/artifacts/zoe-v510-sole-pixels node tests/browser/zoe-v510-visible-sole.browser.cjs
+      - name: Preserve rendered-foot drift evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zoe-v510-visible-sole-drift
+          path: tests/browser/artifacts/zoe-v510-sole-pixels/
+          if-no-files-found: ignore
+          retention-days: 10
