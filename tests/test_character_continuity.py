@@ -153,6 +153,16 @@ class CharacterContinuityTests(unittest.TestCase):
         zoe = CharacterContinuity()
         operations = [
             ("appearance.set", {"field": "eye_colour", "value": "blue"}, False),
+            ("appearance.set", {"field": [], "value": "blue"}, False),
+            ("dna.confirm", {"field": [], "value": "blue"}, True),
+            ("personality.experience", {
+                "evidence_id": "other", "trait": [], "signal": 1,
+            }, False),
+            ("modification.remove", {"id": [], "removal_trace": None}, True),
+            ("modification.add", {
+                "id": "bad_mod", "kind": [], "location": "arm",
+                "description": "mark",
+            }, True),
             ("dna.confirm", {"field": "natural_eye_colour", "value": "blue"}, True),
             ("personality.experience", {
                 "evidence_id": "x", "trait": "curiosity", "signal": 500,
