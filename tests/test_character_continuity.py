@@ -100,6 +100,25 @@ class CharacterContinuityTests(unittest.TestCase):
             ["preferred_gait"], "stroll",
         )
 
+    def test_signature_body_language_and_voice_tone_evolve_without_identity_drift(self):
+        zoe = CharacterContinuity()
+        before = zoe.semantic_motion_hints(energy=0.6)
+        self.assertIn("hair_tuck", before["signature_fidget_weights"])
+        self.assertIn("weight_shift", before["signature_fidget_weights"])
+        self.assertEqual(before["stance_style"], "relaxed_asymmetric")
+        before_weight = before["signature_fidget_weights"]["boot_tap"]
+        voice_identity = zoe.state["dna"]["identity_id"]
+        zoe.apply("personality.experience", {
+            "evidence_id": "gait-observation-1",
+            "trait": "playfulness", "signal": 1,
+        })
+        after = zoe.semantic_motion_hints(energy=0.6)
+        self.assertGreater(after["signature_fidget_weights"]["boot_tap"],
+                           before_weight)
+        self.assertGreater(after["speech_tone_hints"]["spontaneity"],
+                           before["speech_tone_hints"]["spontaneity"])
+        self.assertEqual(after["identity_id"], voice_identity)
+
     def test_export_round_trip_and_reject_tampering(self):
         zoe = CharacterContinuity()
         zoe.apply("appearance.set", {"field": "nails", "value": "purple"})
