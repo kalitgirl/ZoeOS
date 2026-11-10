@@ -1,0 +1,48 @@
+name: Zoe v5 stance and joint-overlap regression
+
+on:
+  pull_request:
+    paths:
+      - "zoeos_ui/web/zoe-v5-motion-bridge.js"
+      - "zoeos_ui/web/zoe-v5-review-controller.js"
+      - "tests/zoe_v5_motion_bridge.test.cjs"
+      - "scripts/audit_zoe_rest_joint_overlap.py"
+      - "tests/test_zoe_rest_joint_overlap.py"
+      - "docs/architecture/ZOE_V5_CONTACT_SEAM_AUDIT.md"
+      - ".github/workflows/zoe-v5-stance-audit.yml"
+  push:
+    branches: [main]
+    paths:
+      - "zoeos_ui/web/zoe-v5-motion-bridge.js"
+      - "zoeos_ui/web/zoe-v5-review-controller.js"
+      - "tests/zoe_v5_motion_bridge.test.cjs"
+      - "scripts/audit_zoe_rest_joint_overlap.py"
+      - "tests/test_zoe_rest_joint_overlap.py"
+      - ".github/workflows/zoe-v5-stance-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate v5 preview bridge syntax
+        run: |
+          node --check zoeos_ui/web/zoe-v5-motion-bridge.js
+          node --check zoeos_ui/web/zoe-v5-review-controller.js
+      - name: Check contact-informed retargeting and message boundaries
+        run: node --test tests/zoe_v5_motion_bridge.test.cjs
+      - name: Check source-only alpha audit
+        run: |
+          python -m pip install "Pillow>=10,<13"
+          python -m py_compile scripts/audit_zoe_rest_joint_overlap.py
+          python -m unittest discover -s tests -p 'test_zoe_rest_joint_overlap.py' -v
