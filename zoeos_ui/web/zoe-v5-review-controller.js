@@ -20,9 +20,24 @@
   };
   iframe.addEventListener('load', () => { loaded = true; });
   iframe.addEventListener('error', () => statusText('Rig preview could not be loaded. Stage the verified v5 archive first.'));
-  button.addEventListener('click', () => {
+  button.addEventListener('click', async () => {
     if (connected) { stop(); return; }
     if (typeof BroadcastChannel !== 'function') { statusText('This browser does not support cross-tab review.'); return; }
+    button.disabled = true;
+    try {
+      // The repository intentionally does not contain the original artwork.
+      // A prior checksum-verified local staging step must provide the preview.
+      const response = await fetch('/assets/experimental/zoe-rig-v5/manifest.json', {cache:'no-store'});
+      if (!response.ok) throw new Error('manifest_missing');
+      const manifest = await response.json();
+      if (manifest.version !== '5.00.00' || !manifest.patch?.review_bridge_preview_sha256)
+        throw new Error('review_bridge_not_staged');
+    } catch (_) {
+      statusText('v5 artwork or review receiver not installed. Run the verified v5 importer first.');
+      button.disabled = false;
+      return;
+    }
+    button.disabled = false;
     channel = new BroadcastChannel(api.CHANNEL);
     connected = true;
     lastReply = 0;
