@@ -10,7 +10,7 @@ async function expectNoManualPresenceControls(page) {
 
 async function expectPaintedPresence(page) {
   await expectNoManualPresenceControls(page);
-  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'painted-room-v0.4.2');
+  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'zoe-v510-main');
   await expect(page.locator('#zoePresence')).toBeVisible();
   await expect(page.locator('#zoePresence > #zoeWorldCanvas')).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => {
@@ -256,6 +256,7 @@ test('portrait and landscape keep Zoe in the viewport without compact controls',
 test('missing turnaround atlas retains decoded fallback through workspace changes', async ({page}, testInfo) => {
   await useStaticLegacyFallback(page);
   let failedAtlasRequests = 0;
+  await page.route('**/assets/zoe-v510/source/**', route => route.abort('failed'));
   await page.route('**/assets/zoe-turnaround.png', route => {
     failedAtlasRequests++;
     return route.abort('failed');
@@ -344,6 +345,7 @@ test('WebGL fallback holds visible artwork for reduced motion and explicit pause
       return result;
     };
   });
+  await page.route('**/assets/zoe-v510/source/**', route => route.abort('failed'));
   await page.route('**/assets/zoe-turnaround.png', route => route.abort('failed'));
   await page.emulateMedia({reducedMotion: 'reduce'});
   await page.reload();
@@ -389,7 +391,7 @@ test('WebGL fallback holds visible artwork for reduced motion and explicit pause
   await capture(page, testInfo, 'mesh-fallback-resumed');
 });
 
-test('a draw failure after scrolling retains fallback through viewport changes', async ({page}, testInfo) => {
+test('a v5.10 draw failure rolls back to painted renderer through viewport changes', async ({page}, testInfo) => {
   await useStaticLegacyFallback(page);
   await page.reload();
   await expect.poll(async () => (await snapshot(page)).phase).toBe('ready');
@@ -409,22 +411,28 @@ test('a draw failure after scrolling retains fallback through viewport changes',
       if (this.canvas.id === 'zoeWorldCanvas') {
         CanvasRenderingContext2D.prototype.clearRect = clearRect;
         window.__zoeInjectedDrawFailure = true;
-        throw new Error('Browser regression: painted draw failure');
+        throw new Error('Browser regression: v5.10 draw failure');
       }
       return clearRect.apply(this, args);
     };
   });
-  await expectFallbackPresence(page);
+  await expect.poll(async () => (await snapshot(page)).phase).toBe('ready');
+  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'painted-rollback');
+  await expect(page.locator('#zoePresence > #zoeWorldCanvas')).toHaveCount(1);
   expect(await page.evaluate(() => window.__zoeInjectedDrawFailure)).toBe(true);
   // Real viewport changes also dispatch visualViewport resize notifications.
   // This verifies browser layout, but does not claim a physical iOS keyboard run.
   for (const viewport of [{width: 844, height: 390}, {width: 390, height: 844}, {width: 320, height: 568}]) {
     await page.setViewportSize(viewport);
-    await expectFallbackPresence(page);
+    await expect.poll(async () => (await snapshot(page)).phase).toBe('ready');
+  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'painted-rollback');
+  await expect(page.locator('#zoePresence > #zoeWorldCanvas')).toHaveCount(1);
   }
   await page.locator('.nav-item[data-view="memory"]').click();
-  await expectFallbackPresence(page);
-  await capture(page, testInfo, 'draw-failure-resized-fallback');
+  await expect.poll(async () => (await snapshot(page)).phase).toBe('ready');
+  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'painted-rollback');
+  await expect(page.locator('#zoePresence > #zoeWorldCanvas')).toHaveCount(1);
+  await capture(page, testInfo, 'v510-draw-failure-painted-rollback');
 });
 
 test('six gait modes draw during real movement and settle at their destinations', async ({page}, testInfo) => {
