@@ -35,6 +35,7 @@ function receiveCharacterHints(state) {
   if (hints && window.ZoeCharacterMotionPolicy &&
       window.ZoeCharacterMotionPolicy.normalize(hints)) {
     characterMotionHints = hints;
+    window.ZoeMotionRig?.setCharacterHints?.(hints);
   }
 }
 const autonomousFidgets = [
