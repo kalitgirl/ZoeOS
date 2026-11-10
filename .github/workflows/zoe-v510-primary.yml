@@ -16,6 +16,7 @@ on:
       - "zoeos_ui/web/zoe-v510-rendered-sole-probe.js"
       - "zoeos_ui/web/zoe-v510-anatomical-joints.js"
       - "tests/zoe_v510_anatomical_joints.test.cjs"
+      - "tests/zoe_v510_distal_hierarchy.test.cjs"
       - "tests/zoe_v510_rendered_sole_probe.test.cjs"
       - "tests/browser/zoe-v510-visible-sole.browser.cjs"
       - "zoeos_ui/web/zoe-v510-foot-targets.js"
@@ -35,6 +36,7 @@ on:
       - "zoeos_ui/web/zoe-v510-rendered-sole-probe.js"
       - "zoeos_ui/web/zoe-v510-anatomical-joints.js"
       - "tests/zoe_v510_anatomical_joints.test.cjs"
+      - "tests/zoe_v510_distal_hierarchy.test.cjs"
       - "tests/zoe_v510_rendered_sole_probe.test.cjs"
       - "tests/browser/zoe-v510-visible-sole.browser.cjs"
       - "zoeos_ui/web/zoe-v510-foot-targets.js"
@@ -55,7 +57,7 @@ jobs:
           node-version: "22"
       - run: python scripts/verify_zoe_v510_artwork.py
       - run: python -m unittest discover -s tests -p 'test_zoe_v510_primary.py' -v
-      - run: node --test tests/zoe_v510_primary.test.cjs tests/zoe_v510_foot_lock.test.cjs tests/zoe_v510_projected_sole.test.cjs tests/zoe_v510_rendered_sole_probe.test.cjs tests/zoe_v510_anatomical_joints.test.cjs
+      - run: node --test tests/zoe_v510_primary.test.cjs tests/zoe_v510_foot_lock.test.cjs tests/zoe_v510_projected_sole.test.cjs tests/zoe_v510_rendered_sole_probe.test.cjs tests/zoe_v510_anatomical_joints.test.cjs tests/zoe_v510_distal_hierarchy.test.cjs
       - run: node --check zoeos_ui/web/zoe-v510-foot-targets.js
       - run: node --check zoeos_ui/web/zoe-v510-foot-lock.js
       - run: node --check zoeos_ui/web/zoe-v510-rendered-sole-probe.js
