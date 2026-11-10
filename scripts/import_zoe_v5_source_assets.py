@@ -80,7 +80,7 @@ def check_atlas(package: ZipFile) -> dict:
 
 def check_v5_pixels(base: ZipFile, manifest: dict, preview: Path) -> list[dict]:
     """Require exact RGBA pixel equality of all 17 crops, not similar filenames."""
-    from PIL import Image, ImageChops
+    from PIL import Image
     with ZipFile(preview) as z:
         html = z.read(V5_HTML).decode("utf-8")
     key = "const layers="
@@ -102,7 +102,7 @@ def check_v5_pixels(base: ZipFile, manifest: dict, preview: Path) -> list[dict]:
             raise ValueError("v5_sprite_bounds")
         with Image.open(io.BytesIO(base.read(BASE + base_layers[name]["alignedFile"]))) as original:
             aligned = original.convert("RGBA").crop((x, y, x+w, y+h))
-        if image.size != (w, h) or ImageChops.difference(image, aligned).getbbox() is not None:
+        if image.size != (w, h) or image.tobytes() != aligned.tobytes():
             raise ValueError("v5_sprite_pixel_mismatch:" + name)
         matches.append({"name": name, "rect_xywh": [x,y,w,h], "pixel_identical": True})
     return matches
