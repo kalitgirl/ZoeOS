@@ -252,8 +252,28 @@ class CharacterContinuity:
             gait = "stroll"
         else:
             gait = "walk"
+        fidget_weights = {
+            "hair_tuck": round(0.25 + 0.55 * p["curiosity"], 3),
+            "hat_straighten": round(0.20 + 0.55 * p["expressiveness"], 3),
+            "pendant_touch": round(
+                0.20 + 0.55 * p["affectionate_expression"], 3
+            ),
+            "weight_shift": round(0.35 + 0.55 * p["movement_energy"], 3),
+            "boot_tap": round(0.15 + 0.60 * p["playfulness"], 3),
+        }
         return {
             "preferred_gait": gait,
+            "stance_style": (
+                "relaxed_asymmetric" if p["movement_energy"] >= 0.55
+                else "grounded_calm"
+            ),
+            "gaze_curiosity": p["curiosity"],
+            "signature_fidget_weights": fidget_weights,
+            "speech_tone_hints": {
+                "warmth": p["affectionate_expression"],
+                "spontaneity": p["playfulness"],
+                "verbosity_preference": p["expressiveness"],
+            },
             "pace_bias": round(max(0.65, min(1.35,
                 0.83 + 0.28 * p["movement_energy"] + 0.12 * energy - 0.10 * stress
             )), 3),
