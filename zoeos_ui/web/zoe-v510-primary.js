@@ -48,7 +48,8 @@
     // Load the optional foot-contact adapter inside the same sandboxed frame;
     // never modify the committed canonical source bytes or the legacy fallback.
     return verifiedHTML.replace('</body></html>',
-      '<script src="/web/zoe-v510-foot-lock.js"></'+'script></body></html>');
+      '<script src="/web/zoe-v510-foot-lock.js"></'+'script>'+
+      '<script src="/web/zoe-v510-rendered-sole-probe.js"></'+'script></body></html>');
   }
   function start(win,doc) {
     const host=doc.getElementById('zoePresence');
@@ -118,7 +119,18 @@
         left:state.feet.left.contact===true,
         right:state.feet.right.contact===true,
       } : {left:false,right:false};
-      frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',token,pose,contacts},'*');
+      const frameRect=fitRect(avatar.getBoundingClientRect(),
+        Math.max(1,win.innerWidth),Math.max(1,win.innerHeight));
+      const worldTargets=snap.presence?.mode==='room' && frameRect
+        && win.ZoeV510FootTargets && win.ZoeCharacter?.project
+        ? win.ZoeV510FootTargets.targets(snap,frameRect,win.ZoeCharacter.project)
+        : null;
+      const targets=worldTargets && win.ZoeV510FootTargets.validTargets(worldTargets)
+        ? worldTargets : null;
+      // The receiver treats targets as *sole* points, not ankle joints. If the
+      // room projection is unavailable, use the existing contact-only fallback.
+      frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
+        token,pose,contacts,targets},'*');
       posted++;
     };
     const tick=()=>{
