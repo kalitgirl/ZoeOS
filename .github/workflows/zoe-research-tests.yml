@@ -1,0 +1,30 @@
+name: ZoeOS research pipeline tests
+
+on:
+  pull_request:
+    paths:
+      - 'zoeos_integration/research_*.py'
+      - 'zoeos_integration/evolution_research.py'
+      - 'tests/test_research_*.py'
+      - 'tests/test_evolution_research.py'
+      - '.github/workflows/zoe-research-*.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile research modules
+        run: python -m compileall -q zoeos_integration/research_feed.py zoeos_integration/research_classification.py zoeos_integration/research_evidence.py zoeos_integration/research_pipeline.py zoeos_integration/research_history.py zoeos_integration/research_cycle.py zoeos_integration/evolution_research.py
+      - name: Run offline research tests
+        run: |
+          python -m unittest discover -s tests -p 'test_research_*.py' -v
+          python -m unittest discover -s tests -p 'test_evolution_research.py' -v
