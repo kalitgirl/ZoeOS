@@ -140,11 +140,19 @@ class ExecutorContractTests(unittest.TestCase):
             "torch": fake_torch,
             "diffusers": fake_diffusers,
             "diffusers.utils": fake_utils,
-        }):
+        }), patch(
+            "Zoeanimation.adapters.wan_animate_2.executor.validate_video_artifact"
+        ) as validate:
             result = execute_plan(
                 self.plan, self.root / "mock-result.mp4",
                 device="mps", confirm_model_load=True,
             )
+        validate.assert_called_once_with(
+            self.root / "mock-result.mp4",
+            width=self.plan.width,
+            height=self.plan.height,
+            fps=self.plan.fps,
+        )
 
         self.assertEqual(result, self.root / "mock-result.mp4")
         self.assertTrue(result.is_file())
