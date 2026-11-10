@@ -47,7 +47,7 @@
   }
   function summarise(samples){
     const series=[],runs=[];
-    let active=null,previousPhase=null,phaseWraps=0,lost=0,valid=0,idle=0;
+    let active=null,previousPhase=null,phaseWraps=0,lost=0,valid=0,idle=0,anchorChanges=0;
     for(const s of samples){
       if(s.moving&&Number.isFinite(s.phase)){
         if(previousPhase!==null&&previousPhase>.78&&s.phase<.22)phaseWraps++;
@@ -64,10 +64,17 @@
       }
       // Only continuous measurements for the same planted support belong in
       // one run. A lost-track frame forces a new segment rather than guessing.
+      if(active&&active.support===s.support
+        &&finite(active.worldFoot)&&finite(s.worldFoot)
+        &&Math.hypot(s.worldFoot.x-active.worldFoot.x,
+                      s.worldFoot.y-active.worldFoot.y)>.004){
+        runs.push(active);active=null;anchorChanges++;
+      }
       if(!active||active.support!==s.support){
         if(active)runs.push(active);
-        active={support:s.support,first:s.screenCenter,maxDriftCssPx:0,
-          frames:0,firstIndex:s.index,lastIndex:s.index};
+        active={support:s.support,first:s.screenCenter,
+          worldFoot:finite(s.worldFoot)?{x:s.worldFoot.x,y:s.worldFoot.y}:null,
+          maxDriftCssPx:0,frames:0,firstIndex:s.index,lastIndex:s.index};
       }
       active.frames++;
       active.lastIndex=s.index;
@@ -79,7 +86,7 @@
     if(active)runs.push(active);
     const qualified=runs.filter(r=>r.frames>=3);
     return {
-      phaseWraps,trackedFootFrames:valid,lostTrackFrames:lost,idleOrTransitionFrames:idle,
+      phaseWraps,trackedFootFrames:valid,lostTrackFrames:lost,idleOrTransitionFrames:idle,contactAnchorChanges:anchorChanges,
       qualifiedStanceRuns:qualified.length,
       maxObservedSoleDriftCssPx:qualified.length
         ?Math.max(...qualified.map(r=>r.maxDriftCssPx)):null,
