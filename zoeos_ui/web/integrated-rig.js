@@ -97,6 +97,21 @@
     displayMotion = {...motionState, yaw, speed: 0, velocity: {x: 0, depth: 0}, status: 'idle', events: []};
     return displayMotion;
   }
+  function fallbackToPainted(error) {
+    if (avatar.dataset.rig !== 'zoe-v510-main' || !atlas.naturalWidth) return false;
+    try {
+      const replacement = window.ZoeCharacter.createRenderer({canvas, atlas});
+      replacement.resize(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), window.devicePixelRatio || 1);
+      if (renderer) renderer.destroy();
+      renderer = replacement;
+      avatar.dataset.rig = 'painted-rollback';
+      console.warn('Zoe v5.10 artwork renderer failed; restored the retained legacy renderer.', error);
+      return true;
+    } catch (rollbackError) {
+      console.warn('Zoe fallback could not start.', rollbackError);
+      return false;
+    }
+  }
   function draw(dt = 0) {
     place();
     publishLocomotion();
@@ -116,7 +131,12 @@
     } else gestureOffset = target;
     const pose = {...poseState};
     for (const key of Object.keys(target)) pose[key] = (pose[key] || 0) + gestureOffset[key];
-    renderer.draw(displayMotion || motionState, pose, {activity, time: clock, reducedMotion: reducedMedia.matches, layout: metrics});
+    try {
+      renderer.draw(displayMotion || motionState, pose, {activity, time: clock, reducedMotion: reducedMedia.matches, layout: metrics});
+    } catch (error) {
+      if (!fallbackToPainted(error)) throw error;
+      renderer.draw(displayMotion || motionState, pose, {activity, time: clock, reducedMotion: reducedMedia.matches, layout: metrics});
+    }
     updateAvatarHitTarget();
   }
   function resize() {
@@ -348,7 +368,7 @@
     phase = 'disposed'; cleanup();
     avatar.dataset.rig = 'static-fallback';
   }
-  function start() {
+  async function start() {
     if (phase !== 'loading') return;
     clearLoad();
     try {
@@ -356,14 +376,46 @@
       gait = window.ZoeGaitPose.createGait();
       motionState = motion.snapshot();
       poseState = gait.reset(motionState.position);
-      renderer = window.ZoeCharacter.createRenderer({canvas, atlas});
+      let selected = 'painted-rollback';
+      // v5.10 is the default character. Only this one authoritative renderer
+      // owns the same canvas, frame loop, semantic gestures and voice focus.
+      if (window.ZoeV510MainRenderer) {
+        try {
+          const art = await Promise.race([
+            window.ZoeV510MainRenderer.load(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('v5.10 artwork load timed out')), 10000)),
+          ]);
+          if (phase !== 'loading') return;
+          renderer = window.ZoeV510MainRenderer.createRenderer({
+            canvas, art, character: window.ZoeCharacter,
+          });
+          selected = 'zoe-v510-main';
+        } catch (artError) {
+          console.warn('v5.10 source art unavailable; falling back to the retired painted avatar.', artError);
+        }
+      }
+      if (!renderer) {
+        // Retained only for missing/invalid art, unsupported browsers and
+        // rollback. Never select the old portrait intentionally on startup.
+        if (!atlas.complete || !atlas.naturalWidth) {
+          await new Promise((resolve,reject) => {
+            if (atlas.complete) { reject(new Error('Legacy fallback atlas missing')); return; }
+            const timer = setTimeout(() => reject(new Error('Legacy fallback atlas timed out')), 5000);
+            atlas.addEventListener('load', () => {clearTimeout(timer);resolve();}, {once:true});
+            atlas.addEventListener('error', () => {clearTimeout(timer);reject(new Error('Legacy fallback atlas failed'));}, {once:true});
+          });
+        }
+        if (phase !== 'loading') return;
+        renderer = window.ZoeCharacter.createRenderer({canvas, atlas});
+      }
+      if (phase !== 'loading') return;
       phase = 'ready';
+      avatar.dataset.rig = selected;
       for (const {node} of originalParents) host.appendChild(node);
       host.hidden = false;
-      resize(); // Reveal the painted canvas only after a successful first draw.
+      resize(); // First draw verifies the selected source or activates rollback.
       if (phase !== 'ready') return;
       avatar.classList.add('integrated-rig-ready', 'rig-ready');
-      avatar.dataset.rig = 'painted-room-v0.4.2';
       readSemanticState();
       observer = new MutationObserver(readSemanticState);
       observer.observe(avatar, {attributes: true, attributeFilter: ['class']});
@@ -437,7 +489,11 @@
   document.addEventListener('visibilitychange', syncLoop);
   if (reducedMedia.addEventListener) reducedMedia.addEventListener('change', onReducedChange);
   else if (reducedMedia.addListener) reducedMedia.addListener(onReducedChange);
-  if (atlas.complete) { if (atlas.naturalWidth) start(); else onAtlasError(); }
+  if (window.ZoeV510MainRenderer) {
+    // New art is independently sourced from the 17-layer canonical package;
+    // it must not depend on the retired turnaround-atlas loading first.
+    start();
+  } else if (atlas.complete) { if (atlas.naturalWidth) start(); else onAtlasError(); }
   else {
     atlas.addEventListener('load', start, {once: true});
     atlas.addEventListener('error', onAtlasError, {once: true});
