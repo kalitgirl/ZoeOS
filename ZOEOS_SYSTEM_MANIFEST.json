@@ -7,7 +7,7 @@
     "avatar_always_present": true,
     "manual_feature_switching_required": false,
     "visual_shell": "zoeos_ui",
-    "avatar_renderer": "zoe_v510_source_art_canvas_primary",
+    "avatar_renderer": "canonical_webgl_mesh_runtime",
     "preferred_avatar_renderer": "zoe_v510_source_art_canvas_primary",
     "avatar_renderer_fallback": "painted_2d_room_runtime_v0.4.2_recovery_only",
     "avatar_has_room_depth": true,
@@ -29,7 +29,8 @@
     "browser_tts_is_fallback": true,
     "browser_speech_input_optional": true,
     "primary_avatar_source": "zoeos_ui/assets/zoe-v510-primary.html",
-    "avatar_retirement_policy": "legacy renderers retained for fallback, not selectable"
+    "avatar_retirement_policy": "legacy renderers retained for fallback, not selectable",
+    "primary_avatar_renderer": "zoe_v510_source_art_canvas_primary"
   },
   "cognitive_core": {
     "role": "shared_brain",
