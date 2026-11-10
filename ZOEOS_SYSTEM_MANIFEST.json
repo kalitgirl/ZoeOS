@@ -7,9 +7,9 @@
     "avatar_always_present": true,
     "manual_feature_switching_required": false,
     "visual_shell": "zoeos_ui",
-    "avatar_renderer": "canonical_webgl_mesh_runtime",
-    "preferred_avatar_renderer": "painted_2d_room_runtime_v0.4.2",
-    "avatar_renderer_fallback": "canonical_webgl_mesh_runtime",
+    "avatar_renderer": "zoe_v510_source_art_canvas_primary",
+    "preferred_avatar_renderer": "zoe_v510_source_art_canvas_primary",
+    "avatar_renderer_fallback": "painted_2d_room_runtime_v0.4.2_recovery_only",
     "avatar_has_room_depth": true,
     "avatar_locomotion_gaits": [
       "stroll",
@@ -27,7 +27,9 @@
     "zoevoicegen_preferred_speech_output": true,
     "browser_tts_available": true,
     "browser_tts_is_fallback": true,
-    "browser_speech_input_optional": true
+    "browser_speech_input_optional": true,
+    "primary_avatar_source": "zoeos_ui/assets/zoe-v510-primary.html",
+    "avatar_retirement_policy": "legacy renderers retained for fallback, not selectable"
   },
   "cognitive_core": {
     "role": "shared_brain",
@@ -335,8 +337,8 @@
     "bridge": "zoeos_ui.runtime.ZoeVisualRuntime",
     "local_server": "python -m zoeos_ui.server",
     "default_url": "http://127.0.0.1:8765",
-    "renderer": "webgl_mesh_deformation",
-    "preferred_renderer": "painted_2d_directional_mesh",
+    "renderer": "zoe_v510_embedded_sprite_canvas",
+    "preferred_renderer": "zoe_v510_embedded_sprite_canvas",
     "preferred_renderer_version": "0.4.2",
     "room_motion": "distance_driven_acceleration_bounded",
     "foot_contact": "world_space_planted_endpoints",
@@ -377,7 +379,8 @@
       "Spine2D",
       "Rive",
       "3D"
-    ]
+    ],
+    "legacy_renderer": "painted_2d_room_runtime_v0.4.2_recovery_only"
   },
   "native_shell": {
     "platform": "macOS",
@@ -395,5 +398,8 @@
     "canonical_version": "0.50.0",
     "roadmap": "ROAD_TO_0_50.json",
     "target_complete": false
+  },
+  "identity": {
+    "primary_visual_source": "character/source_art/zoe-v510/aligned"
   }
 }
