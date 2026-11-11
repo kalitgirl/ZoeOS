@@ -18,3 +18,14 @@ test('interrupted gaze transitions remain continuous',()=>{
  assert.ok(b.eyeX<a.eyeX&&b.eyeX>-.72);
  assert.ok(Object.values(b).every(Number.isFinite));
 });
+
+test('pointer coordinates map from actual stage bounds, including offsets',()=>{
+ const rect={left:200,top:100,width:400,height:200};
+ assert.deepEqual(gaze.pointerTarget(400,200,rect),{x:0,y:0});
+ assert.deepEqual(gaze.pointerTarget(200,100,rect),{x:-1,y:-1});
+ assert.deepEqual(gaze.pointerTarget(600,300,rect),{x:1,y:1});
+ assert.equal(gaze.pointerTarget(199,200,rect),null);
+ assert.equal(gaze.pointerTarget(400,301,rect),null);
+ assert.equal(gaze.pointerTarget(Infinity,200,rect),null);
+ assert.equal(gaze.pointerTarget(400,200,{...rect,width:0}),null);
+});
