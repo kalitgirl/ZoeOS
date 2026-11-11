@@ -66,12 +66,20 @@ def run(argv: list[str] | None = None) -> dict[str, object]:
         # Heavy runtime imports follow the explicit host preflight/consent gates.
         from Zoeanimation.adapters.wan_animate_2.executor import execute_plan
         from Zoeanimation.adapters.wan_animate_2.artifact_validation import validate_video_artifact
+        from Zoeanimation.adapters.wan_animate_2.input_validation import validate_inputs
         artifact = execute_plan(
             plan, args.output, device="cuda", confirm_model_load=True,
+        )
+        # The actual output W/H follows the reference-image aspect ratio.
+        # Probe real dimensions rather than rejecting legitimate portrait clips.
+        source = validate_inputs(
+            Path(plan.reference_image), Path(plan.driving_video),
+            required_frames=plan.segment_frame_length,
         )
         report["artifact"] = validate_video_artifact(
             artifact, width=plan.width, height=plan.height, fps=plan.fps,
             expected_frames=plan.segment_frame_length,
+            reference_size=tuple(source["image_dimensions"]),
         )
         report["mode"] = "gpu_render"
         report["generation_verified"] = True
