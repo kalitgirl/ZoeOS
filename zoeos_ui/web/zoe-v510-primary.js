@@ -140,7 +140,8 @@
     return verifiedHTML.replace('</body></html>',
       '<script src="/web/zoe-v510-foot-lock.js"></'+'script>'+
       '<script src="/web/zoe-v510-rendered-sole-probe.js"></'+'script>'+
-      '<script src="/web/zoe-v510-anatomical-joints.js"></'+'script></body></html>');
+      '<script src="/web/zoe-v510-anatomical-joints.js"></'+'script>'+ 
+      '<script src="/web/zoe-v510-leg-texture-extensions.js"></'+'script></body></html>');
   }
   function start(win,doc) {
     const host=doc.getElementById('zoePresence');
