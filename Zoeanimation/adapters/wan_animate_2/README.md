@@ -105,3 +105,19 @@ Diagnose GitHub Actions runner availability, repository/organization Actions
 settings and billing/usage limits in the repository owner's GitHub UI before
 relying on a new green CI status. A resolved GitHub-wide incident on Nov 10
 does not independently establish the cause of the Nov 11 job-start failures.
+
+## Atomic publication of validated clips (2026-11-11)
+
+`executor.py` now exports into a unique temporary file in the requested
+output directory. It checks the exact frame count, decode/format metadata and
+decoded-frame variation **before** replacing the requested output path. Only
+the fully validated artifact is published via same-directory atomic replace.
+A failed encoding, invalid metadata or frozen-video rejection cleans up the
+staging file and leaves any existing output video untouched. An unsuccessful
+first render publishes no target file. `test_wan_animate_2_atomic_output.py`
+covers these branches with mocked Diffusers, not a real GPU.
+
+This is an atomic *file publication* guarantee for normal process failures,
+not a durability guarantee against sudden power loss; simultaneous writers
+to the same target also require queue-level coordination. CI remains blocked
+by pre-step GitHub Actions failures; no GPU rendering is claimed.
