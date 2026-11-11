@@ -206,6 +206,56 @@ const assert=require('node:assert/strict');
      'textured hip connector must follow actual solved thigh angle');
    console.log('IK-accurate knee/hip connectors:',JSON.stringify(solvedSeams));
 
+   const textured=await page.frameLocator('.zoe-v510-primary-frame').locator('#c')
+     .evaluate(()=>{
+       const art=window.ZoeV510LegTextureExtensions;
+       if(!art||!window.__zoeLegExtensionsAttached)return {attached:false};
+       const old={...vals},oldIK=document.getElementById('fullLegIKEnabled').checked;
+       const lock=document.getElementById('applyFootLock'),oldLock=lock.checked;
+       const ik=document.getElementById('fullLegIKEnabled');
+       const oldWalk=currentWalkFootState;
+       let rest=null,bent=null;
+       try{
+         ik.checked=false;lock.checked=false;currentWalkFootState=null;
+         window.ZoeV510LegExtensionsSetEnabled(false);
+         const patches=new Map(art.PLANS.map(plan=>[plan.name,
+           art.buildPatch(imgs[plan.index],layers[plan.index],plan,document)]));
+         if(patches.size!==6||[...patches.values()].some(p=>!p||p.filled<30))
+           return {attached:true,validPatches:false};
+         const audit=pose=>{
+           Object.assign(vals,{sl:0,sr:0,el:0,er:0,...pose});draw();
+           const before=ctx.getImageData(0,0,700,1000).data;
+           const result=art.renderUnderlays(ctx,patches,anchors,
+             window.ZoeV510LegRenderPose,{x:0,y:0});
+           const after=ctx.getImageData(0,0,700,1000).data;
+           let changed=0,added=0,face=0,alphaLost=0;
+           for(let y=0;y<1000;y++)for(let x=0;x<700;x++){
+             const i=(y*700+x)*4;
+             const different=before[i]!==after[i]||before[i+1]!==after[i+1]
+               ||before[i+2]!==after[i+2]||before[i+3]!==after[i+3];
+             if(different){changed++;if(y<390)face++;}
+             if(before[i+3]<10&&after[i+3]>10)added++;
+             if(after[i+3]<before[i+3])alphaLost++;
+           }
+           return {result,changed,added,face,alphaLost};
+         };
+         rest=audit({hl:0,hr:0,kl:0,kr:0});
+         bent=audit({hl:30,hr:-22,kl:45,kr:-38});
+         return {attached:true,validPatches:true,rest,bent};
+       }finally{
+         Object.assign(vals,old);ik.checked=oldIK;lock.checked=oldLock;
+         currentWalkFootState=oldWalk;
+         window.ZoeV510LegExtensionsSetEnabled(true);draw();
+       }
+     });
+   assert.equal(textured.attached,true,'new independent layer overlay must load');
+   assert.equal(textured.validPatches,true,'all six original-source texture patches must decode');
+   assert.equal(textured.rest.changed,0,'straight pose must preserve original image exactly');
+   assert.ok(textured.bent.added>100,'bent joints must gain actual textured pixels in gaps');
+   assert.equal(textured.bent.face,0,'face and head must remain bit-identical');
+   assert.equal(textured.bent.alphaLost,0,'no existing artwork opacity may be erased');
+   console.log('Source-derived six-layer leg underlay A/B:',JSON.stringify(textured));
+
    // Verify the previous avatar returns if the new primary source is absent.
    const blocked=await browser.newPage({viewport:{width:1280,height:820}});
    await blocked.route('**/assets/zoe-v510-primary.html',r=>r.abort());
