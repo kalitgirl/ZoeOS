@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "status": "archived",
+  "source_pr": 372,
+  "execution_authorized": false,
+  "original_request": {
+    "schema_version": 1,
+    "requested_at": "2026-10-06",
+    "approved_by_user_in_chat": true,
+    "suite_id": "zoeos-cognitive-chat-v1",
+    "profiles": [
+      "luna_low",
+      "sol_medium"
+    ],
+    "requests_per_profile": 14,
+    "total_expected_requests": 28,
+    "purpose": "Fresh Luna vs Sol benchmark after secret rotation and permission update.",
+    "automatic_winner_selection": false,
+    "workflow_base_commit": "111489ce7348d5d4a7f3c5c9a2963f92cef4ec36"
+  },
+  "note": "Historical request retained during PR review. This archive does not approve a new paid run; only the exact-run registry can authorize execution."
+}
