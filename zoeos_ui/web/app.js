@@ -631,7 +631,8 @@ function scheduleIdle() {
         compact: !!(rigState && rigState.presence && rigState.presence.mode === 'compact'),
         reducedMotion: reduce,
       });
-      if (!reduce) gesture(signature || autonomousFidgets[Math.floor(Math.random() * autonomousFidgets.length)],
+      if (!reduce && !(rigState && rigState.presence && rigState.presence.mode === 'compact') &&
+          !(rigState && rigState.suspended)) gesture(signature || autonomousFidgets[Math.floor(Math.random() * autonomousFidgets.length)],
         1500 + Math.random() * 800, false);
     }
     scheduleIdle();
