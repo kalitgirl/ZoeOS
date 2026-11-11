@@ -53,6 +53,24 @@ class RealDecodeTests(unittest.TestCase):
                 self.path, width=64, height=64, fps=24, expected_frames=81,
             )
 
+    def test_81_frame_smoke_artifact_contract(self):
+        target = Path(self.temp.name) / "zoe-81-frame-smoke.mp4"
+        command = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
+            "-f", "lavfi", "-i", "color=c=purple:s=64x64:r=24",
+            "-frames:v", "81", "-an", "-c:v", "libx264",
+            "-pix_fmt", "yuv420p", "-y", str(target),
+        ]
+        result = subprocess.run(
+            command, capture_output=True, text=True, timeout=30, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr[:500])
+        metadata = validate_video_artifact(
+            target, width=64, height=64, fps=24, expected_frames=81,
+        )
+        self.assertEqual(metadata["decoded_frames"], 81)
+        self.assertAlmostEqual(metadata["duration_seconds"], 81 / 24, places=2)
+
     def test_real_mp4_wrong_dimensions_fail(self):
         with self.assertRaisesRegex(VideoArtifactError, "dimensions"):
             validate_video_artifact(self.path, width=128, height=64, fps=24)
