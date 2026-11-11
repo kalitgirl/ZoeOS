@@ -65,11 +65,36 @@ class SmokeCommandTests(unittest.TestCase):
         with patch.dict(sys.modules, {
             "Zoeanimation.adapters.wan_animate_2.executor": fake_executor,
             "Zoeanimation.adapters.wan_animate_2.artifact_validation": fake_validator,
-        }):
+        }), patch(
+            "Zoeanimation.adapters.wan_animate_2.hardware_preflight.inspect_host",
+            return_value={"blockers": [], "generation_ready": False},
+        ):
             result = run(self.args + ["--execute", "--confirm-model-load"])
         self.assertEqual(calls["execute"], (81, "cuda", True))
         self.assertEqual(calls["validate"], (640, 800, 24, 81))
         self.assertTrue(result["generation_verified"])
+
+
+    def test_explicit_host_report_uses_read_only_probe(self):
+        with patch(
+            "Zoeanimation.adapters.wan_animate_2.hardware_preflight.inspect_host",
+            return_value={"blockers": ["cuda"], "generation_ready": False},
+        ) as probe:
+            result = run(self.args + ["--host-report"])
+        self.assertEqual(result["mode"], "dry_run")
+        self.assertEqual(result["host_preflight"]["blockers"], ["cuda"])
+        probe.assert_called_once_with(preset="distilled", cache_root=None)
+        self.assertFalse(self.output.exists())
+
+    def test_execute_fails_closed_when_host_preflight_blocked(self):
+        with patch(
+            "Zoeanimation.adapters.wan_animate_2.hardware_preflight.inspect_host",
+            return_value={"blockers": ["cuda", "model_cache"]},
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Host preflight blocked"):
+                run(self.args + ["--execute", "--confirm-model-load"])
+        self.assertFalse(self.output.exists())
+
 
 
 if __name__ == "__main__":
