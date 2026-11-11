@@ -202,3 +202,34 @@ The matching tests were added to
 `tests/test_wan_animate_2_input_validation.py`; CUDA mocking tests also
 assert the validation runs before model loading. These observations are
 **not** a full repository CI run or proof of Zoe GPU animation.
+
+## Reference aspect ratio and driving-FPS correctness (2026-11-11)
+
+The official Wan-Animate-2 Diffusers pipeline interprets `width * height`
+as the **target video area**, then resolves output dimensions to the
+reference image's aspect ratio (with alignment rounding). A tall Zoe
+reference must **not** be rejected simply because the decoded result is not
+literally 640x800. The CUDA executor passes the decoded reference-image
+dimensions to `validate_video_artifact()`, which checks the ratio and
+reasonable area bounds while recording the **actual decoded width/height**.
+Existing callers without a reference retain the strict dimension check.
+The smoke command also uses aspect-aware validation for its final report.
+
+The driving video can have a different capture frame rate from Zoe's 24-FPS
+output; Diffusers resamples the supplied motion based on
+`driving_video_fps`. Input validation therefore checks the **time duration**
+required for exactly 81 output frames (3.375 seconds at 24 FPS), not merely
+the source's raw frame count. For example 81 frames at 30 FPS lasts only 2.7
+seconds and is rejected; 101 frames at 30 FPS is about 3.367 seconds and is
+accepted within half an output-frame tolerance. Longer source footage must
+be trimmed or retimed before the single-segment smoke test. This is a strict
+single-segment diagnostic, not yet a long-form rendering service.
+
+Offline mock tests cover accepted/rejected portrait aspect ratios and area.
+Real FFmpeg regressions include a decoded 81-frame portrait output with a
+different W/H from the requested target-area settings, plus source-video
+duration cases at 8, 24 and 30 FPS. These are authored CI tests; **GitHub
+Actions remains blocked before any steps start**, so they are not yet a
+confirmed passing CI run.
+
+Official behavior: https://huggingface.co/docs/diffusers/main/en/api/pipelines/wan_animate_2
