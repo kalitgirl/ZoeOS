@@ -20,6 +20,13 @@
       contact: foot.contact,
     };
   }
+  function sanitizeGaze(input) {
+    const ranges = {headYaw:.36, headPitch:.18, eyeX:.72, eyeY:.62};
+    const out = {};
+    for (const [key, limit] of Object.entries(ranges))
+      out[key] = clamp(finite(input && input[key]), -limit, limit);
+    return out;
+  }
   function selectState(snapshot) {
     if (!snapshot || snapshot.ready !== true) return null;
     const motion = snapshot.motion || {}, pose = snapshot.pose || {};
@@ -36,6 +43,9 @@
         'hair_play', 'hat_straighten', 'pendant_touch', 'weight_shift', 'boot_tap'].includes(snapshot.gesture)
         ? snapshot.gesture : 'idle',
       armSwing: clamp(finite(pose.armSwing), -1, 1),
+      // Semantic gaze is carried separately; the v5.10 artwork currently
+      // exposes only eight limb joints. Never remap gaze to neck/limbs.
+      gaze: sanitizeGaze(snapshot.gaze),
     };
   }
   function poseFromState(state) {
@@ -107,5 +117,5 @@
     };
     return {supported: true, close() {channel.close();}};
   }
-  return Object.freeze({CHANNEL, KEYS, selectState, poseFromState, startPublisher});
+  return Object.freeze({CHANNEL, KEYS, sanitizeGaze, selectState, poseFromState, startPublisher});
 });
