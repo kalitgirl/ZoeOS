@@ -21,6 +21,8 @@ def make_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--prompt", default="Zoe turns her head naturally and looks toward camera.")
     parser.add_argument("--preset", choices=("base", "distilled"), default="distilled")
+    parser.add_argument("--host-report", action="store_true", help="Include read-only GPU and model-cache diagnostics")
+    parser.add_argument("--cache-root", type=Path, help="Optional Hugging Face hub cache directory")
     parser.add_argument("--execute", action="store_true", help="Actually load locally cached model and render")
     parser.add_argument("--confirm-model-load", action="store_true", help="Explicitly permit expensive model loading")
     return parser
@@ -52,8 +54,16 @@ def run(argv: list[str] | None = None) -> dict[str, object]:
         "output": str(args.output),
         "generation_verified": False,
     }
+    if args.host_report or args.execute:
+        from Zoeanimation.adapters.wan_animate_2.hardware_preflight import inspect_host
+        host = inspect_host(preset=args.preset, cache_root=args.cache_root)
+        report["host_preflight"] = host
+        if args.execute and host["blockers"]:
+            raise RuntimeError(
+                "Host preflight blocked render: " + ", ".join(host["blockers"])
+            )
     if args.execute:
-        # Lazy import keeps dry-run CPU-only and model-free.
+        # Heavy runtime imports follow the explicit host preflight/consent gates.
         from Zoeanimation.adapters.wan_animate_2.executor import execute_plan
         from Zoeanimation.adapters.wan_animate_2.artifact_validation import validate_video_artifact
         artifact = execute_plan(
