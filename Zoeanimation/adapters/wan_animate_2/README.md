@@ -55,3 +55,30 @@ HunyuanVideo remains excluded for UK territory; Wav2Lip remains excluded under Z
 ## Readiness
 
 The registry, preflight profile, typed request, review-only planner, gated executor scaffold, and decode-based artifact validation are in place. They do not install packages or automatically download model files, and they do not verify local GPU capacity or enable generation through ZoeOS routing. Do not report this adapter as installed or generation-ready until dependency checks, CI contract tests, actual local GPU rendering, and real video artifact decoding pass.
+
+## Controlled 81-frame GPU smoke command (opt-in)
+
+From the repository root, with an owner-provided canonical Zoe image, driving
+motion video, local model weights, a compatible CUDA host, and the pinned
+runtime already installed:
+
+```sh
+python -m Zoeanimation.wan_animate_2_smoke \
+  --reference-image /absolute/path/zoe.png \
+  --driving-video /absolute/path/motion.mp4 \
+  --output /absolute/path/zoe-smoke.mp4
+```
+
+This is a **dry run**. It checks the request and reports the intended 640x800,
+24 FPS, 81-frame output without loading Torch, a checkpoint or writing video.
+Only on a verified compatible CUDA host, explicitly opt in to a real render
+by adding `--execute --confirm-model-load`. The executor uses cached weights
+only and fails closed when CUDA or dependencies are unavailable. Successful
+generation requires the exact 81 decoded frames and a playable MP4. This
+does not test visual likeness, eye tracking or motion quality: those still
+require human review of the actual clip.
+
+**CI caveat (2026-11-11):** The first PR #410 Actions attempts failed before
+any steps started (empty step lists and no runner assigned); a retry behaved
+the same. This is an infrastructure/runner scheduling blocker, not a confirmed
+test-code failure. The new smoke tests have not been verified by CI.
