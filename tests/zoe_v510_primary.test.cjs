@@ -6,6 +6,43 @@ const fs=require('node:fs');
 const path=require('node:path');
 const runtime=require('../zoeos_ui/web/zoe-v510-primary.js');
 
+test('stopping during a source repair checksum cannot resurrect the avatar',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../zoeos_ui/assets/zoe-v510-primary.html'));
+ const repairs=runtime.repairAndVerifyIKConnectors ? [2,3] : [2];
+ for(const delayedDigest of repairs){
+  let signalDigest,releaseDigest;
+  const digestStarted=new Promise(resolve=>{signalDigest=resolve;});
+  const digestReleased=new Promise(resolve=>{releaseDigest=resolve;});
+  let digests=0,frames=0,timers=0;
+  const host={querySelector:()=>null,appendChild:()=>{frames++;}};
+  const avatar={dataset:{rig:'painted-room-v0.4.2-recovery'}};
+  const doc={documentElement:{dataset:{}},
+   getElementById:id=>id==='zoePresence'?host:avatar,
+   createElement:()=>({style:{},setAttribute(){},addEventListener(){},remove(){}})};
+  const win={
+   crypto:{getRandomValues:bytes=>crypto.randomFillSync(bytes),subtle:{
+    digest:async(_algorithm,bytes)=>{
+     if(++digests===delayedDigest){signalDigest();await digestReleased;}
+     return crypto.createHash('sha256').update(new Uint8Array(bytes)).digest();
+    }}},
+   fetch:async()=>({ok:true,arrayBuffer:async()=>source}),
+   ZoeV5MotionBridge:{},ZoeMotionRig:{},performance:{now:()=>0},
+   addEventListener(){},removeEventListener(){},
+   setInterval(){timers++;return 1;},setTimeout(){timers++;return 2;},
+   clearInterval(){},clearTimeout(){}
+  };
+  const controller=runtime.start(win,doc);
+  await digestStarted;
+  controller.stop('pagehide');
+  releaseDigest();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(frames,0,'stopped checksum stage '+delayedDigest+' must not append an iframe');
+  assert.equal(timers,0,'stopped startup must not leave timers behind');
+  assert.equal(controller.snapshot().frame,false);
+  assert.equal(win.ZoeV510PrimaryStatus.recovery,true);
+ }
+});
+
 test('full body keeps 700x1000 proportions at the original Zoe hit target',()=>{
  const fit=runtime.fitRect({left:100,top:150,width:140,height:200},1200,900);
  assert.deepEqual(fit,{left:100,top:150,width:140,height:200,scale:.2});
