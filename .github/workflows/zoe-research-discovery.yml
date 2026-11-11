@@ -1,0 +1,48 @@
+name: ZoeOS research discovery
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 7 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zoeos-research-discovery
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Collect approved research feed
+        run: |
+          mkdir -p research-output
+          python -m zoeos_integration.research_feed \
+            --feed 'https://rss.arxiv.org/rss/cs.AI' \
+            --output research-output/findings.json
+      - name: Summarise discovery counts
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          findings = json.loads(Path("research-output/findings.json").read_text())
+          summary = f"## ZoeOS research discovery\\n\\nFindings collected: {len(findings)}\\n\\nNo benchmark scores or automatic code changes were produced.\\n"
+          Path("research-output/summary.md").write_text(summary)
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write(summary)
+          PY
+      - name: Upload research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zoeos-research-findings
+          path: research-output/
+          if-no-files-found: warn
+          retention-days: 30

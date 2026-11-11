@@ -3,6 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass, asdict, field
 from datetime import datetime, timezone
 from threading import RLock
+from pathlib import Path
+
+from zoeos_integration.character_continuity_store import CharacterContinuityStore
 
 from zoeos_integration.avatar_activity import AvatarActivityController
 from zoeos_integration.chat_attachment_stager import ChatAttachmentStager
@@ -30,6 +33,18 @@ class ZoeVisualRuntime:
         # out of the visible history. Privacy therefore lasts for this session.
         self._attachment_context_used = False
         self._lock = RLock()
+
+    def load_character_continuity(self, project_root: str | Path) -> dict:
+        """Trusted-host opt-in: replay private Chronicles into the existing avatar.
+
+        This method does not expose event history, accept model-supplied changes,
+        or create a second voice/motion controller. The caller owns authorization.
+        A corrupt journal raises and leaves the existing avatar unchanged.
+        """
+        continuity = CharacterContinuityStore(project_root).read()
+        with self._lock:
+            self.avatar.attach_character_continuity(continuity)
+            return self.avatar.current.metadata["character_continuity"].copy()
 
     @staticmethod
     def _now() -> str:

@@ -29,6 +29,14 @@ const anchorMap = {
   safe_corner: { x: 82, y: 100 },
 };
 
+let characterMotionHints = null;
+function receiveCharacterHints(state) {
+  const hints = state && state.metadata && state.metadata.character_continuity;
+  if (hints && window.ZoeCharacterMotionPolicy &&
+      window.ZoeCharacterMotionPolicy.normalize(hints)) {
+    characterMotionHints = hints;
+  }
+}
 const autonomousFidgets = [
   'hair_play',
   'look_around',
@@ -70,7 +78,8 @@ function hasFallbackPresence() {
   return window.ZoeMotionRig && window.ZoeMotionRig.snapshot().phase === 'failed';
 }
 
-function setStatus({ state, gesture, emotion, anchor, speaking, prop } = {}) {
+function setStatus({ state, gesture, emotion, anchor, speaking, prop, metadata } = {}) {
+  if (metadata) receiveCharacterHints({metadata});
   statusRevision += 1;
   if (state) stateLabel.textContent = state;
   if (anchor) anchorLabel.textContent = anchor;
@@ -613,7 +622,16 @@ function scheduleIdle() {
   idleTimer = setTimeout(() => {
     const rigState = window.ZoeMotionRig && window.ZoeMotionRig.snapshot();
     if (!document.hidden && !(rigState && (rigState.faceViewer || rigState.paused || (rigState.motion && rigState.motion.status !== 'idle'))) && !avatar.classList.contains('speaking') && currentGesture === 'idle' && !drag) {
-      gesture(autonomousFidgets[Math.floor(Math.random() * autonomousFidgets.length)], 1500 + Math.random() * 800);
+      const policy = window.ZoeCharacterMotionPolicy;
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const signature = policy && policy.selectFidget(characterMotionHints, Math.random(), {
+        paused: !!(rigState && (rigState.paused || rigState.suspended)),
+        attending: !!(rigState && rigState.faceViewer),
+        compact: !!(rigState && rigState.presence && rigState.presence.mode === 'compact'),
+        reducedMotion: reduce,
+      });
+      if (!reduce) gesture(signature || autonomousFidgets[Math.floor(Math.random() * autonomousFidgets.length)],
+        1500 + Math.random() * 800, false);
     }
     scheduleIdle();
   }, 9000 + Math.random() * 9000);

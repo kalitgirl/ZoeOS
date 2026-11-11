@@ -1,0 +1,32 @@
+{
+  "schema": "zoeos.primary-avatar.v1",
+  "version": "5.10.00",
+  "identity": "Zoe",
+  "status": "primary_with_recovery_fallback",
+  "primary_renderer": "zoe-v510-embedded-sprite-canvas",
+  "source_asset": "zoeos_ui/assets/zoe-v510-primary.html",
+  "source_sha256": "8366a42bc6612f4469f27d67700b22c9cd434457ef90a5fdec0d076da2726f86",
+  "source_art_dir": "character/source_art/zoe-v510/aligned",
+  "source_archive_manifest": "character/source_art/zoe-v510/archive-manifest.json",
+  "target_canvas_px": [
+    700,
+    1000
+  ],
+  "recovery_only_renderers": [
+    "painted-room-v0.4.2",
+    "legacy-mesh-from-zoe_body.svg",
+    "static-avatar"
+  ],
+  "previous_live2d_draft": "authoring_archive_only",
+  "voice_controller": "unchanged",
+  "requires_all_17_decoded_sprites": true,
+  "requires_preview_checksum": true,
+  "production_switch_on_success": true,
+  "active_after_source_error": false,
+  "known_limitations": [
+    "angle-driven leg motion does not enforce true rendered sole lock",
+    "animated ankle gaps may remain",
+    "not a native Cubism moc3 rig"
+  ],
+  "release_status": "repository_change_not_independently_deployed"
+}

@@ -1,0 +1,37 @@
+name: Zoe v5 canvas proportions and dynamic-audit contract
+on:
+  pull_request:
+    paths:
+      - 'scripts/import_zoe_rig_v5.py'
+      - 'scripts/import_zoe_rig_v510.py'
+      - 'scripts/audit_zoe_v510_dynamic.py'
+      - 'tests/test_zoe_v510_dynamic_audit.py'
+      - 'zoeos_ui/web/zoe-rig-v510-diagnostics.html'
+      - 'docs/architecture/ZOE_V510_DYNAMIC_RENDER_AUDIT.md'
+      - '.github/workflows/zoe-v510-dynamic-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/import_zoe_rig_v5.py'
+      - 'scripts/import_zoe_rig_v510.py'
+      - 'scripts/audit_zoe_v510_dynamic.py'
+      - 'tests/test_zoe_v510_dynamic_audit.py'
+      - 'zoeos_ui/web/zoe-rig-v510-diagnostics.html'
+      - '.github/workflows/zoe-v510-dynamic-audit.yml'
+
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify uploader and auditor syntax
+        run: |
+          python -m py_compile scripts/import_zoe_rig_v5.py scripts/import_zoe_rig_v510.py scripts/audit_zoe_v510_dynamic.py
+      - name: Audit pure-python geometry and manifest contracts
+        run: python -m unittest discover -s tests -p 'test_zoe_v510_dynamic_audit.py' -v

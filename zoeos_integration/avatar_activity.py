@@ -1,6 +1,8 @@
 from dataclasses import dataclass, asdict, field
 from time import monotonic
 
+from .character_continuity import CharacterContinuity
+
 
 @dataclass
 class AvatarActivity:
@@ -77,15 +79,51 @@ class AvatarActivityController:
         "chin_on_hand": "thinking",
     }
 
-    def __init__(self):
+    def __init__(self, character_continuity: CharacterContinuity | None = None):
         self.current = AvatarActivity("idle")
         self._changed_at = monotonic()
+        self._character_continuity = None
+        self._character_context = {
+            "energy": 0.5, "stress": 0.0, "reduced_motion": False,
+        }
+        if character_continuity is not None:
+            self.attach_character_continuity(character_continuity)
+
+    def attach_character_continuity(self, continuity: CharacterContinuity):
+        """Opt in; keep the same avatar and gesture/voice controller."""
+        if not isinstance(continuity, CharacterContinuity):
+            raise TypeError("character_continuity_invalid")
+        self._character_continuity = continuity
+        return self.set_character_context()
+
+    def set_character_context(
+        self, *, energy: float = 0.5, stress: float = 0.0,
+        reduced_motion: bool = False,
+    ):
+        """Refresh renderer-neutral character hints from verified current state."""
+        self._character_context = {
+            "energy": energy, "stress": stress,
+            "reduced_motion": reduced_motion,
+        }
+        self._sync_character_hints()
+        return self.current
+
+    def _sync_character_hints(self):
+        if self._character_continuity is not None:
+            hints = self._character_continuity.semantic_motion_hints(
+                **self._character_context,
+            )
+            self.current.metadata = {
+                **self.current.metadata,
+                "character_continuity": hints,
+            }
 
     def _replace(self, **changes):
         data = self.current.to_dict()
         data.update(changes)
         data["intensity"] = max(0.0, min(1.0, float(data.get("intensity", 0.35))))
         self.current = AvatarActivity(**data)
+        self._sync_character_hints()
         self._changed_at = monotonic()
         return self.current
 
