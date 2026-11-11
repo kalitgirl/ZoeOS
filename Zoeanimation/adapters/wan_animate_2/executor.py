@@ -86,5 +86,6 @@ def execute_plan(
     export_to_video(videos[0], str(target), fps=plan.fps)
     validate_video_artifact(
         target, width=plan.width, height=plan.height, fps=plan.fps,
+        expected_frames=plan.segment_frame_length,
     )
     return target
