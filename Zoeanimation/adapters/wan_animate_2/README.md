@@ -82,3 +82,26 @@ require human review of the actual clip.
 any steps started (empty step lists and no runner assigned); a retry behaved
 the same. This is an infrastructure/runner scheduling blocker, not a confirmed
 test-code failure. The new smoke tests have not been verified by CI.
+
+## Frozen-video guard (2026-11-11)
+
+`motion_validation.py` runs CPU-only FFmpeg decoded-frame checksums
+(`framemd5`) after the normal ffprobe container/frame validation. The
+executor now rejects an 81-frame MP4 whose decoded frames are all identical:
+a still image encoded as video is **not** treated as animated. Regression
+tests generate both frozen and genuinely changing 81-frame synthetic MP4
+fixtures and check that an 80-frame clip fails the exact-frame rule.
+These synthetic fixtures contain no Zoe character and do not use AI.
+
+Frame checksum variation only establishes changes in decoded pixels. It does
+**not** prove fluid natural character movement, character/face consistency,
+mouth sync, camera stability or an actual Wan GPU render. These need further
+objective metrics and visual review.
+
+CI currently cannot verify this branch because jobs on **both the branch and
+unrelated main workflows** fail before any job steps begin; recent job records
+show no assigned runner and no logs. Manual retries reproduce the condition.
+Diagnose GitHub Actions runner availability, repository/organization Actions
+settings and billing/usage limits in the repository owner's GitHub UI before
+relying on a new green CI status. A resolved GitHub-wide incident on Nov 10
+does not independently establish the cause of the Nov 11 job-start failures.
