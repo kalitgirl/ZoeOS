@@ -147,3 +147,39 @@ CUDA memory, host RAM, attention support, Torch compilation and locally cached
 model components. **This remains an offline-reviewed implementation, not a
 verified GPU render.** `test_wan_animate_2_cuda_offload.py` uses mocked
 components to verify the offloading calls, bf16 gate and output contract.
+
+## Read-only GPU host preflight (2026-11-11)
+
+Before considering an actual CUDA render, inspect the host from the
+**same Python environment** that would run Wan-Animate-2:
+
+```sh
+python -m Zoeanimation.adapters.wan_animate_2.hardware_preflight --preset distilled
+```
+
+The JSON report checks FFmpeg/ffprobe availability, Python version, Torch,
+Diffusers >=0.42.1, CUDA/BF16 availability, GPU memory and system RAM, and
+presence of a plausible local Hugging Face model snapshot. The snapshot
+probe only inventories manifest and safetensors paths; **it does not verify
+that every checkpoint shard/component is complete**. The report always
+sets `generation_ready: false`, even when no immediate blocker is detected.
+It never installs packages, downloads weights, reads model bytes, or renders.
+
+The optional `--cache-root /absolute/path/to/hub` points at a Hugging Face
+**hub cache root**. Without it, HF_HUB_CACHE, HF_HOME, XDG_CACHE_HOME and
+the standard user cache are checked in that order.
+
+The usual smoke-command dry run still does not import Torch. Add
+`--host-report` to include diagnostic information in its report; add
+`--execute --confirm-model-load` **only** on a supported owner-controlled
+CUDA host. Executing now runs the preflight first and fails closed on listed
+blockers before loading the model. A model snapshot being listed is not a
+completeness or sufficient-memory guarantee; any actual CUDA render still
+requires direct validation and visual review of Zoe.
+
+`test_wan_animate_2_hardware_preflight.py` covers observed/failing GPU,
+missing/partial local model cache, Diffusers versions and fail-closed status.
+`test_wan_animate_2_smoke.py` additionally covers opt-in host-reporting and
+render blocking. GitHub Actions on this PR and unrelated `main` continue to
+fail at job startup (zero steps/no runner), so the new tests cannot yet be
+claimed as passing in CI.
