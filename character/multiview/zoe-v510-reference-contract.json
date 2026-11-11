@@ -1,0 +1,391 @@
+{
+  "schema": "zoe.multiview.reference-contract.v1",
+  "state": "authoring_handoff_only",
+  "subject": "Zoe",
+  "reference": {
+    "owner_sheet_name": "Zoe Live2D Character Reference Sheet.png",
+    "owner_sheet_sha256": "881b1146df7da14e44ba88164657501f64a1cf5f2aa544f10f4eb3aabaeda94a",
+    "turnaround_crop_sha256": "7b64a96c3c9341af56f8e4ad2c75336559b006afc08f4db9b2d90228c4251806",
+    "turnaround_crop_dimensions": [
+      1348,
+      872
+    ],
+    "external_library_reference_only": true,
+    "not_committed_to_repo": true,
+    "clothing_reference_not_runtime_wardrobe": true
+  },
+  "canonical_front": {
+    "runtime": "zoe-v510",
+    "source_html": "zoeos_ui/assets/zoe-v510-primary.html",
+    "source_sha256": "8366a42bc6612f4469f27d67700b22c9cd434457ef90a5fdec0d076da2726f86",
+    "layer_manifest": "character/source_art/zoe-v510/layer_manifest.json",
+    "canvas": [
+      700,
+      1000
+    ],
+    "layer_count": 17,
+    "front_rest_anchors": {
+      "head": [
+        350,
+        150
+      ],
+      "neck": [
+        350,
+        230
+      ],
+      "shoulder_screen_left": [
+        270,
+        255
+      ],
+      "shoulder_screen_right": [
+        430,
+        255
+      ],
+      "elbow_screen_left": [
+        248,
+        385
+      ],
+      "elbow_screen_right": [
+        452,
+        385
+      ],
+      "wrist_screen_left": [
+        236,
+        505
+      ],
+      "wrist_screen_right": [
+        464,
+        505
+      ],
+      "hip_screen_left": [
+        300,
+        479
+      ],
+      "hip_screen_right": [
+        400,
+        479
+      ],
+      "knee_screen_left": [
+        302,
+        695
+      ],
+      "knee_screen_right": [
+        398,
+        695
+      ],
+      "ankle_screen_left": [
+        300,
+        898
+      ],
+      "ankle_screen_right": [
+        400,
+        898
+      ],
+      "sole_screen_left": [
+        300,
+        946
+      ],
+      "sole_screen_right": [
+        400,
+        946
+      ]
+    },
+    "anchor_status": "estimated_front_authoring_points_not_anatomical_measurements"
+  },
+  "conventions": {
+    "coordinates": "source_canvas_xy_origin_top_left",
+    "sides": "screen_left_and_screen_right; do_not_swap_for_anatomical_left",
+    "nominal_yaw": "yaw labels provisional; requires artist side confirmation",
+    "mirroring": "not_permitted_as_substitute_for_new_art"
+  },
+  "view_parts": [
+    "hair_back",
+    "hair_swept_behind",
+    "foot_screen_left",
+    "foot_screen_right",
+    "lower_leg_screen_left",
+    "lower_leg_screen_right",
+    "upper_leg_screen_left",
+    "upper_leg_screen_right",
+    "hand_screen_left",
+    "hand_screen_right",
+    "forearm_screen_left",
+    "forearm_screen_right",
+    "upper_arm_screen_left",
+    "upper_arm_screen_right",
+    "torso",
+    "head_original",
+    "hair_front_fringe"
+  ],
+  "views": [
+    {
+      "id": "front_neutral",
+      "nominal_yaw_degrees": 0,
+      "yaw_status": "not_calibrated",
+      "reference_crop_xyxy": [
+        12,
+        54,
+        252,
+        812
+      ],
+      "reference_crop_sha256": "f677f3c4dcfda9d87d902bb3fac41812f8455652de4948518efdc551f5e6c249",
+      "reference_status": "flat_reference",
+      "editable_part_count": 0,
+      "runtime_status": "existing_zoe_v510_front",
+      "separated_layers_present": false,
+      "allow_mirror": false,
+      "required_source_part_ids": [
+        "hair_back",
+        "hair_swept_behind",
+        "foot_screen_left",
+        "foot_screen_right",
+        "lower_leg_screen_left",
+        "lower_leg_screen_right",
+        "upper_leg_screen_left",
+        "upper_leg_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "forearm_screen_left",
+        "forearm_screen_right",
+        "upper_arm_screen_left",
+        "upper_arm_screen_right",
+        "torso",
+        "head_original",
+        "hair_front_fringe"
+      ]
+    },
+    {
+      "id": "front_arms_clear",
+      "nominal_yaw_degrees": 0,
+      "yaw_status": "not_calibrated",
+      "reference_crop_xyxy": [
+        237,
+        54,
+        497,
+        812
+      ],
+      "reference_crop_sha256": "480467c900876793b32e4b92ffce9799bed0037ddfc3747cdba34be5fbd5bc74",
+      "reference_status": "flat_reference",
+      "editable_part_count": 0,
+      "runtime_status": "blocked_unrigged",
+      "separated_layers_present": false,
+      "allow_mirror": false,
+      "required_source_part_ids": [
+        "hair_back",
+        "hair_swept_behind",
+        "foot_screen_left",
+        "foot_screen_right",
+        "lower_leg_screen_left",
+        "lower_leg_screen_right",
+        "upper_leg_screen_left",
+        "upper_leg_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "forearm_screen_left",
+        "forearm_screen_right",
+        "upper_arm_screen_left",
+        "upper_arm_screen_right",
+        "torso",
+        "head_original",
+        "hair_front_fringe"
+      ]
+    },
+    {
+      "id": "three_quarter_left",
+      "nominal_yaw_degrees": -45,
+      "yaw_status": "not_calibrated",
+      "reference_crop_xyxy": [
+        465,
+        54,
+        691,
+        812
+      ],
+      "reference_crop_sha256": "62c1179140385ac72dab3a2d05de80680b0585063982338ac746c2b208b42fab",
+      "reference_status": "flat_reference",
+      "editable_part_count": 0,
+      "runtime_status": "blocked_unrigged",
+      "separated_layers_present": false,
+      "allow_mirror": false,
+      "required_source_part_ids": [
+        "hair_back",
+        "hair_swept_behind",
+        "foot_screen_left",
+        "foot_screen_right",
+        "lower_leg_screen_left",
+        "lower_leg_screen_right",
+        "upper_leg_screen_left",
+        "upper_leg_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "forearm_screen_left",
+        "forearm_screen_right",
+        "upper_arm_screen_left",
+        "upper_arm_screen_right",
+        "torso",
+        "head_original",
+        "hair_front_fringe"
+      ]
+    },
+    {
+      "id": "left_profile",
+      "nominal_yaw_degrees": -90,
+      "yaw_status": "not_calibrated",
+      "reference_crop_xyxy": [
+        683,
+        54,
+        927,
+        812
+      ],
+      "reference_crop_sha256": "bd13b56a0550ab0297c82eee6dd4d229041a5b7ac8f59908c44dccb59002f6cb",
+      "reference_status": "flat_reference",
+      "editable_part_count": 0,
+      "runtime_status": "blocked_unrigged",
+      "separated_layers_present": false,
+      "allow_mirror": false,
+      "required_source_part_ids": [
+        "hair_back",
+        "hair_swept_behind",
+        "foot_screen_left",
+        "foot_screen_right",
+        "lower_leg_screen_left",
+        "lower_leg_screen_right",
+        "upper_leg_screen_left",
+        "upper_leg_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "forearm_screen_left",
+        "forearm_screen_right",
+        "upper_arm_screen_left",
+        "upper_arm_screen_right",
+        "torso",
+        "head_original",
+        "hair_front_fringe"
+      ]
+    },
+    {
+      "id": "three_quarter_right",
+      "nominal_yaw_degrees": 45,
+      "yaw_status": "not_calibrated",
+      "reference_crop_xyxy": [
+        898,
+        54,
+        1145,
+        812
+      ],
+      "reference_crop_sha256": "c78914afae57df3c89686f42696aacbe778a83403a5f9d16f05166a5200bcf03",
+      "reference_status": "flat_reference",
+      "editable_part_count": 0,
+      "runtime_status": "blocked_unrigged",
+      "separated_layers_present": false,
+      "allow_mirror": false,
+      "required_source_part_ids": [
+        "hair_back",
+        "hair_swept_behind",
+        "foot_screen_left",
+        "foot_screen_right",
+        "lower_leg_screen_left",
+        "lower_leg_screen_right",
+        "upper_leg_screen_left",
+        "upper_leg_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "forearm_screen_left",
+        "forearm_screen_right",
+        "upper_arm_screen_left",
+        "upper_arm_screen_right",
+        "torso",
+        "head_original",
+        "hair_front_fringe"
+      ]
+    },
+    {
+      "id": "right_profile",
+      "nominal_yaw_degrees": 90,
+      "yaw_status": "not_calibrated",
+      "reference_crop_xyxy": null,
+      "reference_crop_sha256": null,
+      "reference_status": "missing_original_reference",
+      "editable_part_count": 0,
+      "runtime_status": "blocked_unrigged",
+      "separated_layers_present": false,
+      "allow_mirror": false,
+      "required_source_part_ids": [
+        "hair_back",
+        "hair_swept_behind",
+        "foot_screen_left",
+        "foot_screen_right",
+        "lower_leg_screen_left",
+        "lower_leg_screen_right",
+        "upper_leg_screen_left",
+        "upper_leg_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "forearm_screen_left",
+        "forearm_screen_right",
+        "upper_arm_screen_left",
+        "upper_arm_screen_right",
+        "torso",
+        "head_original",
+        "hair_front_fringe"
+      ]
+    },
+    {
+      "id": "back",
+      "nominal_yaw_degrees": 180,
+      "yaw_status": "not_calibrated",
+      "reference_crop_xyxy": [
+        1122,
+        54,
+        1348,
+        812
+      ],
+      "reference_crop_sha256": "4a15ed05fcb2072c1dd33e51c108e125b395cd53f9f036bc838387ee98bcc31d",
+      "reference_status": "flat_reference",
+      "editable_part_count": 0,
+      "runtime_status": "blocked_unrigged",
+      "separated_layers_present": false,
+      "allow_mirror": false,
+      "required_source_part_ids": [
+        "hair_back",
+        "hair_swept_behind",
+        "foot_screen_left",
+        "foot_screen_right",
+        "lower_leg_screen_left",
+        "lower_leg_screen_right",
+        "upper_leg_screen_left",
+        "upper_leg_screen_right",
+        "hand_screen_left",
+        "hand_screen_right",
+        "forearm_screen_left",
+        "forearm_screen_right",
+        "upper_arm_screen_left",
+        "upper_arm_screen_right",
+        "torso",
+        "head_original",
+        "hair_front_fringe"
+      ]
+    }
+  ],
+  "runtime": {
+    "renderer_switch_enabled": false,
+    "experimental_view_activation_allowed": false,
+    "front_only_fallback": "front_neutral",
+    "default_outfit": "unchanged_zoeos_canonical",
+    "reason": "nonfront_views_are_flat_reference_not_cutout_animation_parts"
+  },
+  "art_requirements": {
+    "needs_distinct_cutouts": true,
+    "needs_occluded_texture_paint": true,
+    "needs_mesh_and_deformer_bindings": true,
+    "needs_per_view_joint_landmarks": true,
+    "needs_eye_head_hair_depth": true,
+    "needs_multi_angle_motion_quality_checks": true
+  },
+  "limitations": [
+    "Independent right-profile art is unavailable in the six-panel turnaround.",
+    "The three-view legacy atlas is generated and unapproved as a deformable mesh.",
+    "The ZoeForge views are reference/fusion input, not 2D ArtMeshes.",
+    "Camera yaw values are nominal labels not measured geometry.",
+    "Existing 17 front source layers must not be silently rescaled or replaced."
+  ]
+}
