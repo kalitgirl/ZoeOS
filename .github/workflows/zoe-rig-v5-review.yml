@@ -1,0 +1,53 @@
+name: Zoe Rig v5 isolated review checks
+
+on:
+  pull_request:
+    paths:
+      - "scripts/import_zoe_rig_v5.py"
+      - "tests/test_zoe_rig_v5_import.py"
+      - "zoeos_ui/web/zoe-rig-v5-review.html"
+      - "zoeos_ui/web/zoe-v5-motion-bridge.js"
+      - "zoeos_ui/web/zoe-v5-preview-publisher.js"
+      - "zoeos_ui/web/zoe-v5-review-controller.js"
+      - "zoeos_ui/web/index.html"
+      - "tests/zoe_v5_motion_bridge.test.cjs"
+      - "docs/architecture/ZOE_RIG_V5_IMPORT.md"
+      - ".github/workflows/zoe-rig-v5-review.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/import_zoe_rig_v5.py"
+      - "tests/test_zoe_rig_v5_import.py"
+      - "zoeos_ui/web/zoe-rig-v5-review.html"
+      - "zoeos_ui/web/zoe-v5-motion-bridge.js"
+      - "zoeos_ui/web/zoe-v5-preview-publisher.js"
+      - "zoeos_ui/web/zoe-v5-review-controller.js"
+      - "zoeos_ui/web/index.html"
+      - "tests/zoe_v5_motion_bridge.test.cjs"
+      - ".github/workflows/zoe-rig-v5-review.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  review-import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test v5 controller bridge
+        run: node --test tests/zoe_v5_motion_bridge.test.cjs
+      - name: Check import script syntax
+        run: python -m py_compile scripts/import_zoe_rig_v5.py
+      - name: Test isolated import contract
+        run: python -m unittest discover -s tests -p 'test_zoe_rig_v5_import.py' -v

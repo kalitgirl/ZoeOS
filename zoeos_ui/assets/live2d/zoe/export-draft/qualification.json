@@ -1,0 +1,399 @@
+{
+  "status": "export_candidate_unqualified",
+  "model_identity": "earlier owner-approved front skin cutout draft; latest stylized likeness not created",
+  "artwork_ready": false,
+  "source_authoring_sha256": "439eb58b0e507b59b0379dbb2c534d5ab9791b6bb05ae0f828383a3c1409d03f",
+  "source_png_byte_checks": [
+    {
+      "id": "Hair_Back_Right",
+      "sha256": "9109f2cc110b3fe71cb1e9d15ad3effc82932e4098888e1d3d2c537b2c9f17e3",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Hair_Back_Right.png",
+      "texture": "textures/Hair_Back_Right.png"
+    },
+    {
+      "id": "Hair_Back_Left",
+      "sha256": "324f3de5fd4ea61b51fbfb091e39951a91b7fa2abe5a1e7a63617750f5a70d9c",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Hair_Back_Left.png",
+      "texture": "textures/Hair_Back_Left.png"
+    },
+    {
+      "id": "Leg_Right_Thigh",
+      "sha256": "7a7940cd86f1552afd6619688fdc4e3bd2ec551b58cbccd2076f96a4195ab7e4",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Leg_Right_Thigh.png",
+      "texture": "textures/Leg_Right_Thigh.png"
+    },
+    {
+      "id": "Leg_Right_Shin",
+      "sha256": "274964ef9333316c3a13af645148482ccbc97b68829a891d15a4fba820aac43e",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Leg_Right_Shin.png",
+      "texture": "textures/Leg_Right_Shin.png"
+    },
+    {
+      "id": "Leg_Right_Foot",
+      "sha256": "942efad1126f7142768d0cb4336e6fd407396ebf7d21684053200076bbcbe6d7",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Leg_Right_Foot.png",
+      "texture": "textures/Leg_Right_Foot.png"
+    },
+    {
+      "id": "Leg_Left_Thigh",
+      "sha256": "24e3ef10c2431b605f04fb955d73ba8c75e31c2f54769c9fa050eb9f24d67a31",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Leg_Left_Thigh.png",
+      "texture": "textures/Leg_Left_Thigh.png"
+    },
+    {
+      "id": "Leg_Left_Shin",
+      "sha256": "40360b5415e05bd9a1f0657205b19a7ff286de199e8e3ba44c3ded0e698d3018",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Leg_Left_Shin.png",
+      "texture": "textures/Leg_Left_Shin.png"
+    },
+    {
+      "id": "Leg_Left_Foot",
+      "sha256": "8a9bc91759ce29b7600da2b83ca07caae4a0e67d3e3e3e783b396e0c9b88f311",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Leg_Left_Foot.png",
+      "texture": "textures/Leg_Left_Foot.png"
+    },
+    {
+      "id": "Body_Pelvis",
+      "sha256": "818be2ff83136e5b213162d2968dce952dac15f4cfed8229d5b47dfe16bc6a28",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Body_Pelvis.png",
+      "texture": "textures/Body_Pelvis.png"
+    },
+    {
+      "id": "Body_Torso",
+      "sha256": "bf91c28988d2de46c4cceebd29ac59c5b6e0e542370b4795de217c1129c5a602",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Body_Torso.png",
+      "texture": "textures/Body_Torso.png"
+    },
+    {
+      "id": "Arm_Right_Upper",
+      "sha256": "08a2c21c332ea2fc664ef6d3002cbf50d92b0cfbef097cdfff597e365f3d15df",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Arm_Right_Upper.png",
+      "texture": "textures/Arm_Right_Upper.png"
+    },
+    {
+      "id": "Arm_Right_Fore",
+      "sha256": "042abcccd12edc76e02b386895ad077765e18209d051bb4eb5433e55d56b4ca2",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Arm_Right_Fore.png",
+      "texture": "textures/Arm_Right_Fore.png"
+    },
+    {
+      "id": "Hand_Right",
+      "sha256": "b7e4288f6172fc7ace0bda077af7aebae00274650730e0f80d41e2efdad6add7",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Hand_Right.png",
+      "texture": "textures/Hand_Right.png"
+    },
+    {
+      "id": "Arm_Left_Upper",
+      "sha256": "ef16a8205e556582e91c97c1a61b5e633ecd38b6ab4bdfb0d67371bcfd401ed4",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Arm_Left_Upper.png",
+      "texture": "textures/Arm_Left_Upper.png"
+    },
+    {
+      "id": "Arm_Left_Fore",
+      "sha256": "671849043356833c1386fa3a20da1eba5c22858530938e72392e5a5081c4b02f",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Arm_Left_Fore.png",
+      "texture": "textures/Arm_Left_Fore.png"
+    },
+    {
+      "id": "Hand_Left",
+      "sha256": "6ea1a85d9e6e385cfe5f4ba9f530706ab11d0548fd37e356f0de51516dca2627",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Hand_Left.png",
+      "texture": "textures/Hand_Left.png"
+    },
+    {
+      "id": "Neck_Accessories",
+      "sha256": "485c1b0d273b4fa4dd63a53d569c622e819d6e0b6b18954232cd5aad0b0c113e",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Neck_Accessories.png",
+      "texture": "textures/Neck_Accessories.png"
+    },
+    {
+      "id": "Face_Base",
+      "sha256": "40fe1f305b12fedbd7c8b0de7b99cf0ca2fd23738d08ac7638d124443a971015",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Face_Base.png",
+      "texture": "textures/Face_Base.png"
+    },
+    {
+      "id": "Eye_Right",
+      "sha256": "b3d23164c2c0a4471eb6f02d272022fef3aecb053779fd3f89b036cea63ef207",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Eye_Right.png",
+      "texture": "textures/Eye_Right.png"
+    },
+    {
+      "id": "Eye_Left",
+      "sha256": "a351512037d2cc1cb50aef59c3e0e85aae25c74e1d66d119bf941789711e9703",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Eye_Left.png",
+      "texture": "textures/Eye_Left.png"
+    },
+    {
+      "id": "Brow_Right",
+      "sha256": "77bd445f0bbd7e6c678ec5a239ae494a147a021bb3ec7a912686582726ce3d11",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Brow_Right.png",
+      "texture": "textures/Brow_Right.png"
+    },
+    {
+      "id": "Brow_Left",
+      "sha256": "be37d03882c7509ea83896f1339da1d9ef594a6a85655aedaddd86f898e0b100",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Brow_Left.png",
+      "texture": "textures/Brow_Left.png"
+    },
+    {
+      "id": "Mouth_Base",
+      "sha256": "2e7059dec9280066fbbc345d6751cdb9e45c06c4c05bcd2d6ea40b5440e50039",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Mouth_Base.png",
+      "texture": "textures/Mouth_Base.png"
+    },
+    {
+      "id": "Hair_Front",
+      "sha256": "44d272dee04338fefe14a4105dacc18bc317a137777814cf842d733f42cb1097",
+      "source": "zoeos_ui/assets/live2d/zoe/layers/Hair_Front.png",
+      "texture": "textures/Hair_Front.png"
+    }
+  ],
+  "canvas": {
+    "width": 450,
+    "height": 1024,
+    "pixels_per_unit": 450
+  },
+  "deformers": [
+    {
+      "id": "Root",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": null,
+      "parameter_ids": [
+        "ParamZoeBodyBob",
+        "ParamZoeBodySway"
+      ]
+    },
+    {
+      "id": "Pelvis",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": "Root",
+      "parameter_ids": []
+    },
+    {
+      "id": "Torso",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Pelvis",
+      "parameter_ids": [
+        "ParamBodyAngleX",
+        "ParamBodyAngleY",
+        "ParamBodyAngleZ"
+      ]
+    },
+    {
+      "id": "Chest",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": "Torso",
+      "parameter_ids": [
+        "ParamBreath"
+      ]
+    },
+    {
+      "id": "Neck",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": "Chest",
+      "parameter_ids": []
+    },
+    {
+      "id": "Head",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Neck",
+      "parameter_ids": [
+        "ParamAngleX",
+        "ParamAngleY",
+        "ParamAngleZ"
+      ]
+    },
+    {
+      "id": "Hair_Right",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": "Head",
+      "parameter_ids": [
+        "ParamZoeHairR"
+      ]
+    },
+    {
+      "id": "Hair_Left",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": "Head",
+      "parameter_ids": [
+        "ParamZoeHairL"
+      ]
+    },
+    {
+      "id": "Hair_Front",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": "Head",
+      "parameter_ids": [
+        "ParamZoeHairFront"
+      ]
+    },
+    {
+      "id": "Eye_Right",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": "Head",
+      "parameter_ids": []
+    },
+    {
+      "id": "Eye_Left",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": "Head",
+      "parameter_ids": []
+    },
+    {
+      "id": "Brow_Right",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": "Head",
+      "parameter_ids": []
+    },
+    {
+      "id": "Brow_Left",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": "Head",
+      "parameter_ids": []
+    },
+    {
+      "id": "Mouth",
+      "source_type": "warp",
+      "runtime_type": "warp",
+      "parent": "Head",
+      "parameter_ids": []
+    },
+    {
+      "id": "Shoulder_Right",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Chest",
+      "parameter_ids": [
+        "ParamZoeArmRShoulder"
+      ]
+    },
+    {
+      "id": "Elbow_Right",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Shoulder_Right",
+      "parameter_ids": [
+        "ParamZoeArmRElbow"
+      ]
+    },
+    {
+      "id": "Wrist_Right",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Elbow_Right",
+      "parameter_ids": [
+        "ParamZoeHandRAngle"
+      ]
+    },
+    {
+      "id": "Hip_Right",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Pelvis",
+      "parameter_ids": [
+        "ParamZoeLegRHip"
+      ]
+    },
+    {
+      "id": "Knee_Right",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Hip_Right",
+      "parameter_ids": [
+        "ParamZoeLegRKnee"
+      ]
+    },
+    {
+      "id": "Ankle_Right",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Knee_Right",
+      "parameter_ids": [
+        "ParamZoeFootRAngle"
+      ]
+    },
+    {
+      "id": "Shoulder_Left",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Chest",
+      "parameter_ids": [
+        "ParamZoeArmLShoulder"
+      ]
+    },
+    {
+      "id": "Elbow_Left",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Shoulder_Left",
+      "parameter_ids": [
+        "ParamZoeArmLElbow"
+      ]
+    },
+    {
+      "id": "Wrist_Left",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Elbow_Left",
+      "parameter_ids": [
+        "ParamZoeHandLAngle"
+      ]
+    },
+    {
+      "id": "Hip_Left",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Pelvis",
+      "parameter_ids": [
+        "ParamZoeLegLHip"
+      ]
+    },
+    {
+      "id": "Knee_Left",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Hip_Left",
+      "parameter_ids": [
+        "ParamZoeLegLKnee"
+      ]
+    },
+    {
+      "id": "Ankle_Left",
+      "source_type": "rotation",
+      "runtime_type": "warp",
+      "parent": "Knee_Left",
+      "parameter_ids": [
+        "ParamZoeFootLAngle"
+      ]
+    }
+  ],
+  "reserved_unavailable_parameter_ids": [
+    "ParamEyeLOpen",
+    "ParamEyeROpen",
+    "ParamEyeBallX",
+    "ParamEyeBallY",
+    "ParamMouthOpenY",
+    "ParamMouthForm"
+  ],
+  "limitations": [
+    "Exclusive original cuts lack hidden joint paint",
+    "Eye and mouth parts remain unpainted; six controls reserved without effects",
+    "Affine authored rotations encoded as native four-point warp keyforms; intermediate values interpolate vertices rather than true rotation angles",
+    "Full 3D turns, large gait/posture/wardrobe animation unsupported",
+    "CMO3/runtime candidate is not finished matching likeness artwork"
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "schema": "zoeos.v510-source-archive.v1",
+  "archives": [
+    {
+      "name": "Zoe_Base_2D_Rig.zip",
+      "size_bytes": 6998144,
+      "sha256": "e4dcb6204c238d5ab2fabb79bdf193b71e153f4e21a5882ebab9f96476d8f7b4",
+      "parts": [
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part000",
+          "size_bytes": 500000,
+          "sha256": "dcfa60526361af29c8fc5291e6f67f062ae0b9925eaee378978de92f8a114254"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part001",
+          "size_bytes": 500000,
+          "sha256": "247fb3020b2e702616a677d7d9254ad61913ee86430fcbe4b400b9cdefd9b085"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part002",
+          "size_bytes": 500000,
+          "sha256": "8d68c6bef2df6689fea178a5ee9a9f899c0a3ee9207a0d31a4af70bf6431e421"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part003",
+          "size_bytes": 500000,
+          "sha256": "b1a0581271144aa58a4172e47e754d16d916dd09c3185c6071c5ad0a59c5664d"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part004",
+          "size_bytes": 500000,
+          "sha256": "20b5578811e63aa04b011b3d0338af66c474e2669777f59bbb15e849de03b969"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part005",
+          "size_bytes": 500000,
+          "sha256": "96acdd2cb0124ffdfbe938fad5ff3e979cef97ab4fbc7b56e6b878b0e2a5e377"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part006",
+          "size_bytes": 500000,
+          "sha256": "f647763590411c103f2788b3194d4168822e862ccb5828ad983b70d2c5f2082c"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part007",
+          "size_bytes": 500000,
+          "sha256": "e1f2ae21b3653ad91eb628243573f7475de6e2c25ae3fab9ed3e0729a412fcdb"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part008",
+          "size_bytes": 500000,
+          "sha256": "841798c540b54be51cfd9d8bb01c4b6c926f1cd81bdf485fad29b1f2c13df108"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part009",
+          "size_bytes": 500000,
+          "sha256": "f7aeb0302e02940e68f924b27711cd54247481ec27a93f5178eb79245d86d3c2"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part010",
+          "size_bytes": 500000,
+          "sha256": "adaabbcbf24832004413c4329b47ed605b028b73d4cf0a29a6bf9b4b2822b0ca"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part011",
+          "size_bytes": 500000,
+          "sha256": "668b3788882a52c9311238eb45894548ef5ab8db4b265873eca6fcc02fcded90"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part012",
+          "size_bytes": 500000,
+          "sha256": "817b6d15e844e868ffe663455289039039f066c5ff75b0ada26ec34547419f1c"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Base_2D_Rig.zip.part013",
+          "size_bytes": 498144,
+          "sha256": "efacb96d792fd3f6f46cc7529e529969d17be4684d83d54ce3f0b333a1dc4f0b"
+        }
+      ]
+    },
+    {
+      "name": "Zoe_Rig_Reference_Atlas_v1.zip",
+      "size_bytes": 4202316,
+      "sha256": "0233f6c084b27a9b44eb6de9c6c11ff8fbde04ce9763dac23eeeae74c5b8b714",
+      "parts": [
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_Reference_Atlas_v1.zip.part000",
+          "size_bytes": 500000,
+          "sha256": "a1e40de0c0c5d7468aa63fd04abc2d71fdcb3d1a83584bc11311b50b018a1705"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_Reference_Atlas_v1.zip.part001",
+          "size_bytes": 500000,
+          "sha256": "78f08c01c7b4ea0eee550499ad41f3f0f7a1c3e0284184493c0f3fa0eec48162"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_Reference_Atlas_v1.zip.part002",
+          "size_bytes": 500000,
+          "sha256": "655089ee2cffb5f68c2fbdbc94974caf5157905b83850ce7e3766252b3de9f44"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_Reference_Atlas_v1.zip.part003",
+          "size_bytes": 500000,
+          "sha256": "5a928ead56b3ac87df64e9b945e1e760612e5f82317910368cfd6f44210a391a"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_Reference_Atlas_v1.zip.part004",
+          "size_bytes": 500000,
+          "sha256": "c8586461dfcb6757a06c4ef6e44264a463f4c9ef31d5f55445f28d2235b8e2dc"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_Reference_Atlas_v1.zip.part005",
+          "size_bytes": 500000,
+          "sha256": "7e1949ba2a96fbfe80698e815abfb59604e2d3fee601c6ac7d1d20056eaf5942"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_Reference_Atlas_v1.zip.part006",
+          "size_bytes": 500000,
+          "sha256": "9225b90da0ccd1651c8cc56074d6898e1b0a227573bd3f4024654435394b6cb2"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_Reference_Atlas_v1.zip.part007",
+          "size_bytes": 500000,
+          "sha256": "2a2fa9606f273090f3e1346bfc05ac17fec13ba180be5d1a4de255d6a3e694f3"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_Reference_Atlas_v1.zip.part008",
+          "size_bytes": 202316,
+          "sha256": "b27032b91ff372e7572fafa033da72d031760e5563d712db428b1f8e85532e24"
+        }
+      ]
+    },
+    {
+      "name": "Zoe_Rig_v5.10.00_Pose_Difference_Heatmap.zip",
+      "size_bytes": 1736235,
+      "sha256": "ecf98e9be629eb5ab0cbbc475a5028ffb2f8cc866c72a3980106fdc5d734da5a",
+      "parts": [
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_v5.10.00_Pose_Difference_Heatmap.zip.part000",
+          "size_bytes": 500000,
+          "sha256": "fe307cc6c68218d5286ff3adc0ad0102ba68c1f67a83d6ba8b0fb8197010ffdd"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_v5.10.00_Pose_Difference_Heatmap.zip.part001",
+          "size_bytes": 500000,
+          "sha256": "0a11900fd134ccb9772ba365b0c6cefe11a63588ba3c50015499267203d33a7c"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_v5.10.00_Pose_Difference_Heatmap.zip.part002",
+          "size_bytes": 500000,
+          "sha256": "8071e430b6d2b2f5af6cf70b89178f770a8a59dbc4c6e2fc86b8992c0899eae7"
+        },
+        {
+          "path": "character/source_art/zoe-v510/archives/Zoe_Rig_v5.10.00_Pose_Difference_Heatmap.zip.part003",
+          "size_bytes": 236235,
+          "sha256": "8ad0b3db0f4f999ab75910822b87e2539dc8355336ac2d04cc4ac97c04687cfc"
+        }
+      ]
+    }
+  ]
+}

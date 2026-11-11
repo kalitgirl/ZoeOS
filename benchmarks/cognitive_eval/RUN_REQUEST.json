@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "requested_at": "2026-10-06",
+  "requested_at": "2026-10-03",
   "approved_by_user_in_chat": true,
   "suite_id": "zoeos-cognitive-chat-v1",
   "profiles": [
@@ -9,7 +9,7 @@
   ],
   "requests_per_profile": 14,
   "total_expected_requests": 28,
-  "purpose": "Fresh Luna vs Sol benchmark after Responses write permission update.",
+  "purpose": "Measure ZoeOS Cognitive Core quality, latency, prompt-cache reuse, and realized token cost.",
   "automatic_winner_selection": false,
-  "workflow_base_commit": "111489ce7348d5d4a7f3c5c9a2963f92cef4ec36"
+  "workflow_base_commit": "e9baac52846f4b1ca4f3722f0e7a4009b459b40d"
 }

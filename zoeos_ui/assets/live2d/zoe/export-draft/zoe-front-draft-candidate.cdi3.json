@@ -1,0 +1,254 @@
+{
+  "Version": 3,
+  "Parameters": [
+    {
+      "Id": "ParamAngleX",
+      "Name": "Head turn",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamAngleY",
+      "Name": "Head pitch",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamAngleZ",
+      "Name": "Head tilt",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamBodyAngleX",
+      "Name": "Body twist",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamBodyAngleY",
+      "Name": "Body pitch",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamBodyAngleZ",
+      "Name": "Body lean",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamBreath",
+      "Name": "Breathing",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeBodyBob",
+      "Name": "Body bob",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeBodySway",
+      "Name": "Body sway",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamEyeLOpen",
+      "Name": "Left eye open",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamEyeROpen",
+      "Name": "Right eye open",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamEyeBallX",
+      "Name": "Eye aim horizontal",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamEyeBallY",
+      "Name": "Eye aim vertical",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamMouthOpenY",
+      "Name": "Mouth open",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamMouthForm",
+      "Name": "Mouth expression",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeArmLShoulder",
+      "Name": "Left shoulder",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeArmLElbow",
+      "Name": "Left elbow",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeHandLAngle",
+      "Name": "Left wrist",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeLegLHip",
+      "Name": "Left hip",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeLegLKnee",
+      "Name": "Left knee",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeFootLAngle",
+      "Name": "Left ankle",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeHairL",
+      "Name": "Left hair sway",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeArmRShoulder",
+      "Name": "Right shoulder",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeArmRElbow",
+      "Name": "Right elbow",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeHandRAngle",
+      "Name": "Right wrist",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeLegRHip",
+      "Name": "Right hip",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeLegRKnee",
+      "Name": "Right knee",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeFootRAngle",
+      "Name": "Right ankle",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeHairR",
+      "Name": "Right hair sway",
+      "GroupId": ""
+    },
+    {
+      "Id": "ParamZoeHairFront",
+      "Name": "Front hair sway",
+      "GroupId": ""
+    }
+  ],
+  "ParameterGroups": [],
+  "Parts": [
+    {
+      "Id": "hair.right__Hair_Back_Right",
+      "Name": "hair.right__Hair_Back_Right"
+    },
+    {
+      "Id": "hair.left__Hair_Back_Left",
+      "Name": "hair.left__Hair_Back_Left"
+    },
+    {
+      "Id": "leg.right.thigh__Leg_Right_Thigh",
+      "Name": "leg.right.thigh__Leg_Right_Thigh"
+    },
+    {
+      "Id": "leg.right.shin__Leg_Right_Shin",
+      "Name": "leg.right.shin__Leg_Right_Shin"
+    },
+    {
+      "Id": "leg.right.foot__Leg_Right_Foot",
+      "Name": "leg.right.foot__Leg_Right_Foot"
+    },
+    {
+      "Id": "leg.left.thigh__Leg_Left_Thigh",
+      "Name": "leg.left.thigh__Leg_Left_Thigh"
+    },
+    {
+      "Id": "leg.left.shin__Leg_Left_Shin",
+      "Name": "leg.left.shin__Leg_Left_Shin"
+    },
+    {
+      "Id": "leg.left.foot__Leg_Left_Foot",
+      "Name": "leg.left.foot__Leg_Left_Foot"
+    },
+    {
+      "Id": "pelvis__Body_Pelvis",
+      "Name": "pelvis__Body_Pelvis"
+    },
+    {
+      "Id": "torso__Body_Torso",
+      "Name": "torso__Body_Torso"
+    },
+    {
+      "Id": "arm.right.upper__Arm_Right_Upper",
+      "Name": "arm.right.upper__Arm_Right_Upper"
+    },
+    {
+      "Id": "arm.right.fore__Arm_Right_Fore",
+      "Name": "arm.right.fore__Arm_Right_Fore"
+    },
+    {
+      "Id": "hand.right__Hand_Right",
+      "Name": "hand.right__Hand_Right"
+    },
+    {
+      "Id": "arm.left.upper__Arm_Left_Upper",
+      "Name": "arm.left.upper__Arm_Left_Upper"
+    },
+    {
+      "Id": "arm.left.fore__Arm_Left_Fore",
+      "Name": "arm.left.fore__Arm_Left_Fore"
+    },
+    {
+      "Id": "hand.left__Hand_Left",
+      "Name": "hand.left__Hand_Left"
+    },
+    {
+      "Id": "neck__Neck_Accessories",
+      "Name": "neck__Neck_Accessories"
+    },
+    {
+      "Id": "face__Face_Base",
+      "Name": "face__Face_Base"
+    },
+    {
+      "Id": "eye.right__Eye_Right",
+      "Name": "eye.right__Eye_Right"
+    },
+    {
+      "Id": "eye.left__Eye_Left",
+      "Name": "eye.left__Eye_Left"
+    },
+    {
+      "Id": "brow.right__Brow_Right",
+      "Name": "brow.right__Brow_Right"
+    },
+    {
+      "Id": "brow.left__Brow_Left",
+      "Name": "brow.left__Brow_Left"
+    },
+    {
+      "Id": "mouth__Mouth_Base",
+      "Name": "mouth__Mouth_Base"
+    },
+    {
+      "Id": "hair.front__Hair_Front",
+      "Name": "hair.front__Hair_Front"
+    }
+  ]
+}

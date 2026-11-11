@@ -48,6 +48,54 @@ Each profile currently makes one model-backed request per suite task. The harnes
 records the exact number of tasks before execution, so an operator can inspect the
 request count before authorizing a run.
 
+The live command saves its report and exits with a nonzero status if any provider
+turn fails. Failed provider turns receive no rubric credit, and summaries include
+`provider_failures`; a successfully returned answer can still fail the quality
+rubric without making the command itself fail.
+
+The paid workflow accepts only a same-repository PR on a `cognitive-paid-eval/`
+branch with `[cognitive-paid-eval]` in its title and a valid `RUN_REQUEST.json`.
+Its `pull_request_target` workflow reads the PR head's request as JSON data while
+executing trusted `main`; it never checks out or executes PR code. The provider
+key is available only to the two live steps.
+
+A request file is not an approval. The trusted `run_approvals.json` registry is
+empty by default. A separately approved entry must match the GitHub repository,
+PR number, head SHA, workflow run ID, one exact run attempt, and request pin.
+These identities are read from GitHub's event and environment, not request data.
+GitHub keeps the run ID across reruns and increments the attempt number, so a
+copied request, a new PR, and any later attempt cannot reuse the entry. Retain
+consumed entries as the audit record; never automatically advance an attempt.
+
+For a future explicitly approved paid comparison:
+1. Prepare a trusted runtime commit with the intended suite and same-day pricing
+   verification. Use its full SHA in the request's `workflow_base_commit`.
+2. Open the request PR. Its first run intentionally fails before provider access
+   because no run approval exists yet. Record its actual run ID and head SHA.
+3. Obtain separate user approval for that comparison and one exact next attempt.
+   Add a reviewed registry entry on trusted `main` with `repository` (string),
+   `pr_number` (integer), `head_sha` (full SHA), `run_id` and `run_attempt` (decimal
+   strings), and `request_pin` (the approved full SHA). Change only that registry
+   file after the runtime pin. This code fix grants no paid approvals.
+4. Rerun that specific workflow once. Failure consumes that attempt too; another
+   attempt requires separate approval and a newly reviewed registry entry.
+
+The pin must be an ancestor of trusted `main`. Every tracked file and its Git
+mode must match the approved tree, except the trusted run registry itself.
+This includes package initializers, approval validation, all dependency files,
+configuration and workflows; even unrelated changes require a fresh runtime pin
+and approval. Missing files and submodules fail closed. The workflow requires a clean checkout
+before importing benchmark code; do not add steps that inject untracked runtime
+code before the live commands. The task/profile digests
+also retain the original 14-task, two-profile (28-request) limit. The approval
+artifact and live reports retain both snapshots and the exact approved run.
+
+Only an initial `opened` event creates the run. Pushes and reopened PRs do not.
+The live CLI independently checks the trusted run record in GitHub Actions,
+blocking older workflows that check out current `main` from bypassing approval.
+Historical jobs executing their own old branch revision retain that old code;
+do not rerun those jobs. Create a new request only after explicit paid approval.
+
 ## Measurements
 
 Scored reports contain:
@@ -84,7 +132,12 @@ Reasoning tokens are reported separately for diagnostics but are already include
 within billed output tokens, so they are not charged a second time.
 
 Pricing in `profiles.json` is a dated benchmark input, not a permanent pricing
-claim. It must be revalidated before a later paid comparison.
+claim. The original profile bytes stay bound to the approval. Their rates were
+revalidated against the official pricing page on **2026-10-09** and recorded in
+`pricing_verification.json`, including the bound profile digest and source
+fingerprint. Live evaluation requires a fresh verification matching the approved
+profiles on the same UTC date as the run; later paid comparisons must renew that
+proof. Reports include the verified pricing basis.
 
 Current references used when this harness was created:
 

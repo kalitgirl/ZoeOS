@@ -60,6 +60,16 @@ function createHarness(options = {}) {
       return node;
     }
     click() { this.emit('click'); }
+    querySelector(selector) {
+      for (const child of this.children) {
+        const matches = selector.startsWith('#') ? child.id === selector.slice(1)
+          : selector.startsWith('.') && child.classList.contains(selector.slice(1));
+        if (matches) return child;
+        const nested = child.querySelector(selector);
+        if (nested) return nested;
+      }
+      return null;
+    }
     closest() { return null; }
     setAttribute(key, value) { this.properties[key] = value; }
     setPointerCapture(id) { this.captured = id; }
