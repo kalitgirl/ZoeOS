@@ -50,17 +50,11 @@
   // Chronicles or persisted character DNA.
   function onPointerGaze(event) {
     if (phase !== 'ready' || paused || suspended || document.hidden || reducedMedia.matches) return;
-    if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
-    const rect = stage.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    // Ignore pointers outside the application instead of staring at an edge.
-    if (event.clientX < rect.left || event.clientX > rect.right ||
-        event.clientY < rect.top || event.clientY > rect.bottom) {
-      resetPointerGaze();
-      return;
-    }
-    setLookTarget((event.clientX - rect.left) / rect.width * 2 - 1,
-      (event.clientY - rect.top) / rect.height * 2 - 1);
+    const policy = window.ZoeGazePolicy;
+    const point = policy?.pointerTarget?.(event.clientX, event.clientY,
+      stage.getBoundingClientRect());
+    if (!point) { resetPointerGaze(); return; }
+    setLookTarget(point.x, point.y);
   }
   function resetPointerGaze() { setLookTarget(0, 0); }
   const affect = () => moodSignals[mood] || moodSignals.calm;
