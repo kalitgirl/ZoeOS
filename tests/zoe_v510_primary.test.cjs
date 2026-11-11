@@ -1,0 +1,46 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const crypto=require('node:crypto');
+const fs=require('node:fs');
+const path=require('node:path');
+const runtime=require('../zoeos_ui/web/zoe-v510-primary.js');
+
+test('full body keeps 700x1000 proportions at the original Zoe hit target',()=>{
+ const fit=runtime.fitRect({left:100,top:150,width:140,height:200},1200,900);
+ assert.deepEqual(fit,{left:100,top:150,width:140,height:200,scale:.2});
+ assert.equal(runtime.fitRect(null,1200,900),null);
+ assert.equal(runtime.fitRect({left:1,top:1,width:0,height:3},1200,900),null);
+ const constrained=runtime.fitRect({left:100,top:20,width:300,height:300},95,500);
+ assert.equal(constrained.width,95);
+ assert.ok(constrained.scale>0);
+});
+
+test('actual main avatar HTML is exactly pinned original-source artwork',()=>{
+ const location=path.join(__dirname,'../zoeos_ui/assets/zoe-v510-primary.html');
+ const bytes=fs.readFileSync(location);
+ assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),runtime.SOURCE_SHA256);
+ const text=bytes.toString();
+ assert.ok(text.includes('zoeos-primary-receiver'));
+ assert.ok(text.includes('rgba(0, 0, 0, 0)')||text.includes('background:transparent!important'));
+ assert.ok(text.includes('window.parent'));
+ assert.ok(text.includes('evt.source !== window.parent'));
+ assert.ok(text.includes('imgs.every(im=>im.complete && im.naturalWidth>0)'));
+ assert.ok(!text.includes('allow-same-origin'));
+});
+
+test('production bootstrap retains legacy recovery and uses native-size iframe scaling',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../zoeos_ui/web/index.html'),'utf8');
+ const css=fs.readFileSync(path.join(__dirname,'../zoeos_ui/web/zoe-v510-primary.css'),'utf8');
+ const js=fs.readFileSync(path.join(__dirname,'../zoeos_ui/web/zoe-v510-primary.js'),'utf8');
+ const painted=fs.readFileSync(path.join(__dirname,'../zoeos_ui/web/integrated-rig.js'),'utf8');
+ assert.ok(html.includes('<script src="/web/zoe-v510-primary.js"></script>'));
+ assert.ok(html.includes('<link rel="stylesheet" href="/web/zoe-v510-primary.css">'));
+ assert.ok(css.includes('html[data-zoe-avatar="v510"] #zoeWorldCanvas'));
+ assert.ok(js.includes("frame.style.width=WIDTH+'px'"));
+ assert.ok(js.includes("frame.style.transform='scale('"));
+ assert.ok(js.includes("frame.setAttribute('sandbox','allow-scripts')"));
+ assert.ok(js.includes("verifySource(win)"));
+ assert.ok(js.includes('stop(\'primary_avatar_startup_timeout\')'));
+ assert.ok(painted.includes('if (!window.ZoeV510PrimaryReady)'));
+});

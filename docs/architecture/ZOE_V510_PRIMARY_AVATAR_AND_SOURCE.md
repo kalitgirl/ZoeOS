@@ -1,41 +1,32 @@
-# Zoe v5.10.00 — primary full-body avatar from owner artwork
+# Zoe v5.10 original source restoration
 
-## Main avatar selection
+The canonical primary avatar is the verified, sandboxed v5.10 source-art runtime
+described in [the migration guide](ZOE_V510_PRIMARY_MIGRATION.md). Its later
+joint smoothing, foot-contact adapters and painted recovery path remain active.
 
-ZoeOS now **prefers the owner-supplied 17-layer v5.10.00 full-body renderer** instead of the legacy painted-turnaround avatar. The default bootstrap in `zoeos_ui/web/integrated-rig.js` loads `ZoeV510MainRenderer` from `zoeos_ui/web/zoe-v510-main-renderer.js` and, on successful first draw, marks the persistent avatar `data-rig="zoe-v510-main"`.
+The original three authoring archives and all 17 aligned PNGs were committed by
+that migration under `character/source_art/zoe-v510/`. The single canonical
+`archive-manifest.json` pins their archive and segment SHA-256 hashes. The archive
+segments are not duplicated or rechunked here.
 
-The new renderer uses the same `ZoeRoomMotion`, `ZoeGaitPose`, `ZoeMotionRig`, animation clock, presence layout, gestures and voice-attention signals. It does not introduce a competing autonomous avatar or voice controller. The canonical base art images are unchanged; styling is rendered in a removable, code-defined layer above the skin-only source. The initial outfit overlay is **provisional**, not final authored wardrobe art.
-
-The older painted `character-renderer.js` and legacy `rig.js` are **retired from default selection**, retained exclusively as rollback/fallback. They are not deleted yet: successful visual validation and reliable fallback on an Intel Mac/browser are necessary before permanently removing that safety path. If the new source image fetch, decode, canvas or paint fails, ZoeOS falls back to the old renderer, and if that fails as well, uses its pre-existing static presence path.
-
-## Source art committed to the private GitHub repository
-
-`zoeos_ui/assets/zoe-v510/source/` contains **all 17 aligned 700×1000 transparent PNGs**, the owner's `layer_manifest.json`, the unmodified transparent composite and `render_bounds.json` used for efficient crops. These are real original image bytes, not placeholders.
-
-`character/source_art/zoe-v510/archives/` contains:
-
-- `Zoe_Base_2D_Rig.zip` preserved in six lossless byte chunks, including the original PSD, ORA and 134 source-part PNGs;
-- `Zoe_Rig_Reference_Atlas_v1.zip` preserved in four lossless byte chunks, including the ten likeness/reference images and attachment guidance;
-- `Zoe_Rig_v5.10.00_Pose_Difference_Heatmap.zip` preserved as an intact, checksum-pinned original ZIP.
-
-For transport limits the first two archives are stored as `.partNNN` Git blobs; all part SHA-256 and full ZIP SHA-256 values are pinned in `archives/manifest.json`. Reassemble the originals with:
+Restore byte-exact ZIP files to a new directory with:
 
 ```sh
-python3 scripts/restore_zoe_v510_source_archives.py
+python scripts/restore_zoe_v510_source_archives.py --output-dir /path/to/originals
 ```
 
-The restorer refuses unexpected bytes or overwrites. Importer and CI integrity tests verify all 17 individual PNGs and byte-accurate restoration of all three archives.
+Without `--output-dir`, the destination is
+`character/source_art/zoe-v510/restored/`. The command validates every segment
+and complete archive before creating output. It refuses to overwrite any ZIP.
+It does not extract archive contents or execute scripts from them.
 
-## Deployment and privacy boundaries
+The original `layer_manifest.json` is retained alongside the canonical aligned
+PNG directory, with `render_bounds.json` crop metadata. Their `Aligned_PNG/`
+paths describe the original base-rig archive layout; corresponding checked-in
+files live in `character/source_art/zoe-v510/aligned/`. Tests bind each of the 17
+layer hashes to those actual canonical files. This metadata is for source
+authoring and does not choose or change the active renderer.
 
-The repository is **private**. Source PNGs under `zoeos_ui/assets/` will, however, be served as application assets if ZoeOS is deployed to a publicly accessible site. They are an unclothed authoring base, so do not deploy this branch to a public URL without confirming that exposure is intentional and reviewing asset-access controls. The in-app character is drawn with a provisional purple sweater, dark shorts, choker and captain-style hat.
-
-No production website, running Intel Mac, or iPhone instance is claimed to have been remotely updated by merely merging a GitHub PR. Local ZoeOS installations must pull `main` or redeploy separately.
-
-## Quality limitations and acceptance
-
-The new source renderer is a **single front-view 2D layered model**, not a finished Cubism `.model3.json` / `.moc3` or a reconstructed full-turnaround model. It performs a two-bone planted-foot IK approximation based on the existing ZoeOS world-foot contact endpoints, which keeps sole targets in world space in numerical tests. In fully rendered extreme poses, knees and distal skin seams can still require manual correction. Natural head turns, independent eye tracking, final outfit layers, lip-sync deformations and true four-direction body appearance are **not yet delivered**.
-
-Smoke tests include 17/17 image decode, neutral and walking canvas renders in Chromium, bounded world-foot anchoring, GitHub Python/Node code contracts and the existing app browser acceptance suite. Do not treat those as final appearance, gait, or device performance certification.
-
-Rollback: revert the primary-selection PR or let the source load fail closed into the legacy painted renderer. The older portrait assets remain in repository history and are not removed from fallback.
+The private repository contains original source artwork. Restored files remain
+local to the chosen output directory; this command does not deploy ZoeOS or
+publish assets.

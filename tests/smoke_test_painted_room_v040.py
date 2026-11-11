@@ -45,7 +45,13 @@ assert "prefers-reduced-motion: reduce" in integration
 assert "motion.update(dt" in integration
 assert "gait.update(dt" in integration
 assert "activity = avatar.classList.contains('g-phone') ? 'phone' : 'none'" in integration
-assert manifest["interface"]["preferred_avatar_renderer"] == "painted_2d_room_runtime_v0.4.2"
+# The painted room's motion contract remains, but v5.10 now owns the visual
+# canvas. Its old renderer is a recovery fallback, not the primary avatar.
+assert manifest["interface"]["preferred_avatar_renderer"] == "zoe_v510_source_art_canvas_primary"
+assert manifest["interface"]["primary_avatar_source"] == "zoeos_ui/assets/zoe-v510-primary.html"
+assert manifest["interface"]["avatar_renderer_fallback"] == "painted_2d_room_runtime_v0.4.2_recovery_only"
+assert "/web/zoe-v510-primary.js" in index
+assert "if (!window.ZoeV510PrimaryReady)" in integration
 assert manifest["visual_runtime"]["foot_contact"] == "world_space_planted_endpoints"
 assert manifest["internet"]["fake_search_animation_forbidden"] is True
 

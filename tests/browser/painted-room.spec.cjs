@@ -8,29 +8,55 @@ async function expectNoManualPresenceControls(page) {
   await expect(page.getByRole('button', {name: /^(pause(?: motion)?|resume(?: motion)?|move aside|move Zoe to the other side)$/i})).toHaveCount(0);
 }
 
-async function expectPaintedPresence(page) {
+async function expectPrimaryPresence(page) {
   await expectNoManualPresenceControls(page);
-  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'zoe-v510-main');
+  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'zoe-v510-primary');
   await expect(page.locator('#zoePresence')).toBeVisible();
+  // The older painted canvas remains mounted for recovery but is not the
+  // visual owner while the verified v5.10 frame is active.
   await expect(page.locator('#zoePresence > #zoeWorldCanvas')).toHaveCount(1);
+  await expect(page.locator('.zoe-v510-primary-frame')).toBeVisible();
   await expect.poll(() => page.evaluate(() => {
-    const canvas = document.getElementById('zoeWorldCanvas');
-    const box = document.getElementById('zoeAvatar').getBoundingClientRect();
+    const avatar = document.getElementById('zoeAvatar');
+    const frame = document.querySelector('.zoe-v510-primary-frame');
+    const box = avatar.getBoundingClientRect();
+    const rect = frame?.getBoundingClientRect();
     const view = window.visualViewport;
     const left = view ? view.offsetLeft : 0, top = view ? view.offsetTop : 0;
     const right = left + (view ? view.width : innerWidth);
     const bottom = top + (view ? view.height : innerHeight);
-    const withinViewport = box.width > 0 && box.height > 0 && box.left >= left - 1
-      && box.top >= top - 1 && box.right <= right + 1 && box.bottom <= bottom + 1;
-    // Inspect real canvas pixels, not just an empty DOM rectangle. Require
-    // chromatic pixels so the floor shadow alone cannot pass this check.
-    const rgba = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-    let colouredPixels = 0;
-    for (let i = 0; i < rgba.length; i += 4) {
-      if (rgba[i + 3] > 100 && Math.max(rgba[i], rgba[i + 1], rgba[i + 2]) > 60) colouredPixels++;
-    }
-    return withinViewport && colouredPixels > 100;
+    return window.ZoeV510PrimaryStatus?.ready === true &&
+      box.width > 0 && box.height > 0 &&
+      box.left >= left - 1 && box.top >= top - 1 &&
+      box.right <= right + 1 && box.bottom <= bottom + 1 &&
+      rect?.width > 20 && rect?.height > 30 &&
+      Math.abs(rect.width/rect.height - .7) < .025 &&
+      getComputedStyle(document.getElementById('zoeWorldCanvas')).visibility === 'hidden';
   })).toBe(true);
+  // Read REAL coloured pixels from the v5.10 iframe, not a retired canvas.
+  // Playwright's frame locator does not weaken the opaque-origin sandbox.
+  await expect.poll(() => page.frameLocator('.zoe-v510-primary-frame').locator('#c')
+    .evaluate(canvas => {
+      const ctx=canvas.getContext('2d'),pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+      let coloured=0;
+      for(let i=0;i<pixels.length;i+=4){
+        if(pixels[i+3]>100 && Math.max(pixels[i],pixels[i+1],pixels[i+2])>60) coloured++;
+      }
+      return coloured;
+    }),{timeout:20000}).toBeGreaterThan(100);
+}
+
+async function expectRecoveryPaintedPresence(page) {
+  await expectNoManualPresenceControls(page);
+  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', /painted-room-v0\.4\.2/);
+  await expect.poll(() => page.evaluate(() => {
+    const c=document.getElementById('zoeWorldCanvas');
+    const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+    let coloured=0;
+    for(let i=0;i<pixels.length;i+=4)
+      if(pixels[i+3]>100 && Math.max(pixels[i],pixels[i+1],pixels[i+2])>60) coloured++;
+    return coloured;
+  })).toBeGreaterThan(100);
 }
 
 async function useStaticLegacyFallback(page) {
@@ -95,7 +121,7 @@ test.beforeEach(async ({page}) => {
   });
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => window.ZoeMotionRig?.snapshot().phase)).toBe('ready');
-  await expectPaintedPresence(page);
+  await expectPrimaryPresence(page);
 });
 
 test('full-body artwork stays visible through workspace changes', async ({page}, testInfo) => {
@@ -103,13 +129,13 @@ test('full-body artwork stays visible through workspace changes', async ({page},
   for (const view of ['projects', 'memory', 'tools', 'settings']) {
     await page.locator(`.nav-item[data-view="${view}"]`).click();
     await expect(page.locator('#zoePresence')).toHaveAttribute('data-mode', 'compact');
-    await expectPaintedPresence(page);
+    await expectPrimaryPresence(page);
     expect(await canvas.evaluate(node => node === document.getElementById('zoeWorldCanvas'))).toBe(true);
   }
   await capture(page, testInfo, 'workspace-presence');
   await page.locator('.nav-item[data-view="home"]').click();
   await enterRoom(page);
-  await expectPaintedPresence(page);
+  await expectPrimaryPresence(page);
   await canvas.dispose();
 });
 
@@ -137,7 +163,7 @@ test('missing local Cubism Core leaves draft playback unavailable and Zoe presen
   await expect(page.locator('#live2DPlaybackPlay')).toBeDisabled();
   expect(runtimeRequests).toEqual([]);
   expect(await worldCanvas.evaluate(node => node === document.getElementById('zoeWorldCanvas'))).toBe(true);
-  await expectPaintedPresence(page);
+  await expectPrimaryPresence(page);
   await worldCanvas.dispose();
 });
 
@@ -153,7 +179,7 @@ test('agent task entry focuses the shared input without executing a request', as
   await expect(input).toHaveValue('Help me plan a task and identify which connected tools can carry it out.');
   await expect(input).toBeFocused();
   expect(submitted).toEqual([]);
-  await expectPaintedPresence(page);
+  await expectPrimaryPresence(page);
 });
 
 test('movement controls fit the stage and pointer clicks start travel', async ({page}, testInfo) => {
@@ -169,7 +195,7 @@ test('movement controls fit the stage and pointer clicks start travel', async ({
   const before = await position(page);
   await page.getByRole('button', {name: 'Walk right', exact: true}).click();
   await expect.poll(async () => Math.abs((await position(page)).x - before.x)).toBeGreaterThan(.01);
-  await expectPaintedPresence(page);
+  await expectPrimaryPresence(page);
   await capture(page, testInfo, 'walking-with-controls');
 });
 
@@ -186,7 +212,7 @@ test('typing interrupts travel and turns attention towards the user', async ({pa
     await expect.poll(async () => Math.abs((await snapshot(page)).motion.yaw)).toBeLessThan(.06);
   }
   expect((await snapshot(page)).pendingDestination).toBeNull();
-  await expectPaintedPresence(page);
+  await expectPrimaryPresence(page);
   await capture(page, testInfo, 'typing-attention');
 });
 
@@ -197,7 +223,7 @@ test('avatar keeps animating without manual pause or side-switch buttons', async
   const before = await snapshot(page);
   await expect.poll(async () => (await snapshot(page)).clock).toBeGreaterThan(before.clock);
   expect((await snapshot(page)).paused).toBe(false);
-  await expectPaintedPresence(page);
+  await expectPrimaryPresence(page);
   await capture(page, testInfo, 'no-manual-presence-controls');
 });
 
@@ -209,7 +235,7 @@ test('scrolling and tab changes keep the same Zoe above chat', async ({page}, te
   const room = await page.locator('#zoeStage').boundingBox();
   expect(room.y + room.height).toBeLessThan(0);
   await expect(page.locator('#zoePresence')).toHaveAttribute('data-mode', 'compact');
-  await expectPaintedPresence(page);
+  await expectPrimaryPresence(page);
   const avatar = await page.locator('#zoeAvatar').boundingBox();
   const chat = await page.locator('#chatForm').boundingBox();
   expect(avatar.y + avatar.height).toBeLessThan(chat.y);
@@ -217,13 +243,13 @@ test('scrolling and tab changes keep the same Zoe above chat', async ({page}, te
   await capture(page, testInfo, 'scrolled-compact');
   for (const view of ['projects', 'settings', 'home']) {
     await page.locator(`.nav-item[data-view="${view}"]`).click();
-    await expectPaintedPresence(page);
+    await expectPrimaryPresence(page);
     expect(await canvas.evaluate(node => node === document.getElementById('zoeWorldCanvas'))).toBe(true);
     await expect(page.locator('#zoeAvatar')).toHaveCount(1);
   }
   await page.locator('#zoeStage').scrollIntoViewIfNeeded();
   await expect.poll(async () => (await snapshot(page)).presence.mode).toBe('room');
-  await expectPaintedPresence(page);
+  await expectPrimaryPresence(page);
   await canvas.dispose();
 });
 
@@ -236,7 +262,7 @@ test('reduced motion cancels a journey without replaying it', async ({page}, tes
   const held = await position(page);
   await page.waitForTimeout(300);
   expect(await position(page)).toEqual(held);
-  await expectPaintedPresence(page);
+  await expectPrimaryPresence(page);
   await capture(page, testInfo, 'reduced-motion');
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await page.waitForTimeout(300);
@@ -248,7 +274,7 @@ test('portrait and landscape keep Zoe in the viewport without compact controls',
   await page.locator('.nav-item[data-view="projects"]').click();
   for (const viewport of [{width: 844, height: 390}, {width: 390, height: 844}, {width: 320, height: 568}]) {
     await page.setViewportSize(viewport);
-    await expectPaintedPresence(page);
+    await expectPrimaryPresence(page);
     await capture(page, testInfo, `viewport-${viewport.width}x${viewport.height}`);
   }
 });
@@ -256,7 +282,6 @@ test('portrait and landscape keep Zoe in the viewport without compact controls',
 test('missing turnaround atlas retains decoded fallback through workspace changes', async ({page}, testInfo) => {
   await useStaticLegacyFallback(page);
   let failedAtlasRequests = 0;
-  await page.route('**/assets/zoe-v510/source/**', route => route.abort('failed'));
   await page.route('**/assets/zoe-turnaround.png', route => {
     failedAtlasRequests++;
     return route.abort('failed');
@@ -345,7 +370,6 @@ test('WebGL fallback holds visible artwork for reduced motion and explicit pause
       return result;
     };
   });
-  await page.route('**/assets/zoe-v510/source/**', route => route.abort('failed'));
   await page.route('**/assets/zoe-turnaround.png', route => route.abort('failed'));
   await page.emulateMedia({reducedMotion: 'reduce'});
   await page.reload();
@@ -391,9 +415,13 @@ test('WebGL fallback holds visible artwork for reduced motion and explicit pause
   await capture(page, testInfo, 'mesh-fallback-resumed');
 });
 
-test('a v5.10 draw failure rolls back to painted renderer through viewport changes', async ({page}, testInfo) => {
+test('a draw failure after scrolling retains fallback through viewport changes', async ({page}, testInfo) => {
   await useStaticLegacyFallback(page);
+  // This test intentionally exercises the *retired recovery renderer* by
+  // making the v5.10 main asset unavailable before injecting a draw fault.
+  await page.route('**/assets/zoe-v510-primary.html',r=>r.abort('failed'));
   await page.reload();
+  await expect.poll(() => page.evaluate(() => window.ZoeV510PrimaryStatus?.recovery)).toBe(true);
   await expect.poll(async () => (await snapshot(page)).phase).toBe('ready');
   // The desktop shell intentionally locks body scrolling. Exercise the
   // scrollable narrow layout in every engine before triggering the draw error.
@@ -402,7 +430,7 @@ test('a v5.10 draw failure rolls back to painted renderer through viewport chang
   const room = await page.locator('#zoeStage').boundingBox();
   expect(room.y + room.height).toBeLessThan(0);
   await expect(page.locator('#zoePresence')).toHaveAttribute('data-mode', 'compact');
-  await expectPaintedPresence(page);
+  await expectRecoveryPaintedPresence(page);
   await page.evaluate(() => {
     const clearRect = CanvasRenderingContext2D.prototype.clearRect;
     // Throw once from the actual renderer draw path. Restore the native method
@@ -411,28 +439,22 @@ test('a v5.10 draw failure rolls back to painted renderer through viewport chang
       if (this.canvas.id === 'zoeWorldCanvas') {
         CanvasRenderingContext2D.prototype.clearRect = clearRect;
         window.__zoeInjectedDrawFailure = true;
-        throw new Error('Browser regression: v5.10 draw failure');
+        throw new Error('Browser regression: painted draw failure');
       }
       return clearRect.apply(this, args);
     };
   });
-  await expect.poll(async () => (await snapshot(page)).phase).toBe('ready');
-  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'painted-rollback');
-  await expect(page.locator('#zoePresence > #zoeWorldCanvas')).toHaveCount(1);
+  await expectFallbackPresence(page);
   expect(await page.evaluate(() => window.__zoeInjectedDrawFailure)).toBe(true);
   // Real viewport changes also dispatch visualViewport resize notifications.
   // This verifies browser layout, but does not claim a physical iOS keyboard run.
   for (const viewport of [{width: 844, height: 390}, {width: 390, height: 844}, {width: 320, height: 568}]) {
     await page.setViewportSize(viewport);
-    await expect.poll(async () => (await snapshot(page)).phase).toBe('ready');
-  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'painted-rollback');
-  await expect(page.locator('#zoePresence > #zoeWorldCanvas')).toHaveCount(1);
+    await expectFallbackPresence(page);
   }
   await page.locator('.nav-item[data-view="memory"]').click();
-  await expect.poll(async () => (await snapshot(page)).phase).toBe('ready');
-  await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-rig', 'painted-rollback');
-  await expect(page.locator('#zoePresence > #zoeWorldCanvas')).toHaveCount(1);
-  await capture(page, testInfo, 'v510-draw-failure-painted-rollback');
+  await expectFallbackPresence(page);
+  await capture(page, testInfo, 'draw-failure-resized-fallback');
 });
 
 test('six gait modes draw during real movement and settle at their destinations', async ({page}, testInfo) => {
@@ -448,7 +470,7 @@ test('six gait modes draw during real movement and settle at their destinations'
     }, {goal, gait});
     await expect.poll(async () => (await snapshot(page)).motion.speed).toBeGreaterThan(.01);
     await expect(page.locator('#zoeAvatar')).toHaveAttribute('data-gait', gait);
-    await expectPaintedPresence(page);
+    await expectPrimaryPresence(page);
     await capture(page, testInfo, `gait-${gait}`);
     await expect.poll(async () => (await snapshot(page)).pendingDestination, {timeout: 20_000}).toBeNull();
     const arrived = await position(page);

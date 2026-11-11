@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .request import MODEL_IDS, WanAnimate2Plan
+from .artifact_validation import validate_video_artifact
 
 
 def execute_plan(
@@ -83,6 +84,7 @@ def execute_plan(
     if not videos or videos[0] is None:
         raise RuntimeError("pipeline returned no video frames")
     export_to_video(videos[0], str(target), fps=plan.fps)
-    if not target.is_file() or target.stat().st_size == 0:
-        raise RuntimeError("video export did not produce a nonempty artifact")
+    validate_video_artifact(
+        target, width=plan.width, height=plan.height, fps=plan.fps,
+    )
     return target
