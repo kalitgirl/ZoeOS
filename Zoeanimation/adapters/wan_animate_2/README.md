@@ -121,3 +121,29 @@ This is an atomic *file publication* guarantee for normal process failures,
 not a durability guarantee against sudden power loss; simultaneous writers
 to the same target also require queue-level coordination. CI remains blocked
 by pre-step GitHub Actions failures; no GPU rendering is claimed.
+
+## Aligning CUDA execution with official Diffusers (2026-11-11)
+
+Before attempting a GPU render, the executor was adjusted to follow the
+official Wan-Animate-2 ModularPipeline example rather than transferring the
+entire loaded model to CUDA. For CUDA execution, it now:
+
+1. Requires `torch.cuda.is_available()` and bf16 support; there is no
+   unverified fp16 CUDA fallback.
+2. Calls `transformer.enable_group_offload(onload_device=torch.device("cuda"),
+   offload_device=torch.device("cpu"), offload_type="block_level",
+   use_stream=True)` after loading model components.
+3. Places the text encoder, image encoder and VAE on CUDA separately.
+4. Runs `transformer.compile_repeated_blocks(fullgraph=False)` before inference.
+5. Requests `output="videos"` from the modular call and accepts direct video
+   lists (as in the official example) as well as structured output wrappers.
+
+Official source: https://huggingface.co/docs/diffusers/main/en/api/pipelines/wan_animate_2
+
+The upstream documentation explains that the transformer and reference K/V
+cache cannot co-reside on a single 80 GB GPU at the documented default
+resolution. Streaming offload mitigates that pressure, but needs suitable
+CUDA memory, host RAM, attention support, Torch compilation and locally cached
+model components. **This remains an offline-reviewed implementation, not a
+verified GPU render.** `test_wan_animate_2_cuda_offload.py` uses mocked
+components to verify the offloading calls, bf16 gate and output contract.
