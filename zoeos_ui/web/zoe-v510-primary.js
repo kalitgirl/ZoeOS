@@ -45,6 +45,48 @@
     if (hex !== SOURCE_SHA256) throw new Error('primary_art_checksum_mismatch');
     return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
   }
+  // The signed source HTML used parent-current coordinates to subtract
+  // child-REST coordinates for ankle/wrist rotations; this creates dangling
+  // hands/feet as soon as the knee or elbow moves. Repair *only* the four
+  // verified lines after checking the original archive SHA-256.
+  const REPAIRED_HIERARCHY_SHA256='517748e32feaa4d2caf064f0136a067dcb6f74bfb088a5b93257906faab3bc5f';
+  const HIERARCHY_HELPER=` const distalWorld=(parentCurrent,parentRest,childRest,angle)=>{
+   const dx=childRest.x-parentRest.x,dy=childRest.y-parentRest.y;
+   return {x:parentCurrent.x+dx*Math.cos(angle)-dy*Math.sin(angle),
+           y:parentCurrent.y+dx*Math.sin(angle)+dy*Math.cos(angle)};
+ };
+`;
+  const REST_FIXES=Object.freeze([
+    ["const ankleLW=jointWorld(kneeLW,anchors.ankleL,hipLA+rad('kl'));",
+     "const ankleLW=distalWorld(kneeLW,anchors.kneeL,anchors.ankleL,hipLA+rad('kl'));"],
+    ["const ankleRW=jointWorld(kneeRW,anchors.ankleR,hipRA+rad('kr'));",
+     "const ankleRW=distalWorld(kneeRW,anchors.kneeR,anchors.ankleR,hipRA+rad('kr'));"],
+    ["const wristLW=jointWorld(elbowLW,anchors.wristL,shoulderLA+rad('el'));",
+     "const wristLW=distalWorld(elbowLW,anchors.elbowL,anchors.wristL,shoulderLA+rad('el'));"],
+    ["const wristRW=jointWorld(elbowRW,anchors.wristR,shoulderRA+rad('er'));",
+     "const wristRW=distalWorld(elbowRW,anchors.elbowR,anchors.wristR,shoulderRA+rad('er'));"]
+  ]);
+  function repairDistalHierarchy(verifiedHTML) {
+    if(typeof verifiedHTML!=='string'||!verifiedHTML.endsWith('</body></html>')
+       ||verifiedHTML.includes('const distalWorld='))throw new Error('distal_source_unexpected');
+    const anchor=' const jointPiece=(idx,original,world,angle,distalOffset=null)=>{';
+    if(verifiedHTML.split(anchor).length!==2)throw new Error('distal_helper_anchor_mismatch');
+    let html=verifiedHTML.replace(anchor,HIERARCHY_HELPER+anchor);
+    for(const [oldLine,newLine] of REST_FIXES) {
+      if(html.split(oldLine).length!==2||html.includes(newLine))
+        throw new Error('distal_pose_line_mismatch');
+      html=html.replace(oldLine,newLine);
+    }
+    return html;
+  }
+  async function repairAndVerifyDistalHierarchy(win,verifiedHTML){
+    const repaired=repairDistalHierarchy(verifiedHTML);
+    const bytes=new TextEncoder().encode(repaired);
+    const hash=await win.crypto.subtle.digest('SHA-256',bytes);
+    const hex=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+    if(hex!==REPAIRED_HIERARCHY_SHA256)throw new Error('distal_repair_checksum_mismatch');
+    return repaired;
+  }
   function attachFootLockSource(verifiedHTML) {
     if(typeof verifiedHTML!=='string'||!verifiedHTML.endsWith('</body></html>'))
       throw new Error('verified_primary_html_structure_unknown');
@@ -152,7 +194,9 @@
       try {
         const verifiedHTML=await verifySource(win);
         if (!alive) return;
-        const stagedHTML=attachFootLockSource(verifiedHTML);
+        const fixedHierarchy=await repairAndVerifyDistalHierarchy(win,verifiedHTML);
+        if (!alive) return;
+        const stagedHTML=attachFootLockSource(fixedHierarchy);
         frame=doc.createElement('iframe');
         frame.className='zoe-v510-primary-frame';
         frame.title='Zoe v5.10 primary animated character';
@@ -174,5 +218,5 @@
     win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
     return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
   }
-  return Object.freeze({start,verifySource,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,CHANNEL});
+  return Object.freeze({start,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,CHANNEL});
 });

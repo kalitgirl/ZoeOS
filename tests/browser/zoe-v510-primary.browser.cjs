@@ -83,6 +83,67 @@ const assert=require('node:assert/strict');
    assert.equal(anatomy.changedFace,0,'head and facial identity pixels must stay untouched');
    console.log('Reference-aligned joint continuity:',JSON.stringify(anatomy));
 
+   const attachment=await page.frameLocator('.zoe-v510-primary-frame').locator('#c')
+     .evaluate(()=>{
+       const p={sl:20,sr:-18,el:38,er:-32,hl:16,hr:-12,kl:34,kr:-30};
+       const original={...vals};
+       const ik=document.getElementById('fullLegIKEnabled');
+       const wasIK=ik.checked;
+       const lock=document.getElementById('applyFootLock');
+       const wasLock=lock?.checked;
+       const previousWalk=currentWalkFootState;
+       if(lock)lock.checked=false;
+       ik.checked=false;
+       currentWalkFootState=null;
+       Object.assign(vals,p);draw();
+       const rotate=(base,offset,deg)=>{
+         const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+         return {x:base.x+offset.x*c-offset.y*s,
+                 y:base.y+offset.x*s+offset.y*c};
+       };
+       const positions={};
+       for(const side of ['L','R']){
+         const suffix=side.toLowerCase();
+         const hip=anchors['hip'+side],knee=anchors['knee'+side],
+               ankle=anchors['ankle'+side];
+         const shoulder=anchors['shoulder'+side],elbow=anchors['elbow'+side],
+               wrist=anchors['wrist'+side];
+         const kneeNow=rotate(hip,{x:knee.x-hip.x,y:knee.y-hip.y},p['h'+suffix]);
+         positions['ankle'+side]=rotate(kneeNow,{x:ankle.x-knee.x,y:ankle.y-knee.y},
+           p['h'+suffix]+p['k'+suffix]);
+         const elbowNow=rotate(shoulder,{x:elbow.x-shoulder.x,y:elbow.y-shoulder.y},
+           p['s'+suffix]);
+         positions['wrist'+side]=rotate(elbowNow,{x:wrist.x-elbow.x,y:wrist.y-elbow.y},
+           p['s'+suffix]+p['e'+suffix]);
+       }
+       const alphaRatio=point=>{
+         let visible=0,total=0;
+         for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){
+           if(dx*dx+dy*dy>144)continue;
+           const x=Math.round(point.x+dx),y=Math.round(point.y+dy);
+           if(x<0||y<0||x>=700||y>=1000)continue;
+           total++;
+           if(ctx.getImageData(x,y,1,1).data[3]>120)visible++;
+         }
+         return total?Math.round(1000*visible/total)/1000:0;
+       };
+       const ratios=Object.fromEntries(Object.entries(positions)
+         .map(([key,point])=>[key,alphaRatio(point)]));
+       Object.assign(vals,original);
+       ik.checked=wasIK;
+       if(lock)lock.checked=wasLock;
+       currentWalkFootState=previousWalk;
+       draw();
+       return ratios;
+     });
+   for(const side of ['L','R']){
+     assert.ok(attachment['ankle'+side]>.95,
+       'rendered ankle must stay connected to moved calf: '+side+' '+JSON.stringify(attachment));
+     assert.ok(attachment['wrist'+side]>.82,
+       'rendered hand must stay connected to moved forearm: '+side+' '+JSON.stringify(attachment));
+   }
+   console.log('Parent-local wrist/ankle attachment alpha:',JSON.stringify(attachment));
+
    // Verify the previous avatar returns if the new primary source is absent.
    const blocked=await browser.newPage({viewport:{width:1280,height:820}});
    await blocked.route('**/assets/zoe-v510-primary.html',r=>r.abort());
