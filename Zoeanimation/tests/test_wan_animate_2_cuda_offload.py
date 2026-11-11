@@ -107,6 +107,7 @@ class CudaOffloadContractTests(unittest.TestCase):
         ) as variation, patch(
             "Zoeanimation.adapters.wan_animate_2.executor.validate_inputs"
         ) as source_check:
+            source_check.return_value = {"image_dimensions": [1024, 1536]}
             result = execute_plan(
                 self.plan, self.output, device="cuda", confirm_model_load=True,
             )
@@ -125,6 +126,7 @@ class CudaOffloadContractTests(unittest.TestCase):
         self.assertEqual(generation["output_type"], "np")
         self.assertEqual(generation["segment_frame_length"], 81)
         self.assertTrue(decode.called)
+        self.assertEqual(decode.call_args.kwargs["reference_size"], (1024, 1536))
         self.assertTrue(variation.called)
         source_check.assert_called_once_with(
             Path(self.plan.reference_image), Path(self.plan.driving_video),
