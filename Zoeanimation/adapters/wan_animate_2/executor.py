@@ -73,6 +73,7 @@ def execute_plan(
         source_report = validate_inputs(
             Path(plan.reference_image), Path(plan.driving_video),
             required_frames=plan.segment_frame_length,
+            output_fps=plan.fps,
         )
 
     # local_files_only is the hard network/download gate. Do not set trust_remote_code.
