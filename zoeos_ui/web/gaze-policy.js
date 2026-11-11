@@ -6,6 +6,17 @@
   'use strict';
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const finite=x=>typeof x==='number'&&Number.isFinite(x);
+  function pointerTarget(clientX,clientY,rect){
+    if(!finite(clientX)||!finite(clientY)||!rect||
+       ![rect.left,rect.top,rect.width,rect.height].every(finite)||
+       rect.width<=0||rect.height<=0) return null;
+    if(clientX<rect.left||clientX>rect.left+rect.width||
+       clientY<rect.top||clientY>rect.top+rect.height) return null;
+    return Object.freeze({
+      x:clamp((clientX-rect.left)/rect.width*2-1,-1,1),
+      y:clamp((clientY-rect.top)/rect.height*2-1,-1,1)
+    });
+  }
   function target(x,y,{attending=false,reducedMotion=false}={}){
     if(reducedMotion)return Object.freeze({headYaw:0,headPitch:0,eyeX:0,eyeY:0});
     const nx=finite(x)?clamp(x,-1,1):0,ny=finite(y)?clamp(y,-1,1):0;
@@ -26,5 +37,5 @@
     }
     return Object.freeze(out);
   }
-  return Object.freeze({target,smooth});
+  return Object.freeze({target,smooth,pointerTarget});
 });
