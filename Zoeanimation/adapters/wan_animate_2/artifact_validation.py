@@ -34,6 +34,7 @@ def validate_video_artifact(
     height: int,
     fps: int,
     min_frames: int = 2,
+    expected_frames: int | None = None,
 ) -> dict[str, Any]:
     """Decode-probe output and require matching dimensions, FPS and frames.
 
@@ -104,6 +105,11 @@ def validate_video_artifact(
         raise VideoArtifactError("ffprobe returned an invalid decoded frame count") from exc
     if frames < min_frames:
         raise VideoArtifactError("rendered video contains too few decoded frames")
+    if expected_frames is not None:
+        if type(expected_frames) is not int or expected_frames < min_frames:
+            raise ValueError("expected_frames must be an integer >= min_frames")
+        if frames != expected_frames:
+            raise VideoArtifactError("rendered video decoded frame count does not match the plan")
 
     container = data.get("format")
     if not isinstance(container, dict):
