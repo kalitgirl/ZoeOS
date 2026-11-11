@@ -12,6 +12,7 @@ from typing import Any
 from .request import MODEL_IDS, WanAnimate2Plan
 from .artifact_validation import validate_video_artifact
 from .motion_validation import inspect_frame_variation
+from .input_validation import validate_inputs
 
 
 def execute_plan(
@@ -64,6 +65,14 @@ def execute_plan(
     dtype = torch.bfloat16 if device == "cuda" else (
         torch.float32 if device == "cpu" else torch.float16
     )
+
+    # Fail before the expensive CUDA model load when source artwork/video is
+    # corrupt, unsupported or shorter than the requested 81-frame segment.
+    if device == "cuda":
+        validate_inputs(
+            Path(plan.reference_image), Path(plan.driving_video),
+            required_frames=plan.segment_frame_length,
+        )
 
     # local_files_only is the hard network/download gate. Do not set trust_remote_code.
     pipeline = ModularPipeline.from_pretrained(
