@@ -1,0 +1,79 @@
+"""Explicit, opt-in 81-frame Wan-Animate-2 GPU smoke test.
+
+Dry-run by default. Does not download checkpoints or install dependencies.
+Run from the repository root with a local reference image and driving video.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from Zoeanimation.adapters.wan_animate_2.request import (
+    WanAnimate2Request, prepare_request,
+)
+
+
+def make_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reference-image", required=True, type=Path)
+    parser.add_argument("--driving-video", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--prompt", default="Zoe turns her head naturally and looks toward camera.")
+    parser.add_argument("--preset", choices=("base", "distilled"), default="distilled")
+    parser.add_argument("--execute", action="store_true", help="Actually load locally cached model and render")
+    parser.add_argument("--confirm-model-load", action="store_true", help="Explicitly permit expensive model loading")
+    return parser
+
+
+def run(argv: list[str] | None = None) -> dict[str, object]:
+    args = make_parser().parse_args(argv)
+    if args.execute and not args.confirm_model_load:
+        raise ValueError("--execute requires --confirm-model-load")
+    if not args.output.is_absolute() or args.output.suffix.lower() != ".mp4":
+        raise ValueError("--output must be an absolute .mp4 path")
+    plan = prepare_request(WanAnimate2Request(
+        reference_image=args.reference_image,
+        driving_video=args.driving_video,
+        prompt=args.prompt,
+        preset=args.preset,
+        width=640,
+        height=800,
+        fps=24,
+        segment_frame_length=81,
+    ))
+    report: dict[str, object] = {
+        "mode": "dry_run",
+        "model_id": plan.model_id,
+        "width": plan.width,
+        "height": plan.height,
+        "fps": plan.fps,
+        "expected_frames": plan.segment_frame_length,
+        "output": str(args.output),
+        "generation_verified": False,
+    }
+    if args.execute:
+        # Lazy import keeps dry-run CPU-only and model-free.
+        from Zoeanimation.adapters.wan_animate_2.executor import execute_plan
+        from Zoeanimation.adapters.wan_animate_2.artifact_validation import validate_video_artifact
+        artifact = execute_plan(
+            plan, args.output, device="cuda", confirm_model_load=True,
+        )
+        report["artifact"] = validate_video_artifact(
+            artifact, width=plan.width, height=plan.height, fps=plan.fps,
+            expected_frames=plan.segment_frame_length,
+        )
+        report["mode"] = "gpu_render"
+        report["generation_verified"] = True
+    return report
+
+
+def main() -> None:
+    try:
+        print(json.dumps(run(), indent=2, sort_keys=True))
+    except (ValueError, RuntimeError) as exc:
+        raise SystemExit(f"Smoke test blocked: {exc}") from exc
+
+
+if __name__ == "__main__":
+    main()
