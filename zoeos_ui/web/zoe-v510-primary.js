@@ -191,6 +191,7 @@
         const verifiedHTML=await verifySource(win);
         if (!alive) return;
         const fixedHierarchy=await repairAndVerifyDistalHierarchy(win,verifiedHTML);
+        if (!alive) return;
         const stagedHTML=attachFootLockSource(fixedHierarchy);
         frame=doc.createElement('iframe');
         frame.className='zoe-v510-primary-frame';
