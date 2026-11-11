@@ -11,7 +11,9 @@ final class BackendManager: ObservableObject {
 
     @Published private(set) var webURL: URL?
     private var process: Process?
+    private var stoppingProcess: Process?
     private var outputPipe: Pipe?
+    private var parentLease: Pipe?
     private var bootstrap = NativeBackendProtocol()
 
     var statusText: String {
@@ -29,14 +31,45 @@ final class BackendManager: ObservableObject {
     }
 
     func restart() async {
+        if state == .starting { return }
+        let previous = process ?? stoppingProcess
         stop()
-        try? await Task.sleep(for: .milliseconds(350))
-        await start()
+        state = .starting
+        lastError = nil
+        showError = false
+        // Python shuts down the ComfyUI/installer groups it owns before exit.
+        // Wait for that cleanup before a new server can connect to their port.
+        for _ in 0..<60 {
+            guard state == .starting, process == nil else { return }
+            if previous?.isRunning != true {
+                await start()
+                return
+            }
+            do {
+                try await Task.sleep(for: .milliseconds(250))
+            } catch {
+                if state == .starting && process == nil { stop() }
+                return
+            }
+        }
+        guard state == .starting, process == nil else { return }
+        let message = BackendError.shutdownTimedOut.localizedDescription
+        lastError = message
+        state = .failed(message)
+        showError = true
     }
 
     func stop() {
         outputPipe?.fileHandleForReading.readabilityHandler = nil
-        if let process, process.isRunning { process.terminate() }
+        try? parentLease?.fileHandleForWriting.close()
+        try? parentLease?.fileHandleForReading.close()
+        parentLease = nil
+        if let process, process.isRunning {
+            process.terminate()
+            stoppingProcess = process
+        } else if stoppingProcess?.isRunning != true {
+            stoppingProcess = nil
+        }
         process = nil
         outputPipe = nil
         webURL = nil
@@ -46,6 +79,13 @@ final class BackendManager: ObservableObject {
 
     private func start() async {
         stop()
+        guard stoppingProcess?.isRunning != true else {
+            let message = BackendError.shutdownTimedOut.localizedDescription
+            lastError = message
+            state = .failed(message)
+            showError = true
+            return
+        }
         state = .starting
         lastError = nil
         showError = false
@@ -56,7 +96,7 @@ final class BackendManager: ObservableObject {
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
             // An OS-assigned private port avoids adopting another process on 8765.
-            p.arguments = ["python3", launcher.path, "--host", "127.0.0.1", "--port", "0"]
+            p.arguments = ["python3", launcher.path, "--host", "127.0.0.1", "--port", "0", "--parent-lease"]
             p.currentDirectoryURL = repo
             var env = ProcessInfo.processInfo.environment
             env["PYTHONUNBUFFERED"] = "1"
@@ -64,6 +104,10 @@ final class BackendManager: ObservableObject {
             let pipe = Pipe()
             p.standardOutput = pipe
             p.standardError = pipe
+            // EOF requests graceful shutdown even if the native app is killed.
+            let lease = Pipe()
+            p.standardInput = lease
+            parentLease = lease
             outputPipe = pipe
             process = p
             launched = p
@@ -78,6 +122,7 @@ final class BackendManager: ObservableObject {
             // Drain stdout continuously even after bootstrap, without displaying
             // child output that may contain private URLs or provider diagnostics.
             try p.run()
+            try? lease.fileHandleForReading.close()
 
             for _ in 0..<40 {
                 guard process === p else { return }
@@ -119,11 +164,13 @@ final class BackendManager: ObservableObject {
 
 enum BackendError: LocalizedError {
     case timedOut
+    case shutdownTimedOut
     case launchFailed(String)
 
     var errorDescription: String? {
         switch self {
         case .timedOut: return "ZoeOS did not establish its private local owner session. Check the Python environment and restart the app."
+        case .shutdownTimedOut: return "The previous ZoeOS server is still shutting down its video backend. Wait for cleanup to finish, then restart ZoeOS."
         case .launchFailed(let details): return "ZoeOS failed to start. \(details)"
         }
     }

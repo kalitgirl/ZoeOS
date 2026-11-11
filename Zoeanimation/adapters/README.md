@@ -13,6 +13,8 @@ Preferred pattern:
 
 Current adapter families: LTX-2, legacy LTX-Video, Wan2.1/Wan2.2, CogVideoX, LivePortrait, ComfyUI and Hugging Face Diffusers.
 
-The [Wan2.2 LightX2V four-step profile](wan22/README.md) records a paired LoRA
-set from KaliyaTGirl's Hugging Face bucket and its ComfyUI setup. Model profiles
-use the existing backend families and do not establish execution readiness.
+The [Wan2.2 LightX2V setup notes](wan22/README.md) cover the paired LoRA set
+from KaliyaTGirl's Hugging Face bucket. The `wan22_lightx2v_4step_uncensored`
+preset supports model-aware routing and preparation through ComfyUI; the
+`wan22-lightx2v-4step-uncensored` profile catalogs its assets and checks local
+file presence. Both APIs require external setup and execution validation.

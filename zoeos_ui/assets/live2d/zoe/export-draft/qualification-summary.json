@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "status": "qualified_earlier_draft_export",
+  "activation_ready": false,
+  "artwork_ready": false,
+  "identity": "Earlier owner-approved Zoe front skin source; latest stylized likeness unfinished",
+  "source_authoring": {
+    "file": "zoeos_ui/assets/live2d/zoe/authoring.json",
+    "sha256": "439eb58b0e507b59b0379dbb2c534d5ab9791b6bb05ae0f828383a3c1409d03f",
+    "neutral_file": "zoeos_ui/assets/live2d/zoe/zoe-front-neutral.png",
+    "neutral_sha256": "b298c201f63bcb962704b955190a3661e1d4609df69755b740d8395264051457"
+  },
+  "artifacts": [
+    {
+      "file": "zoe-front-draft-candidate.moc3",
+      "bytes": 39296,
+      "sha256": "9e7afeb31dfa1d1f4ffe64a4f49300b559812d3673cce10125d5e6e4919aed32"
+    },
+    {
+      "file": "zoe-front-draft-candidate.cmo3",
+      "bytes": 972569,
+      "sha256": "d6ee7b399e03feb4bf6bbe7014d75aecfdb3950bc2172ad8cdbfe99bbf5d63aa"
+    },
+    {
+      "file": "zoe-front-draft-roundtrip.moc3",
+      "bytes": 39232,
+      "sha256": "09f42e385d96d4cb729e173f8cfa11f705775d3e979dbed85b2d55cca603a548"
+    },
+    {
+      "file": "zoe-front-draft-candidate.model3.json",
+      "bytes": 1046,
+      "sha256": "a2723e8895530c2c9fbe6a3147c60fe2b4722dd87888c5f49b14e3f4e73d56ab"
+    },
+    {
+      "file": "zoe-front-draft-candidate.cdi3.json",
+      "bytes": 5156,
+      "sha256": "f8f266eb37af13afa0981612d159d400eebc424d4de6f08bade07dd449e0d346"
+    }
+  ],
+  "qualification_tools": {
+    "native": "Official Live2D Cubism Core 6.0.1 Linux x86_64 from SDK Native 5 R5",
+    "native_archive_url": "https://cubism.live2d.com/sdk-native/bin/CubismSdkForNative-5-r.5.zip",
+    "native_archive_sha256": "7ff3a4bbc19c0a8728965aa522ab77eb11b252916453e68a8a78d3b71188bb12",
+    "native_static_library_sha256": "56f20259bd6b552eacce75fbfb623e2678565287c8ccf1f6700678ecf0b044e0",
+    "web": "Official Live2D Cubism Core 6.0.1, Chromium WebGL using actual runtime drawable tables",
+    "web_core_url": "https://cubism.live2d.com/sdk-web/core/live2dcubismcore.min.js",
+    "web_core_sha256": "8741f739779b5d5210872bd3d7d99f0f1e56e6c87409e7d26d6bb4b80aa1ef47",
+    "cmo3_conversion": "Umamo CLI 0.4.0, externally invoked GPL-3.0 tool; actual CMO3 write/read/MOC3 conversion",
+    "umamo_jar_sha256": "835fede75eea549e3eb96e271e62a73869daedc4d1f6ba2d7e8d822d38716a46",
+    "official_editor_open_test": false,
+    "core_redistributed": false,
+    "cmo3_byte_deterministic": false
+  },
+  "runtime": {
+    "moc_format_version": 3,
+    "official_consistency": 1,
+    "canvas_pixels": [
+      450,
+      1024
+    ],
+    "pixels_per_unit": 450,
+    "drawables": 24,
+    "parameters": 30,
+    "authored_deformers": 26,
+    "byte_unchanged_source_textures": 24,
+    "geometry_active_parameters": [
+      "ParamAngleX",
+      "ParamAngleY",
+      "ParamAngleZ",
+      "ParamBodyAngleX",
+      "ParamBodyAngleY",
+      "ParamBodyAngleZ",
+      "ParamBreath",
+      "ParamZoeBodyBob",
+      "ParamZoeBodySway",
+      "ParamZoeArmLShoulder",
+      "ParamZoeArmLElbow",
+      "ParamZoeHandLAngle",
+      "ParamZoeLegLHip",
+      "ParamZoeLegLKnee",
+      "ParamZoeFootLAngle",
+      "ParamZoeHairL",
+      "ParamZoeArmRShoulder",
+      "ParamZoeArmRElbow",
+      "ParamZoeHandRAngle",
+      "ParamZoeLegRHip",
+      "ParamZoeLegRKnee",
+      "ParamZoeFootRAngle",
+      "ParamZoeHairR",
+      "ParamZoeHairFront"
+    ],
+    "reserved_inactive_parameters": [
+      "ParamEyeLOpen",
+      "ParamEyeROpen",
+      "ParamEyeBallX",
+      "ParamEyeBallY",
+      "ParamMouthOpenY",
+      "ParamMouthForm"
+    ]
+  },
+  "neutral_render": {
+    "candidate_and_cmo3_roundtrip": true,
+    "painted_pixels": 177721,
+    "alpha_mismatches": 0,
+    "visible_color_max_error": 0,
+    "official_web_core_matches_source_pixels": {
+      "source_sha256": "b298c201f63bcb962704b955190a3661e1d4609df69755b740d8395264051457",
+      "painted_pixels": 177721,
+      "alpha_mismatches": 0,
+      "visible_color_max_error": 0,
+      "changed_visible_color_pixels": 0
+    },
+    "browser_errors": []
+  },
+  "authored_keyform_parity": {
+    "cases": 85,
+    "includes": "neutral, every source parameter keyform value, combined minimum and maximum control poses",
+    "candidate_max_vertex_error_pixels": 0.00020147185361452102,
+    "cmo3_roundtrip_max_vertex_error_pixels": 0.025489225625733525,
+    "candidate_vs_roundtrip_max_vertex_error_pixels": 0.025480985641479492,
+    "candidate_vs_roundtrip_max_uv_error": 0.0,
+    "nonfinite_coordinates": 0,
+    "out_of_range_triangle_indices": 0,
+    "qualification_vertex_tolerance_pixels": 0.05,
+    "tolerance_reason": "Umamo canvas-space rest-mesh rebasing uses float arithmetic; measured roundtrip deviations remain below 0.05 source pixel. This is declared tolerance, not exact geometry identity.",
+    "normalized_triangle_topology_errors": 0
+  },
+  "triangle_topology": {
+    "layers": 24,
+    "all_triangle_vertex_sets_preserved": true,
+    "all_indices_reversed_for_coordinate_orientation": true,
+    "positive_model_space_winding_triangles": 656,
+    "negative_model_space_winding_triangles": 0,
+    "degenerate_triangles": 0,
+    "explanation": "Source authoring coordinates use screen Y down. Core geometry uses model Y up, reversing coordinate handedness. Reversing [i0,i1,i2] to [i2,i1,i0] preserves each triangle and produces positive/CCW model-space winding. Literal source index byte equality is therefore false by design, not a topology defect."
+  },
+  "web_frames": [
+    {
+      "parameters": {},
+      "candidate_painted_pixels": 177721,
+      "roundtrip_painted_pixels": 177721,
+      "candidate_alpha_bounds": [
+        42,
+        37,
+        405,
+        993
+      ],
+      "roundtrip_alpha_bounds": [
+        42,
+        37,
+        405,
+        993
+      ],
+      "candidate_vs_roundtrip_pixel_max_error": 0,
+      "candidate_vs_roundtrip_changed_pixels": 0,
+      "candidate_vs_roundtrip_alpha_mismatches": 0,
+      "candidate_vs_roundtrip_vertex_max_error_pixels": 0.02505183219909668
+    },
+    {
+      "parameters": {
+        "ParamZoeArmLShoulder": 10
+      },
+      "candidate_painted_pixels": 171246,
+      "roundtrip_painted_pixels": 171245,
+      "candidate_alpha_bounds": [
+        42,
+        37,
+        363,
+        993
+      ],
+      "roundtrip_alpha_bounds": [
+        42,
+        37,
+        363,
+        993
+      ],
+      "candidate_vs_roundtrip_pixel_max_error": 255,
+      "candidate_vs_roundtrip_changed_pixels": 125,
+      "candidate_vs_roundtrip_alpha_mismatches": 3,
+      "candidate_vs_roundtrip_vertex_max_error_pixels": 0.02505183219909668
+    },
+    {
+      "parameters": {
+        "ParamAngleZ": 8
+      },
+      "candidate_painted_pixels": 170297,
+      "roundtrip_painted_pixels": 170299,
+      "candidate_alpha_bounds": [
+        42,
+        36,
+        405,
+        993
+      ],
+      "roundtrip_alpha_bounds": [
+        42,
+        36,
+        405,
+        993
+      ],
+      "candidate_vs_roundtrip_pixel_max_error": 255,
+      "candidate_vs_roundtrip_changed_pixels": 16,
+      "candidate_vs_roundtrip_alpha_mismatches": 2,
+      "candidate_vs_roundtrip_vertex_max_error_pixels": 0.02505183219909668
+    },
+    {
+      "parameters": {
+        "ParamZoeHairR": 1
+      },
+      "candidate_painted_pixels": 176143,
+      "roundtrip_painted_pixels": 176139,
+      "candidate_alpha_bounds": [
+        42,
+        37,
+        405,
+        993
+      ],
+      "roundtrip_alpha_bounds": [
+        42,
+        37,
+        405,
+        993
+      ],
+      "candidate_vs_roundtrip_pixel_max_error": 255,
+      "candidate_vs_roundtrip_changed_pixels": 42,
+      "candidate_vs_roundtrip_alpha_mismatches": 4,
+      "candidate_vs_roundtrip_vertex_max_error_pixels": 0.02505183219909668
+    }
+  ],
+  "limits": [
+    "The artwork is the earlier supplied front neutral skin model; the latest stylized reference likeness has not been authored.",
+    "Source cuts retain existing rough outlines and joint gaps; concealed surfaces and overlap paint remain missing.",
+    "Six eye/mouth parameters are intentionally reserved and drive no geometry; talking, blinking and facial expressions are not authored.",
+    "Original affine transforms are represented by native four-point warp keyforms. Between authored keys, Cubism interpolates vertices rather than exact rotation angles.",
+    "No production activation or complete walking, posture, wardrobe, device, equipment, emotion or sleeping animation set is claimed.",
+    "Official Cubism Editor opening/editing of CMO3 remains untested; successful external write/read and official runtime load establish a real export route.",
+    "The isolated qualification renderer supports these unmasked normal-blend drawables; it does not qualify future clipping, offscreen compositing or physics.",
+    "CMO3 internal GUIDs vary between Umamo builds, so CMO3 byte determinism is not promised. Canvas-space rest-mesh rebasing introduces measured subpixel differences in the roundtrip MOC3; the final artifact hashes and a 0.05-pixel vertex tolerance are recorded here."
+  ]
+}

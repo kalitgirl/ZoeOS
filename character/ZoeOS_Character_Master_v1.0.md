@@ -107,7 +107,29 @@ available in the existing GUI's **Approved model assets** panel on Creations and
 Settings. Each image has a stable descriptive filename and named model layer,
 with its original attachment provenance and inferred anatomical side retained.
 
-These source images support Live2D authoring. The compiled Cubism model and
-transparent layered artwork still require authoring; registering the images
-does not replace Zoe's active painted rig. See
-`docs/architecture/APPROVED_MODEL_ASSETS.md` for bindings and validation.
+The supplied front-facing base skin model now has a **24-layer source-cutout
+draft**, aligned transparent PNGs and an editable PSD at
+`zoeos_ui/assets/live2d/zoe/`. Its visible face, proportions and colours come
+from the supplied image. The Settings **Live2D authoring** preview exposes its
+draft meshes, deformer hierarchy and restrained parameter keyforms.
+
+Hidden-area paint, independent facial interiors, separate outfit art and the
+final Cubism project/export remain to be authored. The six facial controls are
+reserved until their painted layers exist. The compiled model is not ready.
+See `character/live2d/README.md` and `docs/architecture/LIVE2D_AUTHORING.md` for
+the editable files and remaining work, and
+`docs/architecture/APPROVED_MODEL_ASSETS.md` for original reference bindings.
+
+The latest seven owner-supplied stylized images are registered as
+`zoeos-stylized-likeness-v1` and appear in the GUI's **Likeness references**
+group. Their original JPEGs, backgrounds and KlingAI watermarks are preserved.
+They define the requested likeness for a new **nude neutral base** and layered
+authoring model. This nude base remains required and awaits artwork; no
+matching new neutral image, layered PSD or compiled model has been delivered.
+The manifest records that pending request in
+`live2d_authoring.requested_likeness`; see
+`character/live2d/STYLIZED_BASE_BRIEF.md` for the target.
+
+The earlier 24-layer draft remains an unchanged draft of its earlier source
+image. It does not claim to implement the new likeness. Zoe's canonical adult
+identity and default wardrobe rules remain the authority for runtime styling.

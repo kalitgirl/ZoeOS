@@ -1,0 +1,56 @@
+name: Character continuity DNA and Chronicles
+on:
+  pull_request:
+    paths:
+      - 'zoeos_integration/character_continuity.py'
+      - 'tests/test_character_continuity.py'
+      - 'zoeos_integration/character_continuity_store.py'
+      - 'zoeos_integration/avatar_activity.py'
+      - 'zoeos_ui/runtime.py'
+      - 'tests/test_character_avatar_bridge.py'
+      - 'tests/test_character_runtime_continuity.py'
+      - 'zoeos_ui/web/character-motion-policy.js'
+      - 'tests/character_motion_policy.test.cjs'
+      - 'tests/test_character_continuity_store.py'
+      - 'docs/architecture/CHARACTER_CONTINUITY.md'
+      - '.github/workflows/character-continuity.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'zoeos_integration/character_continuity.py'
+      - 'tests/test_character_continuity.py'
+      - 'zoeos_integration/character_continuity_store.py'
+      - 'zoeos_integration/avatar_activity.py'
+      - 'tests/test_character_avatar_bridge.py'
+      - 'tests/test_character_runtime_continuity.py'
+      - 'zoeos_ui/web/character-motion-policy.js'
+      - 'tests/character_motion_policy.test.cjs'
+      - 'tests/test_character_continuity_store.py'
+      - '.github/workflows/character-continuity.yml'
+permissions:
+  contents: read
+jobs:
+  continuity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.11']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate character motion hints for the single avatar
+        run: |
+          node --check zoeos_ui/web/character-motion-policy.js
+          node --test tests/character_motion_policy.test.cjs
+      - name: Compile and run deterministic DNA, Chronicles, personality regression tests
+        run: |
+          python -m py_compile zoeos_integration/character_continuity.py zoeos_integration/character_continuity_store.py zoeos_integration/avatar_activity.py tests/test_character_continuity.py tests/test_character_continuity_store.py tests/test_character_avatar_bridge.py tests/test_character_runtime_continuity.py zoeos_ui/runtime.py
+          python -m unittest discover -s tests -p 'test_character_continuity*.py' -v
+          python -m unittest discover -s tests -p 'test_character_avatar_bridge.py' -v
+          python -m unittest discover -s tests -p 'test_character_runtime_continuity.py' -v

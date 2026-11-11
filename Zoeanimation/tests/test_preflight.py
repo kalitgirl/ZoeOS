@@ -23,6 +23,10 @@ class PreflightTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        # Dependency tests inject an eligible policy; the committed policy gate
+        # is tested separately and remains disabled pending license clarification.
+        self.registry["upstreams"]["ltx2"]["local_personal_enabled"] = True
+        self.registry["upstreams"]["ltx2"]["uk_personal_use_compatible"] = True
         self.profiles = json.loads(PROFILES.read_text(encoding="utf-8"))
         self.registry_path = self.root / "registry.json"
         self.profiles_path = self.root / "profiles.json"
@@ -30,10 +34,10 @@ class PreflightTests(unittest.TestCase):
             "ltx-core": self.registry["upstreams"]["ltx2"]["recommended_version"],
             "ltx-pipelines": self.registry["upstreams"]["ltx2"]["recommended_version"],
             "diffusers": self.registry["upstreams"]["diffusers"]["recommended_version"],
-            "torch": "2.7.1+cu128",
+            "torch": "2.7.0",
             "transformers": "5.14.1",
-            "torchvision": "0.22.1",
-            "torchaudio": "2.7.1",
+            "torchvision": "0.22.0",
+            "torchaudio": "2.7.0",
         }
 
     def reader(self, name):
@@ -58,7 +62,7 @@ class PreflightTests(unittest.TestCase):
         (path / "comfyui_version.py").write_text(text, encoding="utf-8")
         return path
 
-    def test_matching_ltx_is_dependency_pass_only(self):
+    def test_matching_ltx_dependencies_pass_only_when_policy_is_injected(self):
         report = self.inspect()
         self.assertTrue(report.dependency_checks_passed)
         data = report.to_dict()
@@ -70,8 +74,45 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("model_weights_and_checkpoint_encoder_pairing", data["not_verified"])
         self.assertEqual(json.loads(json.dumps(data))["status"], "passed")
 
+    def test_ltx2_competing_application_policy_blocks_preflight(self):
+        self.registry["upstreams"]["ltx2"]["local_personal_enabled"] = False
+        self.registry["upstreams"]["ltx2"]["uk_personal_use_compatible"] = False
+        report = self.inspect("ltx2")
+        self.assertEqual(report.status, "blocked")
+        self.assertFalse(report.dependency_checks_passed)
+        self.assertEqual(report.checks[0].name, "project_policy")
+
     def test_matching_diffusers(self):
         self.assertTrue(self.inspect("diffusers").dependency_checks_passed)
+
+    def test_wan_animate_2_preflight_checks_diffusers_and_torch_stack(self):
+        report = self.inspect("wan_animate_2")
+        self.assertTrue(any(c.name == "diffusers" and c.status == "passed" for c in report.checks))
+        for name, version in (("torch", "2.7.0"), ("torchvision", "0.22.0"), ("torchaudio", "2.7.0")):
+            self.assertTrue(any(c.name == name and c.status == "passed" and c.installed == version for c in report.checks))
+        self.assertFalse(report.to_dict()["generation_ready"])
+
+    def test_wan_animate_2_requires_diffusers_security_target(self):
+        self.versions["diffusers"] = "0.42.0"
+        report = self.inspect("wan_animate_2")
+        self.assertTrue(any(c.name == "diffusers" and c.status == "blocked" and c.installed == "0.42.0" and c.required == ">=0.42.1" for c in report.checks))
+        self.assertFalse(report.dependency_checks_passed)
+
+    def test_cogvideox_private_personal_use_policy_blocks_preflight(self):
+        report = self.inspect("cogvideox")
+        self.assertEqual(report.status, "blocked")
+        self.assertFalse(report.dependency_checks_passed)
+
+    def test_liveportrait_private_personal_use_policy_blocks_preflight(self):
+        report = self.inspect("liveportrait")
+        self.assertEqual(report.status, "blocked")
+        self.assertFalse(report.dependency_checks_passed)
+
+    def test_wan_animate_2_missing_torch_is_needs_setup(self):
+        del self.versions["torch"]
+        report = self.inspect("wan_animate_2")
+        self.assertTrue(any(c.name == "torch" and c.status == "needs_setup" for c in report.checks))
+        self.assertFalse(report.dependency_checks_passed)
 
     def test_missing_all_packages_never_passes(self):
         self.versions.clear()
@@ -162,9 +203,12 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(self.inspect().status, "blocked")
 
     def test_missing_profile_is_not_ready(self):
-        for adapter in ["wan21", "wan22", "ltx_video", "liveportrait", "cogvideox"]:
+        for adapter in ["wan21", "wan22", "ltx_video"]:
             with self.subTest(adapter=adapter):
                 self.assertEqual(self.inspect(adapter).status, "needs_validation")
+        for adapter in ["liveportrait", "cogvideox"]:
+            with self.subTest(adapter=adapter):
+                self.assertEqual(self.inspect(adapter).status, "blocked")
 
     def test_malformed_registry_and_duplicate_keys_fail_closed(self):
         for text in ["{", "[]", '{"schema_version":2,"schema_version":1}', '{"schema_version":true}', "x" * 1_000_001]:
@@ -254,10 +298,12 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(report, repeated)
         self.assertEqual(before, self.registry_path.read_bytes())
 
-    def test_committed_registry_works_without_changing_targets(self):
+    def test_committed_registry_keeps_ltx2_policy_gate_without_state_changes(self):
         report = inspect_environment("ltx2", version_reader=self.reader)
-        self.assertTrue(report.dependency_checks_passed)
+        self.assertEqual(report.status, "blocked")
+        self.assertFalse(report.dependency_checks_passed)
         self.assertEqual(report.registry_sha256, hashlib.sha256(REGISTRY.read_bytes()).hexdigest())
+        self.assertFalse(report.to_dict()["state_modified"])
 
     def test_cli_without_packaging_returns_setup_not_traceback(self):
         run = subprocess.run([sys.executable, "-S", str(ROOT / "Zoeanimation/preflight.py"), "diffusers"], cwd=self.root, capture_output=True, text=True, timeout=15)

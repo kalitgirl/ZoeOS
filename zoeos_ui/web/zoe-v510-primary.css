@@ -1,0 +1,26 @@
+/* Zoe v5.10 becomes the visual owner only after the pinned sprite rig draws.
+ * ZoeOS motion/interaction and the prior painted runtime remain recoverable. */
+.zoe-v510-primary-frame {
+  position: fixed;
+  width: 0;
+  height: 0;
+  z-index: 4;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+html[data-zoe-avatar="v510"] .zoe-v510-primary-frame {
+  opacity: 1;
+  visibility: visible;
+}
+html[data-zoe-avatar="v510"] #zoeWorldCanvas { visibility: hidden !important; }
+html[data-zoe-avatar="v510"] #zoeAvatar .zoe-body,
+html[data-zoe-avatar="v510"] #zoeAvatar .zoe-canvas { visibility: hidden !important; }
+@media (prefers-reduced-motion: reduce) {
+  .zoe-v510-primary-frame { animation: none !important; }
+}

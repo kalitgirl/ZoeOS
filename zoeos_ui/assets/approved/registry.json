@@ -9,7 +9,7 @@
     "target": "live2d",
     "status": "source_artwork_registered",
     "compiled_model": null,
-    "parameter_namespace": "ZoeRoomMotion / ZoeGaitPose semantic fields; Cubism IDs require authoring"
+    "parameter_namespace": "Existing semantic pose fields and candidate Cubism IDs; individual bindings remain authoring-only until rigged"
   },
   "assets": [
     {
@@ -631,6 +631,1564 @@
         ],
         "usage": "authoring_reference",
         "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-reference-stylized-full-body-back",
+      "filename": "zoeos-reference-stylized-full-body-back.jpg",
+      "url": "/assets/approved/zoeos-reference-stylized-full-body-back.jpg",
+      "name": "Stylized Zoe — full body, back pose",
+      "kind": "character",
+      "view": "back",
+      "region": "full_body",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "7bda92b92ffcb55d84bf3be8f339e37a3451d746262d629899e1c219400d5a27",
+      "width": 880,
+      "height": 1168,
+      "mime_type": "image/jpeg",
+      "opaque_background": "peach-studio",
+      "description": "Rear full-body pose with long pink hair, captain hat, garters and stockings. Original studio background and KlingAI watermark retained.",
+      "reference_set": "zoeos-stylized-likeness-v1",
+      "style": "realistic_stylized",
+      "watermark": "KlingAI",
+      "source_attachments": [
+        {
+          "batch": 4,
+          "order": 1,
+          "filename": "1-Photo-1.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "likeness_full_body",
+        "layer_name": "Reference_Stylized_FullBody_Back",
+        "parameters": [
+          "motion.yaw",
+          "pose.lean"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-reference-stylized-back-three-quarter-portrait",
+      "filename": "zoeos-reference-stylized-back-three-quarter-portrait.jpg",
+      "url": "/assets/approved/zoeos-reference-stylized-back-three-quarter-portrait.jpg",
+      "name": "Stylized Zoe — back three-quarter portrait",
+      "kind": "character",
+      "view": "back-three-quarter",
+      "region": "portrait",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "97225b94ec4c5d36aad5b0d8bdf7fe29a02dd1babaaa520394d84e80851c305e",
+      "width": 880,
+      "height": 1168,
+      "mime_type": "image/jpeg",
+      "opaque_background": "peach-studio",
+      "description": "Over-shoulder portrait with rear three-quarter body pose and visible facial likeness. Original studio background and KlingAI watermark retained.",
+      "reference_set": "zoeos-stylized-likeness-v1",
+      "style": "realistic_stylized",
+      "watermark": "KlingAI",
+      "source_attachments": [
+        {
+          "batch": 4,
+          "order": 2,
+          "filename": "2-Photo-2.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "likeness_portrait",
+        "layer_name": "Reference_Stylized_BackThreeQuarter_Portrait",
+        "parameters": [
+          "pose.headTilt"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-reference-stylized-full-body-three-quarter-posed",
+      "filename": "zoeos-reference-stylized-full-body-three-quarter-posed.jpg",
+      "url": "/assets/approved/zoeos-reference-stylized-full-body-three-quarter-posed.jpg",
+      "name": "Stylized Zoe — full body, three-quarter pose",
+      "kind": "character",
+      "view": "three-quarter",
+      "region": "full_body",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "ccf2653c3851ac0072359e165e79caa970f42fe633be5de75cc4cdc40c3d679d",
+      "width": 880,
+      "height": 1168,
+      "mime_type": "image/jpeg",
+      "opaque_background": "peach-studio",
+      "description": "Three-quarter full-body pose with a hand on the hip. Original studio background and KlingAI watermark retained.",
+      "reference_set": "zoeos-stylized-likeness-v1",
+      "style": "realistic_stylized",
+      "watermark": "KlingAI",
+      "source_attachments": [
+        {
+          "batch": 4,
+          "order": 3,
+          "filename": "3-Photo-3.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "likeness_full_body",
+        "layer_name": "Reference_Stylized_FullBody_ThreeQuarterPosed",
+        "parameters": [
+          "motion.yaw",
+          "pose.lean"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-reference-stylized-front-three-quarter-portrait",
+      "filename": "zoeos-reference-stylized-front-three-quarter-portrait.jpg",
+      "url": "/assets/approved/zoeos-reference-stylized-front-three-quarter-portrait.jpg",
+      "name": "Stylized Zoe — front three-quarter portrait",
+      "kind": "character",
+      "view": "front-three-quarter",
+      "region": "portrait",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "249fb979794eb2d4a157e90f7d36d2ed724a5c20e6218cdf1319b4ae93d35c9d",
+      "width": 880,
+      "height": 1168,
+      "mime_type": "image/jpeg",
+      "opaque_background": "peach-studio",
+      "description": "Three-quarter portrait with a side body pose and face turned toward the viewer. Original studio background and KlingAI watermark retained.",
+      "reference_set": "zoeos-stylized-likeness-v1",
+      "style": "realistic_stylized",
+      "watermark": "KlingAI",
+      "source_attachments": [
+        {
+          "batch": 4,
+          "order": 4,
+          "filename": "4-Photo-4.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "likeness_portrait",
+        "layer_name": "Reference_Stylized_FrontThreeQuarter_Portrait",
+        "parameters": [
+          "pose.headTilt"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-reference-stylized-face-front-closeup",
+      "filename": "zoeos-reference-stylized-face-front-closeup.jpg",
+      "url": "/assets/approved/zoeos-reference-stylized-face-front-closeup.jpg",
+      "name": "Stylized Zoe — face, front close-up",
+      "kind": "character",
+      "view": "front-closeup",
+      "region": "face",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "12d776a291be7634400831b6f139090c3936fd26194ea53398dc19716c70267c",
+      "width": 880,
+      "height": 1168,
+      "mime_type": "image/jpeg",
+      "opaque_background": "peach-studio",
+      "description": "Front facial likeness close-up with violet eyes, pink hair, captain hat and heart jewellery. Original studio background and KlingAI watermark retained.",
+      "reference_set": "zoeos-stylized-likeness-v1",
+      "style": "realistic_stylized",
+      "watermark": "KlingAI",
+      "source_attachments": [
+        {
+          "batch": 4,
+          "order": 5,
+          "filename": "5-Photo-5.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "likeness_face",
+        "layer_name": "Reference_Stylized_Face_FrontCloseup",
+        "parameters": [
+          "pose.headTilt"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-reference-stylized-back-three-quarter-portrait-alternate",
+      "filename": "zoeos-reference-stylized-back-three-quarter-portrait-alternate.jpg",
+      "url": "/assets/approved/zoeos-reference-stylized-back-three-quarter-portrait-alternate.jpg",
+      "name": "Stylized Zoe — back three-quarter portrait, alternate",
+      "kind": "character",
+      "view": "back-three-quarter",
+      "region": "portrait",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "37f4342d7ed336e59eeeef85b02365c07cdca5204f8f1b828112720d84f539ef",
+      "width": 880,
+      "height": 1168,
+      "mime_type": "image/jpeg",
+      "opaque_background": "peach-studio",
+      "description": "Alternate over-shoulder portrait with a rear three-quarter body pose. Original studio background and KlingAI watermark retained.",
+      "reference_set": "zoeos-stylized-likeness-v1",
+      "style": "realistic_stylized",
+      "watermark": "KlingAI",
+      "source_attachments": [
+        {
+          "batch": 4,
+          "order": 6,
+          "filename": "6-Photo-6.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "likeness_portrait",
+        "layer_name": "Reference_Stylized_BackThreeQuarter_PortraitAlternate",
+        "parameters": [
+          "pose.headTilt"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-reference-stylized-full-body-front-posed",
+      "filename": "zoeos-reference-stylized-full-body-front-posed.jpg",
+      "url": "/assets/approved/zoeos-reference-stylized-full-body-front-posed.jpg",
+      "name": "Stylized Zoe — full body, front pose",
+      "kind": "character",
+      "view": "front",
+      "region": "full_body",
+      "laterality": null,
+      "laterality_basis": "Not applicable",
+      "sha256": "205a73f43ecdabfcfe33287a707df45effe3a848f697d8aece8fee41295a52f7",
+      "width": 776,
+      "height": 1280,
+      "mime_type": "image/jpeg",
+      "opaque_background": "peach-studio",
+      "description": "Full-body front pose with a hand on the hip and visible face, proportions and outfit. Original studio background and KlingAI watermark retained.",
+      "reference_set": "zoeos-stylized-likeness-v1",
+      "style": "realistic_stylized",
+      "watermark": "KlingAI",
+      "source_attachments": [
+        {
+          "batch": 4,
+          "order": 7,
+          "filename": "7-Photo-7.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "likeness_full_body",
+        "layer_name": "Reference_Stylized_FullBody_FrontPosed",
+        "parameters": [
+          "motion.yaw",
+          "pose.lean"
+        ],
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-open-tongue-extended-variant-a",
+      "filename": "zoeos-facial-mouth-open-tongue-extended-variant-a.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-open-tongue-extended-variant-a.jpg",
+      "name": "Mouth — open, tongue extended, variant A",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "4bd9ca86768c35a8497208498d9b2bc174d510168e4dbef29630ebf5b54f02b6",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 5,
+          "order": 1,
+          "filename": "1-Photo-1.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Open_Tongue_Extended_Variant_A",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Combined lips, mouth opening and extended tongue; no independent tongue layer."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-open-tongue-extended-variant-b",
+      "filename": "zoeos-facial-mouth-open-tongue-extended-variant-b.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-open-tongue-extended-variant-b.jpg",
+      "name": "Mouth — open, tongue extended with teeth, variant B",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "44b4a733127b9b3534b537668a738fbfe24e7b37e3d5e577a7b52c85efbbca16",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 5,
+          "order": 2,
+          "filename": "2-Photo-2.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Open_Tongue_Extended_Variant_B",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Combined lips, visible upper teeth, dark interior and extended tongue; close-up variant rather than an independent interior part."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-a",
+      "filename": "zoeos-facial-mouth-closed-variant-a.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-closed-variant-a.jpg",
+      "name": "Mouth — closed lips, variant A",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "32eb2be75894a9905b843e9cd524d504f95719eb1c75320ce05fea164c349163",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 5,
+          "order": 3,
+          "filename": "3-Photo-3.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Closed_Variant_A",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Bright pink combined upper/lower lips, closed seam."
+      }
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-curved-variant-a",
+      "filename": "zoeos-facial-eyelid-closed-curved-variant-a.jpg",
+      "url": "/assets/approved/zoeos-facial-eyelid-closed-curved-variant-a.jpg",
+      "name": "Eyelid — closed, curved lashes, variant A",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "eyelid",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "18426ec59522ffd4229e92087e611e41681f297f7fb41cc87d1b6f93022695c5",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 5,
+          "order": 4,
+          "filename": "4-Photo-4.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "eyelid",
+        "layer_name": "Eyelid_Closed_Curved_Variant_A",
+        "parameters": [
+          "ParamEyeLOpen",
+          "ParamEyeROpen"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Combined closed lid/lashes and rectangular skin patch; no anatomical side label."
+      }
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-curved-variant-b",
+      "filename": "zoeos-facial-eyelid-closed-curved-variant-b.jpg",
+      "url": "/assets/approved/zoeos-facial-eyelid-closed-curved-variant-b.jpg",
+      "name": "Eyelid — closed, curved lashes, variant B",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "eyelid",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "870ea5bcfe5068d778c8240653086e9710f9505714cc7cc888382684b81ad4c3",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white-with-edge-content",
+      "source_attachments": [
+        {
+          "batch": 5,
+          "order": 5,
+          "filename": "5-Photo-5.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "eyelid",
+        "layer_name": "Eyelid_Closed_Curved_Variant_B",
+        "parameters": [
+          "ParamEyeLOpen",
+          "ParamEyeROpen"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Combined closed lid/lashes and skin patch; visually distinct variant; no anatomical side label."
+      }
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-flat-variant-a",
+      "filename": "zoeos-facial-eyelid-closed-flat-variant-a.jpg",
+      "url": "/assets/approved/zoeos-facial-eyelid-closed-flat-variant-a.jpg",
+      "name": "Eyelid — closed, flatter lashes, variant A",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "eyelid",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "ade5a4a8c3dc5dfa8c8b6a6426b616a8f125b73d3ea667f36f21ba6e730f60aa",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white-with-edge-content",
+      "source_attachments": [
+        {
+          "batch": 5,
+          "order": 6,
+          "filename": "6-Photo-6.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "eyelid",
+        "layer_name": "Eyelid_Closed_Flat_Variant_A",
+        "parameters": [
+          "ParamEyeLOpen",
+          "ParamEyeROpen"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Combined closed lid/lashes and skin patch with flatter closure; not a standalone upper eyelid."
+      }
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-flat-variant-b",
+      "filename": "zoeos-facial-eyelid-closed-flat-variant-b.jpg",
+      "url": "/assets/approved/zoeos-facial-eyelid-closed-flat-variant-b.jpg",
+      "name": "Eyelid — closed, flatter lashes, variant B",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "eyelid",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "ae2503330360122f663465a724e44f89b33de91ab2c8cd36224e11452f2c673c",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white-with-edge-content",
+      "source_attachments": [
+        {
+          "batch": 5,
+          "order": 7,
+          "filename": "7-Photo-7.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "eyelid",
+        "layer_name": "Eyelid_Closed_Flat_Variant_B",
+        "parameters": [
+          "ParamEyeLOpen",
+          "ParamEyeROpen"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Combined closed lid/lashes and skin patch, offset within canvas; no anatomical side label."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-parted-teeth",
+      "filename": "zoeos-facial-mouth-parted-teeth.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-parted-teeth.jpg",
+      "name": "Mouth — slightly parted lips with teeth",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "733706f3d1c87c6b9013ee09acbd8a9665e37b0130fa2a7ac3e28b210430f643",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 5,
+          "order": 8,
+          "filename": "8-Photo-8.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Parted_Teeth",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Combined lips and visible light teeth area; not a separate teeth layer."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-b",
+      "filename": "zoeos-facial-mouth-closed-variant-b.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-closed-variant-b.jpg",
+      "name": "Mouth — closed lips, variant B",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "8d3b2807769dbeb0c1da798dcd8b4c33586f978b490bea15f88f888996f4dc6c",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 5,
+          "order": 9,
+          "filename": "9-Photo-9.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Closed_Variant_B",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Muted pink closed-lip variant, different scale/paint from variant A."
+      }
+    },
+    {
+      "id": "zoeos-facial-iris-purple-highlighted",
+      "filename": "zoeos-facial-iris-purple-highlighted.jpg",
+      "url": "/assets/approved/zoeos-facial-iris-purple-highlighted.jpg",
+      "name": "Iris — purple, with pupil and highlights",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "iris",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "2dc82e059343510cf2b18c4e0d1705b57f207ada4d98814baad85d36ff4380f6",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 5,
+          "order": 10,
+          "filename": "10-Photo-10.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "iris",
+        "layer_name": "Iris_Purple_Highlighted",
+        "parameters": [
+          "ParamEyeBallX",
+          "ParamEyeBallY"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Combined iris/pupil/highlights; sclera, eye opening and independent highlight art absent."
+      }
+    },
+    {
+      "id": "zoeos-facial-iris-purple-highlighted-variant-b",
+      "filename": "zoeos-facial-iris-purple-highlighted-variant-b.jpg",
+      "url": "/assets/approved/zoeos-facial-iris-purple-highlighted-variant-b.jpg",
+      "name": "Iris purple highlighted variant b",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "iris",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "b71bad9e2375df7903d71710ff33d796fa0152e73955bdee573632cff35cc8ac",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 6,
+          "order": 1,
+          "filename": "1-Photo-1.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "iris",
+        "layer_name": "Iris_Purple_Highlighted_Variant_B",
+        "parameters": [
+          "ParamEyeBallX",
+          "ParamEyeBallY"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Purple iris/pupil with highlights, differently cropped/encoded from batch5 iris."
+      }
+    },
+    {
+      "id": "zoeos-facial-eyebrows-two-shapes-combined",
+      "filename": "zoeos-facial-eyebrows-two-shapes-combined.jpg",
+      "url": "/assets/approved/zoeos-facial-eyebrows-two-shapes-combined.jpg",
+      "name": "Eyebrows two shapes combined",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "eyebrows",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "f3635cb449434b2d6c93000c4d3af92cbcd6fa4fb8fc074ec4910ade774e2a86",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 6,
+          "order": 2,
+          "filename": "2-Photo-2.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "eyebrows",
+        "layer_name": "Eyebrows_Two_Shapes_Combined",
+        "parameters": [
+          "ParamBrowLY",
+          "ParamBrowRY",
+          "ParamBrowLAngle",
+          "ParamBrowRAngle"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Two separate eyebrow shapes combined on one image; no established anatomical sides."
+      }
+    },
+    {
+      "id": "zoeos-facial-eye-open-with-brow-variant-a",
+      "filename": "zoeos-facial-eye-open-with-brow-variant-a.jpg",
+      "url": "/assets/approved/zoeos-facial-eye-open-with-brow-variant-a.jpg",
+      "name": "Eye open with brow variant a",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "eye",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "b999496f7826f512fcb110efecd4e7f76fc5aed939062fc464e194f5c6a64742",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 6,
+          "order": 3,
+          "filename": "3-Photo-3.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "eye",
+        "layer_name": "Eye_Open_With_Brow_Variant_A",
+        "parameters": [
+          "ParamEyeLOpen",
+          "ParamEyeROpen",
+          "ParamEyeBallX",
+          "ParamEyeBallY"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Open purple eye with lashes/sclera/iris/highlights plus brow, combined source, variant A."
+      }
+    },
+    {
+      "id": "zoeos-facial-eye-open-with-brow-variant-b",
+      "filename": "zoeos-facial-eye-open-with-brow-variant-b.jpg",
+      "url": "/assets/approved/zoeos-facial-eye-open-with-brow-variant-b.jpg",
+      "name": "Eye open with brow variant b",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "eye",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "d43e656c75a7ce2e8a1e8ba9a76a03d1c435e473b5ee163389eb1e991ec99631",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white-with-edge-content",
+      "source_attachments": [
+        {
+          "batch": 6,
+          "order": 4,
+          "filename": "4-Photo-4.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "eye",
+        "layer_name": "Eye_Open_With_Brow_Variant_B",
+        "parameters": [
+          "ParamEyeLOpen",
+          "ParamEyeROpen",
+          "ParamEyeBallX",
+          "ParamEyeBallY"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Open purple eye with lashes/sclera/iris/highlights plus brow, combined source, variant B."
+      }
+    },
+    {
+      "id": "zoeos-facial-face-front-combined",
+      "filename": "zoeos-facial-face-front-combined.jpg",
+      "url": "/assets/approved/zoeos-facial-face-front-combined.jpg",
+      "name": "Face front combined",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "front_combined",
+      "region": "face",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "d35be6c314baee861b67b9df325c168d74c1ed46d412d51744bd19abc7de2487",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 6,
+          "order": 5,
+          "filename": "5-Photo-5.jpg"
+        },
+        {
+          "batch": 8,
+          "order": 4,
+          "filename": "4-Photo-4.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "face",
+        "layer_name": "Face_Front_Combined",
+        "parameters": [
+          "ParamAngleX",
+          "ParamAngleY",
+          "ParamAngleZ"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Bald face/head including ears, open purple eyes, brows, nose and closed lips; combined features."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-open-tongue-visible",
+      "filename": "zoeos-facial-mouth-open-tongue-visible.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-open-tongue-visible.jpg",
+      "name": "Mouth open tongue visible",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "e8ed5936ca6ca996bf97705d0e62a66677da65d94c4a536d674d847afb2a0181",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 6,
+          "order": 6,
+          "filename": "6-Photo-6.jpg"
+        },
+        {
+          "batch": 8,
+          "order": 7,
+          "filename": "7-Photo-7.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Open_Tongue_Visible",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Open mouth with tongue visible inside, no visibly independent teeth/tongue parts."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-c",
+      "filename": "zoeos-facial-mouth-closed-variant-c.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-closed-variant-c.jpg",
+      "name": "Mouth closed variant c",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "6705f8ceded27795c394c122489f0d28fac62446be793c6b5f0a0868977a1a35",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 6,
+          "order": 7,
+          "filename": "7-Photo-7.jpg"
+        },
+        {
+          "batch": 8,
+          "order": 8,
+          "filename": "8-Photo-8.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Closed_Variant_C",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Closed lips, soft peach skin edge, no visible interior."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-smile-teeth-closed",
+      "filename": "zoeos-facial-mouth-smile-teeth-closed.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-smile-teeth-closed.jpg",
+      "name": "Mouth smile teeth closed",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "584aee43b94f21ab739376001a09ec2a8e96cc6a85de9d76a6b966fc10a5f059",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 6,
+          "order": 8,
+          "filename": "8-Photo-8.jpg"
+        },
+        {
+          "batch": 8,
+          "order": 5,
+          "filename": "5-Photo-5.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Smile_Teeth_Closed",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Teeth-baring smile with upper/lower teeth and surrounding lips/skin combined."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-smile-open-teeth",
+      "filename": "zoeos-facial-mouth-smile-open-teeth.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-smile-open-teeth.jpg",
+      "name": "Mouth smile open teeth",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "d6be385e639e8db8bdc508628df3c31e70c7b6c80829b6a665ba9fe947438ee1",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 6,
+          "order": 9,
+          "filename": "9-Photo-9.jpg"
+        },
+        {
+          "batch": 8,
+          "order": 6,
+          "filename": "6-Photo-6.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Smile_Open_Teeth",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Open smile with teeth and tongue/cavity visible; surrounding skin combined."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-open-tongue-extended-variant-c",
+      "filename": "zoeos-facial-mouth-open-tongue-extended-variant-c.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-open-tongue-extended-variant-c.jpg",
+      "name": "Mouth open tongue extended variant c",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "29aa49ded040e0abeadadbbc458b2be9c24d5e54485cbff76135021df92f3be9",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 6,
+          "order": 10,
+          "filename": "10-Photo-10.jpg"
+        },
+        {
+          "batch": 7,
+          "order": 10,
+          "filename": "10-Photo-10.jpg"
+        },
+        {
+          "batch": 8,
+          "order": 3,
+          "filename": "3-Photo-3.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Open_Tongue_Extended_Variant_C",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Extended tongue and upper-lip/dark opening combined; no teeth visible."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-d",
+      "filename": "zoeos-facial-mouth-closed-variant-d.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-closed-variant-d.jpg",
+      "name": "Mouth closed variant d",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "3d69b4c8f87e7908562eb600e4be27748c1b7249f1fd1763f3136e7eed405df8",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 7,
+          "order": 1,
+          "filename": "1-Photo-1.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Closed_Variant_D",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Closed muted peach lips, compact shape."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-e",
+      "filename": "zoeos-facial-mouth-closed-variant-e.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-closed-variant-e.jpg",
+      "name": "Mouth closed variant e",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "fba4589fb730855e2238db5e121cda8482a0f4093b25ef72561490902e85e9a9",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 7,
+          "order": 2,
+          "filename": "2-Photo-2.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Closed_Variant_E",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Closed muted peach lips, wider shape."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-f",
+      "filename": "zoeos-facial-mouth-closed-variant-f.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-closed-variant-f.jpg",
+      "name": "Mouth closed variant f",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "e76f87d47b50a2235e67722d33c7a5a436cc9e3597870fc8683f0ca8afdd7840",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 7,
+          "order": 3,
+          "filename": "3-Photo-3.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Closed_Variant_F",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Closed muted peach lips, upturned corner shape."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-open-tongue-extended-with-edge-content",
+      "filename": "zoeos-facial-mouth-open-tongue-extended-with-edge-content.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-open-tongue-extended-with-edge-content.jpg",
+      "name": "Mouth open tongue extended with edge content",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "2d3e591ba9566be4bfc8f8c6e3f0a74c1b5c4287a8675ebdbbb6434f582c2a60",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white-with-edge-content",
+      "source_attachments": [
+        {
+          "batch": 7,
+          "order": 4,
+          "filename": "4-Photo-4.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Open_Tongue_Extended_With_Edge_Content",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Extended tongue/open mouth and teeth, cropped neighboring mouth fragment at image right."
+      }
+    },
+    {
+      "id": "zoeos-facial-mouth-parted-variant-b",
+      "filename": "zoeos-facial-mouth-parted-variant-b.jpg",
+      "url": "/assets/approved/zoeos-facial-mouth-parted-variant-b.jpg",
+      "name": "Mouth parted variant b",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "mouth",
+      "laterality": null,
+      "laterality_basis": "Single central facial feature.",
+      "sha256": "651d8d45ab6c28b06739dfbf881d0e35e35f419c24b0534dd0f255eaaf5e7744",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white-with-edge-content",
+      "source_attachments": [
+        {
+          "batch": 7,
+          "order": 5,
+          "filename": "5-Photo-5.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "mouth",
+        "layer_name": "Mouth_Parted_Variant_B",
+        "parameters": [
+          "ParamMouthOpenY",
+          "ParamMouthForm"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Parted lips with a light area along the upper opening; neighboring skin fragment at lower right. Independent mouth interior and alignment remain authoring work."
+      }
+    },
+    {
+      "id": "zoeos-facial-eye-open-skin-patch-variant-a",
+      "filename": "zoeos-facial-eye-open-skin-patch-variant-a.jpg",
+      "url": "/assets/approved/zoeos-facial-eye-open-skin-patch-variant-a.jpg",
+      "name": "Eye open skin patch variant a",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "eye",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "999f62619f9f2ca9f3b626f7de59a368d1030615527e56a12fb35d04c7b40824",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 7,
+          "order": 6,
+          "filename": "6-Photo-6.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "eye",
+        "layer_name": "Eye_Open_Skin_Patch_Variant_A",
+        "parameters": [
+          "ParamEyeLOpen",
+          "ParamEyeROpen",
+          "ParamEyeBallX",
+          "ParamEyeBallY"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Open purple eye including sclera/lashes/iris/highlights and rectangular skin patch, variant C."
+      }
+    },
+    {
+      "id": "zoeos-facial-eye-open-skin-patch-variant-b",
+      "filename": "zoeos-facial-eye-open-skin-patch-variant-b.jpg",
+      "url": "/assets/approved/zoeos-facial-eye-open-skin-patch-variant-b.jpg",
+      "name": "Eye open skin patch variant b",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "eye",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "ccdb8ca9c23e9a71068f768ad8d1cc8b653e0f6aeb376bd35d5c231d0cce3f83",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 7,
+          "order": 7,
+          "filename": "7-Photo-7.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "eye",
+        "layer_name": "Eye_Open_Skin_Patch_Variant_B",
+        "parameters": [
+          "ParamEyeLOpen",
+          "ParamEyeROpen",
+          "ParamEyeBallX",
+          "ParamEyeBallY"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Open purple eye including sclera/lashes/iris/highlights and rectangular skin patch, variant D."
+      }
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-skin-variant-a",
+      "filename": "zoeos-facial-eyelid-closed-skin-variant-a.jpg",
+      "url": "/assets/approved/zoeos-facial-eyelid-closed-skin-variant-a.jpg",
+      "name": "Eyelid closed skin variant a",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "eyelid",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "e1317349fda3cb5bc207cd3e828f3604bfd406134e5bf7f63c2aea4ce7ad3751",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white-with-edge-content",
+      "source_attachments": [
+        {
+          "batch": 7,
+          "order": 8,
+          "filename": "8-Photo-8.jpg"
+        },
+        {
+          "batch": 8,
+          "order": 1,
+          "filename": "1-Photo-1.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "eyelid",
+        "layer_name": "Eyelid_Closed_Skin_Variant_A",
+        "parameters": [
+          "ParamEyeLOpen",
+          "ParamEyeROpen"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Closed bare eyelid/skin patch without visible dense lash strip, variant A; neighboring fragment at lower left."
+      }
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-skin-variant-b",
+      "filename": "zoeos-facial-eyelid-closed-skin-variant-b.jpg",
+      "url": "/assets/approved/zoeos-facial-eyelid-closed-skin-variant-b.jpg",
+      "name": "Eyelid closed skin variant b",
+      "kind": "anatomy",
+      "asset_family": "facial_part",
+      "asset_set": "zoeos-facial-parts-v1",
+      "view": "isolated_feature",
+      "region": "eyelid",
+      "laterality": null,
+      "laterality_basis": "No anatomical-side label or registered face orientation supplied.",
+      "sha256": "87303679bc3c9eff37a979868d5872f10662a4ee5dbf2d35d7e34387b91fb77e",
+      "width": 1280,
+      "height": 960,
+      "mime_type": "image/jpeg",
+      "opaque_background": "white",
+      "source_attachments": [
+        {
+          "batch": 7,
+          "order": 9,
+          "filename": "9-Photo-9.jpg"
+        },
+        {
+          "batch": 8,
+          "order": 2,
+          "filename": "2-Photo-2.jpg"
+        }
+      ],
+      "binding": {
+        "semantic_part": "eyelid",
+        "layer_name": "Eyelid_Closed_Skin_Variant_B",
+        "parameters": [
+          "ParamEyeLOpen",
+          "ParamEyeROpen"
+        ],
+        "parameter_usage": "candidate_cubism_authoring_ids",
+        "usage": "authoring_reference",
+        "runtime_ready": false
+      },
+      "authoring": {
+        "status": "supplied_source_part",
+        "transparent": false,
+        "aligned": false,
+        "keyforms_authored": false,
+        "observations": "Closed bare eyelid/skin patch without visible dense lash strip, variant B; small neighboring fragment at right edge."
       }
     }
   ],

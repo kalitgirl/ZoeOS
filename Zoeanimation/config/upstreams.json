@@ -13,14 +13,23 @@
       "repo_url": "https://github.com/Lightricks/LTX-2.git",
       "install_mode": "external_clone_or_upstream_download",
       "redistribution": "do_not_bundle_upstream_code_or_weights",
-      "local_personal_enabled": true,
-      "recommended_version": "1.3.0",
+      "local_personal_enabled": false,
+      "recommended_version": "1.6.1",
       "recommended_model_family": "LTX-2.5",
-      "dependency_constraints": ["torch~=2.7", "transformers>=5.8.0,<5.15"],
-      "uk_personal_use_compatible": true,
+      "dependency_constraints": [
+        "torch~=2.7",
+        "transformers>=5.8.0,<5.15"
+      ],
+      "uk_personal_use_compatible": false,
       "requires_territory_confirmation": false,
-      "licence_recheck_triggers": ["distribution", "public_release", "paid_use", "saas", "zoeos_distribution"],
-      "notes": "Preferred Lightricks backend. Use official upstream code and model downloads externally rather than redistributing them inside ZoeOS. LTX-2.x Community License dated 2026-08-11 grants a worldwide licence and expressly includes individual personal research, experimentation, learning, private study, hobby, recreational projects and personal entertainment as non-commercial purposes when unconnected to commercial activity. LTX-2 1.3.0 remains the current release and changes video pipeline returns to PipelineOutput and changes/removes several DFR and decoder APIs, so any executable Zoe LTX adapter must use result.video/result.audio fields, distilled-checkpoint DFR inputs and the current decode_video(keyframes=) interface. Reassess the licence before distribution, public release, paid use, SaaS use or ZoeOS distribution."
+      "licence_recheck_triggers": [
+        "distribution",
+        "public_release",
+        "paid_use",
+        "saas",
+        "zoeos_distribution"
+      ],
+      "notes": "Preferred Lightricks upstream target for a future adapter; use official code and weights externally, not bundled in ZoeOS. LTX-2.x Community License dated 2026-08-11 (amended 2026-10-29) expressly includes individual personal research, experimentation, learning, private study, hobby, recreational projects and personal entertainment as non-commercial purposes, and no UK territorial exclusion is stated. However Attachment A §20 separately restricts use in any product, service or application that directly competes with Lightricks' commercial products/services or is designed to replace/substitute its offerings in the market without a separate commercial license. Whether Zoe's private, local, non-distributed Animation Studio is in scope is unclear; keep LTX-2.5 conditional/disabled in routing pending written clarification. The current code target is official v1.6.1 (2026-11-05): adds SMPTE ST 2065-1/AP0 EXR input/output support for HDR colour workflows, changes the Python caller contract for Dub-It and TI2VidTwoStagesHQ so callers should wrap inference in torch.inference_mode(), clamps sub-black AP1 HDR values correctly, and fuses bias-free linear+tanh GELU for LTX-2.5. Preserve all safety/security measures, disclosures, metadata, watermarking, content provenance and latent-disclosure features if integration is later cleared. Reassess before distribution, public release, paid use, SaaS or ZoeOS distribution."
     },
     "ltx_video": {
       "name": "LTX-Video legacy",
@@ -32,7 +41,7 @@
       "uk_personal_use_compatible": true,
       "requires_territory_confirmation": false,
       "licence_recheck_triggers": [],
-      "notes": "Legacy compatibility path for older LTX-Video checkpoints. The repository code is Apache-2.0; checkpoint/model terms remain model-specific and should be rechecked before changing the legacy adapter target. No newer official GitHub release was found in the 2026-09-10 review."
+      "notes": "Legacy compatibility path only for old LTX-Video v0.9.x checkpoints. Official upstream states this repository is no longer under active development and LTX-2.5 supersedes it for new projects; its GitHub release page has no releases. Code is Apache-2.0; v0.9.6+ model weights use the separate LTXV Open Weights License 0.X, which grants a worldwide non-transferable royalty-free licence subject to its use restrictions and has no UK territorial exclusion identified. Check the specific checkpoint and auxiliary encoder terms before use. Keep this adapter for reproducing old workflows, not as the preferred backend."
     },
     "wan22": {
       "name": "Wan2.2",
@@ -63,24 +72,36 @@
       "repo_url": "https://github.com/zai-org/CogVideo.git",
       "install_mode": "external_clone_or_upstream_download",
       "redistribution": "upstream_managed",
-      "local_personal_enabled": true,
+      "local_personal_enabled": false,
       "dependency_constraints": [],
-      "uk_personal_use_compatible": true,
+      "uk_personal_use_compatible": false,
       "requires_territory_confirmation": false,
-      "licence_recheck_triggers": ["distribution", "public_release", "paid_use", "saas", "zoeos_distribution"],
-      "notes": "Canonical official repository is now zai-org/CogVideo (the former THUDM URL redirects). Repository code is Apache-2.0. CogVideoX model parameters use the separate CogVideoX Model License, which grants a worldwide copyright licence, expressly permits academic research, and requires registration for commercial model use. No UK territorial exclusion was identified. Keep model terms separate from the code licence and recheck before non-research, commercial or distributed use."
+      "licence_recheck_triggers": [
+        "distribution",
+        "public_release",
+        "paid_use",
+        "saas",
+        "zoeos_distribution"
+      ],
+      "notes": "Canonical official repository is zai-org/CogVideo (the former THUDM URL redirects). Repository code is Apache-2.0. Model terms are variant-specific: the official model card/repository states CogVideoX-2B (including its Transformer and VAE) is Apache-2.0, while CogVideoX-5B T2V/I2V weights use the separate CogVideoX Model License, which expressly permits academic research and requires registration for commercial use but does not clearly grant ordinary private hobby use. No UK territorial exclusion was identified for either license. Keep the generic CogVideoX adapter family disabled in Zoe's private-use router until it can pin and enforce a specific model variant; a future variant-specific CogVideoX-2B profile may be eligible for personal UK use under Apache-2.0. Check the exact model card/license for each 1.5/5B checkpoint before enabling. Keep code and model terms separate."
     },
     "liveportrait": {
       "name": "LivePortrait",
       "repo_url": "https://github.com/KlingAIResearch/LivePortrait.git",
       "install_mode": "external_clone_or_upstream_download",
       "redistribution": "upstream_managed",
-      "local_personal_enabled": true,
+      "local_personal_enabled": false,
       "dependency_constraints": [],
-      "uk_personal_use_compatible": true,
+      "uk_personal_use_compatible": false,
       "requires_territory_confirmation": false,
-      "licence_recheck_triggers": ["distribution", "public_release", "paid_use", "saas", "zoeos_distribution"],
-      "notes": "Canonical official repository is now KlingAIResearch/LivePortrait (the former KwaiVGI URL redirects). LivePortrait code is MIT. Its licence notice states that the InsightFace detection models are for non-commercial research purposes only; keep those model terms separate from the MIT code and replace/reassess that dependency before use outside the permitted non-commercial research context. No UK geographic exclusion was identified."
+      "licence_recheck_triggers": [
+        "distribution",
+        "public_release",
+        "paid_use",
+        "saas",
+        "zoeos_distribution"
+      ],
+      "notes": "Canonical official repository is now KlingAIResearch/LivePortrait (the former KwaiVGI URL redirects). LivePortrait code is MIT. Its licence notice states that default InsightFace detection models are for non-commercial research only, which does not expressly cover ordinary private hobby animation. No UK territorial exclusion is identified. Keep this adapter disabled/conditional for Zoe's private personal-use policy until the detector weights are replaced with a clearly permitted alternative or upstream provides explicit permission; code and model terms remain separate."
     },
     "comfyui": {
       "name": "ComfyUI",
@@ -89,11 +110,13 @@
       "redistribution": "do_not_vendor_by_default",
       "local_personal_enabled": true,
       "recommended_version": "0.33.1",
-      "dependency_constraints": ["torch>=2.7"],
+      "dependency_constraints": [
+        "torch>=2.7"
+      ],
       "uk_personal_use_compatible": true,
       "requires_territory_confirmation": false,
       "licence_recheck_triggers": [],
-      "notes": "Use as a local workflow execution backend under GPL-3.0. Official v0.35.0 was released 2026-09-09 with Zoe-relevant LTXV generated-keyframe and Freeze Latent nodes, LTXV latent-guide support, Gemma4/quantized text-encoder fixes, HEVC video remux fixes, VideoTrim/VideoCrop nodes and WAN3-Prime support. Do not advance Zoe's tested recommendation from 0.33.1 yet: an upstream issue filed immediately after v0.35.0 reports a built-in video SamplerCustomAdvanced regression, and the previous 0.34.x hold had unresolved video regression concerns. Re-test Zoe video workflows before changing the recommended version."
+      "notes": "Use as a local workflow execution backend under GPL-3.0. Official ComfyUI v0.44.0 was released on 2026-11-04; Zoe-relevant changes include a VAE compute-dtype node, a fix for the LTX-2.5 diffusion-VAE decoder dtype crash, and ProRes/chroma-subsampling video export. The official upstream version-bump commit on 2026-11-06 records source version v0.44.2 (the GitHub Releases page still lists v0.44.0 as its latest release object). Keep Zoe's tested recommendation at 0.33.1: open Potential Bug #17618 (reported 2026-11-08 on a v0.44.2 build) documents LTXVImgToVideo first-frame anchoring failing, with roughly the first 30 frames black. This report is not reproduced or resolved here. Treat v0.44.2 as the staged test candidate, not the installed or validated target."
     },
     "diffusers": {
       "name": "Hugging Face Diffusers",
@@ -101,12 +124,12 @@
       "install_mode": "python_environment_dependency",
       "redistribution": "dependency_only",
       "local_personal_enabled": true,
-      "recommended_version": "0.40.0",
+      "recommended_version": "0.42.1",
       "dependency_constraints": [],
       "uk_personal_use_compatible": true,
       "requires_territory_confirmation": false,
       "licence_recheck_triggers": [],
-      "notes": "Apache-2.0 dependency. Compatibility target remains 0.40.0, which includes official LTX-2.5 and Wan-Animate-2 support. Upstream main has continued unreleased LTX-2 work, including DFR and group-offloading changes, but no newer stable release requiring a Zoe pin change was available in the 2026-09-10 review."
+      "notes": "Apache-2.0 dependency. Recommended security target is 0.42.1, the official patch release fixing component resolution in from_pretrained to prevent a trust_remote_code bypass (released 2026-10-27). Diffusers 0.40.0 first added Wan-Animate-2 as Modular Diffusers blocks and official LTX-2.5 support; later stable 0.41/0.42 releases should be regression-validated with Zoe adapters. Keep generation readiness distinct from version compliance."
     },
     "hunyuanvideo": {
       "name": "HunyuanVideo 1.5",
@@ -116,12 +139,49 @@
       "local_personal_enabled": false,
       "recommended_version": "1.5",
       "recommended_model_family": "HunyuanVideo-1.5",
-      "dependency_constraints": ["python>=3.10", "nvidia_cuda", "vram>=14GB_with_offloading"],
+      "dependency_constraints": [
+        "python>=3.10",
+        "nvidia_cuda",
+        "vram>=14GB_with_offloading"
+      ],
       "uk_personal_use_compatible": false,
       "requires_territory_confirmation": false,
       "territory_summary": "Tencent's current HunyuanVideo 1.5 licence expressly does not apply in the European Union, United Kingdom or South Korea and defines Territory as worldwide excluding those places.",
-      "licence_recheck_triggers": ["distribution", "public_release", "paid_use", "saas", "zoeos_distribution", "territory_change"],
+      "licence_recheck_triggers": [
+        "distribution",
+        "public_release",
+        "paid_use",
+        "saas",
+        "zoeos_distribution",
+        "territory_change"
+      ],
       "notes": "Tracked for future licence changes but excluded from Zoe Animation Studio while the current Tencent licence excludes the United Kingdom. Do not route it through a runtime territory override. Reassess only if the official licence changes in a way that permits the intended UK use."
+    },
+    "wan_animate_2": {
+      "name": "Wan-Animate-2",
+      "repo_url": "https://github.com/Wan-Video/Wan-Animate-2.git",
+      "install_mode": "external_clone_or_upstream_download",
+      "redistribution": "do_not_bundle_upstream_code_or_weights",
+      "local_personal_enabled": true,
+      "recommended_version": "2026-08-07",
+      "recommended_model_family": "Wan2.2-Animate-2-14B",
+      "dependency_constraints": [
+        "python>=3.11",
+        "torch==2.7.0",
+        "torchvision==0.22.0",
+        "torchaudio==2.7.0",
+        "diffusers>=0.42.1"
+      ],
+      "uk_personal_use_compatible": true,
+      "requires_territory_confirmation": false,
+      "licence_recheck_triggers": [
+        "distribution",
+        "public_release",
+        "paid_use",
+        "saas",
+        "zoeos_distribution"
+      ],
+      "notes": "Official Wan-Video/Wan-Animate-2 repository and Wan-AI/Wan2.2-Animate-2-14B model card state Apache-2.0; no UK territorial exclusion identified. Use the official upstream code and model weights externally, do not bundle them. The official repo specifies Python 3.11, Torch 2.7.0/vision 0.22.0/audio 2.7.0 and flash-attn installation; validate CUDA/toolchain/VRAM per host. Diffusers 0.40.0 added Wan-Animate-2 as Modular Diffusers blocks, not a conventional DiffusionPipeline; use the documented ModularPipeline API. Base preset uses CFG sampling; distilled preset is few-step with guidance_scale pinned to 1.0 by the pipeline guider. Diffusers 0.42.1 is the current Zoe security target, but a real render and checkpoint-component compatibility must be validated before declaring ready. Lite real-time availability is not yet asserted for Zoe's selected local checkpoint. Reassess licence before distribution, public release, paid use, SaaS use or ZoeOS distribution."
     }
   },
   "excluded_adapters": {

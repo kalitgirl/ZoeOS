@@ -1,14 +1,23 @@
-# ZoeOS Avatar Runtime v0.8.2
+# ZoeOS avatar runtime
 
 Zoe remains a persistent part of the one-app ZoeOS interface. The visual shell consumes semantic avatar state from `AvatarActivityController` rather than hard-coding cognitive logic into animation code.
 
 ## Runtime path
 
-`ZoeOS event -> AvatarActivityController -> ZoeVisualRuntime -> browser client -> WebGL mesh renderer`
+`ZoeOS event -> AvatarActivityController -> ZoeVisualRuntime -> browser client -> ZoeMotionRig -> painted character renderer`
 
-The semantic state contract remains renderer-neutral. The current browser renderer deforms the approved canonical Zoe texture itself, so movement does not require generating a different character.
+The semantic state contract remains renderer-neutral. The default browser path
+uses `integrated-rig.js`, `room-motion.js`, `gait-pose.js` and
+`character-renderer.js`. `ZoeMotionRig` owns the animation clock, placement,
+movement, attention, pause, visibility and teardown. The painted renderer uses
+the clothed turnaround artwork, with four facing views and a mirrored side.
 
-## v0.8.2 mesh renderer
+Walking and running have planted-foot gait behavior in this renderer. Idle
+breathing, small head motion and hair lag are also implemented. Wave, point and
+thinking use coarse arm/head offsets. These are existing painted-renderer
+behaviors; they are not completed motions for the separate skin-model draft.
+
+## Legacy v0.8.2 mesh renderer
 
 `zoeos_ui/web/rig.js` creates a dependency-free WebGL mesh over `zoeos_ui/assets/zoe_body.svg`. The canonical texture is subdivided into 20 columns by 36 rows and CPU-deformed before each WebGL draw.
 
@@ -28,7 +37,9 @@ This is intentionally an identity-preserving 2.5D mesh, not a new generated Zoe 
 
 ## Gesture and fidget contract
 
-The semantic controller accepts core interaction gestures plus Zoe's canonical fidgets. Current named events include:
+The semantic controller accepts core interaction gestures plus Zoe's canonical
+fidgets. Named events describe semantic intent, not a guarantee that the active
+renderer has an independently authored animation for each event. Events include:
 
 - idle, thinking, typing
 - wave, nod, point
@@ -58,13 +69,20 @@ Zoe is never hidden merely to make room for a workspace. The same avatar stage s
 
 ## Speech
 
-The development shell uses the browser Web Speech API for local text-to-speech when available. Speaking state is emitted through the same avatar event contract and drives visible body/mouth motion.
-
-Browser TTS is an adapter, not the final ZoeVoiceGen engine. ZoeVoiceGen can replace the audio transport later without changing the visual state contract.
+`voice-output.js` requests ZoeVoiceGen audio through the local voice API when
+that backend is ready and otherwise uses the existing browser speech adapter.
+It emits speech start, end and cancel events through the shared contract. The
+default painted renderer reports `voice: false`: these events do not provide
+an articulated speaking mouth. The skin draft also keeps mouth controls
+disabled until independent lips, mouth interiors and keyforms exist. A future
+Cubism adapter needs an actual audio envelope or visemes alongside that art.
 
 ## Real web retrieval rule
 
-The smartphone prop is driven only by a real `tool_started` event whose `source_kind` is `web` and whose retrieval is active. Offline states and non-web tools do not produce fake searching-phone behavior. Completion or failure removes the prop.
+The smartphone prop is driven only by a real `tool_started` event whose
+`source_kind` is `web` and whose retrieval is active. Completion or failure
+removes the prop. Its current drawing is a procedural rectangle; it does not
+implement a gripped phone, typing, equipment retrieval or stowing animation.
 
 ## Fallback and accessibility
 
@@ -72,8 +90,31 @@ If WebGL cannot initialize or the canonical texture cannot be loaded into the re
 
 ## Chat bridge
 
-`POST /api/chat` currently provides a deterministic development adapter so the full ChatBox -> response -> gesture -> speech loop can be tested without pretending the production Cognitive Core language-model transport is already wired. Replace the adapter behind `ZoeVisualRuntime.chat()` when that transport is available.
+`POST /api/chat` uses the attached cognitive session when configured. The legacy
+deterministic adapter remains available for tests without that session. Language
+and audio transport stay in their existing modules rather than being replaced
+by rig or animation code.
 
 ## Production rig boundary
 
-v0.8.2 materially improves Zoe beyond whole-character bobbing by independently deforming major body regions, but it remains a single-texture 2.5D rig. A production Live2D/Spine/Rive/3D rig can add artist-authored hand shapes, separate eye/blink layers, brow controls, phoneme/viseme mouth art, true limb occlusion, hair chains and clothing physics. That renderer can replace `rig.js` without replacing the cognitive state controller, skill discovery system or one-app ZoeOS architecture.
+The default painted renderer and legacy mesh renderer remain 2.5D artwork
+systems. Production Cubism needs authored hand shapes, separate eye/blink
+layers, brows, mouth shapes, limb occlusion, hair chains and clothing physics.
+Its renderer should consume the existing `ZoeMotionRig` clock and semantic
+state while preserving the cognitive controller and one-app architecture.
+
+Sitting, lying, kneeling, sleeping, complete facial emotion/speech, multi-slot
+clothing changes and the requested equipment interactions are not implemented
+for the skin draft. Current wardrobe buttons select styling text and button
+state; they do not change rendered clothes.
+
+The owner's supplied base skin model now has a separate editable layered
+authoring draft, described in [Live2D authoring](LIVE2D_AUTHORING.md). Its Settings
+preview reads the persistent rig's pose without changing it. A separate genuine
+Cubism export of that earlier draft is available for continued authoring; it
+preserves its incomplete art and reserved facial controls. It has not replaced
+the default renderer or the pending latest-likeness model. The preview's affine
+keyforms and mesh guides remain a custom authoring format. See
+[export qualification](../../zoeos_ui/assets/live2d/zoe/export-draft/README.md) and
+[runtime foundations](LIVE2D_RUNTIME_FOUNDATIONS.md) for tested scope and the
+remaining activation requirements.

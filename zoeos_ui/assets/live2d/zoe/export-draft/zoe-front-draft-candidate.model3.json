@@ -1,0 +1,35 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "zoe-front-draft-candidate.moc3",
+    "Textures": [
+      "textures/Hair_Back_Right.png",
+      "textures/Hair_Back_Left.png",
+      "textures/Leg_Right_Thigh.png",
+      "textures/Leg_Right_Shin.png",
+      "textures/Leg_Right_Foot.png",
+      "textures/Leg_Left_Thigh.png",
+      "textures/Leg_Left_Shin.png",
+      "textures/Leg_Left_Foot.png",
+      "textures/Body_Pelvis.png",
+      "textures/Body_Torso.png",
+      "textures/Arm_Right_Upper.png",
+      "textures/Arm_Right_Fore.png",
+      "textures/Hand_Right.png",
+      "textures/Arm_Left_Upper.png",
+      "textures/Arm_Left_Fore.png",
+      "textures/Hand_Left.png",
+      "textures/Neck_Accessories.png",
+      "textures/Face_Base.png",
+      "textures/Eye_Right.png",
+      "textures/Eye_Left.png",
+      "textures/Brow_Right.png",
+      "textures/Brow_Left.png",
+      "textures/Mouth_Base.png",
+      "textures/Hair_Front.png"
+    ],
+    "DisplayInfo": "zoe-front-draft-candidate.cdi3.json"
+  },
+  "Groups": [],
+  "HitAreas": []
+}
