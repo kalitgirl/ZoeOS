@@ -15,9 +15,11 @@ on:
       - "zoeos_ui/web/zoe-v510-foot-lock.js"
       - "zoeos_ui/web/zoe-v510-rendered-sole-probe.js"
       - "zoeos_ui/web/zoe-v510-anatomical-joints.js"
+      - "zoeos_ui/web/zoe-v510-leg-texture-extensions.js"
       - "tests/zoe_v510_anatomical_joints.test.cjs"
       - "tests/zoe_v510_distal_hierarchy.test.cjs"
       - "tests/zoe_v510_ik_accurate_connectors.test.cjs"
+      - "tests/zoe_v510_leg_texture_extensions.test.cjs"
       - "tests/zoe_v510_rendered_sole_probe.test.cjs"
       - "tests/browser/zoe-v510-visible-sole.browser.cjs"
       - "zoeos_ui/web/zoe-v510-foot-targets.js"
@@ -36,9 +38,11 @@ on:
       - "zoeos_ui/web/zoe-v510-foot-lock.js"
       - "zoeos_ui/web/zoe-v510-rendered-sole-probe.js"
       - "zoeos_ui/web/zoe-v510-anatomical-joints.js"
+      - "zoeos_ui/web/zoe-v510-leg-texture-extensions.js"
       - "tests/zoe_v510_anatomical_joints.test.cjs"
       - "tests/zoe_v510_distal_hierarchy.test.cjs"
       - "tests/zoe_v510_ik_accurate_connectors.test.cjs"
+      - "tests/zoe_v510_leg_texture_extensions.test.cjs"
       - "tests/zoe_v510_rendered_sole_probe.test.cjs"
       - "tests/browser/zoe-v510-visible-sole.browser.cjs"
       - "zoeos_ui/web/zoe-v510-foot-targets.js"
@@ -59,11 +63,12 @@ jobs:
           node-version: "22"
       - run: python scripts/verify_zoe_v510_artwork.py
       - run: python -m unittest discover -s tests -p 'test_zoe_v510_primary.py' -v
-      - run: node --test tests/zoe_v510_primary.test.cjs tests/zoe_v510_foot_lock.test.cjs tests/zoe_v510_projected_sole.test.cjs tests/zoe_v510_rendered_sole_probe.test.cjs tests/zoe_v510_anatomical_joints.test.cjs tests/zoe_v510_distal_hierarchy.test.cjs tests/zoe_v510_ik_accurate_connectors.test.cjs
+      - run: node --test tests/zoe_v510_primary.test.cjs tests/zoe_v510_foot_lock.test.cjs tests/zoe_v510_projected_sole.test.cjs tests/zoe_v510_rendered_sole_probe.test.cjs tests/zoe_v510_anatomical_joints.test.cjs tests/zoe_v510_distal_hierarchy.test.cjs tests/zoe_v510_ik_accurate_connectors.test.cjs tests/zoe_v510_leg_texture_extensions.test.cjs
       - run: node --check zoeos_ui/web/zoe-v510-foot-targets.js
       - run: node --check zoeos_ui/web/zoe-v510-foot-lock.js
       - run: node --check zoeos_ui/web/zoe-v510-rendered-sole-probe.js
       - run: node --check zoeos_ui/web/zoe-v510-anatomical-joints.js
+      - run: node --check zoeos_ui/web/zoe-v510-leg-texture-extensions.js
       - run: node --check zoeos_ui/web/zoe-v510-primary.js
   primary-browser:
     runs-on: ubuntu-latest
