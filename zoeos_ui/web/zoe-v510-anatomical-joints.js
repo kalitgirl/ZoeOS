@@ -29,7 +29,7 @@
   const x=b.x-a.x,y=b.y-a.y,len=Math.hypot(x,y)||1;
   return {x:x/len,y:y/len};
  }
- function composeCenters(anchor,pose,shift={x:0,y:0}){
+ function composeCenters(anchor,pose,shift={x:0,y:0},legPose=null){
   if(!valid(pose)||!anchor||!point(shift))return null;
   const joints=[];
   for(const side of ['L','R']){
@@ -38,8 +38,14 @@
    if(![hip,knee,ankle,shoulder,elbow,wrist].every(point))return null;
    const suffix=side.toLowerCase(),ha=pose['h'+suffix],ka=pose['k'+suffix];
    const sa=pose['s'+suffix],ea=pose['e'+suffix];
-   const kw=rotate(knee,hip,ha);
-   const aw=rotate({x:kw.x+ankle.x-knee.x,y:kw.y+ankle.y-knee.y},kw,ha+ka);
+   // IK can move the actual knee independently of the raw hip/knee angles.
+   // Blend at the bone positions that were *rendered*, not the old FK ghosts.
+   const solved=legPose?.[side];
+   const useSolved=point(solved?.knee)&&point(solved?.ankle)
+     &&Number.isFinite(solved?.upperAngle)&&Number.isFinite(solved?.lowerAngle);
+   const kw=useSolved?solved.knee:rotate(knee,hip,ha);
+   const aw=useSolved?solved.ankle:
+     rotate({x:kw.x+ankle.x-knee.x,y:kw.y+ankle.y-knee.y},kw,ha+ka);
    const ew=rotate(elbow,shoulder,sa);
    const ww=rotate({x:ew.x+wrist.x-elbow.x,y:ew.y+wrist.y-elbow.y},ew,sa+ea);
    for(const [kind,center,axis] of [
@@ -101,10 +107,10 @@
   if(count)ctx.putImageData(original,x0,y0);
   return count;
  }
- function refine(ctx,anchors,pose,shift={x:0,y:0}){
+ function refine(ctx,anchors,pose,shift={x:0,y:0},legPose=null){
   if(!ctx?.canvas||ctx.canvas.width!==W||ctx.canvas.height!==H)
    return {changed:0,reason:'unexpected_canvas'};
-  const joints=composeCenters(anchors,pose,shift);
+  const joints=composeCenters(anchors,pose,shift,legPose);
   if(!joints)return {changed:0,reason:'invalid_pose'};
   let changed=0;
   for(const joint of joints)changed+=smoothJoint(ctx,joint);
@@ -119,7 +125,7 @@
    if(!enabled)return result;
    try{
     const shift=typeof appliedRootOffset==='function'?appliedRootOffset():{x:0,y:0};
-    const m=refine(ctx,anchors,vals,shift);
+    const m=refine(ctx,anchors,vals,shift,win.ZoeV510LegRenderPose);
     win.ZoeV510AnatomicalJointMetrics=Object.freeze({
       frameChangedPixels:m.changed,jointCount:m.jointCount||0,mode:m.reason
     });
