@@ -10,12 +10,12 @@
 'use strict';
 const W=700,H=1000;
 const PLANS=Object.freeze([
- {name:'hipL',side:'L',kind:'hip',index:10,restAnchor:'hipL',x0:259,x1:343,y0:452,y1:531,edge:476,sample:494,extend:'up',maxReach:24},
- {name:'hipR',side:'R',kind:'hip',index:9,restAnchor:'hipR',x0:361,x1:439,y0:452,y1:531,edge:476,sample:494,extend:'up',maxReach:24},
- {name:'thighKneeL',side:'L',kind:'thighKnee',index:10,restAnchor:'hipL',x0:263,x1:341,y0:672,y1:729,edge:702,sample:685,extend:'down',maxReach:26},
- {name:'thighKneeR',side:'R',kind:'thighKnee',index:9,restAnchor:'hipR',x0:363,x1:437,y0:672,y1:729,edge:702,sample:685,extend:'down',maxReach:26},
- {name:'calfKneeL',side:'L',kind:'calfKnee',index:12,restAnchor:'kneeL',x0:276,x1:328,y0:642,y1:719,edge:671,sample:686,extend:'up',maxReach:26},
- {name:'calfKneeR',side:'R',kind:'calfKnee',index:11,restAnchor:'kneeR',x0:372,x1:424,y0:642,y1:719,edge:671,sample:686,extend:'up',maxReach:26}
+ {name:'hipL',side:'L',kind:'hip',index:10,restAnchor:'hipL',x0:265,x1:338,y0:456,y1:523,edge:476,sample:494,extend:'up',maxReach:17},
+ {name:'hipR',side:'R',kind:'hip',index:9,restAnchor:'hipR',x0:366,x1:432,y0:456,y1:523,edge:476,sample:494,extend:'up',maxReach:17},
+ {name:'thighKneeL',side:'L',kind:'thighKnee',index:10,restAnchor:'hipL',x0:270,x1:334,y0:679,y1:718,edge:702,sample:690,extend:'down',maxReach:14},
+ {name:'thighKneeR',side:'R',kind:'thighKnee',index:9,restAnchor:'hipR',x0:369,x1:428,y0:679,y1:718,edge:702,sample:690,extend:'down',maxReach:14},
+ {name:'calfKneeL',side:'L',kind:'calfKnee',index:12,restAnchor:'kneeL',x0:281,x1:324,y0:653,y1:710,edge:671,sample:688,extend:'up',maxReach:16},
+ {name:'calfKneeR',side:'R',kind:'calfKnee',index:11,restAnchor:'kneeR',x0:380,x1:419,y0:653,y1:710,edge:671,sample:688,extend:'up',maxReach:16}
 ].map(Object.freeze));
 const finite=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
 const smooth=t=>{const z=Math.max(0,Math.min(1,t));return z*z*(3-2*z);};
