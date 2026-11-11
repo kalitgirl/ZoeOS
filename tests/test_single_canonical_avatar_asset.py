@@ -19,6 +19,7 @@ class CanonicalAvatarTests(unittest.TestCase):
         interface = SYSTEM["interface"]
         self.assertEqual(interface["preferred_avatar_renderer"], "zoe_v510_source_art_canvas_primary")
         self.assertEqual(interface["primary_avatar_renderer"], interface["preferred_avatar_renderer"])
+        self.assertEqual(interface["avatar_renderer"], interface["primary_avatar_renderer"])
         self.assertEqual(interface["primary_avatar_source"], PRIMARY["source_asset"])
         self.assertEqual(PRIMARY["version"], "5.10.00")
         source = ROOT / PRIMARY["source_asset"]
