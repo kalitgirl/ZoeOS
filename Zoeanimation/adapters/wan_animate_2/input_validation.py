@@ -62,10 +62,13 @@ def validate_inputs(
     driving_video: Path,
     *,
     required_frames: int = 81,
+    output_fps: int = 24,
 ) -> dict[str, Any]:
-    """Verify one decoded image and enough frames of actual driving footage."""
+    """Verify decodable inputs and one output segment worth of driving time."""
     if type(required_frames) is not int or required_frames < 2:
         raise ValueError("required_frames must be an integer >= 2")
+    if type(output_fps) is not int or output_fps <= 0:
+        raise ValueError("output_fps must be a positive integer")
     image, video = Path(reference_image), Path(driving_video)
     for field, path in (("reference_image", image), ("driving_video", video)):
         if not path.is_file() or path.stat().st_size == 0:
@@ -91,10 +94,21 @@ def validate_inputs(
         raise AnimationInputError("driving video has an invalid frame rate") from exc
     if not 0 < fps < float("inf"):
         raise AnimationInputError("driving video frame rate must be positive")
+    # Diffusers resamples the source from driving_video_fps to output FPS.
+    # 81 source frames at 30 FPS are NOT 81 output frames at 24 FPS.
+    duration = frames / fps
+    target_duration = required_frames / output_fps
+    if abs(duration - target_duration) > 0.5 / output_fps:
+        raise AnimationInputError(
+            "driving video duration must match the requested output segment "
+            f"({required_frames} frames at {output_fps} fps); trim or retime the source"
+        )
     return {
         "image_dimensions": [image_stream["width"], image_stream["height"]],
         "driving_dimensions": [video_stream["width"], video_stream["height"]],
         "driving_decoded_frames": frames,
         "driving_fps": fps,
+        "driving_duration_seconds": duration,
+        "output_fps": output_fps,
         "required_frames": required_frames,
     }
