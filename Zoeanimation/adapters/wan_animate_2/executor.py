@@ -6,6 +6,7 @@ call execute_plan() with confirm_model_load=True after its own preflight/consent
 from __future__ import annotations
 
 from pathlib import Path
+import tempfile
 from typing import Any
 
 from .request import MODEL_IDS, WanAnimate2Plan
@@ -84,11 +85,23 @@ def execute_plan(
     videos = getattr(result, "videos", None)
     if not videos or videos[0] is None:
         raise RuntimeError("pipeline returned no video frames")
-    export_to_video(videos[0], str(target), fps=plan.fps)
-    validate_video_artifact(
-        target, width=plan.width, height=plan.height, fps=plan.fps,
-        expected_frames=plan.segment_frame_length,
-    )
-    # A playable 81-frame file is not necessarily animated; reject frozen clips.
-    inspect_frame_variation(target, expected_frames=plan.segment_frame_length)
+    # Publish only a fully verified artifact. An invalid render must never
+    # overwrite an existing good video or leave a misleading target file.
+    # Stage in the destination directory so os.replace is same-filesystem.
+    with tempfile.NamedTemporaryFile(
+        prefix=f".{target.stem}.", suffix=target.suffix,
+        dir=target.parent, delete=False,
+    ) as staging_file:
+        staged = Path(staging_file.name)
+    try:
+        export_to_video(videos[0], str(staged), fps=plan.fps)
+        validate_video_artifact(
+            staged, width=plan.width, height=plan.height, fps=plan.fps,
+            expected_frames=plan.segment_frame_length,
+        )
+        # A playable 81-frame file may still be a frozen image.
+        inspect_frame_variation(staged, expected_frames=plan.segment_frame_length)
+        staged.replace(target)
+    finally:
+        staged.unlink(missing_ok=True)
     return target
