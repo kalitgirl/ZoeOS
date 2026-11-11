@@ -46,6 +46,17 @@
     lookTarget = {x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y))};
     return true;
   }
+  // Local-only gaze target: pointer coordinates never enter network requests,
+  // Chronicles or persisted character DNA.
+  function onPointerGaze(event) {
+    if (phase !== 'ready' || paused || suspended || document.hidden || reducedMedia.matches) return;
+    if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    setLookTarget((event.clientX - rect.left) / rect.width * 2 - 1,
+      (event.clientY - rect.top) / rect.height * 2 - 1);
+  }
+  function resetPointerGaze() { setLookTarget(0, 0); }
   const affect = () => moodSignals[mood] || moodSignals.calm;
   function setCharacterHints(value) {
     const policy = window.ZoeCharacterMotionPolicy;
@@ -379,7 +390,10 @@
   function destroy() {
     if (!alive() && phase !== 'failed') return;
     if (window.ZoeMeshRig && typeof window.ZoeMeshRig.destroy === 'function') window.ZoeMeshRig.destroy();
-    phase = 'disposed'; cleanup();
+    phase = 'disposed';
+    window.removeEventListener('pointermove', onPointerGaze);
+    window.removeEventListener('blur', resetPointerGaze);
+    cleanup();
     avatar.dataset.rig = 'static-fallback';
   }
   function start() {
@@ -468,6 +482,8 @@
     },
     destroy,
   };
+  window.addEventListener('pointermove', onPointerGaze, {passive: true});
+  window.addEventListener('blur', resetPointerGaze);
   window.addEventListener('pagehide', onPageHide);
   window.addEventListener('pageshow', onPageShow);
   document.addEventListener('visibilitychange', syncLoop);
