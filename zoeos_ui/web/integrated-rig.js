@@ -116,7 +116,11 @@
     } else gestureOffset = target;
     const pose = {...poseState};
     for (const key of Object.keys(target)) pose[key] = (pose[key] || 0) + gestureOffset[key];
-    renderer.draw(displayMotion || motionState, pose, {activity, time: clock, reducedMotion: reducedMedia.matches, layout: metrics});
+    // The retained painted runtime is now recovery-only. ZoeOS continues
+    // simulation, voice and hit testing while v5.10 owns the visible artwork.
+    if (!window.ZoeV510PrimaryReady) {
+      renderer.draw(displayMotion || motionState, pose, {activity, time: clock, reducedMotion: reducedMedia.matches, layout: metrics});
+    }
     updateAvatarHitTarget();
   }
   function resize() {

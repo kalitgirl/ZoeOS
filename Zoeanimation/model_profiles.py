@@ -50,9 +50,9 @@ def _catalog() -> dict:
                 raise ValueError("Invalid paired LoRA role")
             filename, relative = item.get("filename"), item.get("relative_path")
             if (
-                not isinstance(filename, str) or not filename or "/" in filename or "\\" in filename
+                not isinstance(filename, str) or not filename or "/" in filename or "\\" in filename or "\x00" in filename
                 or filename in {".", ".."} or not isinstance(relative, str) or not relative
-                or "\\" in relative or PurePosixPath(relative).is_absolute()
+                or "\\" in relative or "\x00" in relative or PurePosixPath(relative).is_absolute()
                 or any(part in {"", ".", ".."} for part in relative.split("/"))
                 or PurePosixPath(relative).name != filename
             ):

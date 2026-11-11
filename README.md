@@ -149,6 +149,13 @@ The Xcode target launches the same local `run_zoeos.py` backend and embeds the e
 
 ## Run ZoeOS
 
+The primary ChatBox supports [file, image and video attachments](docs/CHAT_MEDIA.md)
+through its paperclip, drag-and-drop and image paste. Zoe Animation Studio also
+has a [configurable ComfyUI Wan2.2 LightX2V executor](docs/WAN_RUNTIME.md), with
+validated video artifacts and real execution receipts when its backend is ready.
+Install or repair the video backend from **Settings → Video generation**;
+ZoeOS manages its local installation, background setup and automatic startup.
+
 Requires Python 3.10+ for the local shell.
 
 ```bash
@@ -346,7 +353,7 @@ Still to be connected or deepened:
 - native trainable Zoe TTS/VC model implementation behind the new ZoeVoiceGen runtime contract
 - voice-isolation and voice-conversion backend operations through the ChatBox
 - safe authorised-reference upload/file selection for browser Quick Clone
-- Zoe Animation Studio production execution from the ChatBox
+- additional Zoe Animation Studio backends beyond the connected Wan2.2/ComfyUI runtime
 - Live Web Research and Multimodal File Understanding production executors
 - richer phoneme/viseme timing for the avatar
 - a higher-detail artist-authored Live2D/Spine/Rive/3D character rig if authored assets later replace the current canonical mesh texture.

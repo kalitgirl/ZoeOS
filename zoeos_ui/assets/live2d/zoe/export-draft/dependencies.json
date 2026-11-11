@@ -1,0 +1,50 @@
+{
+  "build": {
+    "python": "3.12.14",
+    "numpy": "2.3.5",
+    "Pillow": "12.3.0",
+    "java": "OpenJDK 21.0.12.1; source-file JDK execution",
+    "moc3_writer": {
+      "repository": "https://github.com/enoughdrama/live2d-autorig-claude",
+      "commit": "9c21423559cd4dafebf4c4304f1b2dacdd9f7d31",
+      "license": "MIT",
+      "bundled": false
+    },
+    "umamo": {
+      "version": "0.4.0",
+      "source_commit": "bb482b162dd4c7e4b0ddf877ea4a77336cec31b1",
+      "url": "https://github.com/umamoorg/umamo/releases/download/v0.4.0/umamo-linux-x64-0.4.0.jar",
+      "sha256": "835fede75eea549e3eb96e271e62a73869daedc4d1f6ba2d7e8d822d38716a46",
+      "signed_checksum_verified": true,
+      "release_key_fingerprint": "67754C0DC58743270D574066F5499AE5C80A0F1C",
+      "license": "GPL-3.0",
+      "bundled": false
+    }
+  },
+  "qualification_only": {
+    "official_native_sdk": {
+      "version": "5-r.5",
+      "url": "https://cubism.live2d.com/sdk-native/bin/CubismSdkForNative-5-r.5.zip",
+      "archive_sha256": "7ff3a4bbc19c0a8728965aa522ab77eb11b252916453e68a8a78d3b71188bb12",
+      "core_version": "6.0.1",
+      "linux_x86_64_shared_core_sha256": "f741b043ae01a2821824412e3aa498b96564904fbf38cb40a9036f8372f3d77f",
+      "linux_x86_64_static_core_sha256": "56f20259bd6b552eacce75fbfb623e2678565287c8ccf1f6700678ecf0b044e0",
+      "license": "Live2D Proprietary Software License",
+      "bundled": false
+    },
+    "official_web_core": {
+      "version": "6.0.1",
+      "url": "https://cubism.live2d.com/sdk-web/core/live2dcubismcore.min.js",
+      "sha256": "8741f739779b5d5210872bd3d7d99f0f1e56e6c87409e7d26d6bb4b80aa1ef47",
+      "license": "Live2D Proprietary Software License",
+      "bundled": false
+    },
+    "purism_core": {
+      "repository": "https://github.com/SakuraMotion/PurismCore",
+      "commit": "1069334965522df5d0b791e97f01e26b19c45456",
+      "license": "MIT",
+      "initial_probe_only": true,
+      "bundled": false
+    }
+  }
+}
