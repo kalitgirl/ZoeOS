@@ -71,6 +71,27 @@ class RealDecodeTests(unittest.TestCase):
         self.assertEqual(metadata["decoded_frames"], 81)
         self.assertAlmostEqual(metadata["duration_seconds"], 81 / 24, places=2)
 
+    def test_real_portrait_video_preserves_source_aspect_at_target_area(self):
+        # Image 1080x1920 gives a 9:16 portrait output, rather than the
+        # literal 160x240 target-area settings; validates the real decoder.
+        target = Path(self.temp.name) / "portrait-81.mp4"
+        command = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
+            "-f", "lavfi", "-i", "testsrc2=s=144x256:r=24",
+            "-frames:v", "81", "-an", "-c:v", "libx264",
+            "-pix_fmt", "yuv420p", "-y", str(target),
+        ]
+        response = subprocess.run(
+            command, capture_output=True, text=True, timeout=30, check=False,
+        )
+        self.assertEqual(response.returncode, 0, response.stderr[:500])
+        metadata = validate_video_artifact(
+            target, width=160, height=240, fps=24,
+            expected_frames=81, reference_size=(1080, 1920),
+        )
+        self.assertEqual((metadata["width"], metadata["height"]), (144, 256))
+        self.assertEqual(metadata["decoded_frames"], 81)
+
     def test_real_mp4_wrong_dimensions_fail(self):
         with self.assertRaisesRegex(VideoArtifactError, "dimensions"):
             validate_video_artifact(self.path, width=128, height=64, fps=24)
