@@ -104,7 +104,9 @@ class CudaOffloadContractTests(unittest.TestCase):
             "Zoeanimation.adapters.wan_animate_2.executor.validate_video_artifact"
         ) as decode, patch(
             "Zoeanimation.adapters.wan_animate_2.executor.inspect_frame_variation"
-        ) as variation:
+        ) as variation, patch(
+            "Zoeanimation.adapters.wan_animate_2.executor.validate_inputs"
+        ) as source_check:
             result = execute_plan(
                 self.plan, self.output, device="cuda", confirm_model_load=True,
             )
@@ -124,6 +126,10 @@ class CudaOffloadContractTests(unittest.TestCase):
         self.assertEqual(generation["segment_frame_length"], 81)
         self.assertTrue(decode.called)
         self.assertTrue(variation.called)
+        source_check.assert_called_once_with(
+            Path(self.plan.reference_image), Path(self.plan.driving_video),
+            required_frames=81,
+        )
 
     def test_unsupported_bf16_fails_before_loading_checkpoint(self):
         calls, modules = self._fake_modules(bf16=False)
@@ -136,9 +142,25 @@ class CudaOffloadContractTests(unittest.TestCase):
         self.assertFalse(calls)
         self.assertFalse(self.output.exists())
 
+    def test_invalid_source_rejected_before_model_load(self):
+        calls, modules = self._fake_modules()
+        with patch.dict(sys.modules, modules), patch(
+            "Zoeanimation.adapters.wan_animate_2.executor.validate_inputs",
+            side_effect=RuntimeError("driving media invalid"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "driving media invalid"):
+                execute_plan(
+                    self.plan, self.output, device="cuda",
+                    confirm_model_load=True,
+                )
+        self.assertFalse(calls, "model must not load with invalid media")
+        self.assertFalse(self.output.exists())
+
     def test_missing_offload_api_fails_without_export(self):
         calls, modules = self._fake_modules(missing_offload=True)
-        with patch.dict(sys.modules, modules):
+        with patch.dict(sys.modules, modules), patch(
+            "Zoeanimation.adapters.wan_animate_2.executor.validate_inputs"
+        ):
             with self.assertRaisesRegex(RuntimeError, "offload/compilation API"):
                 execute_plan(
                     self.plan, self.output, device="cuda",
