@@ -12,7 +12,7 @@ test('full body keeps 700x1000 proportions at the original Zoe hit target',()=>{
  assert.equal(runtime.fitRect(null,1200,900),null);
  assert.equal(runtime.fitRect({left:1,top:1,width:0,height:3},1200,900),null);
  const constrained=runtime.fitRect({left:100,top:20,width:300,height:300},95,500);
- assert.equal(constrained.width,95);
+ assert.ok(Math.abs(constrained.width-95)<1e-9);
  assert.ok(constrained.scale>0);
  assert.ok(Math.abs(constrained.height - 95 * 1000 / 700) < 1e-9);
  assert.ok(Math.abs(constrained.top + constrained.height - 320) < 1e-9,
