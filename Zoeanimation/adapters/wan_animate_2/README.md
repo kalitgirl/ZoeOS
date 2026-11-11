@@ -183,3 +183,22 @@ missing/partial local model cache, Diffusers versions and fail-closed status.
 render blocking. GitHub Actions on this PR and unrelated `main` continue to
 fail at job startup (zero steps/no runner), so the new tests cannot yet be
 claimed as passing in CI.
+
+## Validate Zoe source media before loading a checkpoint
+
+The CUDA executor now calls `input_validation.validate_inputs()` before
+`ModularPipeline.from_pretrained()`. Using **real** FFmpeg/ffprobe decoding,
+the check requires a decodable reference image and a driving video with at
+least the requested segment length (81 decoded frames by default). It checks
+that the driving-video FPS is positive, validates image/video dimensions, and
+rejects corrupt, missing, or truncated inputs. No inference, downloads, or
+output-file changes occur during this check. Non-CUDA execution is still
+experimental and does not use this CUDA-specific guard.
+
+Six real FFmpeg regression tests were independently run in a local scratch
+environment on 2026-11-11: **6/6 passed**, including correct 81-frame footage,
+80-frame rejection, corrupt image/video, missing input, and missing FFmpeg.
+The matching tests were added to
+`tests/test_wan_animate_2_input_validation.py`; CUDA mocking tests also
+assert the validation runs before model loading. These observations are
+**not** a full repository CI run or proof of Zoe GPU animation.
