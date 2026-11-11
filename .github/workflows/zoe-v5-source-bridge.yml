@@ -1,0 +1,27 @@
+name: Zoe v5 artwork source bridge
+on:
+  pull_request:
+    paths:
+      - 'scripts/import_zoe_v5_source_assets.py'
+      - 'tests/test_zoe_v5_source_bridge.py'
+      - '.github/workflows/zoe-v5-source-bridge.yml'
+      - 'docs/architecture/ZOE_V5_SOURCE_BRIDGE.md'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/import_zoe_v5_source_assets.py'
+      - 'tests/test_zoe_v5_source_bridge.py'
+      - '.github/workflows/zoe-v5-source-bridge.yml'
+permissions:
+  contents: read
+jobs:
+  source-import-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile scripts/import_zoe_v5_source_assets.py
+      - run: python -m unittest discover -s tests -p 'test_zoe_v5_source_bridge.py' -v

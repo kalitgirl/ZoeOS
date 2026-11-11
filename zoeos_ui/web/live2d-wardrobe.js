@@ -1,0 +1,218 @@
+/* Renderer-neutral wardrobe transactions, not a clothing artwork generator.
+ * Catalog bindings and resource records must come from the actual imported
+ * model and decoded artwork/motions. Core part IDs alone cannot establish that
+ * artwork is independent or that hidden skin has been painted; those metadata
+ * declarations require authoring review. This module never loads or draws art.
+ */
+(function(root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.ZoeLive2DWardrobe = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function() {
+  'use strict';
+  const SLOTS = Object.freeze(['upper_outer', 'upper_mid', 'upper_inner', 'lower_outer',
+    'lower_inner', 'headwear', 'eyewear', 'footwear_outer', 'footwear_inner', 'handwear', 'neckwear']);
+  const SLOT_GROUPS = Object.freeze([['upper_inner', 'upper_mid', 'upper_outer'],
+    ['lower_inner', 'lower_outer'], ['footwear_inner', 'footwear_outer']]);
+  const ACTIONS = Object.freeze({wearable: ['put_on', 'take_off'], equipment: ['show', 'stow']});
+  const copy = value => JSON.parse(JSON.stringify(value));
+  const fail = reason => { throw new TypeError(`invalid_live2d_wardrobe:${reason}`); };
+  const record = value => value && typeof value === 'object' && !Array.isArray(value);
+  const id = value => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9_-]*$/.test(value);
+  function ids(values, label) {
+    if (!Array.isArray(values) || values.some(value => !id(value)) || new Set(values).size !== values.length) fail(label);
+    return new Set(values);
+  }
+  function mapped(values, label) {
+    if (!Array.isArray(values)) fail(label);
+    const result = new Map();
+    for (const value of values) {
+      if (!record(value) || !id(value.id) || result.has(value.id)) fail(label);
+      result.set(value.id, value);
+    }
+    return result;
+  }
+  function validateCatalog(catalog, resources) {
+    if (!record(catalog) || catalog.schema_version !== 1 || !id(catalog.model_id) || !id(catalog.identity_id)
+      || !record(catalog.bindings) || !record(resources)) fail('schema');
+    if (resources.model_id !== catalog.model_id || resources.identity_id !== catalog.identity_id) fail('model_identity');
+    const actual = ids(resources.actualPartIds, 'actual_parts');
+    const loaded = ids(resources.loadedArtworkPartIds, 'loaded_artwork');
+    const parameters = ids(resources.actualParameterIds, 'actual_parameters');
+    if ([...loaded].some(part => !actual.has(part))) fail('loaded_unknown_part');
+    const protectedParameters = ids(catalog.base_opacity_parameter_ids, 'base_opacity_parameters');
+    if ([...protectedParameters].some(parameter => !parameters.has(parameter))) fail('protected_unknown_parameter');
+    const parts = mapped(catalog.bindings.parts, 'parts');
+    if (parts.size !== actual.size || [...actual].some(part => !parts.has(part))) fail('unclassified_model_part');
+    const attachments = mapped(catalog.attachments, 'attachments');
+    const items = mapped(catalog.items, 'items');
+    const motions = mapped(resources.motions, 'motions');
+    const base = new Set();
+    for (const part of parts.values()) {
+      if (!actual.has(part.id)) fail('part_absent_from_model');
+      if (part.model_id !== catalog.model_id || part.identity_id !== catalog.identity_id) fail('part_identity');
+      if (!['base', 'overlay', 'equipment'].includes(part.kind) || !Number.isFinite(part.draw_order)) fail('part_metadata');
+      if (part.kind === 'base') base.add(part.id);
+      else if (part.independent !== true || part.contains_base_skin !== false) fail('fused_or_unreviewed_art');
+    }
+    if (!base.size) fail('missing_base');
+    if ([...base].some(part => !loaded.has(part))) fail('base_art_not_loaded');
+    for (const attachment of attachments.values()) {
+      if (!base.has(attachment.part_id)) fail('attachment_requires_base_part');
+    }
+    for (const part of parts.values()) {
+      if (part.attachment_id !== undefined && part.attachment_id !== null && !attachments.has(part.attachment_id)) fail('unknown_attachment');
+      if (part.kind === 'equipment' && !attachments.has(part.attachment_id)) fail('equipment_requires_attachment');
+      if (part.kind === 'overlay') {
+        const covers = ids(part.covers_base_part_ids, 'covered_base_parts');
+        if (!covers.size || [...covers].some(target => !base.has(target)
+          || part.draw_order <= parts.get(target).draw_order)) fail('overlay_draw_order');
+      }
+    }
+    const owners = new Map();
+    for (const item of items.values()) {
+      if (!Object.hasOwn(ACTIONS, item.kind) || item.model_id !== catalog.model_id
+        || item.identity_id !== catalog.identity_id || !record(item.motions)) fail('item_metadata');
+      if (item.kind === 'wearable' ? !SLOTS.includes(item.slot) : item.slot !== 'equipment') fail('item_slot');
+      const itemParts = ids(item.part_ids, 'item_parts');
+      if (!itemParts.size || [...itemParts].some(part => !parts.has(part)
+        || parts.get(part).kind !== (item.kind === 'wearable' ? 'overlay' : 'equipment'))) fail('item_part_kind');
+      if (Object.keys(item.motions).some(action => !ACTIONS[item.kind].includes(action))) fail('item_motion_action');
+      for (const motion of Object.values(item.motions)) if (!id(motion)) fail('item_motion_id');
+      for (const part of itemParts) {
+        const previous = owners.get(part);
+        if (previous && (item.kind === 'equipment' || previous.slot !== item.slot)) fail('shared_concurrent_part');
+        owners.set(part, item);
+      }
+    }
+    // Garments covering the same base surface must retain their inner-to-outer
+    // stacking, even when two items have different numbers of meshes.
+    for (const group of SLOT_GROUPS) for (const inner of items.values()) for (const outer of items.values()) {
+      const low = group.indexOf(inner.slot), high = group.indexOf(outer.slot);
+      if (inner.kind !== 'wearable' || outer.kind !== 'wearable' || low < 0 || high <= low) continue;
+      for (const aId of inner.part_ids) for (const bId of outer.part_ids) {
+        const a = parts.get(aId), b = parts.get(bId);
+        if (a.covers_base_part_ids.some(target => b.covers_base_part_ids.includes(target))
+          && a.draw_order >= b.draw_order) fail('garment_stack_order');
+      }
+    }
+    for (const motion of motions.values()) {
+      if (motion.model_id !== catalog.model_id || motion.identity_id !== catalog.identity_id) fail('motion_identity');
+      if (!Number.isFinite(motion.duration) || motion.duration <= 0) fail('motion_duration');
+      for (const field of ['part_opacity_ids', 'part_visibility_ids', 'parameter_ids']) ids(motion[field], `motion_${field}`);
+      if (motion.part_opacity_ids.concat(motion.part_visibility_ids).some(part => !actual.has(part))
+        || motion.parameter_ids.some(parameter => !parameters.has(parameter))) fail('motion_unknown_target');
+    }
+    return catalog;
+  }
+  function createController(catalog, resources) {
+    validateCatalog(catalog, resources);
+    // Copy once at the boundary so callers cannot rewrite an in-flight catalog.
+    catalog = copy(catalog); resources = copy(resources);
+    const parts = new Map(catalog.bindings.parts.map(part => [part.id, part]));
+    const items = new Map(catalog.items.map(item => [item.id, item]));
+    const motions = new Map(resources.motions.map(motion => [motion.id, motion]));
+    const loaded = new Set(resources.loadedArtworkPartIds);
+    const protectedParameters = new Set(catalog.base_opacity_parameter_ids);
+    const base = [...parts.values()].filter(part => part.kind === 'base');
+    const slots = Object.fromEntries(SLOTS.map(slot => [slot, null]));
+    const shown = new Set();
+    let transition = null, revision = 0, nextToken = 1;
+    const blocked = (error, blockers = [error]) => ({ok: false, error, blockers: [...blockers]});
+    function availability(item, action) {
+      const blockers = [];
+      for (const part of item.part_ids) if (!loaded.has(part)) blockers.push(`artwork_not_loaded:${part}`);
+      const motionId = item.motions[action], motion = motions.get(motionId);
+      if (!motion) blockers.push(`authored_motion_not_loaded:${action}`);
+      else {
+        if (motion.base_parts_unchanged !== true) blockers.push(`base_preservation_unreviewed:${motion.id}`);
+        if (motion.part_opacity_ids.concat(motion.part_visibility_ids).some(part => parts.get(part)?.kind === 'base')
+          || motion.parameter_ids.some(parameter => protectedParameters.has(parameter))) blockers.push(`motion_changes_base:${motion.id}`);
+        if (motion.part_opacity_ids.concat(motion.part_visibility_ids).some(part => !item.part_ids.includes(part))) blockers.push(`motion_changes_other_item:${motion.id}`);
+      }
+      return blockers;
+    }
+    function prepare(command) {
+      if (!record(command) || Object.keys(command).some(key => !['action', 'item_id'].includes(key))) return blocked('invalid_command');
+      const item = items.get(command.item_id);
+      if (!item) return blocked('unknown_item');
+      if (!ACTIONS[item.kind].includes(command.action)) return blocked('invalid_action_for_item');
+      const blockers = availability(item, command.action);
+      if (blockers.length) return blocked('unavailable', blockers);
+      if (command.action === 'put_on' && slots[item.slot] !== null) return blocked('slot_occupied');
+      if (command.action === 'take_off' && slots[item.slot] !== item.id) return blocked('item_not_worn');
+      if (command.action === 'show' && shown.has(item.id)) return blocked('equipment_already_shown');
+      if (command.action === 'stow' && !shown.has(item.id)) return blocked('equipment_not_shown');
+      if (command.action === 'show') {
+        const anchors = new Set(item.part_ids.map(part => parts.get(part).attachment_id));
+        for (const current of shown) if (items.get(current).part_ids.some(part => anchors.has(parts.get(part).attachment_id))) return blocked('attachment_occupied');
+      }
+      return {ok: true, item, motion: motions.get(item.motions[command.action])};
+    }
+    function start(command, prepared) {
+      transition = {token: nextToken++, action: command.action, item_id: prepared.item.id,
+        motion_id: prepared.motion.id, duration: prepared.motion.duration, elapsed: 0, status: 'playing'};
+      return {ok: true, transition: copy(transition)};
+    }
+    function snapshot() {
+      return {model_id: catalog.model_id, identity_id: catalog.identity_id, revision,
+        slots: {...slots}, equipment: [...shown].sort(), transition: transition ? copy(transition) : null};
+    }
+    function composition() {
+      const selected = Object.values(slots).filter(Boolean).concat([...shown]);
+      const result = base.map(part => ({id: part.id, kind: 'base', draw_order: part.draw_order, visible: true, opacity: 1}));
+      for (const itemId of selected) {
+        const item = items.get(itemId);
+        for (const partId of item.part_ids) {
+          const part = parts.get(partId);
+          result.push({id: part.id, kind: part.kind, item_id: itemId, slot: item.slot,
+            draw_order: part.draw_order, attachment_id: part.attachment_id ?? null, visible: true, opacity: 1});
+        }
+      }
+      result.sort((a, b) => a.draw_order - b.draw_order || a.id.localeCompare(b.id));
+      return {model_id: catalog.model_id, identity_id: catalog.identity_id, parts: result};
+    }
+    return {
+      snapshot, composition,
+      capabilities() {
+        return [...items.values()].map(item => ({id: item.id, kind: item.kind, slot: item.slot,
+          actions: Object.fromEntries(ACTIONS[item.kind].map(action => {
+            const blockers = availability(item, action); return [action, {available: blockers.length === 0, blockers}];
+          }))}));
+      },
+      begin(command) {
+        if (transition) return blocked('transition_active');
+        const prepared = prepare(command); return prepared.ok ? start(command, prepared) : prepared;
+      },
+      advance(seconds) {
+        if (!Number.isFinite(seconds) || seconds < 0) return blocked('invalid_delta');
+        if (!transition) return blocked('no_transition');
+        transition.elapsed = Math.min(transition.duration, transition.elapsed + seconds);
+        if (transition.elapsed === transition.duration) transition.status = 'awaiting_completion';
+        return {ok: true, transition: copy(transition)};
+      },
+      complete(token, motionId) {
+        if (!transition || transition.token !== token || transition.motion_id !== motionId) return blocked('stale_motion_completion');
+        if (transition.status !== 'awaiting_completion') return blocked('motion_not_finished');
+        const item = items.get(transition.item_id);
+        if (transition.action === 'put_on') slots[item.slot] = item.id;
+        else if (transition.action === 'take_off') slots[item.slot] = null;
+        else if (transition.action === 'show') shown.add(item.id);
+        else shown.delete(item.id);
+        transition = null; revision++;
+        return {ok: true, state: snapshot()};
+      },
+      cancel(token) {
+        if (!transition || transition.token !== token) return blocked('stale_transition');
+        transition = null;
+        return {ok: true, state: snapshot()};
+      },
+      interrupt(command) {
+        const prepared = prepare(command);
+        if (!prepared.ok) return prepared; // Invalid replacements retain the current transaction.
+        const interrupted = transition?.token ?? null;
+        return {...start(command, prepared), interrupted};
+      },
+    };
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController});
+});

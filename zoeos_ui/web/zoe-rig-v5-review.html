@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zoe Rig v5.00.00 — experimental motion review</title>
+<style>
+html,body{height:100%;margin:0;font:14px system-ui;background:#201b2b;color:white}
+header{padding:.75rem 1rem}header p{margin:.3rem 0}a{color:#e8b9ff}button{padding:.4rem .7rem;cursor:pointer}#zoeV5ConnectionStatus{margin-left:.8rem}
+iframe{width:100%;height:calc(100% - 140px);border:0;background:#eee6f2}
+</style></head><body>
+<header><strong>Zoe Rig v5.00.00 — experimental preview</strong>
+<p>Not the active ZoeOS avatar. Walking, joints, facial movement and likeness still require visual approval.</p>
+<p><a href="/" target="_blank" rel="noopener">Open the main ZoeOS interface</a> and leave it running in another tab to test its actual movement state here.</p>
+<button type="button" id="zoeV5Connect">Connect to running ZoeOS</button><span id="zoeV5ConnectionStatus" role="status" aria-live="polite">Disconnected. The original manual review controls remain available.</span>
+</header>
+<iframe id="zoeV5Preview" sandbox="allow-scripts" title="Zoe Rig v5 walking review" src="/assets/experimental/zoe-rig-v5/preview.html"></iframe>
+<script src="/web/zoe-v5-motion-bridge.js"></script>
+<script src="/web/zoe-v5-review-controller.js"></script>
+</body></html>

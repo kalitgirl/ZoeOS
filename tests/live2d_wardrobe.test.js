@@ -1,0 +1,234 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const {SLOTS, validateCatalog, createController} = require('../zoeos_ui/web/live2d-wardrobe.js');
+
+// Numeric metadata fixtures exercise transactions only. They are not shipped
+// clothing, image files, Cubism exports or claims of production availability.
+function fixture() {
+  const model_id = 'TestModel1', identity_id = 'TestIdentity1';
+  const part = (n, kind, order, extra = {}) => ({id: `TestPart${n}`, kind, model_id, identity_id,
+    draw_order: order, independent: true, contains_base_skin: kind === 'base', ...extra});
+  const parts = [part(1, 'base', 0), part(2, 'base', 5),
+    part(3, 'overlay', 20, {covers_base_part_ids: ['TestPart1']}),
+    part(4, 'overlay', 30, {covers_base_part_ids: ['TestPart1']}),
+    part(5, 'overlay', 40, {covers_base_part_ids: ['TestPart1']}),
+    part(6, 'equipment', 50, {attachment_id: 'TestAttachment1'}),
+    part(7, 'equipment', 60, {attachment_id: 'TestAttachment1'})];
+  const item = (n, kind, slot, partNumber, motionNumber) => ({id: `TestItem${n}`, kind, slot, model_id, identity_id,
+    part_ids: [`TestPart${partNumber}`], motions: kind === 'wearable'
+      ? {put_on: `TestMotion${motionNumber}`, take_off: `TestMotion${motionNumber + 1}`}
+      : {show: `TestMotion${motionNumber}`, stow: `TestMotion${motionNumber + 1}`}});
+  const items = [item(1, 'wearable', 'upper_inner', 3, 1), item(2, 'wearable', 'upper_mid', 4, 3),
+    item(3, 'wearable', 'upper_outer', 5, 5), item(4, 'equipment', 'equipment', 6, 7),
+    item(5, 'equipment', 'equipment', 7, 9)];
+  const motions = items.flatMap(value => Object.values(value.motions).map(motionId => ({id: motionId,
+    model_id, identity_id, duration: 2, base_parts_unchanged: true,
+    part_opacity_ids: [...value.part_ids], part_visibility_ids: [], parameter_ids: ['TestParameter2']})));
+  return {
+    catalog: {schema_version: 1, model_id, identity_id, bindings: {parts},
+      base_opacity_parameter_ids: ['TestParameter1'],
+      attachments: [{id: 'TestAttachment1', part_id: 'TestPart2'}], items},
+    resources: {model_id, identity_id, actualPartIds: parts.map(value => value.id),
+      loadedArtworkPartIds: parts.map(value => value.id), actualParameterIds: ['TestParameter1', 'TestParameter2'], motions},
+  };
+}
+function controller(input = fixture()) { return createController(input.catalog, input.resources); }
+function finish(subject, action, item_id) {
+  const started = subject.begin({action, item_id}); assert.equal(started.ok, true);
+  subject.advance(started.transition.duration);
+  const result = subject.complete(started.transition.token, started.transition.motion_id);
+  assert.equal(result.ok, true); return result;
+}
+function basePlan(subject) { return subject.composition().parts.filter(part => part.kind === 'base'); }
+
+test('all requested independent wearable slots exist and an empty real catalog offers no invented items', () => {
+  assert.deepEqual([...SLOTS], ['upper_outer', 'upper_mid', 'upper_inner', 'lower_outer', 'lower_inner',
+    'headwear', 'eyewear', 'footwear_outer', 'footwear_inner', 'handwear', 'neckwear']);
+  const input = fixture(); input.catalog.items = [];
+  input.resources.motions = [];
+  const subject = controller(input);
+  assert.deepEqual(subject.capabilities(), []);
+  assert.equal(subject.begin({action: 'put_on', item_id: 'TestItem1'}).error, 'unknown_item');
+  assert.equal(subject.composition().parts.length, 2);
+});
+
+test('loaded numeric metadata binds to enumerated model IDs', () => {
+  const input = fixture(); assert.equal(validateCatalog(input.catalog, input.resources), input.catalog);
+  assert.ok(controller(input).capabilities().every(item => Object.values(item.actions).every(action => action.available)));
+});
+
+for (const [name, mutate] of [
+  ['a different model', input => { input.resources.model_id = 'DifferentModel'; }],
+  ['a different identity', input => { input.resources.identity_id = 'DifferentIdentity'; }],
+  ['an absent Core part', input => { input.resources.actualPartIds.pop(); input.resources.loadedArtworkPartIds.pop(); }],
+  ['an unclassified actual Core part', input => { input.catalog.bindings.parts.shift(); }],
+  ['fused wearable skin', input => { input.catalog.bindings.parts[2].contains_base_skin = true; }],
+  ['unreviewed overlay independence', input => { delete input.catalog.bindings.parts[2].independent; }],
+  ['an unloaded base part', input => { input.resources.loadedArtworkPartIds.shift(); }],
+  ['a wrong-model overlay', input => { input.catalog.bindings.parts[2].model_id = 'DifferentModel'; }],
+  ['a wrong-identity item', input => { input.catalog.items[0].identity_id = 'DifferentIdentity'; }],
+  ['a wrong-model motion', input => { input.resources.motions[0].model_id = 'DifferentModel'; }],
+  ['a clothing item that hides a base part', input => { input.catalog.items[0].part_ids = ['TestPart1']; }],
+  ['a nonexistent attachment', input => { input.catalog.bindings.parts[5].attachment_id = 'MissingAttachment'; }],
+  ['an attachment on removable clothing', input => { input.catalog.attachments[0].part_id = 'TestPart3'; }],
+  ['equipment without an attachment', input => { delete input.catalog.bindings.parts[5].attachment_id; }],
+  ['an overlay below its underlying skin', input => { input.catalog.bindings.parts[2].draw_order = -1; }],
+  ['an outer garment below an inner garment', input => { input.catalog.bindings.parts[4].draw_order = 15; }],
+  ['an overlay covering missing skin', input => { input.catalog.bindings.parts[2].covers_base_part_ids = ['MissingPart']; }],
+  ['a motion targeting an absent parameter', input => { input.resources.motions[0].parameter_ids = ['MissingParameter']; }],
+  ['a nonfinite motion duration', input => { input.resources.motions[0].duration = Infinity; }],
+  ['a motion targeting an absent part', input => { input.resources.motions[0].part_opacity_ids = ['MissingPart']; }],
+  ['duplicate actual IDs', input => { input.resources.actualPartIds.push('TestPart1'); }],
+  ['shared parts in simultaneously wearable slots', input => { input.catalog.items[1].part_ids = ['TestPart3']; }],
+]) {
+  test(`catalog rejects ${name}`, () => {
+    const input = fixture(); mutate(input); assert.throws(() => controller(input), /invalid_live2d_wardrobe/);
+  });
+}
+
+test('unloaded wearable artwork is unavailable without changing committed state or manufacturing art', () => {
+  const input = fixture(); input.resources.loadedArtworkPartIds = input.resources.loadedArtworkPartIds.filter(part => part !== 'TestPart3');
+  const subject = controller(input), before = subject.snapshot();
+  const result = subject.begin({action: 'put_on', item_id: 'TestItem1'});
+  assert.deepEqual(result.blockers, ['artwork_not_loaded:TestPart3']);
+  assert.deepEqual(subject.snapshot(), before);
+  assert.equal(subject.capabilities()[0].actions.put_on.available, false);
+});
+
+test('every operation needs its own loaded authored motion', () => {
+  const input = fixture(); delete input.catalog.items[0].motions.put_on;
+  const subject = controller(input);
+  assert.deepEqual(subject.begin({action: 'put_on', item_id: 'TestItem1'}).blockers,
+    ['authored_motion_not_loaded:put_on']);
+  assert.equal(subject.capabilities()[0].actions.put_on.available, false);
+  assert.equal(subject.capabilities()[0].actions.take_off.available, true);
+});
+
+for (const [name, mutate, reason] of [
+  ['direct base opacity', motion => { motion.part_opacity_ids = ['TestPart1']; }, 'motion_changes_base'],
+  ['direct base visibility', motion => { motion.part_visibility_ids = ['TestPart2']; }, 'motion_changes_base'],
+  ['an authored base-opacity parameter', motion => { motion.parameter_ids = ['TestParameter1']; }, 'motion_changes_base'],
+  ['a different item', motion => { motion.part_opacity_ids = ['TestPart4']; }, 'motion_changes_other_item'],
+  ['unreviewed underlying skin preservation', motion => { delete motion.base_parts_unchanged; }, 'base_preservation_unreviewed'],
+]) {
+  test(`motion gate refuses ${name}`, () => {
+    const input = fixture(); mutate(input.resources.motions[0]);
+    const subject = controller(input), before = subject.snapshot();
+    const result = subject.begin({action: 'put_on', item_id: 'TestItem1'});
+    assert.equal(result.ok, false); assert.ok(result.blockers.some(value => value.startsWith(reason)));
+    assert.deepEqual(subject.snapshot(), before);
+  });
+}
+
+test('wardrobe transitions commit only after elapsed duration and a matching completion receipt', () => {
+  const subject = controller();
+  const started = subject.begin({action: 'put_on', item_id: 'TestItem1'});
+  assert.equal(subject.snapshot().slots.upper_inner, null);
+  assert.equal(subject.complete(started.transition.token, started.transition.motion_id).error, 'motion_not_finished');
+  subject.advance(1.5);
+  assert.equal(subject.snapshot().slots.upper_inner, null);
+  subject.advance(.5);
+  assert.equal(subject.snapshot().transition.status, 'awaiting_completion');
+  assert.equal(subject.snapshot().slots.upper_inner, null);
+  assert.equal(subject.complete(started.transition.token, 'DifferentMotion').error, 'stale_motion_completion');
+  assert.equal(subject.complete(started.transition.token, started.transition.motion_id).ok, true);
+  assert.equal(subject.snapshot().slots.upper_inner, 'TestItem1');
+  assert.equal(subject.snapshot().revision, 1);
+});
+
+test('wearing and removing all three upper layers preserves every underlying base part and their opacity', () => {
+  const subject = controller(), skin = basePlan(subject);
+  for (const item of ['TestItem1', 'TestItem2', 'TestItem3']) finish(subject, 'put_on', item);
+  assert.deepEqual(subject.composition().parts.map(part => part.id), ['TestPart1', 'TestPart2', 'TestPart3', 'TestPart4', 'TestPart5']);
+  assert.deepEqual(basePlan(subject), skin);
+  finish(subject, 'take_off', 'TestItem2');
+  assert.deepEqual(subject.composition().parts.map(part => part.id), ['TestPart1', 'TestPart2', 'TestPart3', 'TestPart5']);
+  assert.deepEqual(basePlan(subject), skin);
+  finish(subject, 'take_off', 'TestItem3'); finish(subject, 'take_off', 'TestItem1');
+  assert.deepEqual(subject.composition().parts, skin);
+  assert.ok(skin.every(part => part.visible && part.opacity === 1));
+});
+
+test('occupied slots cannot silently replace an item or start a second simultaneous transition', () => {
+  const subject = controller(); finish(subject, 'put_on', 'TestItem1');
+  const before = subject.snapshot();
+  assert.equal(subject.begin({action: 'put_on', item_id: 'TestItem1'}).error, 'slot_occupied');
+  assert.deepEqual(subject.snapshot(), before);
+  subject.begin({action: 'put_on', item_id: 'TestItem2'});
+  const pending = subject.snapshot();
+  assert.equal(subject.begin({action: 'take_off', item_id: 'TestItem1'}).error, 'transition_active');
+  assert.deepEqual(subject.snapshot(), pending);
+});
+
+test('cancelling removal restores the worn item, and stale completion cannot remove it', () => {
+  const subject = controller(); finish(subject, 'put_on', 'TestItem1');
+  const skin = basePlan(subject), committed = subject.snapshot();
+  const started = subject.begin({action: 'take_off', item_id: 'TestItem1'});
+  subject.advance(1); assert.equal(subject.snapshot().slots.upper_inner, 'TestItem1');
+  assert.equal(subject.cancel(started.transition.token).ok, true);
+  assert.deepEqual(subject.snapshot(), committed);
+  assert.equal(subject.complete(started.transition.token, started.transition.motion_id).error, 'stale_motion_completion');
+  assert.deepEqual(basePlan(subject), skin);
+});
+
+test('interruption discards the pending item while preserving previously committed clothes', () => {
+  const subject = controller(); finish(subject, 'put_on', 'TestItem1');
+  const original = subject.begin({action: 'put_on', item_id: 'TestItem2'}); subject.advance(1);
+  const replacement = subject.interrupt({action: 'put_on', item_id: 'TestItem3'});
+  assert.equal(replacement.interrupted, original.transition.token);
+  assert.equal(subject.snapshot().slots.upper_inner, 'TestItem1');
+  assert.equal(subject.snapshot().slots.upper_mid, null);
+  assert.equal(subject.complete(original.transition.token, original.transition.motion_id).ok, false);
+  subject.advance(2); subject.complete(replacement.transition.token, replacement.transition.motion_id);
+  assert.equal(subject.snapshot().slots.upper_outer, 'TestItem3');
+});
+
+test('an unavailable interruption leaves a valid in-flight transaction intact', () => {
+  const subject = controller(); subject.begin({action: 'put_on', item_id: 'TestItem1'}); subject.advance(.5);
+  const before = subject.snapshot();
+  assert.equal(subject.interrupt({action: 'show', item_id: 'MissingItem'}).ok, false);
+  assert.deepEqual(subject.snapshot(), before);
+});
+
+test('equipment uses authored show/stow motions and cannot share an occupied hand attachment', () => {
+  const subject = controller(), skin = basePlan(subject);
+  finish(subject, 'show', 'TestItem4');
+  assert.deepEqual(subject.snapshot().equipment, ['TestItem4']);
+  const equipment = subject.composition().parts.find(part => part.kind === 'equipment');
+  assert.equal(equipment.attachment_id, 'TestAttachment1');
+  const before = subject.snapshot();
+  assert.equal(subject.begin({action: 'show', item_id: 'TestItem5'}).error, 'attachment_occupied');
+  assert.deepEqual(subject.snapshot(), before);
+  finish(subject, 'stow', 'TestItem4'); finish(subject, 'show', 'TestItem5');
+  assert.deepEqual(subject.snapshot().equipment, ['TestItem5']);
+  assert.deepEqual(basePlan(subject), skin);
+});
+
+test('invalid requests, deltas and cancellation tokens cannot mutate the transaction', () => {
+  const subject = controller(); subject.begin({action: 'put_on', item_id: 'TestItem1'});
+  const before = subject.snapshot();
+  for (const delta of [-1, Infinity, NaN, '1']) assert.equal(subject.advance(delta).ok, false);
+  assert.equal(subject.cancel(-1).ok, false);
+  assert.deepEqual(subject.snapshot(), before);
+  subject.cancel(before.transition.token);
+  for (const command of [null, [], {action: 'show', item_id: 'TestItem1'},
+    {action: 'put_on', item_id: 'TestItem1', baseVisible: false}]) assert.equal(subject.begin(command).ok, false);
+});
+
+test('callers cannot modify input metadata, snapshots or composition plans to change identity or hide skin', () => {
+  const input = fixture(), subject = controller(input);
+  input.catalog.bindings.parts[0].draw_order = -100;
+  input.catalog.items[0].slot = 'upper_outer'; input.resources.motions[0].duration = 100;
+  const started = subject.begin({action: 'put_on', item_id: 'TestItem1'});
+  assert.equal(started.transition.duration, 2); started.transition.token = -1;
+  const snapshot = subject.snapshot(); snapshot.transition.elapsed = 2; snapshot.slots.upper_inner = 'Changed';
+  const plan = subject.composition(); plan.parts[0].visible = false; plan.parts[0].opacity = 0;
+  assert.equal(subject.snapshot().transition.elapsed, 0);
+  assert.equal(subject.snapshot().slots.upper_inner, null);
+  assert.equal(subject.composition().parts[0].draw_order, 0);
+  assert.ok(basePlan(subject).every(part => part.visible && part.opacity === 1));
+  subject.advance(2); subject.complete(subject.snapshot().transition.token, subject.snapshot().transition.motion_id);
+  assert.equal(subject.snapshot().slots.upper_inner, 'TestItem1');
+});

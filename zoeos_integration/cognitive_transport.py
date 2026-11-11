@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import json
 import os
+import re
 import time
 from typing import Iterable
 from urllib import error, request
@@ -24,7 +25,7 @@ class CognitiveReply:
 
 
 class CognitiveTransport:
-    """Renderer- and provider-neutral text generation contract for ZoeOS."""
+    """Renderer- and provider-neutral conversation generation contract."""
 
     name = "unconfigured"
 
@@ -136,6 +137,7 @@ class OpenAIResponsesTransport(CognitiveTransport):
             "prompt_cache_mode": self.prompt_cache_mode,
             "prompt_cache_ttl": self.prompt_cache_ttl,
             "network_probe_performed": False,
+            "attachment_inputs": ["images", "pdf", "extracted_text", "sampled_video_frames"],
         }
 
     @staticmethod
@@ -148,7 +150,31 @@ class OpenAIResponsesTransport(CognitiveTransport):
             # Trusted host instructions have their own top-level field.
             if role not in {"user", "assistant"}:
                 continue
-            content = str(item.get("content", "")).strip()
+            raw_content = item.get("content", "")
+            if isinstance(raw_content, list):
+                content = []
+                for part in raw_content:
+                    if not isinstance(part, dict):
+                        continue
+                    part_type = part.get("type")
+                    if part_type == "input_text" and isinstance(part.get("text"), str) and part["text"].strip():
+                        content.append({"type": "input_text", "text": part["text"]})
+                    elif role == "user" and part_type == "input_image":
+                        image_url = part.get("image_url")
+                        if isinstance(image_url, str) and image_url.startswith((
+                            "data:image/jpeg;base64,", "data:image/png;base64,",
+                            "data:image/webp;base64,", "data:image/gif;base64,",
+                        )):
+                            detail = part.get("detail", "auto")
+                            content.append({"type": "input_image", "image_url": image_url,
+                                            "detail": detail if detail in {"auto", "low", "high"} else "auto"})
+                    elif role == "user" and part_type == "input_file":
+                        file_data = part.get("file_data")
+                        if isinstance(file_data, str) and file_data.startswith("data:application/pdf;base64,"):
+                            content.append({"type": "input_file", "filename": str(part.get("filename") or "attachment.pdf")[:180],
+                                            "file_data": file_data})
+            else:
+                content = str(raw_content).strip()
             if not content:
                 continue
             out.append({"role": role, "content": content})
@@ -157,19 +183,60 @@ class OpenAIResponsesTransport(CognitiveTransport):
     @staticmethod
     def _extract_output_text(payload: dict) -> str:
         direct = payload.get("output_text")
-        if isinstance(direct, str) and direct.strip():
-            return direct.strip()
+        if direct is not None and not isinstance(direct, str):
+            raise ValueError("invalid output_text")
+        output = payload.get("output")
+        if output is not None and not isinstance(output, list):
+            raise ValueError("invalid output")
         chunks: list[str] = []
-        for item in payload.get("output") or []:
+        for item in output or []:
             if not isinstance(item, dict):
-                continue
-            for part in item.get("content") or []:
+                raise ValueError("invalid output item")
+            content = item.get("content")
+            if content is not None and not isinstance(content, list):
+                raise ValueError("invalid output content")
+            for part in content or []:
                 if not isinstance(part, dict):
-                    continue
+                    raise ValueError("invalid output part")
                 text = part.get("text")
-                if isinstance(text, str) and text:
+                if text is not None and not isinstance(text, str):
+                    raise ValueError("invalid output text")
+                if text:
                     chunks.append(text)
+        if direct and direct.strip():
+            return direct.strip()
         return "".join(chunks).strip()
+
+    @staticmethod
+    def _safe_usage(usage: object) -> dict | None:
+        """Keep token accounting without copying arbitrary provider details."""
+        if not isinstance(usage, dict):
+            return None
+        safe = {
+            name: usage[name]
+            for name in ("input_tokens", "output_tokens", "total_tokens")
+            if type(usage.get(name)) is int and usage[name] >= 0
+        }
+        for name, fields in (
+            ("input_tokens_details", ("cached_tokens", "cache_write_tokens")),
+            ("output_tokens_details", ("reasoning_tokens",)),
+        ):
+            details = usage.get(name)
+            if isinstance(details, dict):
+                safe[name] = {
+                    field: details[field]
+                    for field in fields
+                    if type(details.get(field)) is int and details[field] >= 0
+                }
+        return safe
+
+    def _safe_response_label(self, value: object) -> str | None:
+        if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.:/-]{1,256}", value):
+            return None
+        key = self.api_key.strip()
+        if key and key in value:
+            return None
+        return value
 
     @staticmethod
     def _usage_metrics(usage: object, latency_ms: float) -> dict:
@@ -214,65 +281,99 @@ class OpenAIResponsesTransport(CognitiveTransport):
         if self.max_output_tokens is not None:
             payload["max_output_tokens"] = self.max_output_tokens
         raw = json.dumps(payload).encode("utf-8")
-        req = request.Request(
-            self.base_url + "/responses",
-            data=raw,
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            },
-            method="POST",
-        )
         started = time.perf_counter()
         try:
+            req = request.Request(
+                self.base_url + "/responses",
+                data=raw,
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
             with request.urlopen(req, timeout=self.timeout) as response:
                 body = json.loads(response.read().decode("utf-8"))
         except error.HTTPError as exc:
             latency_ms = (time.perf_counter() - started) * 1000
-            detail = ""
+            # Provider error bodies can echo credentials. Reports are shareable.
+            status = exc.code if type(exc.code) is int and 100 <= exc.code <= 599 else "unknown"
             try:
-                detail = exc.read().decode("utf-8")[:1000]
+                exc.close()
             except Exception:
                 pass
             return CognitiveReply(
                 False,
                 provider=self.name,
                 model=self.model,
-                error=f"provider_http_error:{exc.code}:{detail}",
+                error=f"provider_http_error:{status}",
                 metrics=self._usage_metrics(None, latency_ms),
             )
-        except Exception as exc:
+        except ValueError:
             latency_ms = (time.perf_counter() - started) * 1000
             return CognitiveReply(
                 False,
                 provider=self.name,
                 model=self.model,
-                error=f"provider_error:{exc}",
+                error="provider_invalid_response",
+                metrics=self._usage_metrics(None, latency_ms),
+            )
+        except Exception:
+            latency_ms = (time.perf_counter() - started) * 1000
+            return CognitiveReply(
+                False,
+                provider=self.name,
+                model=self.model,
+                error="provider_error:transport_failure",
                 metrics=self._usage_metrics(None, latency_ms),
             )
 
         latency_ms = (time.perf_counter() - started) * 1000
-        usage = body.get("usage")
-        metrics = self._usage_metrics(usage, latency_ms)
-        text = self._extract_output_text(body)
-        if not text:
+        if not isinstance(body, dict):
             return CognitiveReply(
                 False,
                 provider=self.name,
-                model=str(body.get("model") or self.model),
-                response_id=body.get("id"),
-                usage=usage,
+                model=self.model,
+                error="provider_invalid_response",
+                metrics=self._usage_metrics(None, latency_ms),
+            )
+        usage = self._safe_usage(body.get("usage"))
+        metrics = self._usage_metrics(usage, latency_ms)
+        metadata = {
+            "provider": self.name,
+            "model": self._safe_response_label(body.get("model")) or self.model,
+            "response_id": self._safe_response_label(body.get("id")),
+            "usage": usage,
+            "metrics": metrics,
+        }
+        status = body.get("status")
+        if status is not None and status != "completed":
+            failure = "provider_invalid_response"
+            if isinstance(status, str):
+                failure = {
+                    "failed": "provider_response_failed",
+                    "incomplete": "provider_response_incomplete",
+                    "cancelled": "provider_response_cancelled",
+                    "queued": "provider_response_not_completed",
+                    "in_progress": "provider_response_not_completed",
+                }.get(status, failure)
+            return CognitiveReply(False, error=failure, **metadata)
+        if body.get("error") is not None:
+            return CognitiveReply(False, error="provider_response_error", **metadata)
+        try:
+            text = self._extract_output_text(body)
+        except ValueError:
+            return CognitiveReply(False, error="provider_invalid_response", **metadata)
+        if not text:
+            return CognitiveReply(
+                False,
                 error="provider_returned_no_text",
-                metrics=metrics,
+                **metadata,
             )
         return CognitiveReply(
             True,
             text=text,
-            provider=self.name,
-            model=str(body.get("model") or self.model),
-            response_id=body.get("id"),
-            usage=usage,
-            metrics=metrics,
+            **metadata,
         )
 
 
@@ -296,11 +397,25 @@ class LocalFallbackTransport(CognitiveTransport):
 
     def generate(self, messages: Iterable[dict], *, instructions: str) -> CognitiveReply:
         last = ""
+        attachments = []
         for item in messages:
             if item.get("role") == "user":
-                last = str(item.get("content", "")).strip()
+                content = item.get("content", "")
+                if isinstance(content, list):
+                    last = "\n".join(part.get("text", "") for part in content if isinstance(part, dict) and part.get("type") == "input_text").strip()
+                else:
+                    last = str(content).strip()
+                attachments = item.get("attachments") or []
         if not last:
             return CognitiveReply(False, provider=self.name, error="empty_message")
+        if attachments:
+            names = ", ".join(json.dumps(str(item.get("filename") or "attachment"), ensure_ascii=False) for item in attachments)
+            return CognitiveReply(
+                False,
+                text=f"I received {names}. The Cognitive Core model is not configured on this machine, so I can’t analyze their contents yet. "
+                     "Set OPENAI_API_KEY on the ZoeOS server to enable attachment analysis, or use a ready, connected skill.",
+                provider=self.name, model="local-fallback", error="attachment_analysis_provider_not_configured",
+            )
         text = (
             "I’m Zoe, the AI agent in ZoeOS. I’m currently in local fallback mode: only ready, connected "
             "skills can execute, and the full Cognitive Core model is not configured on this machine yet. "

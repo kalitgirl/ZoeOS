@@ -1,0 +1,194 @@
+{
+  "files": [
+    {
+      "path": "ATTRIBUTION.md",
+      "bytes": 2188,
+      "sha256": "f645f28b05c577e07b81b4b4fda9bf4708ee02ba0c490f3adff2b8d10c9e1243"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5493,
+      "sha256": "4aaeef7e1e78551247031af6a2a7b5f3a850f2f50a39b5a4f9cb2e8159b163d1"
+    },
+    {
+      "path": "dependencies.json",
+      "bytes": 1965,
+      "sha256": "7893ffb914a992931cf66f8aeb030f70892cca26d64e19eba5fd02734225b4dd"
+    },
+    {
+      "path": "qualification-summary.json",
+      "bytes": 9007,
+      "sha256": "7e880a24470a270627a87804277bab7d904f0cd7f6a70b130d091bf2b2045a27"
+    },
+    {
+      "path": "qualification.json",
+      "bytes": 11511,
+      "sha256": "d594ee2fa58b651fa44bad609f75e2dcb352b43d8023249fd85bcea85ac56052"
+    },
+    {
+      "path": "rebuild/UmamoConvert.java",
+      "bytes": 4149,
+      "sha256": "38cf935b4e56edb8d9716550cb3d41871767bacfa8132b89d221e7c44f1be56a"
+    },
+    {
+      "path": "rebuild/build-zoe-draft.py",
+      "bytes": 7213,
+      "sha256": "5949486455be6dd5eb78023641a252f221cd017098e038ae7de20ee3f5c42049"
+    },
+    {
+      "path": "rebuild/rebuild-draft.sh",
+      "bytes": 1155,
+      "sha256": "137bdc3abe67fd25cae111713c8cfb7ec1a8fcc31ff1d6d7aa4b75ae8ccdb150"
+    },
+    {
+      "path": "rebuild/write-inventory.py",
+      "bytes": 869,
+      "sha256": "0c1b796a21818696dbd001104b0f19c704242f543e9858036459cb127b92714d"
+    },
+    {
+      "path": "textures/Arm_Left_Fore.png",
+      "bytes": 7503,
+      "sha256": "671849043356833c1386fa3a20da1eba5c22858530938e72392e5a5081c4b02f"
+    },
+    {
+      "path": "textures/Arm_Left_Upper.png",
+      "bytes": 8007,
+      "sha256": "ef16a8205e556582e91c97c1a61b5e633ecd38b6ab4bdfb0d67371bcfd401ed4"
+    },
+    {
+      "path": "textures/Arm_Right_Fore.png",
+      "bytes": 7470,
+      "sha256": "042abcccd12edc76e02b386895ad077765e18209d051bb4eb5433e55d56b4ca2"
+    },
+    {
+      "path": "textures/Arm_Right_Upper.png",
+      "bytes": 5889,
+      "sha256": "08a2c21c332ea2fc664ef6d3002cbf50d92b0cfbef097cdfff597e365f3d15df"
+    },
+    {
+      "path": "textures/Body_Pelvis.png",
+      "bytes": 19100,
+      "sha256": "818be2ff83136e5b213162d2968dce952dac15f4cfed8229d5b47dfe16bc6a28"
+    },
+    {
+      "path": "textures/Body_Torso.png",
+      "bytes": 58809,
+      "sha256": "bf91c28988d2de46c4cceebd29ac59c5b6e0e542370b4795de217c1129c5a602"
+    },
+    {
+      "path": "textures/Brow_Left.png",
+      "bytes": 1268,
+      "sha256": "be37d03882c7509ea83896f1339da1d9ef594a6a85655aedaddd86f898e0b100"
+    },
+    {
+      "path": "textures/Brow_Right.png",
+      "bytes": 1117,
+      "sha256": "77bd445f0bbd7e6c678ec5a239ae494a147a021bb3ec7a912686582726ce3d11"
+    },
+    {
+      "path": "textures/Eye_Left.png",
+      "bytes": 3953,
+      "sha256": "a351512037d2cc1cb50aef59c3e0e85aae25c74e1d66d119bf941789711e9703"
+    },
+    {
+      "path": "textures/Eye_Right.png",
+      "bytes": 3637,
+      "sha256": "b3d23164c2c0a4471eb6f02d272022fef3aecb053779fd3f89b036cea63ef207"
+    },
+    {
+      "path": "textures/Face_Base.png",
+      "bytes": 23252,
+      "sha256": "40fe1f305b12fedbd7c8b0de7b99cf0ca2fd23738d08ac7638d124443a971015"
+    },
+    {
+      "path": "textures/Hair_Back_Left.png",
+      "bytes": 26746,
+      "sha256": "324f3de5fd4ea61b51fbfb091e39951a91b7fa2abe5a1e7a63617750f5a70d9c"
+    },
+    {
+      "path": "textures/Hair_Back_Right.png",
+      "bytes": 29075,
+      "sha256": "9109f2cc110b3fe71cb1e9d15ad3effc82932e4098888e1d3d2c537b2c9f17e3"
+    },
+    {
+      "path": "textures/Hair_Front.png",
+      "bytes": 22733,
+      "sha256": "44d272dee04338fefe14a4105dacc18bc317a137777814cf842d733f42cb1097"
+    },
+    {
+      "path": "textures/Hand_Left.png",
+      "bytes": 5525,
+      "sha256": "6ea1a85d9e6e385cfe5f4ba9f530706ab11d0548fd37e356f0de51516dca2627"
+    },
+    {
+      "path": "textures/Hand_Right.png",
+      "bytes": 6772,
+      "sha256": "b7e4288f6172fc7ace0bda077af7aebae00274650730e0f80d41e2efdad6add7"
+    },
+    {
+      "path": "textures/Leg_Left_Foot.png",
+      "bytes": 6394,
+      "sha256": "8a9bc91759ce29b7600da2b83ca07caae4a0e67d3e3e3e783b396e0c9b88f311"
+    },
+    {
+      "path": "textures/Leg_Left_Shin.png",
+      "bytes": 17209,
+      "sha256": "40360b5415e05bd9a1f0657205b19a7ff286de199e8e3ba44c3ded0e698d3018"
+    },
+    {
+      "path": "textures/Leg_Left_Thigh.png",
+      "bytes": 18000,
+      "sha256": "24e3ef10c2431b605f04fb955d73ba8c75e31c2f54769c9fa050eb9f24d67a31"
+    },
+    {
+      "path": "textures/Leg_Right_Foot.png",
+      "bytes": 6554,
+      "sha256": "942efad1126f7142768d0cb4336e6fd407396ebf7d21684053200076bbcbe6d7"
+    },
+    {
+      "path": "textures/Leg_Right_Shin.png",
+      "bytes": 17714,
+      "sha256": "274964ef9333316c3a13af645148482ccbc97b68829a891d15a4fba820aac43e"
+    },
+    {
+      "path": "textures/Leg_Right_Thigh.png",
+      "bytes": 17710,
+      "sha256": "7a7940cd86f1552afd6619688fdc4e3bd2ec551b58cbccd2076f96a4195ab7e4"
+    },
+    {
+      "path": "textures/Mouth_Base.png",
+      "bytes": 1971,
+      "sha256": "2e7059dec9280066fbbc345d6751cdb9e45c06c4c05bcd2d6ea40b5440e50039"
+    },
+    {
+      "path": "textures/Neck_Accessories.png",
+      "bytes": 4089,
+      "sha256": "485c1b0d273b4fa4dd63a53d569c622e819d6e0b6b18954232cd5aad0b0c113e"
+    },
+    {
+      "path": "zoe-front-draft-candidate.cdi3.json",
+      "bytes": 5156,
+      "sha256": "f8f266eb37af13afa0981612d159d400eebc424d4de6f08bade07dd449e0d346"
+    },
+    {
+      "path": "zoe-front-draft-candidate.cmo3",
+      "bytes": 972569,
+      "sha256": "d6ee7b399e03feb4bf6bbe7014d75aecfdb3950bc2172ad8cdbfe99bbf5d63aa"
+    },
+    {
+      "path": "zoe-front-draft-candidate.moc3",
+      "bytes": 39296,
+      "sha256": "9e7afeb31dfa1d1f4ffe64a4f49300b559812d3673cce10125d5e6e4919aed32"
+    },
+    {
+      "path": "zoe-front-draft-candidate.model3.json",
+      "bytes": 1046,
+      "sha256": "a2723e8895530c2c9fbe6a3147c60fe2b4722dd87888c5f49b14e3f4e73d56ab"
+    },
+    {
+      "path": "zoe-front-draft-roundtrip.moc3",
+      "bytes": 39232,
+      "sha256": "09f42e385d96d4cb729e173f8cfa11f705775d3e979dbed85b2d55cca603a548"
+    }
+  ]
+}

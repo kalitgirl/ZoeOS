@@ -29,6 +29,14 @@ const anchorMap = {
   safe_corner: { x: 82, y: 100 },
 };
 
+let characterMotionHints = null;
+function receiveCharacterHints(state) {
+  const hints = state && state.metadata && state.metadata.character_continuity;
+  if (hints && window.ZoeCharacterMotionPolicy &&
+      window.ZoeCharacterMotionPolicy.normalize(hints)) {
+    characterMotionHints = hints;
+  }
+}
 const autonomousFidgets = [
   'hair_play',
   'look_around',
@@ -70,7 +78,8 @@ function hasFallbackPresence() {
   return window.ZoeMotionRig && window.ZoeMotionRig.snapshot().phase === 'failed';
 }
 
-function setStatus({ state, gesture, emotion, anchor, speaking, prop } = {}) {
+function setStatus({ state, gesture, emotion, anchor, speaking, prop, metadata } = {}) {
+  if (metadata) receiveCharacterHints({metadata});
   statusRevision += 1;
   if (state) stateLabel.textContent = state;
   if (anchor) anchorLabel.textContent = anchor;
@@ -227,8 +236,13 @@ window.addEventListener('zoevoice:cancel', cancelSpeechAttention);
 
 async function sendMessage(text) {
   const clean = text.trim();
-  if (!clean) return;
+  const attachments = window.ZoeChatAttachments;
+  if ((!clean && !attachments?.count()) || pendingChats) return;
   if (/^\/code(?:\s|$)/i.test(clean)) {
+    if (attachments?.count()) {
+      attachments.fail('Send attachments as a chat message before opening a coding proposal.');
+      return;
+    }
     input.value = '';
     const codingPrompt = clean.replace(/^\/code\s*/i, '');
     if (!codingPrompt) {
@@ -246,16 +260,31 @@ async function sendMessage(text) {
   pendingChats += 1;
   holdAttention('chat-request', true);
   gesture('thinking', 1100);
+  const send = form.querySelector('.send');
+  if (send) send.disabled = true;
+  attachments?.setBusy(true);
 
   try {
+    const uploaded = attachments ? await attachments.prepare() : [];
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: clean }),
+      body: JSON.stringify({ message: clean, attachment_ids: uploaded.map(item => item.attachment_id) }),
     });
     const data = await response.json();
-    const message = data.message || 'I’m here.';
+    const message = data.message || data.error || 'I’m here.';
+    const animationPending = data.skill_id === 'animation' && data.execution_receipt?.status === 'pending'
+      && typeof data.execution_receipt?.result_summary?.prompt_id === 'string';
+    if (response.ok && (data.ok !== false || animationPending)) {
+      // A submitted render remains active after the host's wait expires. Do
+      // not restore a send-ready prompt and attachments for a duplicate job.
+      attachments?.consume(uploaded);
+    } else {
+      if (!input.value) input.value = clean;
+      attachments?.fail(message);
+    }
     if (data.skill_id === 'surfacecorrect') renderSurfaceCorrect(data);
+    if (data.skill_id === 'animation') renderAnimation(data);
     if (data.avatar) {
       setStatus(data.avatar);
       if (data.avatar.gesture && data.avatar.gesture !== 'idle') {
@@ -266,8 +295,10 @@ async function sendMessage(text) {
     speak(message);
     if (/\bleft\b/i.test(clean)) walkTo('left');
     if (/\bright\b/i.test(clean)) walkTo('right');
-  } catch (_error) {
-    const message = 'The visual shell is running, but the local chat bridge did not answer.';
+  } catch (error) {
+    const message = error.message || 'The local chat bridge did not answer. Your attachments are still here to retry.';
+    if (!input.value) input.value = clean;
+    attachments?.fail(message);
     quote.textContent = `“${message}”`;
     showBubble(message);
     gesture('concerned');
@@ -275,7 +306,52 @@ async function sendMessage(text) {
     pendingChats -= 1;
     holdAttention('chat-request', pendingChats > 0);
     if (!pendingChats) input.placeholder = 'Give Zoe a task or ask a question…';
+    attachments?.setBusy(false);
+    if (send) send.disabled = false;
   }
+}
+
+function renderAnimation(data) {
+  const result = data.execution_receipt?.result_summary;
+  const pending = data.execution_receipt?.status === 'pending' && typeof result?.prompt_id === 'string';
+  if (!pending && (!data.ok || !/^[0-9a-f]{32}$/.test(result?.artifact_id || ''))) return;
+  let tray = $('#animationArtifactTray');
+  if (!tray) {
+    tray = document.createElement('div');
+    tray.id = 'animationArtifactTray';
+    tray.className = 'voice-artifact-tray animation-artifact-tray';
+    ($('#chatAttachmentStack') || form).append(tray);
+  }
+  tray.replaceChildren();
+  tray.setAttribute('aria-label', pending ? 'Animation job status' : 'Generated video');
+  const title = document.createElement('div');
+  title.className = 'voice-artifact-title';
+  title.textContent = pending ? 'Video is still queued or rendering' : 'Wan2.2 video';
+  if (pending) {
+    const details = document.createElement('p');
+    details.textContent = `Prompt ID: ${result.prompt_id}`;
+    const nextStep = document.createElement('p');
+    nextStep.textContent = 'Check this job in ComfyUI before submitting another render. The existing job was not cancelled.';
+    tray.append(title, details, nextStep);
+    tray.hidden = false;
+    return;
+  }
+  const video = document.createElement('video');
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = 'metadata';
+  video.src = `/api/animation/artifact?artifact_id=${encodeURIComponent(result.artifact_id)}`;
+  video.style.cssText = 'width:100%;max-height:240px;border-radius:10px';
+  const download = document.createElement('a');
+  download.href = video.src;
+  download.download = 'Zoe-animation.mp4';
+  download.textContent = 'Download video';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = 'Close';
+  close.addEventListener('click', () => { video.pause(); tray.hidden = true; });
+  tray.append(title, video, download, close);
+  tray.hidden = false;
 }
 
 function renderSurfaceCorrect(data) {
@@ -546,7 +622,16 @@ function scheduleIdle() {
   idleTimer = setTimeout(() => {
     const rigState = window.ZoeMotionRig && window.ZoeMotionRig.snapshot();
     if (!document.hidden && !(rigState && (rigState.faceViewer || rigState.paused || (rigState.motion && rigState.motion.status !== 'idle'))) && !avatar.classList.contains('speaking') && currentGesture === 'idle' && !drag) {
-      gesture(autonomousFidgets[Math.floor(Math.random() * autonomousFidgets.length)], 1500 + Math.random() * 800);
+      const policy = window.ZoeCharacterMotionPolicy;
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const signature = policy && policy.selectFidget(characterMotionHints, Math.random(), {
+        paused: !!(rigState && (rigState.paused || rigState.suspended)),
+        attending: !!(rigState && rigState.faceViewer),
+        compact: !!(rigState && rigState.presence && rigState.presence.mode === 'compact'),
+        reducedMotion: reduce,
+      });
+      if (!reduce) gesture(signature || autonomousFidgets[Math.floor(Math.random() * autonomousFidgets.length)],
+        1500 + Math.random() * 800, false);
     }
     scheduleIdle();
   }, 9000 + Math.random() * 9000);

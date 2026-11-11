@@ -201,6 +201,13 @@ def inspect_environment(
             raise ValueError("Adapter profile must be an object")
         distributions = _string_list(profile.get("version_distributions"), "version_distributions")
         extra_requirements = _string_list(profile.get("additional_requirements"), "additional_requirements")
+        distribution_constraints = profile.get("distribution_constraints", {})
+        if not isinstance(distribution_constraints, dict) or any(
+            not isinstance(name, str) or name not in distributions
+            or not isinstance(value, str) or not value.strip()
+            for name, value in distribution_constraints.items()
+        ):
+            raise ValueError("distribution_constraints must map declared distributions to nonempty specifiers")
         source = profile.get("source_version")
         if bool(distributions) == (source is not None):
             raise ValueError("Profile must use exactly one of distribution or source-file version detection")
@@ -226,14 +233,26 @@ def inspect_environment(
         checks.append(Check("packaging", "needs_setup", "Install Zoeanimation/requirements-preflight.txt in the selected backend environment"))
         return finish()
 
+    target: Version | None = None
     try:
-        target = Version(recommended)
-        if target.is_prerelease or target.is_devrelease or target.local is not None:
-            raise ValueError("A stable public recommended version is required")
+        # Some adapter registry versions are dated model revisions rather than
+        # PEP 440 package versions. Parse a semantic target only when at least
+        # one distribution is pinned to recommended_version or source_version
+        # is compared against that target.
+        needs_pinned_target = source is not None or any(
+            distribution not in distribution_constraints for distribution in distributions
+        )
+        if needs_pinned_target:
+            target = Version(recommended)
+            if target.is_prerelease or target.is_devrelease or target.local is not None:
+                raise ValueError("A stable public recommended version is required")
         for distribution in distributions:
             req = Requirement(distribution)
             if req.url or req.extras or req.marker or str(req.specifier):
                 raise ValueError("Version distributions must be bare distribution names")
+        for specifier in distribution_constraints.values():
+            if not SpecifierSet(specifier):
+                raise ValueError("Distribution constraints must be valid version specifiers")
         requirements = [Requirement(text) for text in constraints + extra_requirements]
         if any(req.url or req.extras or req.marker for req in requirements):
             raise ValueError("URL, extra and marker requirements need a dedicated probe")
@@ -259,6 +278,9 @@ def inspect_environment(
             checks.append(Check(name, "needs_validation", "Installed metadata has no valid version", required=required))
             return
         if pinned:
+            if target is None:
+                checks.append(Check(name, "blocked", "No semantic target is available for this pinned version check", value, required))
+                return
             matches = parsed == target
             status = "passed" if matches else "needs_validation"
             detail = "Declared version matches the registry target" if matches else "Version differs from the registry target; validate it before promotion"
@@ -269,7 +291,10 @@ def inspect_environment(
         checks.append(Check(name, status, detail, value, required))
 
     for distribution in distributions:
-        check_version(distribution, f"=={recommended}", pinned=True)
+        if distribution in distribution_constraints:
+            check_version(distribution, distribution_constraints[distribution])
+        else:
+            check_version(distribution, f"=={recommended}", pinned=True)
     if source is not None:
         if source_root is None:
             checks.append(Check("source_version", "needs_setup", "Select the ComfyUI checkout root and run with its Python interpreter"))

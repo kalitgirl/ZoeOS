@@ -35,9 +35,6 @@ struct ContentView: View {
         .sheet(isPresented: $showZoePreview) {
             CanonicalZoeAvatarPreview()
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
-            backend.stop()
-        }
         .alert("ZoeOS backend", isPresented: $backend.showError) {
             Button("OK", role: .cancel) { }
         } message: {
