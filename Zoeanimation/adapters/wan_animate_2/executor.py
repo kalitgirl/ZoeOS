@@ -68,8 +68,9 @@ def execute_plan(
 
     # Fail before the expensive CUDA model load when source artwork/video is
     # corrupt, unsupported or shorter than the requested 81-frame segment.
+    source_report = None
     if device == "cuda":
-        validate_inputs(
+        source_report = validate_inputs(
             Path(plan.reference_image), Path(plan.driving_video),
             required_frames=plan.segment_frame_length,
         )
@@ -140,10 +141,17 @@ def execute_plan(
         staged = Path(staging_file.name)
     try:
         export_to_video(videos[0], str(staged), fps=plan.fps)
-        validate_video_artifact(
-            staged, width=plan.width, height=plan.height, fps=plan.fps,
-            expected_frames=plan.segment_frame_length,
-        )
+        validation_args = {
+            "width": plan.width,
+            "height": plan.height,
+            "fps": plan.fps,
+            "expected_frames": plan.segment_frame_length,
+        }
+        if source_report is not None:
+            validation_args["reference_size"] = tuple(
+                source_report["image_dimensions"]
+            )
+        validate_video_artifact(staged, **validation_args)
         # A playable 81-frame file may still be a frozen image.
         inspect_frame_variation(staged, expected_frames=plan.segment_frame_length)
         staged.replace(target)
