@@ -144,6 +144,68 @@ const assert=require('node:assert/strict');
    }
    console.log('Parent-local wrist/ankle attachment alpha:',JSON.stringify(attachment));
 
+   // The existing source leg IK may move a knee relative to the original
+   // angle-only animation. Check source *connectors* and the smoothing
+   // addon use exactly the same solved centres as the rendered thigh/calf.
+   const solvedSeams=await page.frameLocator('.zoe-v510-primary-frame').locator('#c')
+     .evaluate(()=>{
+       const wasPose={...vals};
+       const wasWalking=currentWalkFootState;
+       const wasContact=contactStanceAnchor;
+       const ik=document.getElementById('fullLegIKEnabled');
+       const wasIK=ik.checked;
+       const max=document.getElementById('contactMaxCorrection');
+       const oldMax=max.value;
+       const lock=document.getElementById('applyFootLock');
+       const wasLock=lock.checked;
+       const pose={sl:18,sr:-18,el:32,er:-34,hl:31,hr:-28,kl:44,kr:-38};
+       lock.checked=false;
+       ik.checked=true;
+       max.value='30';
+       currentWalkFootState={walking:true,support:'L',phase:.25,stanceProgress:.3};
+       Object.assign(vals,{sl:0,sr:0,el:0,er:0,hl:0,hr:0,kl:0,kr:0});
+       resetContactStabilizer();draw();
+       Object.assign(vals,pose);draw();
+       const actual=window.ZoeV510LegRenderPose;
+       const connector=activeConnectors.find(c=>c.name==='kneeL');
+       const hip=proximalConnectorData.find(c=>c.name==='hipL');
+       const rawKnee={x:anchors.hipL.x
+          +(anchors.kneeL.x-anchors.hipL.x)*Math.cos(rad('hl'))
+          -(anchors.kneeL.y-anchors.hipL.y)*Math.sin(rad('hl')),
+         y:anchors.hipL.y
+          +(anchors.kneeL.x-anchors.hipL.x)*Math.sin(rad('hl'))
+          +(anchors.kneeL.y-anchors.hipL.y)*Math.cos(rad('hl'))};
+       const smoothed=window.ZoeV510AnatomicalJoints.composeCenters(
+         anchors,vals,{x:0,y:0},actual);
+       const smootherKnee=smoothed.find(j=>j.name==='kneeL')?.center;
+       const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+       const result={
+         actualKnee:actual?.L?.knee,
+         rawToActual:distance(rawKnee,actual.L.knee),
+         connectorToActual:distance(connector.center,actual.L.knee),
+         smootherToActual:distance(smootherKnee,actual.L.knee),
+         hipAngleResidual:Math.abs(hip.angleRadians-actual.L.upperAngle),
+         ikWasOn:wasIK
+       };
+       Object.assign(vals,wasPose);
+       ik.checked=wasIK;
+       max.value=oldMax;
+       lock.checked=wasLock;
+       currentWalkFootState=wasWalking;
+       contactStanceAnchor=wasContact;
+       draw();
+       return result;
+     });
+   assert.ok(solvedSeams.rawToActual>15,
+     'contact correction must genuinely move the solved knee for this test');
+   assert.ok(solvedSeams.connectorToActual<.01,
+     'textured knee connector must follow the rendered IK knee');
+   assert.ok(solvedSeams.smootherToActual<.01,
+     'anatomical shading pass must follow the rendered IK knee');
+   assert.ok(solvedSeams.hipAngleResidual<.001,
+     'textured hip connector must follow actual solved thigh angle');
+   console.log('IK-accurate knee/hip connectors:',JSON.stringify(solvedSeams));
+
    // Verify the previous avatar returns if the new primary source is absent.
    const blocked=await browser.newPage({viewport:{width:1280,height:820}});
    await blocked.route('**/assets/zoe-v510-primary.html',r=>r.abort());
