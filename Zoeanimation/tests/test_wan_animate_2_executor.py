@@ -142,7 +142,9 @@ class ExecutorContractTests(unittest.TestCase):
             "diffusers.utils": fake_utils,
         }), patch(
             "Zoeanimation.adapters.wan_animate_2.executor.validate_video_artifact"
-        ) as validate:
+        ) as validate, patch(
+            "Zoeanimation.adapters.wan_animate_2.executor.inspect_frame_variation"
+        ) as variation:
             result = execute_plan(
                 self.plan, self.root / "mock-result.mp4",
                 device="mps", confirm_model_load=True,
@@ -152,6 +154,10 @@ class ExecutorContractTests(unittest.TestCase):
             width=self.plan.width,
             height=self.plan.height,
             fps=self.plan.fps,
+            expected_frames=self.plan.segment_frame_length,
+        )
+        variation.assert_called_once_with(
+            self.root / "mock-result.mp4",
             expected_frames=self.plan.segment_frame_length,
         )
 
