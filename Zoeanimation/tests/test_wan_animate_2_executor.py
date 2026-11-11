@@ -149,17 +149,22 @@ class ExecutorContractTests(unittest.TestCase):
                 self.plan, self.root / "mock-result.mp4",
                 device="mps", confirm_model_load=True,
             )
+        # The export must be verified at an unpublished staging path.
+        staged = Path(validate.call_args.args[0])
+        self.assertNotEqual(staged, self.root / "mock-result.mp4")
+        self.assertEqual(staged.parent, self.root)
+        self.assertEqual(staged.suffix, ".mp4")
         validate.assert_called_once_with(
-            self.root / "mock-result.mp4",
+            staged,
             width=self.plan.width,
             height=self.plan.height,
             fps=self.plan.fps,
             expected_frames=self.plan.segment_frame_length,
         )
         variation.assert_called_once_with(
-            self.root / "mock-result.mp4",
-            expected_frames=self.plan.segment_frame_length,
+            staged, expected_frames=self.plan.segment_frame_length,
         )
+        self.assertFalse(staged.exists(), "temporary render must be cleaned up")
 
         self.assertEqual(result, self.root / "mock-result.mp4")
         self.assertTrue(result.is_file())
