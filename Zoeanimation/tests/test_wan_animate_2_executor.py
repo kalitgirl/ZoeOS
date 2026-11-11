@@ -152,6 +152,7 @@ class ExecutorContractTests(unittest.TestCase):
             width=self.plan.width,
             height=self.plan.height,
             fps=self.plan.fps,
+            expected_frames=self.plan.segment_frame_length,
         )
 
         self.assertEqual(result, self.root / "mock-result.mp4")
