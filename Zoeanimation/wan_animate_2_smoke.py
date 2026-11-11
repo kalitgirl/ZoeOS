@@ -75,6 +75,7 @@ def run(argv: list[str] | None = None) -> dict[str, object]:
         source = validate_inputs(
             Path(plan.reference_image), Path(plan.driving_video),
             required_frames=plan.segment_frame_length,
+            output_fps=plan.fps,
         )
         report["artifact"] = validate_video_artifact(
             artifact, width=plan.width, height=plan.height, fps=plan.fps,
