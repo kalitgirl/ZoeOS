@@ -40,9 +40,9 @@ class InputValidationTests(unittest.TestCase):
             "-frames:v", "1", "-y", str(self.image),
         ])
 
-    def makevideo(self, frames):
+    def makevideo(self, frames, fps=24):
         self.ff([
-            "-f", "lavfi", "-i", "testsrc2=s=64x64:r=24",
+            "-f", "lavfi", "-i", f"testsrc2=s=64x64:r={fps}",
             "-frames:v", str(frames), "-c:v", "libx264",
             "-pix_fmt", "yuv420p", "-y", str(self.video),
         ])
@@ -57,6 +57,31 @@ class InputValidationTests(unittest.TestCase):
         self.makevideo(80)
         with self.assertRaisesRegex(AnimationInputError, "too short"):
             validate_inputs(self.image, self.video)
+
+    def test_30fps_81_source_frames_are_too_short_after_resampling(self):
+        self.makevideo(81, fps=30)  # 2.7s, not 3.375s at 24fps
+        with self.assertRaisesRegex(AnimationInputError, "too short"):
+            validate_inputs(self.image, self.video, required_frames=81, output_fps=24)
+
+    def test_30fps_101_source_frames_match_81_at_24fps(self):
+        self.makevideo(101, fps=30)  # ~3.367s
+        result = validate_inputs(self.image, self.video, required_frames=81, output_fps=24)
+        self.assertEqual(result["driving_decoded_frames"], 101)
+        self.assertEqual(result["output_fps"], 24)
+
+    def test_8fps_27_source_frames_match_target_duration(self):
+        self.makevideo(27, fps=8)  # 3.375s; resample to 24fps
+        result = validate_inputs(self.image, self.video, required_frames=81, output_fps=24)
+        self.assertEqual(result["driving_decoded_frames"], 27)
+
+    def test_longer_driving_video_rejected_in_single_segment_smoke(self):
+        self.makevideo(120, fps=24)
+        with self.assertRaisesRegex(AnimationInputError, "too long"):
+            validate_inputs(self.image, self.video, required_frames=81, output_fps=24)
+
+    def test_invalid_output_fps_rejected(self):
+        with self.assertRaisesRegex(ValueError, "output_fps"):
+            validate_inputs(self.image, self.video, output_fps=0)
 
     def test_corrupted_image_rejected(self):
         self.image.write_bytes(b"invalid image")
