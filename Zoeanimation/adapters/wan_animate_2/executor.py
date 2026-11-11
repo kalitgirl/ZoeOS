@@ -10,6 +10,7 @@ from typing import Any
 
 from .request import MODEL_IDS, WanAnimate2Plan
 from .artifact_validation import validate_video_artifact
+from .motion_validation import inspect_frame_variation
 
 
 def execute_plan(
@@ -88,4 +89,6 @@ def execute_plan(
         target, width=plan.width, height=plan.height, fps=plan.fps,
         expected_frames=plan.segment_frame_length,
     )
+    # A playable 81-frame file is not necessarily animated; reject frozen clips.
+    inspect_frame_variation(target, expected_frames=plan.segment_frame_length)
     return target
