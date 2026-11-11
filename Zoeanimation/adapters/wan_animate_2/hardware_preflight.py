@@ -86,7 +86,24 @@ def inspect_host(
         raise ValueError("preset must be base or distilled")
     root = (cache_root if cache_root is not None else _default_cache_root()).expanduser()
     checks: dict[str, Any] = {}
-    checks["python"] = {"status": "observed", "version": __import__("sys").version.split()[0]}
+    import sys
+    checks["python"] = {
+        "status": "observed" if sys.version_info >= (3, 11) else "needs_review",
+        "version": sys.version.split()[0],
+        "upstream_reference": "3.11",
+    }
+    # Group offloading uses host RAM, so report it without inventing a
+    # universal minimum that is not guaranteed by upstream documentation.
+    try:
+        pages = os.sysconf("SC_PHYS_PAGES")
+        page_size = os.sysconf("SC_PAGE_SIZE")
+        host_ram = pages * page_size
+        if host_ram <= 0:
+            raise ValueError("invalid reported RAM")
+    except (AttributeError, OSError, ValueError):
+        checks["host_ram"] = {"status": "needs_review", "detail": "Host RAM unavailable"}
+    else:
+        checks["host_ram"] = {"status": "observed", "total_bytes": host_ram}
     for executable in ("ffmpeg", "ffprobe"):
         executable_path = shutil.which(executable)
         checks[executable] = {
