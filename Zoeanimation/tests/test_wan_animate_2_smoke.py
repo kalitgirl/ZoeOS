@@ -49,6 +49,7 @@ class SmokeCommandTests(unittest.TestCase):
     def test_gpu_execution_calls_gated_executor(self):
         fake_executor = types.ModuleType("Zoeanimation.adapters.wan_animate_2.executor")
         fake_validator = types.ModuleType("Zoeanimation.adapters.wan_animate_2.artifact_validation")
+        fake_inputs = types.ModuleType("Zoeanimation.adapters.wan_animate_2.input_validation")
         calls = {}
 
         def execute(plan, output, *, device, confirm_model_load):
@@ -56,22 +57,24 @@ class SmokeCommandTests(unittest.TestCase):
             output.write_bytes(b"mock artifact")
             return output
 
-        def validate(path, *, width, height, fps, expected_frames):
-            calls["validate"] = (width, height, fps, expected_frames)
+        def validate(path, *, width, height, fps, expected_frames, reference_size):
+            calls["validate"] = (width, height, fps, expected_frames, reference_size)
             return {"decoded_frames": expected_frames}
 
         fake_executor.execute_plan = execute
         fake_validator.validate_video_artifact = validate
+        fake_inputs.validate_inputs = lambda *args, **kwargs: {"image_dimensions": [1024, 1536]}
         with patch.dict(sys.modules, {
             "Zoeanimation.adapters.wan_animate_2.executor": fake_executor,
             "Zoeanimation.adapters.wan_animate_2.artifact_validation": fake_validator,
+            "Zoeanimation.adapters.wan_animate_2.input_validation": fake_inputs,
         }), patch(
             "Zoeanimation.adapters.wan_animate_2.hardware_preflight.inspect_host",
             return_value={"blockers": [], "generation_ready": False},
         ):
             result = run(self.args + ["--execute", "--confirm-model-load"])
         self.assertEqual(calls["execute"], (81, "cuda", True))
-        self.assertEqual(calls["validate"], (640, 800, 24, 81))
+        self.assertEqual(calls["validate"], (640, 800, 24, 81, (1024, 1536)))
         self.assertTrue(result["generation_verified"])
 
 
