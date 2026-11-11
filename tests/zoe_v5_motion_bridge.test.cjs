@@ -125,3 +125,12 @@ test('signature character gestures use bounded existing v5 joints only while idl
     assert.equal(walking.sr, 0, 'idle arm signature must not interrupt locomotion');
   }
 });
+
+test('gaze is bounded independently and cannot mutate the eight-joint pose', () => {
+  const state=bridge.selectState({ready:true, motion:{status:'idle'}, gaze:{
+    headYaw:100, headPitch:-100, eyeX:Infinity, eyeY:.3, secret:'private'
+  }});
+  assert.deepEqual(state.gaze,{headYaw:.36,headPitch:-.18,eyeX:0,eyeY:.3});
+  assert.equal(state.gaze.secret,undefined);
+  assert.deepEqual(bridge.poseFromState(state),bridge.poseFromState({...state,gaze:null}));
+});
