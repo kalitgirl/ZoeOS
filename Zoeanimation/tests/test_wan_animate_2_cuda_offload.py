@@ -130,7 +130,7 @@ class CudaOffloadContractTests(unittest.TestCase):
         self.assertTrue(variation.called)
         source_check.assert_called_once_with(
             Path(self.plan.reference_image), Path(self.plan.driving_video),
-            required_frames=81,
+            required_frames=81, output_fps=24,
         )
 
     def test_unsupported_bf16_fails_before_loading_checkpoint(self):
