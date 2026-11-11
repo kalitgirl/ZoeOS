@@ -7,7 +7,7 @@ test('unready or missing state is never exposed to the preview', () => {
   assert.equal(bridge.selectState({ready: false}), null);
   assert.equal(bridge.selectState(null), null);
   const clean = bridge.selectState({ready: true, clock: 3, motion: {status: 'idle'}, gesture: 'idle'});
-  assert.deepEqual(clean, {clock:3, moving:false, speed:0, phase:0, feet:null, gesture:'idle', armSwing:0});
+  assert.deepEqual(clean, {clock:3, moving:false, speed:0, phase:0, feet:null, gesture:'idle', armSwing:0, gaze:{headYaw:0,headPitch:0,eyeX:0,eyeY:0}});
   assert.equal(clean.pendingDestination, undefined);
 });
 
