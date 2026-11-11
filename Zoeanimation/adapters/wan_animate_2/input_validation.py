@@ -86,8 +86,8 @@ def validate_inputs(
         frames = int(video_stream.get("nb_read_frames", "0"))
     except (TypeError, ValueError, OverflowError) as exc:
         raise AnimationInputError("driving video has no valid decoded frame count") from exc
-    if frames < required_frames:
-        raise AnimationInputError("driving video is too short for the requested frame segment")
+    if frames < 2:
+        raise AnimationInputError("driving video contains too few decoded frames")
     try:
         fps = float(Fraction(str(video_stream.get("avg_frame_rate", "0"))))
     except (ValueError, ZeroDivisionError, TypeError) as exc:
@@ -98,10 +98,16 @@ def validate_inputs(
     # 81 source frames at 30 FPS are NOT 81 output frames at 24 FPS.
     duration = frames / fps
     target_duration = required_frames / output_fps
-    if abs(duration - target_duration) > 0.5 / output_fps:
+    tolerance = 0.5 / output_fps
+    if duration < target_duration - tolerance:
         raise AnimationInputError(
-            "driving video duration must match the requested output segment "
-            f"({required_frames} frames at {output_fps} fps); trim or retime the source"
+            "driving video is too short for the requested output segment "
+            f"({required_frames} frames at {output_fps} fps); retime the source"
+        )
+    if duration > target_duration + tolerance:
+        raise AnimationInputError(
+            "driving video is too long for the requested output segment "
+            f"({required_frames} frames at {output_fps} fps); trim the source"
         )
     return {
         "image_dimensions": [image_stream["width"], image_stream["height"]],
