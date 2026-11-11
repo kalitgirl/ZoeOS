@@ -1,0 +1,76 @@
+"""Offline tests for the opt-in 81-frame smoke command."""
+from __future__ import annotations
+
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from Zoeanimation.wan_animate_2_smoke import run
+
+
+class SmokeCommandTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name).resolve()
+        self.image = root / "zoe.png"
+        self.video = root / "driving.mp4"
+        self.output = root / "result.mp4"
+        self.image.write_bytes(b"offline fixture")
+        self.video.write_bytes(b"offline fixture")
+        self.args = [
+            "--reference-image", str(self.image),
+            "--driving-video", str(self.video),
+            "--output", str(self.output),
+        ]
+
+    def test_dry_run_does_not_load_or_render(self):
+        with patch.dict(sys.modules, {"torch": None, "diffusers": None}):
+            result = run(self.args)
+        self.assertEqual(result["mode"], "dry_run")
+        self.assertEqual(result["expected_frames"], 81)
+        self.assertEqual(result["fps"], 24)
+        self.assertFalse(result["generation_verified"])
+        self.assertFalse(self.output.exists())
+
+    def test_execution_requires_explicit_consent(self):
+        with self.assertRaisesRegex(ValueError, "confirm-model-load"):
+            run(self.args + ["--execute"])
+        self.assertFalse(self.output.exists())
+
+    def test_reject_relative_output(self):
+        args = self.args[:-1] + ["relative.mp4"]
+        with self.assertRaisesRegex(ValueError, "absolute"):
+            run(args)
+
+    def test_gpu_execution_calls_gated_executor(self):
+        fake_executor = types.ModuleType("Zoeanimation.adapters.wan_animate_2.executor")
+        fake_validator = types.ModuleType("Zoeanimation.adapters.wan_animate_2.artifact_validation")
+        calls = {}
+
+        def execute(plan, output, *, device, confirm_model_load):
+            calls["execute"] = (plan.segment_frame_length, device, confirm_model_load)
+            output.write_bytes(b"mock artifact")
+            return output
+
+        def validate(path, *, width, height, fps, expected_frames):
+            calls["validate"] = (width, height, fps, expected_frames)
+            return {"decoded_frames": expected_frames}
+
+        fake_executor.execute_plan = execute
+        fake_validator.validate_video_artifact = validate
+        with patch.dict(sys.modules, {
+            "Zoeanimation.adapters.wan_animate_2.executor": fake_executor,
+            "Zoeanimation.adapters.wan_animate_2.artifact_validation": fake_validator,
+        }):
+            result = run(self.args + ["--execute", "--confirm-model-load"])
+        self.assertEqual(calls["execute"], (81, "cuda", True))
+        self.assertEqual(calls["validate"], (640, 800, 24, 81))
+        self.assertTrue(result["generation_verified"])
+
+
+if __name__ == "__main__":
+    unittest.main()
