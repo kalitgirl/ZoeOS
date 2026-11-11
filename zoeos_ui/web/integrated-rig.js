@@ -53,6 +53,12 @@
     if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
     const rect = stage.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
+    // Ignore pointers outside the application instead of staring at an edge.
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) {
+      resetPointerGaze();
+      return;
+    }
     setLookTarget((event.clientX - rect.left) / rect.width * 2 - 1,
       (event.clientY - rect.top) / rect.height * 2 - 1);
   }
@@ -362,6 +368,8 @@
       window.visualViewport.removeEventListener('resize', resize);
       window.visualViewport.removeEventListener('scroll', resize);
     }
+    window.removeEventListener('pointermove', onPointerGaze);
+    window.removeEventListener('blur', resetPointerGaze);
     window.removeEventListener('pagehide', onPageHide);
     window.removeEventListener('pageshow', onPageShow);
     document.removeEventListener('visibilitychange', syncLoop);
@@ -390,10 +398,7 @@
   function destroy() {
     if (!alive() && phase !== 'failed') return;
     if (window.ZoeMeshRig && typeof window.ZoeMeshRig.destroy === 'function') window.ZoeMeshRig.destroy();
-    phase = 'disposed';
-    window.removeEventListener('pointermove', onPointerGaze);
-    window.removeEventListener('blur', resetPointerGaze);
-    cleanup();
+    phase = 'disposed'; cleanup();
     avatar.dataset.rig = 'static-fallback';
   }
   function start() {
