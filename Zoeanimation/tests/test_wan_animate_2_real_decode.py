@@ -41,10 +41,17 @@ class RealDecodeTests(unittest.TestCase):
     def test_real_mp4_decodes_eight_frames(self):
         metadata = validate_video_artifact(
             self.path, width=64, height=64, fps=24, min_frames=8,
+            expected_frames=8,
         )
         self.assertEqual(metadata["decoded_frames"], 8)
         self.assertEqual(metadata["codec"], "h264")
         self.assertGreater(metadata["size_bytes"], 0)
+
+    def test_real_mp4_missing_frames_fail(self):
+        with self.assertRaisesRegex(VideoArtifactError, "frame count does not match"):
+            validate_video_artifact(
+                self.path, width=64, height=64, fps=24, expected_frames=81,
+            )
 
     def test_real_mp4_wrong_dimensions_fail(self):
         with self.assertRaisesRegex(VideoArtifactError, "dimensions"):
