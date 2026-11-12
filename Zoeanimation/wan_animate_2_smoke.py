@@ -54,9 +54,10 @@ def run(argv: list[str] | None = None) -> dict[str, object]:
         "output": str(args.output),
         "generation_verified": False,
     }
+    cache_root = args.cache_root.expanduser().resolve() if args.cache_root is not None else None
     if args.host_report or args.execute:
         from Zoeanimation.adapters.wan_animate_2.hardware_preflight import inspect_host
-        host = inspect_host(preset=args.preset, cache_root=args.cache_root)
+        host = inspect_host(preset=args.preset, cache_root=cache_root)
         report["host_preflight"] = host
         if args.execute and host["blockers"]:
             raise RuntimeError(
@@ -67,8 +68,11 @@ def run(argv: list[str] | None = None) -> dict[str, object]:
         from Zoeanimation.adapters.wan_animate_2.executor import execute_plan
         from Zoeanimation.adapters.wan_animate_2.artifact_validation import validate_video_artifact
         from Zoeanimation.adapters.wan_animate_2.input_validation import validate_inputs
+        # Explicit --cache-root must select the same cache at load time.
+        load_options = {"cache_root": cache_root} if cache_root is not None else {}
         artifact = execute_plan(
             plan, args.output, device="cuda", confirm_model_load=True,
+            **load_options,
         )
         # The actual output W/H follows the reference-image aspect ratio.
         # Probe real dimensions rather than rejecting legitimate portrait clips.
