@@ -148,6 +148,7 @@ class ExecutorContractTests(unittest.TestCase):
             result = execute_plan(
                 self.plan, self.root / "mock-result.mp4",
                 device="mps", confirm_model_load=True,
+                cache_root=self.root / "custom-cache",
             )
         # The export must be verified at an unpublished staging path.
         staged = Path(validate.call_args.args[0])
@@ -168,8 +169,13 @@ class ExecutorContractTests(unittest.TestCase):
 
         self.assertEqual(result, self.root / "mock-result.mp4")
         self.assertTrue(result.is_file())
-        self.assertEqual(calls["from_pretrained"][1], {"local_files_only": True})
-        self.assertEqual(calls["load_components"], {"dtype": "fp16", "local_files_only": True})
+        self.assertEqual(calls["from_pretrained"][1], {
+            "local_files_only": True, "cache_dir": str(self.root / "custom-cache"),
+        })
+        self.assertEqual(calls["load_components"], {
+            "dtype": "fp16", "local_files_only": True,
+            "cache_dir": str(self.root / "custom-cache"),
+        })
         self.assertEqual(calls["device"], "mps")
         self.assertEqual(calls["generation"]["driving_video_fps"], 25)
         self.assertEqual(calls["generation"]["output_type"], "np")
