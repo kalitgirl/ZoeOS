@@ -21,6 +21,7 @@ def execute_plan(
     *,
     device: str = "cuda",
     confirm_model_load: bool = False,
+    cache_root: Path | None = None,
 ) -> Path:
     """Run a planned generation using only model files already present locally.
 
@@ -77,11 +78,13 @@ def execute_plan(
         )
 
     # local_files_only is the hard network/download gate. Do not set trust_remote_code.
-    pipeline = ModularPipeline.from_pretrained(
-        plan.model_id,
-        local_files_only=True,
-    )
-    pipeline.load_components(dtype=dtype, local_files_only=True)
+    # Use the same explicit hub cache for both configuration and component
+    # loading; the smoke command must not validate one cache and load another.
+    load_kwargs: dict[str, Any] = {"local_files_only": True}
+    if cache_root is not None:
+        load_kwargs["cache_dir"] = str(Path(cache_root).expanduser().resolve())
+    pipeline = ModularPipeline.from_pretrained(plan.model_id, **load_kwargs)
+    pipeline.load_components(dtype=dtype, **load_kwargs)
     if device == "cuda":
         # Official Wan-Animate-2 example: the transformer and per-segment
         # conditioning K/V cache do not fit together on an 80 GB card at
