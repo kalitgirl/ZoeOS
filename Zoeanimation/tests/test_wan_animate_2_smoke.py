@@ -52,8 +52,8 @@ class SmokeCommandTests(unittest.TestCase):
         fake_inputs = types.ModuleType("Zoeanimation.adapters.wan_animate_2.input_validation")
         calls = {}
 
-        def execute(plan, output, *, device, confirm_model_load):
-            calls["execute"] = (plan.segment_frame_length, device, confirm_model_load)
+        def execute(plan, output, *, device, confirm_model_load, cache_root=None):
+            calls["execute"] = (plan.segment_frame_length, device, confirm_model_load, cache_root)
             output.write_bytes(b"mock artifact")
             return output
 
@@ -71,9 +71,13 @@ class SmokeCommandTests(unittest.TestCase):
         }), patch(
             "Zoeanimation.adapters.wan_animate_2.hardware_preflight.inspect_host",
             return_value={"blockers": [], "generation_ready": False},
-        ):
-            result = run(self.args + ["--execute", "--confirm-model-load"])
-        self.assertEqual(calls["execute"], (81, "cuda", True))
+        ) as probe:
+            cache = self.output.parent / "custom-model-cache"
+            result = run(self.args + [
+                "--execute", "--confirm-model-load", "--cache-root", str(cache),
+            ])
+        probe.assert_called_once_with(preset="distilled", cache_root=cache)
+        self.assertEqual(calls["execute"], (81, "cuda", True, cache))
         self.assertEqual(calls["validate"], (640, 800, 24, 81, (1024, 1536)))
         self.assertTrue(result["generation_verified"])
 
