@@ -38,7 +38,31 @@
   let activity = 'none', mood = 'calm', gesture = 'idle', gestureUntil = 0;
   let lastClassGesture = '', idleSeconds = 0, nextWander = 14;
   let gestureOffset = {armSwing: 0, headTilt: 0, bob: 0};
+  let characterHints = null;
+  let lookTarget = {x: 0, y: 0};
+  let gazeState = {headYaw: 0, headPitch: 0, eyeX: 0, eyeY: 0};
+  function setLookTarget(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    lookTarget = {x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y))};
+    return true;
+  }
+  // Local-only gaze target: pointer coordinates never enter network requests,
+  // Chronicles or persisted character DNA.
+  function onPointerGaze(event) {
+    if (phase !== 'ready' || paused || suspended || document.hidden || reducedMedia.matches) return;
+    const policy = window.ZoeGazePolicy;
+    const point = policy?.pointerTarget?.(event.clientX, event.clientY,
+      stage.getBoundingClientRect());
+    if (!point) { resetPointerGaze(); return; }
+    setLookTarget(point.x, point.y);
+  }
+  function resetPointerGaze() { setLookTarget(0, 0); }
   const affect = () => moodSignals[mood] || moodSignals.calm;
+  function setCharacterHints(value) {
+    const policy = window.ZoeCharacterMotionPolicy;
+    characterHints = policy && policy.normalize(value) ? value : null;
+    return !!characterHints;
+  }
   const alive = () => phase === 'loading' || phase === 'ready';
   const attending = () => attention.size > 0;
   const active = () => phase === 'ready' && !paused && !suspended && !document.hidden;
@@ -98,6 +122,13 @@
     return displayMotion;
   }
   function draw(dt = 0) {
+    const gazePolicy = window.ZoeGazePolicy;
+    if (gazePolicy) {
+      const aim = gazePolicy.target(lookTarget.x, lookTarget.y, {
+        attending: attending(), reducedMotion: reducedMedia.matches,
+      });
+      gazeState = reducedMedia.matches ? aim : gazePolicy.smooth(gazeState, aim, dt);
+    }
     place();
     publishLocomotion();
     const target = {armSwing: 0, headTilt: 0, bob: 0};
@@ -199,7 +230,12 @@
     const choice = styleCycle[styleIndex++ % styleCycle.length];
     if (choice === 'skip' && affect().energy < .65) return 'walk';
     if (choice === 'brisk' && affect().energy < .42) return 'stroll';
-    return choice;
+    const policy = window.ZoeCharacterMotionPolicy;
+    return policy ? policy.selectGait(characterHints, choice, {
+      energy: affect().energy, attending: attending(), paused: paused || suspended,
+      compact: !!(presence && presence.mode === 'compact'),
+      reducedMotion: reducedMedia.matches,
+    }) : choice;
   }
   function dispatchPending() {
     if (!pending || pending.started || phase !== 'ready' || attending() || paused || suspended || document.hidden || (presence && presence.mode === 'compact')) return;
@@ -218,7 +254,12 @@
     options = options || {};
     const point = {x: Math.max(.13, Math.min(.87, destination.x)), depth: Math.max(.07, Math.min(.84, destination.depth))};
     const selected = chooseGait(point, options.gait);
-    const pace = Number.isFinite(options.pace) ? Math.max(.65, Math.min(1.35, options.pace)) : .88 + affect().energy * .28;
+    const baselinePace = .88 + affect().energy * .28;
+    const pace = Number.isFinite(options.pace)
+      ? Math.max(.65, Math.min(1.35, options.pace))
+      : (window.ZoeCharacterMotionPolicy
+        ? window.ZoeCharacterMotionPolicy.selectPace(characterHints, baselinePace)
+        : baselinePace);
     settlePending(false);
     // During loading or attention, retain only the latest explicit destination.
     return new Promise(resolve => {
@@ -321,6 +362,8 @@
       window.visualViewport.removeEventListener('resize', resize);
       window.visualViewport.removeEventListener('scroll', resize);
     }
+    window.removeEventListener('pointermove', onPointerGaze);
+    window.removeEventListener('blur', resetPointerGaze);
     window.removeEventListener('pagehide', onPageHide);
     window.removeEventListener('pageshow', onPageShow);
     document.removeEventListener('visibilitychange', syncLoop);
@@ -397,6 +440,8 @@
     setActivity(value) { if (alive()) activity = value === 'phone' ? 'phone' : 'none'; },
     setAffect(value) { if (alive() && value && Object.hasOwn(moodSignals, value.emotion)) mood = value.emotion; },
     setGesture,
+    setCharacterHints,
+    setLookTarget,
     refreshLayout: resize,
     isMoving: () => !!isMoving(),
     avoidRect(box, padding = 14) {
@@ -430,12 +475,14 @@
     },
     snapshot() {
       return JSON.parse(JSON.stringify({ready: phase === 'ready', phase, paused, suspended,
-        motion: motionState, pose: poseState, presence, mood, activity, faceViewer: attending(),
+        motion: motionState, pose: poseState, gaze: gazeState, presence, mood, activity, faceViewer: attending(),
         attentionSources: [...attention], clock, gesture, gestureOffset,
         pendingDestination: pending ? pending.destination : null}));
     },
     destroy,
   };
+  window.addEventListener('pointermove', onPointerGaze, {passive: true});
+  window.addEventListener('blur', resetPointerGaze);
   window.addEventListener('pagehide', onPageHide);
   window.addEventListener('pageshow', onPageShow);
   document.addEventListener('visibilitychange', syncLoop);

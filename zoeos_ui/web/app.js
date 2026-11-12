@@ -35,6 +35,7 @@ function receiveCharacterHints(state) {
   if (hints && window.ZoeCharacterMotionPolicy &&
       window.ZoeCharacterMotionPolicy.normalize(hints)) {
     characterMotionHints = hints;
+    window.ZoeMotionRig?.setCharacterHints?.(hints);
   }
 }
 const autonomousFidgets = [
@@ -630,7 +631,8 @@ function scheduleIdle() {
         compact: !!(rigState && rigState.presence && rigState.presence.mode === 'compact'),
         reducedMotion: reduce,
       });
-      if (!reduce) gesture(signature || autonomousFidgets[Math.floor(Math.random() * autonomousFidgets.length)],
+      if (!reduce && !(rigState && rigState.presence && rigState.presence.mode === 'compact') &&
+          !(rigState && rigState.suspended)) gesture(signature || autonomousFidgets[Math.floor(Math.random() * autonomousFidgets.length)],
         1500 + Math.random() * 800, false);
     }
     scheduleIdle();
@@ -734,6 +736,8 @@ fetch('/api/state')
   .then((response) => response.json())
   .then((state) => {
     if (!state.avatar) return;
+    // Persistent character identity must hydrate even when a local gesture races startup.
+    receiveCharacterHints(state.avatar);
     if (statusRevision === initialStateRevision) setStatus(state.avatar);
     else if (statusRevision === initialStateRevision + 1 && currentAnchor === 'center') {
       // Initial centering has started. Hydrate mood/prop without rewinding its UI.
