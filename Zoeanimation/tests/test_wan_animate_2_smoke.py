@@ -34,6 +34,8 @@ class SmokeCommandTests(unittest.TestCase):
         self.assertEqual(result["expected_frames"], 81)
         self.assertEqual(result["fps"], 24)
         self.assertFalse(result["generation_verified"])
+        self.assertEqual(result["source_fingerprints"]["reference_image"]["size_bytes"], self.image.stat().st_size)
+        self.assertTrue(result["visual_review_required"])
         self.assertFalse(self.output.exists())
 
     def test_execution_requires_explicit_consent(self):
@@ -80,6 +82,9 @@ class SmokeCommandTests(unittest.TestCase):
         self.assertEqual(calls["execute"], (81, "cuda", True, cache))
         self.assertEqual(calls["validate"], (640, 800, 24, 81, (1024, 1536)))
         self.assertTrue(result["generation_verified"])
+        self.assertTrue(result["sources_unchanged"])
+        self.assertEqual(result["output_fingerprint"]["size_bytes"], len(b"mock artifact"))
+        self.assertTrue(result["visual_review_required"])
 
 
     def test_explicit_host_report_uses_read_only_probe(self):
