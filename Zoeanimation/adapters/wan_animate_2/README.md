@@ -356,3 +356,38 @@ repository Git blob hashes. Production canonical artwork is unchanged.
 No suitable genuine full-body driving video was present in the inspected
 branch tree; a real owner-approved recording and compatible CUDA host are
 still required.
+
+## Capture a CPU rig preview without a human driving video
+
+An isolated Chromium instance can capture the actual checked-in v5.10
+source-art canvas at fixed frame times. On a local ZoeOS checkout with
+Python Playwright, an installed Chromium browser and FFmpeg/ffprobe:
+
+```sh
+python -m Zoeanimation.adapters.wan_animate_2.rig_capture \
+  --root "$PWD" --output /absolute/path/zoe-v510-rig-preview.mp4
+```
+
+Use `--chromium /path/to/chromium` if using a system Chromium rather than
+the Playwright-managed browser. No installation, model download or GPU
+execution occurs in the command. The pinned HTML checksum must match the
+repository's declared v5.10 primary source asset. The capture waits for all
+17 embedded artwork layers, samples eight limb angles at frames 0–80
+(neutral, gentle asymmetric arm/leg motion, neutral), and encodes 700x1000,
+24 FPS, 81-frame MP4 on a light neutral background. It validates exact
+frame count and decoded pixel variation before publishing a new path.
+The original rig source is not modified; existing outputs are rejected.
+
+This is a **rig preview**, not a Wan result, human pose-driving clip,
+or proof of anatomical quality. Head rotation/gaze are not controlled by
+this eight-angle source interface. The isolated capture does not load the
+live ZoeOS foot-contact/anatomical adapters, so no physical balance,
+foot-lock, seam or full runtime equivalence claim is made. Use the review
+bundle to inspect the eventual actual-source clip.
+
+Independent local verification: three capture tests passed using a test-only
+canvas fixture in real Chromium and FFmpeg; the capture module and test
+file match their committed Git blobs. The local test harness used minimal
+FFmpeg/ffprobe validator substitutes, so the committed integration with
+the full production validators and actual pinned v5.10 HTML has not yet
+been executed. No genuine Zoe preview or Wan render is claimed.
