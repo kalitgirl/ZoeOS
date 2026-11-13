@@ -1,0 +1,36 @@
+{
+  "schema": "zoeos.face-calibration.v1",
+  "status": "reference-only",
+  "headLayer": 1,
+  "headSize": [
+    136,
+    147
+  ],
+  "headOrigin": [
+    282,
+    72
+  ],
+  "eyes": {
+    "screenLeft": {
+      "center": [
+        42,
+        86
+      ],
+      "referenceRadius": [
+        13,
+        12
+      ]
+    },
+    "screenRight": {
+      "center": [
+        96,
+        86
+      ],
+      "referenceRadius": [
+        13,
+        12
+      ]
+    }
+  },
+  "notes": "Approximate landmarks visually estimated from original head artwork. Reference crops contain baked eye pixels; not isolated pupils or clean sclera. Do not enable facial channels until clean layers and visual validation."
+}
