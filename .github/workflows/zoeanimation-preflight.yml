@@ -6,6 +6,7 @@ on:
       - 'Zoeanimation/**'
       - 'zoe_animation/**'
       - 'skills/animation/**'
+      - 'skills/imagegen/requirements-local.txt'
       - 'tests/smoke_test_animation_router_v1.py'
       - '.github/workflows/zoeanimation-preflight.yml'
   workflow_dispatch:
@@ -36,3 +37,25 @@ jobs:
         run: python -m unittest discover -s Zoeanimation/tests -p 'test_*.py' -v
       - name: Preserve existing animation router contract
         run: python tests/smoke_test_animation_router_v1.py
+
+  imagegen-dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Resolve ImageGen dependencies without installing
+        run: python -m pip install --dry-run --ignore-installed --report /tmp/imagegen-resolution.json -r skills/imagegen/requirements-local.txt
+      - name: Verify resolved security baseline
+        run: |
+          python - <<'PY'
+          import json
+          from pip._vendor.packaging.version import Version
+          with open('/tmp/imagegen-resolution.json') as f:
+              packages = {p['metadata']['name'].lower(): Version(p['metadata']['version']) for p in json.load(f)['install']}
+          assert Version('0.42.1') <= packages['diffusers'] < Version('0.43'), packages
+          assert packages['torch'] >= Version('2.6'), packages
+          print('Resolved ImageGen dependency baseline:', packages['diffusers'], packages['torch'])
+          PY
