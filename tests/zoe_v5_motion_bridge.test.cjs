@@ -54,18 +54,20 @@ test('sandbox iframe receiver requires parent source, exact joint keys and finit
   const source = found[1].replace(/^<script>\s*/, '').replace(/\s*<\/script>$/, '');
   const parent = {};
   const handlers = {};
-  let draws = 0;
+  let draws = 0, stops = 0;
   const pose = Object.fromEntries(bridge.KEYS.map(k=>[k, 0]));
   const context = {
     window: {parent, addEventListener(k,fn) {handlers[k]=fn;}},
-    vals:pose, draw() {draws++;}, limitAngle(_k, v) {return v;}, walkInitial:null,
+    vals:pose, draw() {draws++;}, limitAngle(_k, v) {return v;}, walkInitial:{}, stopAlternatingWalk() {stops++;},
     document:{getElementById() {return null;}},
   };
   vm.runInNewContext(source, context);
   const valid = {type:'zoe-v5-review-pose', version:1, pose:bridge.poseFromState({moving:true,clock:.4,speed:1})};
   handlers.message({source:{},data:valid}); assert.equal(draws,0);
   handlers.message({source:parent,data:{...valid,pose:{...valid.pose,hl:Infinity}}});assert.equal(draws,0);
-  handlers.message({source:parent,data:valid});assert.equal(draws,1);
+  handlers.message({source:parent,data:{...valid,pose:{...valid.pose,eyeX:0}}});assert.equal(draws,0);
+  assert.equal(stops,0,'invalid poses cannot interrupt native playback');
+  handlers.message({source:parent,data:valid});assert.equal(draws,1);assert.equal(stops,1);
   assert.equal(pose.hl,valid.pose.hl);
 });
 
