@@ -40,6 +40,15 @@
   let gestureOffset = {armSwing: 0, headTilt: 0, bob: 0};
   let characterHints = null;
   let lookTarget = null;
+  let interfaceAttention = null;
+  function lookAtElement(element, duration=1800) {
+    if (!alive() || !element?.getBoundingClientRect) return false;
+    const box=element.getBoundingClientRect(), bounds=stage.getBoundingClientRect();
+    const point=window.ZoeGazePolicy?.pointerTarget(box.left+box.width/2,box.top+box.height/2,bounds);
+    if(!point)return false;
+    interfaceAttention={point,until:clock+Math.max(0,Math.min(5,Number.isFinite(duration)?duration/1000:1.8))};
+    return true;
+  }
   let gazeState = {headYaw: 0, headPitch: 0, eyeX: 0, eyeY: 0};
   function setLookTarget(x, y) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
@@ -127,7 +136,8 @@
       const position = motionState?.position;
       const destination = pending?.destination;
       const direction = position && destination ? {x:(destination.x-position.x)*3,y:(destination.depth-position.depth)*2} : null;
-      const selected = window.ZoeAttentionPolicy?.select({destination:direction,pointer:lookTarget,moving:!!isMoving(),attending:attending(),hints:characterHints,seed:(clock%12)/12,reducedMotion:reducedMedia.matches}) || lookTarget || {x:0,y:0};
+      if(interfaceAttention&&clock>=interfaceAttention.until)interfaceAttention=null;
+      const selected = window.ZoeAttentionPolicy?.select({destination:direction,pointer:lookTarget,interfaceTarget:interfaceAttention?.point,moving:!!isMoving(),attending:attending()||!!interfaceAttention,hints:characterHints,seed:(clock%12)/12,reducedMotion:reducedMedia.matches}) || lookTarget || {x:0,y:0};
       const aim = gazePolicy.target(selected.x, selected.y, {
         attending: attending(), reducedMotion: reducedMedia.matches,
       });
@@ -446,6 +456,7 @@
     setGesture,
     setCharacterHints,
     setLookTarget,
+    lookAtElement,
     refreshLayout: resize,
     isMoving: () => !!isMoving(),
     avoidRect(box, padding = 14) {
