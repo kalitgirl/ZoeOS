@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 
 from .provenance import fingerprint_file
+from .canonical_reference import resolve_canonical_reference
 
 FRAME_INDICES = tuple(range(0, 81, 10))
 CHECKS = (
@@ -26,8 +27,15 @@ def _run(args: list[str]) -> str:
     return result.stdout
 
 
-def build_review(reference: Path, video: Path, destination: Path) -> Path:
+def build_review(reference: Path | None, video: Path, destination: Path, *, canonical_root: Path | None = None) -> Path:
     """Write a new review directory; never overwrite an existing review or source."""
+    canonical = None
+    if canonical_root is not None:
+        if reference is not None:
+            raise ValueError("choose a reference or canonical root, not both")
+        reference, canonical = resolve_canonical_reference(canonical_root)
+    if reference is None:
+        raise ValueError("reference artwork is required")
     reference, video = Path(reference).resolve(strict=True), Path(video).resolve(strict=True)
     destination = Path(destination).absolute()
     if destination.exists() or destination.is_symlink():
@@ -36,6 +44,8 @@ def build_review(reference: Path, video: Path, destination: Path) -> Path:
     if not ffmpeg or not ffprobe:
         raise RuntimeError("FFmpeg and ffprobe are required")
     sources = {"reference": fingerprint_file(reference), "video": fingerprint_file(video)}
+    if canonical is not None and sources["reference"] != canonical["reference_fingerprint"]:
+        raise ValueError("canonical artwork changed before review")
     metadata = json.loads(_run([
         ffprobe, "-v", "error", "-count_frames", "-select_streams", "v",
         "-show_entries", "stream=nb_read_frames,avg_frame_rate", "-of", "json", str(video),
@@ -67,6 +77,7 @@ def build_review(reference: Path, video: Path, destination: Path) -> Path:
             "schema_version": 1,
             "status": "pending_human_review",
             "source_fingerprints": sources,
+            "canonical_reference": canonical,
             "frame_order": "row-major, left to right, top to bottom",
             "samples": [{"frame_index": n, "nominal_seconds": n / 24} for n in FRAME_INDICES],
             "checks": [{"id": key, "criterion": value, "status": "not_reviewed"} for key, value in CHECKS],
@@ -81,11 +92,13 @@ def build_review(reference: Path, video: Path, destination: Path) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reference", required=True, type=Path)
+    reference_group = parser.add_mutually_exclusive_group(required=True)
+    reference_group.add_argument("--reference", type=Path)
+    reference_group.add_argument("--canonical-root", type=Path, help="ZoeOS checkout containing pinned v5.10 artwork")
     parser.add_argument("--video", required=True, type=Path)
     parser.add_argument("--destination", required=True, type=Path)
     args = parser.parse_args()
-    print(build_review(args.reference, args.video, args.destination))
+    print(build_review(args.reference, args.video, args.destination, canonical_root=args.canonical_root))
 
 
 if __name__ == "__main__":
