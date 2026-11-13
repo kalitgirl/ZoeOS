@@ -17,7 +17,9 @@ from Zoeanimation.adapters.wan_animate_2.request import (
 
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reference-image", required=True, type=Path)
+    reference_group = parser.add_mutually_exclusive_group(required=True)
+    reference_group.add_argument("--reference-image", type=Path)
+    reference_group.add_argument("--canonical-root", type=Path, help="ZoeOS checkout containing pinned v5.10 artwork")
     parser.add_argument("--driving-video", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--prompt", default="Zoe turns her head naturally and looks toward camera.")
@@ -35,8 +37,13 @@ def run(argv: list[str] | None = None) -> dict[str, object]:
         raise ValueError("--execute requires --confirm-model-load")
     if not args.output.is_absolute() or args.output.suffix.lower() != ".mp4":
         raise ValueError("--output must be an absolute .mp4 path")
+    canonical = None
+    reference_image = args.reference_image
+    if args.canonical_root is not None:
+        from Zoeanimation.adapters.wan_animate_2.canonical_reference import resolve_canonical_reference
+        reference_image, canonical = resolve_canonical_reference(args.canonical_root)
     plan = prepare_request(WanAnimate2Request(
-        reference_image=args.reference_image,
+        reference_image=reference_image,
         driving_video=args.driving_video,
         prompt=args.prompt,
         preset=args.preset,
@@ -48,6 +55,8 @@ def run(argv: list[str] | None = None) -> dict[str, object]:
     reference = Path(plan.reference_image)
     driving = Path(plan.driving_video)
     sources = capture_sources(reference, driving)
+    if canonical is not None and sources["reference_image"] != canonical["reference_fingerprint"]:
+        raise ValueError("canonical artwork changed before render")
     report: dict[str, object] = {
         "mode": "dry_run",
         "model_id": plan.model_id,
@@ -58,6 +67,7 @@ def run(argv: list[str] | None = None) -> dict[str, object]:
         "output": str(args.output),
         "generation_verified": False,
         "source_fingerprints": sources,
+        "canonical_reference": canonical,
         "preset": plan.preset,
         "prompt": plan.prompt,
         "num_inference_steps": plan.num_inference_steps,
