@@ -249,3 +249,35 @@ so a render cannot replace the driving video or reference artwork.
 The four standalone fingerprint tests passed locally; integrated tests and
 GPU generation still require verification. No credentials or file contents
 are included in the fingerprint report.
+
+## Human visual review of the 81-frame smoke clip
+
+After generating a clip, prepare a separate review bundle:
+
+```sh
+python -m Zoeanimation.adapters.wan_animate_2.visual_review \
+  --reference /absolute/path/zoe.png \
+  --video /absolute/path/zoe-smoke.mp4 \
+  --destination /absolute/path/zoe-smoke-review
+```
+
+The command requires FFmpeg and ffprobe, not a GPU. It independently checks
+for one video stream, 81 decoded frames and an average frame rate of 24 FPS.
+It produces a fitted reference thumbnail, a 3x3 contact sheet sampling
+zero-based frames 0, 10, ... 80, and `review.json` containing nominal frame
+times, SHA-256 source fingerprints and five pending human-review criteria:
+identity, head rotation, eyes/blinking, body movement and continuity. The
+reference and video must remain unchanged during extraction. Existing review
+directories are rejected, and failed extraction does not publish a bundle.
+
+The contact sheet is a visual inspection aid, not a render or automated
+identity score. Use the full original reference and full video playback to
+inspect subtle detail, blinking, temporal motion and identity. No criterion
+is automatically approved. The reference supplied to this command still
+needs to be the owner-approved canonical artwork.
+
+Five real CPU FFmpeg tests passed independently on Python 3.13.5 using
+synthetic footage. Local Git blob hashes for the new review module, test
+module and existing provenance dependency matched the committed files.
+This verifies the bundle and failure handling, not Zoe's appearance or a
+GPU-generated animation. Full CI remains blocked until the runner starts.
