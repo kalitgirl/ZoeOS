@@ -52,5 +52,23 @@ class RigCaptureTests(unittest.TestCase):
                     rig.capture(root, output, chromium=shutil.which("chromium"))
 
 
+    @unittest.skipUnless(importlib.util.find_spec("playwright") and shutil.which("chromium") and shutil.which("ffmpeg") and shutil.which("ffprobe"), "local browser and FFmpeg required")
+    def test_actual_pinned_v510_rig_capture(self):
+        # Run against the real committed artwork and production validators,
+        # never a patched digest, fixture canvas, or simulated video.
+        checkout = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "zoe-v510-preview.mp4"
+            report = rig.capture(checkout, output, chromium=shutil.which("chromium"))
+            self.assertEqual(report["source_sha256"], rig.SOURCE_SHA256)
+            self.assertEqual(report["artifact"]["decoded_frames"], 81)
+            self.assertEqual(report["artifact"]["fps"], 24.0)
+            self.assertEqual((report["artifact"]["width"], report["artifact"]["height"]), (700, 1000))
+            self.assertGreater(report["frame_variation"]["unique_frames"], 1)
+            self.assertFalse(report["gpu_render"])
+            self.assertFalse(report["head_and_gaze_animated"])
+            self.assertTrue(output.is_file())
+
+
 if __name__ == "__main__":
     unittest.main()
