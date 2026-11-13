@@ -28,7 +28,7 @@ class VideoArtifactValidationTests(unittest.TestCase):
             "format": {"duration": "3.375", "format_name": "mov,mp4,m4a,3gp,3g2,mj2"},
         }
 
-    def check(self, metadata=None, *, returncode=0, stdout=None):
+    def check(self, metadata=None, *, returncode=0, stdout=None, **validator_kwargs):
         response = subprocess.CompletedProcess(
             args=["ffprobe"], returncode=returncode,
             stdout=json.dumps(self.metadata if metadata is None else metadata)
@@ -43,7 +43,7 @@ class VideoArtifactValidationTests(unittest.TestCase):
             return_value=response,
         ) as runner:
             result = validate_video_artifact(
-                self.video, width=640, height=800, fps=24,
+                self.video, width=640, height=800, fps=24, **validator_kwargs,
             )
         self.assertIn("-count_frames", runner.call_args.args[0])
         return result
@@ -90,6 +90,29 @@ class VideoArtifactValidationTests(unittest.TestCase):
         data["streams"][0]["height"] = 720
         with self.assertRaisesRegex(VideoArtifactError, "dimensions"):
             self.check(data)
+
+    def test_portrait_reference_accepts_native_aspect_frame_size(self):
+        # Official Wan Animate 2 uses 640*800 as target AREA, not fixed W/H.
+        data = json.loads(json.dumps(self.metadata))
+        data["streams"][0]["width"] = 576
+        data["streams"][0]["height"] = 864
+        result = self.check(data, reference_size=(1024, 1536))
+        self.assertEqual((result["width"], result["height"]), (576, 864))
+
+    def test_reference_aspect_mismatch_rejected(self):
+        with self.assertRaisesRegex(VideoArtifactError, "aspect ratio"):
+            self.check(reference_size=(1024, 1536))
+
+    def test_reference_area_too_small_rejected(self):
+        data = json.loads(json.dumps(self.metadata))
+        data["streams"][0]["width"] = 320
+        data["streams"][0]["height"] = 480
+        with self.assertRaisesRegex(VideoArtifactError, "target area"):
+            self.check(data, reference_size=(1024, 1536))
+
+    def test_invalid_reference_size_rejected(self):
+        with self.assertRaisesRegex(ValueError, "reference_size"):
+            self.check(reference_size=(0, 1536))
 
     def test_wrong_frame_rate_rejected(self):
         data = json.loads(json.dumps(self.metadata))

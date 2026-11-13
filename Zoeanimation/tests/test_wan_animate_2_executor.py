@@ -54,6 +54,18 @@ class ExecutorContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mp4 or .webm"):
             execute_plan(self.plan, self.root / "result.mov", confirm_model_load=True)
 
+    def test_output_cannot_replace_driving_video(self):
+        original = self.video.read_bytes()
+        with self.assertRaisesRegex(ValueError, "must not replace a source input"):
+            execute_plan(self.plan, self.video, confirm_model_load=True)
+        self.assertEqual(self.video.read_bytes(), original)
+
+    def test_output_cannot_replace_hardlinked_driving_video(self):
+        alias = self.root / "alias.mp4"
+        alias.hardlink_to(self.video)
+        with self.assertRaisesRegex(ValueError, "must not replace a source input"):
+            execute_plan(self.plan, alias, confirm_model_load=True)
+
     def test_cuda_unavailable_fails_closed(self):
         fake_torch = types.SimpleNamespace(
             bfloat16="bf16", float16="fp16", float32="fp32",
@@ -142,22 +154,40 @@ class ExecutorContractTests(unittest.TestCase):
             "diffusers.utils": fake_utils,
         }), patch(
             "Zoeanimation.adapters.wan_animate_2.executor.validate_video_artifact"
-        ) as validate:
+        ) as validate, patch(
+            "Zoeanimation.adapters.wan_animate_2.executor.inspect_frame_variation"
+        ) as variation:
             result = execute_plan(
                 self.plan, self.root / "mock-result.mp4",
                 device="mps", confirm_model_load=True,
+                cache_root=self.root / "custom-cache",
             )
+        # The export must be verified at an unpublished staging path.
+        staged = Path(validate.call_args.args[0])
+        self.assertNotEqual(staged, self.root / "mock-result.mp4")
+        self.assertEqual(staged.parent, self.root)
+        self.assertEqual(staged.suffix, ".mp4")
         validate.assert_called_once_with(
-            self.root / "mock-result.mp4",
+            staged,
             width=self.plan.width,
             height=self.plan.height,
             fps=self.plan.fps,
+            expected_frames=self.plan.segment_frame_length,
         )
+        variation.assert_called_once_with(
+            staged, expected_frames=self.plan.segment_frame_length,
+        )
+        self.assertFalse(staged.exists(), "temporary render must be cleaned up")
 
         self.assertEqual(result, self.root / "mock-result.mp4")
         self.assertTrue(result.is_file())
-        self.assertEqual(calls["from_pretrained"][1], {"local_files_only": True})
-        self.assertEqual(calls["load_components"], {"dtype": "fp16", "local_files_only": True})
+        self.assertEqual(calls["from_pretrained"][1], {
+            "local_files_only": True, "cache_dir": str(self.root / "custom-cache"),
+        })
+        self.assertEqual(calls["load_components"], {
+            "dtype": "fp16", "local_files_only": True,
+            "cache_dir": str(self.root / "custom-cache"),
+        })
         self.assertEqual(calls["device"], "mps")
         self.assertEqual(calls["generation"]["driving_video_fps"], 25)
         self.assertEqual(calls["generation"]["output_type"], "np")

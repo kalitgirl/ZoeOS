@@ -34,11 +34,16 @@ def validate_video_artifact(
     height: int,
     fps: int,
     min_frames: int = 2,
+    expected_frames: int | None = None,
+    reference_size: tuple[int, int] | None = None,
 ) -> dict[str, Any]:
-    """Decode-probe output and require matching dimensions, FPS and frames.
+    """Decode-probe video, matching FPS/frames and reference-image geometry.
 
-    ffprobe's -count_frames decodes/counts video frames rather than trusting
-    metadata such as nb_frames, which is often absent in WebM files.
+    width/height specify the *target area* for Wan-Animate-2 rather than
+    mandatory final dimensions. When reference_size=(width,height) is given,
+    accept the reference aspect ratio within rounding tolerance and a bounded
+    area; otherwise retain strict dimensions for callers without a reference.
+    ffprobe -count_frames counts decoded frames rather than nb_frames metadata.
     """
     target = Path(path)
     if not target.is_file() or target.stat().st_size <= 0:
@@ -84,8 +89,33 @@ def validate_video_artifact(
     if len(video_streams) != 1:
         raise VideoArtifactError("artifact must contain exactly one video stream")
     stream = video_streams[0]
-    if stream.get("width") != width or stream.get("height") != height:
-        raise VideoArtifactError("rendered video dimensions do not match the plan")
+    actual_width, actual_height = stream.get("width"), stream.get("height")
+    if any(type(value) is not int or value <= 0 for value in (actual_width, actual_height)):
+        raise VideoArtifactError("rendered video dimensions are invalid")
+    if reference_size is None:
+        if actual_width != width or actual_height != height:
+            raise VideoArtifactError("rendered video dimensions do not match the plan")
+    else:
+        if (
+            not isinstance(reference_size, tuple)
+            or len(reference_size) != 2
+            or any(type(value) is not int or value <= 0 for value in reference_size)
+        ):
+            raise ValueError("reference_size must be a (positive width, positive height) tuple")
+        if any(type(value) is not int or value <= 0 for value in (width, height)):
+            raise ValueError("target width and height must be positive integers")
+        reference_width, reference_height = reference_size
+        source_ratio = reference_width / reference_height
+        output_ratio = actual_width / actual_height
+        if abs(output_ratio / source_ratio - 1.0) > 0.08:
+            raise VideoArtifactError("rendered video aspect ratio does not match reference image")
+        # Wan-Animate-2 uses width*height as a *target area* and rounds down
+        # to spatial VAE/transformer patch multiples. It can thus render a
+        # different W/H from the plan while retaining the source's aspect.
+        output_area = actual_width * actual_height
+        target_area = width * height
+        if not (target_area * 0.65 <= output_area <= target_area * 1.02):
+            raise VideoArtifactError("rendered video area is inconsistent with target area")
 
     codec = stream.get("codec_name")
     codecs = {".mp4": {"h264", "hevc", "av1"}, ".webm": {"vp8", "vp9", "av1"}}
@@ -104,6 +134,11 @@ def validate_video_artifact(
         raise VideoArtifactError("ffprobe returned an invalid decoded frame count") from exc
     if frames < min_frames:
         raise VideoArtifactError("rendered video contains too few decoded frames")
+    if expected_frames is not None:
+        if type(expected_frames) is not int or expected_frames < min_frames:
+            raise ValueError("expected_frames must be an integer >= min_frames")
+        if frames != expected_frames:
+            raise VideoArtifactError("rendered video decoded frame count does not match the plan")
 
     container = data.get("format")
     if not isinstance(container, dict):
@@ -114,8 +149,8 @@ def validate_video_artifact(
     return {
         "path": str(target.resolve()),
         "codec": codec,
-        "width": width,
-        "height": height,
+        "width": actual_width,
+        "height": actual_height,
         "fps": actual_fps,
         "decoded_frames": frames,
         "duration_seconds": duration,
