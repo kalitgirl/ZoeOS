@@ -150,6 +150,10 @@
     if (host.querySelector('.zoe-v510-primary-frame')) return null;
     const token=makeToken(win);
     let ready=false,alive=true,interval=null,frame=null,watchdog=null,lastSeen=0,posted=0;
+    // The checksum-pinned v5.10 source has a baked face. Keep facial output
+    // neutral until a separately validated facial artwork adapter exists.
+    const facialCapabilities=Object.freeze({headYaw:false,headPitch:false,eyeX:false,eyeY:false,blink:false});
+    let facialState=null;
     const now=()=>win.performance.now();
     const stop = reason => {
       if (!alive) return;
@@ -205,6 +209,8 @@
       const state=win.ZoeV5MotionBridge.selectState(snap);
       if (!state) return;
       const pose=win.ZoeV5MotionBridge.poseFromState(state);
+      facialState=win.ZoeFacialRigPolicy?.resolve(state.gaze,facialCapabilities) ?? null;
+      // Facial state is diagnostic only: never append it to the limb pose.
       // The main ZoeOS gait generator owns foot contact and timing. Send only
       // the two grounded contact booleans, never private world positions.
       const contacts=state.feet ? {
@@ -263,7 +269,7 @@
     };
     void initialize();
     win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
-    return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
+    return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame,facialState,facialCapabilities})};
   }
   return Object.freeze({start,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
 });
