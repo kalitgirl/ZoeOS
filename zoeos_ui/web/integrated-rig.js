@@ -39,7 +39,7 @@
   let lastClassGesture = '', idleSeconds = 0, nextWander = 14;
   let gestureOffset = {armSwing: 0, headTilt: 0, bob: 0};
   let characterHints = null;
-  let lookTarget = {x: 0, y: 0};
+  let lookTarget = null;
   let gazeState = {headYaw: 0, headPitch: 0, eyeX: 0, eyeY: 0};
   function setLookTarget(x, y) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
@@ -56,7 +56,7 @@
     if (!point) { resetPointerGaze(); return; }
     setLookTarget(point.x, point.y);
   }
-  function resetPointerGaze() { setLookTarget(0, 0); }
+  function resetPointerGaze() { lookTarget = null; }
   const affect = () => moodSignals[mood] || moodSignals.calm;
   function setCharacterHints(value) {
     const policy = window.ZoeCharacterMotionPolicy;
@@ -124,7 +124,11 @@
   function draw(dt = 0) {
     const gazePolicy = window.ZoeGazePolicy;
     if (gazePolicy) {
-      const aim = gazePolicy.target(lookTarget.x, lookTarget.y, {
+      const position = motionState?.position;
+      const destination = pending?.destination;
+      const direction = position && destination ? {x:(destination.x-position.x)*3,y:(destination.depth-position.depth)*2} : null;
+      const selected = window.ZoeAttentionPolicy?.select({destination:direction,pointer:lookTarget,moving:!!isMoving(),attending:attending(),hints:characterHints,seed:(clock%12)/12,reducedMotion:reducedMedia.matches}) || lookTarget || {x:0,y:0};
+      const aim = gazePolicy.target(selected.x, selected.y, {
         attending: attending(), reducedMotion: reducedMedia.matches,
       });
       gazeState = reducedMedia.matches ? aim : gazePolicy.smooth(gazeState, aim, dt);
