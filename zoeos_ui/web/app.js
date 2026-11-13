@@ -65,6 +65,15 @@ let speechRevision = 0;
 let speechActive = false;
 let pendingChats = 0;
 
+// Local UI attention only; never persists element text or pointer coordinates.
+document.addEventListener('focusin', event => {
+  const element=event.target?.closest?.('button, input, select, textarea, a[href], [role="button"]');
+  if(element) window.ZoeMotionRig?.lookAtElement?.(element,1200);
+});
+document.addEventListener('pointerdown', event => {
+  const element=event.target?.closest?.('button, input, select, textarea, a[href], [role="button"]');
+  if(element) window.ZoeMotionRig?.lookAtElement?.(element,1500);
+}, {passive:true});
 function holdAttention(source, value) {
   if (window.ZoeMotionRig) window.ZoeMotionRig.setFaceViewer(value, source);
 }
