@@ -1,0 +1,49 @@
+{
+  "schema": "zoeos.facial-rig-capabilities.v1",
+  "source": "zoe-v510-primary.html",
+  "sourceSHA256": "8366a42bc6612f4469f27d67700b22c9cd434457ef90a5fdec0d076da2726f86",
+  "canvas": {
+    "width": 700,
+    "height": 1000
+  },
+  "verifiedLayers": {
+    "head": {
+      "index": 1,
+      "x": 282,
+      "y": 72,
+      "width": 136,
+      "height": 147
+    },
+    "fringe": {
+      "index": 0,
+      "x": 233,
+      "y": 40,
+      "width": 157,
+      "height": 189
+    },
+    "rearHair": [
+      15,
+      16
+    ]
+  },
+  "capabilities": {
+    "headYaw": false,
+    "headPitch": false,
+    "eyeX": false,
+    "eyeY": false,
+    "blink": false
+  },
+  "requiredArtwork": [
+    "face base without baked pupils",
+    "left and right iris/pupil layers",
+    "left and right eyelid masks",
+    "head turn deformation mesh or angle-specific artwork",
+    "hair and jaw attachment calibration"
+  ],
+  "policy": {
+    "preserveCanonicalArtwork": true,
+    "allowNeckStretch": false,
+    "allowBodyJointRemapping": false,
+    "enableOnlyAfterVisualValidation": true
+  }
+}
