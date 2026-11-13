@@ -320,3 +320,39 @@ The source pin verifies bytes, not likeness or successful motion transfer.
 Five local resolver tests passed against fixtures; the exact production PNG
 hash was independently computed from the GitHub blob. The new CLI
 integration and real GPU generation remain unverified.
+
+## Prepare a driving-motion segment
+
+For an owner-approved full-body motion recording, choose a starting point
+with at least 3.375 seconds of remaining footage:
+
+```sh
+python -m Zoeanimation.adapters.wan_animate_2.prepare_motion \
+  --source /absolute/path/full-body-recording.mp4 \
+  --start-seconds 0.5 \
+  --output /absolute/path/prepared-motion.mp4
+
+python -m Zoeanimation.wan_animate_2_smoke \
+  --canonical-root "$PWD" \
+  --driving-video /absolute/path/prepared-motion.mp4 \
+  --output /absolute/path/zoe-v510-smoke.mp4 --host-report
+```
+
+The preparer trims and resamples to exactly 81 decoded frames at 24 FPS,
+exports H.264 MP4, checks decoded-frame variation and source/output SHA-256,
+and publishes a new destination without overwriting existing files. Audio
+is deliberately removed for the motion-only smoke test. Odd dimensions are
+padded by at most one pixel per axis. No playback-speed change, looping, or
+intentional temporal extension is applied; normal FPS resampling can drop
+or duplicate frames. Publication requires same-filesystem hard-link support.
+Synthetic motion fixtures do not establish human pose or movement quality.
+
+Local verification: five real FFmpeg preparation tests and two canonical
+workflow integration tests passed (7/7, Python 3.13.5). Integration used a
+test-only pinned synthetic reference and synthetic moving footage; the
+smoke command was dry-run only and the review bundle was generated from
+synthetic footage, not a model render. Source files and tests matched their
+repository Git blob hashes. Production canonical artwork is unchanged.
+No suitable genuine full-body driving video was present in the inspected
+branch tree; a real owner-approved recording and compatible CUDA host are
+still required.
