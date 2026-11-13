@@ -87,6 +87,33 @@ class SmokeCommandTests(unittest.TestCase):
         self.assertTrue(result["visual_review_required"])
 
 
+    def test_changed_source_during_render_marks_evidence_unverified(self):
+        fake_executor = types.ModuleType("Zoeanimation.adapters.wan_animate_2.executor")
+        fake_validator = types.ModuleType("Zoeanimation.adapters.wan_animate_2.artifact_validation")
+        fake_inputs = types.ModuleType("Zoeanimation.adapters.wan_animate_2.input_validation")
+
+        def execute(plan, output, **kwargs):
+            self.image.write_bytes(b"changed source during render")
+            output.write_bytes(b"mock artifact")
+            return output
+
+        fake_executor.execute_plan = execute
+        fake_validator.validate_video_artifact = lambda *args, **kwargs: {"decoded_frames": 81}
+        fake_inputs.validate_inputs = lambda *args, **kwargs: {"image_dimensions": [640, 800]}
+        with patch.dict(sys.modules, {
+            "Zoeanimation.adapters.wan_animate_2.executor": fake_executor,
+            "Zoeanimation.adapters.wan_animate_2.artifact_validation": fake_validator,
+            "Zoeanimation.adapters.wan_animate_2.input_validation": fake_inputs,
+        }), patch(
+            "Zoeanimation.adapters.wan_animate_2.hardware_preflight.inspect_host",
+            return_value={"blockers": [], "generation_ready": False},
+        ):
+            result = run(self.args + ["--execute", "--confirm-model-load"])
+        self.assertFalse(result["sources_unchanged"])
+        self.assertFalse(result["generation_verified"])
+        self.assertIn("inconclusive", result["review_warning"])
+        self.assertTrue(result["visual_review_required"])
+
     def test_explicit_host_report_uses_read_only_probe(self):
         with patch(
             "Zoeanimation.adapters.wan_animate_2.hardware_preflight.inspect_host",
