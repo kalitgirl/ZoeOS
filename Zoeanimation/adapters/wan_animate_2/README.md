@@ -419,3 +419,31 @@ Chromium and FFmpeg, including the unmodified pinned source-art test and
 the earlier fixture tests. The exact test file Git blob was verified
 before the run. Full GitHub Actions remains blocked at job startup.
 No Wan GPU render, production deployment or primary artwork change occurred.
+
+
+## Isolated canonical head-roll preview
+
+```sh
+python -m Zoeanimation.adapters.wan_animate_2.head_preview \
+  --root "$PWD" --output /absolute/path/zoe-head-roll.mp4
+```
+
+Use `--chromium /usr/bin/chromium` for a system browser. The tool verifies the
+same primary HTML SHA-256 as the full-body capture, waits for the 17 source
+sprites, and applies a reversible canvas transform in a separate browser
+page to head layer 1 and hair layers 0, 15 and 16. The head/hair group
+rotates around (350,218) in the source's 700x1000 canvas. The 81-frame
+sequence moves from neutral through +4 degrees, neutral, -4 degrees,
+and neutral. It captures a 640x448 close-up without modifying source
+artwork, torso transforms, character state, or the live renderer.
+
+Actual canonical-artwork verification: 81 decoded frames, 81 distinct
+decoded checksums, 24 FPS, 3.375 s. MP4 SHA-256:
+`9daabf84b2b90f46b560277a95fc58d75af2b163c30d43284e045b81145ea875`.
+The MP4 and five-frame contact sheet were delivered in the development
+conversation, not committed as binaries. All three head-preview tests
+passed locally using real Chromium and FFmpeg, including actual source
+capture, checksum rejection, and preservation of existing outputs/source.
+This is rigid 2D roll, not perspective yaw, gaze, eyelid movement, hair
+physics, or Wan generation. The neck pivot is a prototype calibration;
+a full-body integration and neck seam review remain necessary.
