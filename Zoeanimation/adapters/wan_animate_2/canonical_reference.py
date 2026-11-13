@@ -21,11 +21,13 @@ def resolve_canonical_reference(root: Path) -> tuple[Path, dict]:
     """
     root = Path(root).resolve(strict=True)
     manifest = json.loads((root / PRIMARY_MANIFEST).read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise ValueError("canonical Zoe primary-avatar manifest must be an object")
     if (
         manifest.get("schema") != "zoeos.primary-avatar.v1"
         or manifest.get("identity") != "Zoe"
         or manifest.get("version") != VERSION
-        or manifest.get("source_art_dir") != str(ARTWORK.parent)
+        or manifest.get("source_art_dir") != ARTWORK.parent.as_posix()
         or manifest.get("source_asset") != "zoeos_ui/assets/zoe-v510-primary.html"
     ):
         raise ValueError("canonical Zoe primary-avatar manifest does not match v5.10.00")
