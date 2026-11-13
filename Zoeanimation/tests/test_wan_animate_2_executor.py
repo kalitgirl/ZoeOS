@@ -54,6 +54,18 @@ class ExecutorContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mp4 or .webm"):
             execute_plan(self.plan, self.root / "result.mov", confirm_model_load=True)
 
+    def test_output_cannot_replace_driving_video(self):
+        original = self.video.read_bytes()
+        with self.assertRaisesRegex(ValueError, "must not replace a source input"):
+            execute_plan(self.plan, self.video, confirm_model_load=True)
+        self.assertEqual(self.video.read_bytes(), original)
+
+    def test_output_cannot_replace_hardlinked_driving_video(self):
+        alias = self.root / "alias.mp4"
+        alias.hardlink_to(self.video)
+        with self.assertRaisesRegex(ValueError, "must not replace a source input"):
+            execute_plan(self.plan, alias, confirm_model_load=True)
+
     def test_cuda_unavailable_fails_closed(self):
         fake_torch = types.SimpleNamespace(
             bfloat16="bf16", float16="fp16", float32="fp32",
