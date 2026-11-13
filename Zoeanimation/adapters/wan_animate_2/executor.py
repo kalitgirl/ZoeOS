@@ -44,6 +44,10 @@ def execute_plan(
     target = target.resolve()
     if target.suffix.lower() not in {".mp4", ".webm"}:
         raise ValueError("output_path must end in .mp4 or .webm")
+    # Never replace the user's reference artwork or driving motion file.
+    for source in (Path(plan.reference_image), Path(plan.driving_video)):
+        if target == source.resolve() or (target.exists() and source.exists() and target.samefile(source)):
+            raise ValueError("output_path must not replace a source input")
     target.parent.mkdir(parents=True, exist_ok=True)
 
     # Heavy dependencies are imported only after the caller has confirmed loading.
