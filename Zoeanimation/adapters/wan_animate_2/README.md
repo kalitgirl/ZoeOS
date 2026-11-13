@@ -281,3 +281,42 @@ synthetic footage. Local Git blob hashes for the new review module, test
 module and existing provenance dependency matched the committed files.
 This verifies the bundle and failure handling, not Zoe's appearance or a
 GPU-generated animation. Full CI remains blocked until the runner starts.
+
+## Select the canonical Zoe v5.10 reference
+
+Use `--canonical-root /absolute/path/to/ZoeOS` instead of
+`--reference-image` in the smoke command or `--reference` in the review
+command. For example, from the checkout:
+
+```sh
+python -m Zoeanimation.wan_animate_2_smoke \
+  --canonical-root "$PWD" \
+  --driving-video /absolute/path/full-body-motion.mp4 \
+  --output /absolute/path/zoe-v510-smoke.mp4 --host-report
+
+python -m Zoeanimation.adapters.wan_animate_2.visual_review \
+  --canonical-root "$PWD" \
+  --video /absolute/path/zoe-v510-smoke.mp4 \
+  --destination /absolute/path/zoe-v510-review
+```
+
+The resolver checks the primary-avatar manifest for Zoe v5.10.00 and
+pins `character/source_art/zoe-v510/aligned/Composite_Transparent.png`
+to the exact SHA-256 of the repository PNG (256933 bytes). Both commands
+record the canonical reference metadata and compare the observed input hash
+to the pin before processing. The static composite is an animation source,
+not the embedded-sprite-canvas live renderer; no character DNA, avatar
+renderer or voice state is changed. A future approved artwork revision
+requires an explicit reviewed update to the pin. Arbitrary reference
+images remain available through the separate original reference options,
+but their reports do not claim canonical selection.
+
+For the first full-body motion test, use a driving clip with the entire
+body visible, one natural head turn, coordinated eye movement, and a
+controlled weight shift. The smoke input must represent 81 frames at
+24 FPS (3.375 seconds); trim/retime a suitable owner-approved clip before
+execution. Review the full motion clip as well as the sampled contact sheet.
+The source pin verifies bytes, not likeness or successful motion transfer.
+Five local resolver tests passed against fixtures; the exact production PNG
+hash was independently computed from the GitHub blob. The new CLI
+integration and real GPU generation remain unverified.
