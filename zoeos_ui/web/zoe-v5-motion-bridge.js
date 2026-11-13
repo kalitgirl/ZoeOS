@@ -20,6 +20,13 @@
       contact: foot.contact,
     };
   }
+  function sanitizeGaze(input) {
+    const ranges = {headYaw:.36, headPitch:.18, eyeX:.72, eyeY:.62};
+    const out = {};
+    for (const [key, limit] of Object.entries(ranges))
+      out[key] = clamp(finite(input && input[key]), -limit, limit);
+    return out;
+  }
   function selectState(snapshot) {
     if (!snapshot || snapshot.ready !== true) return null;
     const motion = snapshot.motion || {}, pose = snapshot.pose || {};
@@ -32,9 +39,13 @@
       speed: clamp(finite(motion.speed), 0, 5),
       phase: clamp(finite(pose.phase), 0, 1),
       feet: left && right ? {left, right} : null,
-      gesture: ['wave', 'point', 'thinking', 'celebrate', 'nod', 'idle'].includes(snapshot.gesture)
+      gesture: ['wave', 'point', 'thinking', 'celebrate', 'nod', 'idle',
+        'hair_play', 'hat_straighten', 'pendant_touch', 'weight_shift', 'boot_tap'].includes(snapshot.gesture)
         ? snapshot.gesture : 'idle',
       armSwing: clamp(finite(pose.armSwing), -1, 1),
+      // Semantic gaze is carried separately; the v5.10 artwork currently
+      // exposes only eight limb joints. Never remap gaze to neck/limbs.
+      gaze: sanitizeGaze(snapshot.gaze),
     };
   }
   function poseFromState(state) {
@@ -72,6 +83,21 @@
     else if (gesture === 'point') { out.sr = -26; out.er = 6; }
     else if (gesture === 'celebrate') { out.sl = 35; out.sr = -35; }
     else if (gesture === 'thinking') { out.sr = -10; out.er = -35; }
+    // Subtle character-specific gestures retarget to the existing eight
+    // anatomical joints. No neck stretching or synthetic head/eye channels.
+    else if (!moving && gesture === 'hair_play') { out.sr = -28; out.er = -48; }
+    else if (!moving && gesture === 'hat_straighten') {
+      out.sr = -43; out.er = -52; out.sl = 12;
+    }
+    else if (!moving && gesture === 'pendant_touch') {
+      out.sr = -18; out.er = -38;
+    }
+    else if (!moving && gesture === 'weight_shift') {
+      out.hl = -5; out.hr = 5; out.kl = 4;
+    }
+    else if (!moving && gesture === 'boot_tap') {
+      out.hr = -7; out.kr = 13;
+    }
     const swing = clamp(finite(state.armSwing), -1, 1);
     if (!moving && gesture === 'idle') { out.sl = swing * 14; out.sr = -swing * 14; }
     for (const key of KEYS) out[key] = Math.round(clamp(finite(out[key]), -65, 65) * 100) / 100;
@@ -91,5 +117,5 @@
     };
     return {supported: true, close() {channel.close();}};
   }
-  return Object.freeze({CHANNEL, KEYS, selectState, poseFromState, startPublisher});
+  return Object.freeze({CHANNEL, KEYS, sanitizeGaze, selectState, poseFromState, startPublisher});
 });

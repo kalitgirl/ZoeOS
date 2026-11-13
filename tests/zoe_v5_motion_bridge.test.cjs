@@ -7,7 +7,7 @@ test('unready or missing state is never exposed to the preview', () => {
   assert.equal(bridge.selectState({ready: false}), null);
   assert.equal(bridge.selectState(null), null);
   const clean = bridge.selectState({ready: true, clock: 3, motion: {status: 'idle'}, gesture: 'idle'});
-  assert.deepEqual(clean, {clock:3, moving:false, speed:0, phase:0, feet:null, gesture:'idle', armSwing:0});
+  assert.deepEqual(clean, {clock:3, moving:false, speed:0, phase:0, feet:null, gesture:'idle', armSwing:0, gaze:{headYaw:0,headPitch:0,eyeX:0,eyeY:0}});
   assert.equal(clean.pendingDestination, undefined);
 });
 
@@ -54,18 +54,20 @@ test('sandbox iframe receiver requires parent source, exact joint keys and finit
   const source = found[1].replace(/^<script>\s*/, '').replace(/\s*<\/script>$/, '');
   const parent = {};
   const handlers = {};
-  let draws = 0;
+  let draws = 0, stops = 0;
   const pose = Object.fromEntries(bridge.KEYS.map(k=>[k, 0]));
   const context = {
     window: {parent, addEventListener(k,fn) {handlers[k]=fn;}},
-    vals:pose, draw() {draws++;}, limitAngle(_k, v) {return v;}, walkInitial:null,
+    vals:pose, draw() {draws++;}, limitAngle(_k, v) {return v;}, walkInitial:{}, stopAlternatingWalk() {stops++;},
     document:{getElementById() {return null;}},
   };
   vm.runInNewContext(source, context);
   const valid = {type:'zoe-v5-review-pose', version:1, pose:bridge.poseFromState({moving:true,clock:.4,speed:1})};
   handlers.message({source:{},data:valid}); assert.equal(draws,0);
   handlers.message({source:parent,data:{...valid,pose:{...valid.pose,hl:Infinity}}});assert.equal(draws,0);
-  handlers.message({source:parent,data:valid});assert.equal(draws,1);
+  handlers.message({source:parent,data:{...valid,pose:{...valid.pose,eyeX:0}}});assert.equal(draws,0);
+  assert.equal(stops,0,'invalid poses cannot interrupt native playback');
+  handlers.message({source:parent,data:valid});assert.equal(draws,1);assert.equal(stops,1);
   assert.equal(pose.hl,valid.pose.hl);
 });
 
@@ -110,4 +112,27 @@ test('bad, missing or extreme foot data cannot publish private world coordinates
   assert.ok(bridge.KEYS.every(k=>Number.isFinite(angles[k])&&Math.abs(angles[k])<=65));
   assert.equal(angles.kl,51);
   assert.ok(angles.kr<=7);
+});
+
+test('signature character gestures use bounded existing v5 joints only while idle', () => {
+  const gestures = ['hair_play', 'hat_straighten', 'pendant_touch', 'weight_shift', 'boot_tap'];
+  for (const gesture of gestures) {
+    const state = bridge.selectState({ready:true, gesture, motion:{status:'idle'}, pose:{}});
+    assert.equal(state.gesture, gesture);
+    const pose = bridge.poseFromState(state);
+    assert.ok(bridge.KEYS.some(key => pose[key] !== 0), gesture);
+    assert.deepEqual(Object.keys(pose).sort(), [...bridge.KEYS].sort());
+    assert.ok(Object.values(pose).every(value => Number.isFinite(value) && Math.abs(value) <= 65));
+    const walking = bridge.poseFromState({...state, moving:true, phase:0, feet:null});
+    assert.equal(walking.sr, 0, 'idle arm signature must not interrupt locomotion');
+  }
+});
+
+test('gaze is bounded independently and cannot mutate the eight-joint pose', () => {
+  const state=bridge.selectState({ready:true, motion:{status:'idle'}, gaze:{
+    headYaw:100, headPitch:-100, eyeX:Infinity, eyeY:.3, secret:'private'
+  }});
+  assert.deepEqual(state.gaze,{headYaw:.36,headPitch:-.18,eyeX:0,eyeY:.3});
+  assert.equal(state.gaze.secret,undefined);
+  assert.deepEqual(bridge.poseFromState(state),bridge.poseFromState({...state,gaze:null}));
 });

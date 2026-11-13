@@ -21,7 +21,9 @@
   const KEYS=['sl','el','sr','er','hl','kl','hr','kr'];
   const finitePoint=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
   const finitePose=p=>p&&typeof p==='object'&&!Array.isArray(p)
-    && KEYS.every(k=>Number.isFinite(p[k])&&Math.abs(p[k])<=65);
+    && Object.keys(p).length===KEYS.length
+    && KEYS.every(k=>Object.prototype.hasOwnProperty.call(p,k)
+      && Number.isFinite(p[k])&&Math.abs(p[k])<=65);
   function chooseSupport(contacts, current=null) {
     if (!contacts || typeof contacts.left!=='boolean'
         || typeof contacts.right!=='boolean') return null;

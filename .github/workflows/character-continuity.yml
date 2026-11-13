@@ -11,6 +11,16 @@ on:
       - 'tests/test_character_runtime_continuity.py'
       - 'zoeos_ui/web/character-motion-policy.js'
       - 'tests/character_motion_policy.test.cjs'
+      - 'zoeos_ui/web/gaze-policy.js'
+      - 'zoeos_ui/web/facial-rig-policy.js'
+      - 'zoeos_ui/assets/zoe-v510-facial-capabilities.json'
+      - 'tests/facial_rig_policy.test.cjs'
+      - 'zoeos_ui/web/integrated-rig.js'
+      - 'zoeos_ui/web/zoe-v5-motion-bridge.js'
+      - 'zoeos_ui/web/app.js'
+      - 'zoeos_ui/web/index.html'
+      - 'tests/gaze_policy.test.cjs'
+      - 'tests/zoe_v5_motion_bridge.test.cjs'
       - 'tests/test_character_continuity_store.py'
       - 'docs/architecture/CHARACTER_CONTINUITY.md'
       - '.github/workflows/character-continuity.yml'
@@ -25,6 +35,16 @@ on:
       - 'tests/test_character_runtime_continuity.py'
       - 'zoeos_ui/web/character-motion-policy.js'
       - 'tests/character_motion_policy.test.cjs'
+      - 'zoeos_ui/web/gaze-policy.js'
+      - 'zoeos_ui/web/facial-rig-policy.js'
+      - 'zoeos_ui/assets/zoe-v510-facial-capabilities.json'
+      - 'tests/facial_rig_policy.test.cjs'
+      - 'zoeos_ui/web/integrated-rig.js'
+      - 'zoeos_ui/web/zoe-v5-motion-bridge.js'
+      - 'zoeos_ui/web/app.js'
+      - 'zoeos_ui/web/index.html'
+      - 'tests/gaze_policy.test.cjs'
+      - 'tests/zoe_v5_motion_bridge.test.cjs'
       - 'tests/test_character_continuity_store.py'
       - '.github/workflows/character-continuity.yml'
 permissions:
@@ -47,7 +67,12 @@ jobs:
       - name: Validate character motion hints for the single avatar
         run: |
           node --check zoeos_ui/web/character-motion-policy.js
-          node --test tests/character_motion_policy.test.cjs
+          node --check zoeos_ui/web/gaze-policy.js
+          node --check zoeos_ui/web/facial-rig-policy.js
+          node --check zoeos_ui/web/integrated-rig.js
+          node --check zoeos_ui/web/zoe-v5-motion-bridge.js
+          node --check zoeos_ui/web/app.js
+          node --test tests/character_motion_policy.test.cjs tests/gaze_policy.test.cjs tests/zoe_v5_motion_bridge.test.cjs tests/facial_rig_policy.test.cjs
       - name: Compile and run deterministic DNA, Chronicles, personality regression tests
         run: |
           python -m py_compile zoeos_integration/character_continuity.py zoeos_integration/character_continuity_store.py zoeos_integration/avatar_activity.py tests/test_character_continuity.py tests/test_character_continuity_store.py tests/test_character_avatar_bridge.py tests/test_character_runtime_continuity.py zoeos_ui/runtime.py

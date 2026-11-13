@@ -37,13 +37,15 @@ BRIDGE_SCRIPT = r"""<script>
     if (!message || message.type !== 'zoe-v5-review-pose' || message.version !== 1
         || !message.pose || typeof message.pose !== 'object'
         || Array.isArray(message.pose)) return;
-    // Never mix the native v5 walk timeline with external review poses.
-    if (typeof walkInitial !== 'undefined' && walkInitial) stopAlternatingWalk();
+    // Reject unsupported channels before touching the native walk timeline.
+    if (Object.keys(message.pose).length !== keys.length) return;
     for (const key of keys) {
       if (!Object.prototype.hasOwnProperty.call(message.pose, key)) return;
       const angle = message.pose[key];
       if (typeof angle !== 'number' || !Number.isFinite(angle) || Math.abs(angle) > 65) return;
     }
+    // Only a fully validated pose may interrupt native playback.
+    if (typeof walkInitial !== 'undefined' && walkInitial) stopAlternatingWalk();
     for (const key of keys) {
       vals[key] = limitAngle(key, message.pose[key]);
       const slider = document.getElementById(key);
