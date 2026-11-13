@@ -9,6 +9,7 @@ import argparse
 import json
 from pathlib import Path
 
+from Zoeanimation.adapters.wan_animate_2.provenance import capture_sources, fingerprint_file
 from Zoeanimation.adapters.wan_animate_2.request import (
     WanAnimate2Request, prepare_request,
 )
@@ -44,6 +45,9 @@ def run(argv: list[str] | None = None) -> dict[str, object]:
         fps=24,
         segment_frame_length=81,
     ))
+    reference = Path(plan.reference_image)
+    driving = Path(plan.driving_video)
+    sources = capture_sources(reference, driving)
     report: dict[str, object] = {
         "mode": "dry_run",
         "model_id": plan.model_id,
@@ -53,6 +57,11 @@ def run(argv: list[str] | None = None) -> dict[str, object]:
         "expected_frames": plan.segment_frame_length,
         "output": str(args.output),
         "generation_verified": False,
+        "source_fingerprints": sources,
+        "preset": plan.preset,
+        "prompt": plan.prompt,
+        "num_inference_steps": plan.num_inference_steps,
+        "visual_review_required": True,
     }
     cache_root = args.cache_root.expanduser().resolve() if args.cache_root is not None else None
     if args.host_report or args.execute:
@@ -87,7 +96,11 @@ def run(argv: list[str] | None = None) -> dict[str, object]:
             reference_size=tuple(source["image_dimensions"]),
         )
         report["mode"] = "gpu_render"
-        report["generation_verified"] = True
+        report["output_fingerprint"] = fingerprint_file(artifact)
+        report["sources_unchanged"] = capture_sources(reference, driving) == sources
+        report["generation_verified"] = report["sources_unchanged"]
+        if not report["sources_unchanged"]:
+            report["review_warning"] = "Source files changed during the render; provenance is inconclusive."
     return report
 
 
