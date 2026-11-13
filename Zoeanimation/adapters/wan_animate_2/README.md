@@ -391,3 +391,31 @@ file match their committed Git blobs. The local test harness used minimal
 FFmpeg/ffprobe validator substitutes, so the committed integration with
 the full production validators and actual pinned v5.10 HTML has not yet
 been executed. No genuine Zoe preview or Wan render is claimed.
+
+
+## Actual v5.10 rig capture verification (2026-11-13)
+
+The previously untested actual-source capture was completed locally using
+the source snapshot from successful GitHub Actions run 42832723602
+(artifact 13771063911, archived commit a3929ed9fa83203751be128d80aa3aa976a329ac).
+The nested source archive's SHA-256 matched SHA256SUMS.txt. The extracted
+primary HTML matched the pinned SHA-256
+`8366a42bc6612f4469f27d67700b22c9cd434457ef90a5fdec0d076da2726f86`
+and the composite matched its canonical pin. The current capture module
+and production artifact/motion validators were reconstructed locally
+and verified against their Git blob hashes before execution.
+
+Actual output: 700x1000 H.264 MP4, 81 decoded frames at 24 FPS, 3.375 s,
+81 unique decoded frame checksums. Preview SHA-256:
+`d7a5470759661f8b6c49fc5484f209395377e432e14d12db4da55efcc8771159`.
+The resulting file was delivered to the owner in the development chat,
+not checked into this repository. Sampled frames showed the actual
+source character and gentle limb movement, with static face/head and
+visible sprite joint seams. No natural-motion, physical foot-lock,
+facial movement or AI-generation approval is implied.
+
+The newly expanded rig-capture test suite passed 4/4 locally using actual
+Chromium and FFmpeg, including the unmodified pinned source-art test and
+the earlier fixture tests. The exact test file Git blob was verified
+before the run. Full GitHub Actions remains blocked at job startup.
+No Wan GPU render, production deployment or primary artwork change occurred.
