@@ -233,3 +233,19 @@ Actions remains blocked before any steps start**, so they are not yet a
 confirmed passing CI run.
 
 Official behavior: https://huggingface.co/docs/diffusers/main/en/api/pipelines/wan_animate_2
+
+## Render evidence and source protection
+
+The smoke command now reports SHA-256 content fingerprints and byte lengths
+for the reference image and driving video, plus the selected preset, prompt
+and inference steps. On execution it fingerprints the verified output and
+compares the source fingerprints before and after rendering. Changed sources
+make provenance inconclusive (generation_verified is false). These hashes
+are evidence of observed file contents, not proof of character likeness,
+the exact bytes consumed throughout generation, or deterministic reproduction.
+Visual review is explicitly required even on successful execution. The executor
+also rejects output paths resolving to either input, including hard links,
+so a render cannot replace the driving video or reference artwork.
+The four standalone fingerprint tests passed locally; integrated tests and
+GPU generation still require verification. No credentials or file contents
+are included in the fingerprint report.
