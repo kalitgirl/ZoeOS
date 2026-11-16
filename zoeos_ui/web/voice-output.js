@@ -22,6 +22,27 @@
   let audioPrimed = false;
   let primeInFlight = false;
   let generation = 0;
+  let selectedVoiceRequired = false;
+  let frameRequest = null;
+  function stopClock() {
+    if (frameRequest !== null) window.cancelAnimationFrame(frameRequest);
+    frameRequest = null;
+  }
+  function startClock(token, payload) {
+    stopClock();
+    const tick = () => {
+      frameRequest = null;
+      if (token !== generation || activeAudio !== zoeAudio || zoeAudio.paused || zoeAudio.ended) return;
+      const time = zoeAudio.currentTime;
+      if (Number.isFinite(time)) dispatch('zoevoice:frame', {
+        artifact_id: payload.artifact_id, time_seconds: time,
+        duration_seconds: Number.isFinite(zoeAudio.duration) ? zoeAudio.duration : null,
+        timing_source: 'final_audio_playback', phoneme_alignment: false,
+      });
+      frameRequest = window.requestAnimationFrame(tick);
+    };
+    frameRequest = window.requestAnimationFrame(tick);
+  }
   let health = { checkedAt: 0, ready: false, payload: null };
 
   function dispatch(name, detail = {}) {
@@ -44,6 +65,7 @@
     if (audioPrimed || primeInFlight) return;
     primeInFlight = true;
     zoeAudio.onplay = null;
+    zoeAudio.onplaying = null;
     zoeAudio.onended = null;
     zoeAudio.onerror = null;
     zoeAudio.src = silentWav;
@@ -83,6 +105,10 @@
       const response = await fetch('/api/voice/health', { cache: 'no-store' });
       let payload = {};
       try { payload = await response.json(); } catch (_error) {}
+      if (typeof payload.ok === 'boolean') {
+        const selection = payload.operations?.voice_conversion?.selection_state;
+        selectedVoiceRequired = selection === 'selected' || selection === 'blocked' || Boolean(payload.active_conversion_profile);
+      }
       health = {
         checkedAt: now,
         ready: response.ok && payload.ok === true,
@@ -100,12 +126,18 @@
 
   function browserFallback(utterance, token) {
     if (token !== generation) return;
+    if (selectedVoiceRequired) {
+      setMode('selected_voice_blocked', { reason: 'selected_voice_unavailable' });
+      if (typeof utterance.onerror === 'function') utterance.onerror({error: 'selected_voice_unavailable'});
+      dispatch('zoevoice:error', { error: 'selected_voice_unavailable' });
+      return;
+    }
     setMode('browser_tts', { reason: 'zoevoicegen_not_ready' });
     originalSpeak(utterance);
   }
 
   async function serverSpeak(utterance, token) {
-    const status = await refreshHealth(false);
+    const status = await refreshHealth(true);
     if (!status.ready || token !== generation) {
       browserFallback(utterance, token);
       return;
@@ -127,15 +159,19 @@
       return;
     }
 
-    if (!response.ok || !payload.ok || !payload.audio_url || token !== generation) {
+    if (token !== generation) return;
+    if (payload.fallback === false || payload.voice_profile_selected === true) selectedVoiceRequired = true;
+    if (!response.ok || !payload.ok || !payload.audio_url) {
       health.checkedAt = 0;
       health.ready = false;
       browserFallback(utterance, token);
       return;
     }
 
+    stopClock();
     zoeAudio.pause();
     zoeAudio.onplay = null;
+    zoeAudio.onplaying = null;
     zoeAudio.onended = null;
     zoeAudio.onerror = null;
     zoeAudio.src = payload.audio_url;
@@ -145,9 +181,12 @@
     activeAudio = zoeAudio;
 
     let started = false;
+    let finished = false;
     const finish = (kind) => {
+      if (token !== generation || finished) return;
+      finished = true;
+      stopClock();
       if (activeAudio === zoeAudio) activeAudio = null;
-      if (token !== generation) return;
       if (kind === 'end') {
         if (typeof utterance.onend === 'function') utterance.onend();
         dispatch('zoevoice:end', { artifact_id: payload.artifact_id });
@@ -156,8 +195,10 @@
       }
     };
 
-    zoeAudio.onplay = () => {
-      if (token !== generation || started) return;
+    zoeAudio.onplaying = () => {
+      if (token !== generation || finished) return;
+      startClock(token, payload);
+      if (started) return;
       started = true;
       audioPrimed = true;
       setMode('zoevoicegen', {
@@ -172,11 +213,18 @@
         engine: payload.engine,
         model: payload.model,
         provenance_url: payload.provenance_url,
+        profile_id: payload.profile_id || null,
+        timing_source: 'final_audio_playback',
+        phoneme_alignment: false,
       });
     };
+    zoeAudio.onpause = stopClock;
     zoeAudio.onended = () => finish('end');
     zoeAudio.onerror = () => {
+      if (token !== generation || finished) return;
       if (!started) {
+        finished = true;
+        stopClock();
         activeAudio = null;
         health.checkedAt = 0;
         health.ready = false;
@@ -189,7 +237,10 @@
     try {
       await zoeAudio.play();
     } catch (_error) {
+      if (token !== generation || finished) return;
       if (!started) {
+        finished = true;
+        stopClock();
         activeAudio = null;
         browserFallback(utterance, token);
       }
@@ -198,6 +249,7 @@
 
   synth.cancel = () => {
     generation += 1;
+    stopClock();
     if (activeAudio) {
       activeAudio.pause();
       try { activeAudio.currentTime = 0; } catch (_error) {}
