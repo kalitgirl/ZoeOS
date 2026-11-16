@@ -130,7 +130,14 @@ def make_handler(base, studio, runtime, project_root: Path):
             action = parsed.path[len(PREFIX):]
             try:
                 if action == "state":
-                    return self.reply(200, {"ok": True, "token": token, "active_profile_id": studio.store.active_id(),
+                    selection_error = None
+                    try:
+                        active_profile_id = studio.store.active_id()
+                    except (ValueError, OSError):
+                        active_profile_id = None
+                        selection_error = "invalid_voice_selection"
+                    return self.reply(200, {"ok": True, "token": token, "active_profile_id": active_profile_id,
+                                            "selection_error": selection_error,
                                             "profiles": studio.store.list_profiles(), "jobs": studio.jobs()[-50:],
                                             "studio_version": "0.1.0", "engine_version": "1.3"})
                 if action == "health":
