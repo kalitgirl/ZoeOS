@@ -299,7 +299,10 @@ class Studio:
             if final_path is not None:
                 jaw = jaw_envelope(final_path)
                 jaw_status = "ready"
-        except (ValueError, OSError, EOFError, wave.Error):
+        except ValueError as exc:
+            if str(exc) == "jaw_audio_insufficient_dynamic_range":
+                jaw_status = "insufficient_dynamic_range"
+        except (OSError, EOFError, wave.Error):
             # Unsupported audio must not prevent valid speech playback.
             pass
         return {**converted, "jaw_envelope": jaw, "jaw_envelope_status": jaw_status,
