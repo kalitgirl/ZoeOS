@@ -17,14 +17,18 @@ def verified_checkpoint(profile: dict, profile_id: str, workdir) -> tuple[dict, 
     """Resolve exactly the selected checkpoint; never substitute another voice."""
     if not isinstance(profile, dict) or profile.get("id") != profile_id or not _valid(_ID, profile_id):
         raise ValueError("invalid_voice_profile")
-    if profile.get("authorisation", {}).get("attested") is not True:
+    authorisation = profile.get("authorisation")
+    if not isinstance(authorisation, dict) or authorisation.get("attested") is not True:
         raise ValueError("voice_authorisation_required")
     selected = profile.get("selected_checkpoint")
     if selected is None:
         raise ValueError("selected_profile_has_no_trained_checkpoint")
     if not _valid(_ID, selected):
         raise ValueError("invalid_selected_checkpoint")
-    matches = [c for c in profile.get("checkpoints", []) if isinstance(c, dict) and c.get("id") == selected]
+    checkpoints = profile.get("checkpoints")
+    if not isinstance(checkpoints, list):
+        raise ValueError("invalid_selected_checkpoint")
+    matches = [c for c in checkpoints if isinstance(c, dict) and c.get("id") == selected]
     if len(matches) != 1:
         raise ValueError("invalid_selected_checkpoint")
     ck = matches[0]
