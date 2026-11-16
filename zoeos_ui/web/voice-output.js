@@ -23,6 +23,7 @@
   let primeInFlight = false;
   let generation = 0;
   let selectedVoiceRequired = false;
+  let healthRevision = 0;
   let frameRequest = null;
   function stopClock() {
     if (frameRequest !== null) window.cancelAnimationFrame(frameRequest);
@@ -62,7 +63,8 @@
   }
 
   function primeAudio() {
-    if (audioPrimed || primeInFlight) return;
+    if (audioPrimed || primeInFlight || activeAudio) return;
+    const primeToken = generation;
     primeInFlight = true;
     zoeAudio.onplay = null;
     zoeAudio.onplaying = null;
@@ -81,6 +83,7 @@
       return;
     }
     attempt.then(() => {
+      if (primeToken !== generation || activeAudio) { primeInFlight = false; return; }
       audioPrimed = true;
       primeInFlight = false;
       zoeAudio.pause();
@@ -101,10 +104,12 @@
   async function refreshHealth(force = false) {
     const now = Date.now();
     if (!force && now - health.checkedAt < 30000) return health;
+    const revision = ++healthRevision;
     try {
       const response = await fetch('/api/voice/health', { cache: 'no-store' });
       let payload = {};
       try { payload = await response.json(); } catch (_error) {}
+      if (revision !== healthRevision) return health;
       if (typeof payload.ok === 'boolean') {
         const selection = payload.operations?.voice_conversion?.selection_state;
         selectedVoiceRequired = selection === 'selected' || selection === 'blocked' || Boolean(payload.active_conversion_profile);
@@ -115,9 +120,10 @@
         payload,
       };
     } catch (_error) {
+      if (revision !== healthRevision) return health;
       health = { checkedAt: now, ready: false, payload: null };
     }
-    setMode(health.ready ? 'zoevoicegen' : 'browser_tts', {
+    setMode(health.ready ? 'zoevoicegen' : selectedVoiceRequired ? 'selected_voice_blocked' : 'browser_tts', {
       backend: health.payload?.backend || null,
       engine: health.payload?.engine || null,
     });
@@ -190,8 +196,9 @@
       if (kind === 'end') {
         if (typeof utterance.onend === 'function') utterance.onend();
         dispatch('zoevoice:end', { artifact_id: payload.artifact_id });
-      } else if (typeof utterance.onerror === 'function') {
-        utterance.onerror();
+      } else {
+        if (typeof utterance.onerror === 'function') utterance.onerror();
+        dispatch('zoevoice:error', { artifact_id: payload.artifact_id, error: 'audio_playback_failed' });
       }
     };
 
@@ -265,6 +272,8 @@
       return;
     }
     const token = ++generation;
+    stopClock();
+    if (activeAudio) { activeAudio.pause(); activeAudio = null; }
     serverSpeak(utterance, token).catch(() => browserFallback(utterance, token));
   };
 
