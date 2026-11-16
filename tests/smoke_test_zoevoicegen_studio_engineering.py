@@ -98,7 +98,7 @@ def main() -> None:
                     "checkpoint_sha256": completed["checkpoint_sha256"],
                     "validation_mel_l1": completed["result"]["validation_mel_l1"],
                     "output_sha256": digest(destination / "synthetic_converted.wav"),
-                }, indent=2) + "\\n")
+                }, indent=2) + "\n")
             package = studio.export_profile(profile['id'])
             with zipfile.ZipFile(io.BytesIO(package)) as archive:
                 assert set(archive.namelist()) == {'profile.json', 'checkpoint.json', 'model.safetensors', 'SHA256SUMS.json'}
