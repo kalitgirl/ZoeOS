@@ -117,7 +117,7 @@ def make_handler(base, studio, runtime, project_root: Path):
             if parsed.path in {"/web/voice-studio.js", "/web/voice-studio.css"}:
                 path = assets / parsed.path.rsplit("/", 1)[1]
                 return self.send_bytes(200, path.read_bytes(), "text/javascript" if path.suffix == ".js" else "text/css")
-            if parsed.path == "/api/voice/health" and studio.store.active_id():
+            if parsed.path == "/api/voice/health":
                 report = studio.voice_health()
                 return self.reply(200 if report.get("ok") else 503, report)
             if not parsed.path.startswith(PREFIX):
@@ -179,7 +179,13 @@ def make_handler(base, studio, runtime, project_root: Path):
             if not self.trusted_host():
                 return self.reply(403, {"ok": False, "error": "untrusted_host"})
             parsed = urlparse(self.path)
-            using_profile = parsed.path == "/api/voice/convert" and studio.store.active_id() is not None
+            selected_profile = None
+            if parsed.path == "/api/voice/convert":
+                try:
+                    selected_profile = studio.store.active_id()
+                except (ValueError, OSError):
+                    return self.reply(409, {"ok": False, "error": "invalid_voice_selection"})
+            using_profile = selected_profile is not None
             if not parsed.path.startswith(PREFIX) and not using_profile:
                 return super().do_POST()
             try:
@@ -188,7 +194,7 @@ def make_handler(base, studio, runtime, project_root: Path):
                     allowed = {"source_audio", "target_reference", "pitch_shift", "formant_shift", "retrieval_strength"}
                     if set(body) - allowed or body.get("target_reference") or any(body.get(k, 0) not in (None, 0, 0.0) for k in ("pitch_shift", "formant_shift", "retrieval_strength")):
                         raise ValueError("studio_engineering_conversion_uses_selected_profile_with_default_settings_only")
-                    return self.reply(200, studio.convert(studio.store.active_id(), self.staged_source(body.get("source_audio"))))
+                    return self.reply(200, studio.convert(selected_profile, self.staged_source(body.get("source_audio"))))
                 action = parsed.path[len(PREFIX):]
                 store = studio.store
                 if action == "profiles/create":
