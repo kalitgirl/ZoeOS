@@ -67,3 +67,10 @@ class JawEnvelopeTests(unittest.TestCase):
             self.assertEqual(a, jaw_envelope(path))
             self.assertEqual(len(a["values"]), 3)
             self.assertLess(a["duration_seconds"], .06)
+
+    def test_flat_converted_carrier_is_not_articulation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "flat.wav"
+            self.fixture(path, [9000]*50)
+            with self.assertRaisesRegex(ValueError, "jaw_audio_insufficient_dynamic_range"):
+                jaw_envelope(path)
