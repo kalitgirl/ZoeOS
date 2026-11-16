@@ -80,7 +80,7 @@ def main() -> None:
             assert digest(studio.workdir(job['id']) / 'checkpoint.pt') == completed['checkpoint_sha256']
             studio.store.select(profile['id'])
             assert studio.voice_health()['operations']['voice_conversion']['ready']
-            converted = studio.convert(profile['id'], root / 'fixture0.wav')
+            converted = studio.convert(profile['id'], root / 'fixture1.wav')
             assert converted['sample_rate'] == 44100 and converted['duration_seconds'] > 0
             assert runner.artifact_path(converted['artifact_id']).is_file()
             # Opt-in CI evidence only: this fixture is synthetic, never user audio.
@@ -106,9 +106,40 @@ def main() -> None:
             path.write_bytes(package)
             imported = studio.import_profile(path)['profile']
             assert imported['state'] == 'imported_unreviewed' and not imported['samples']
+            # The portable package must preserve every tensor, not just load.
+            import torch
+            original_path = studio.workdir(job['id']) / 'checkpoint.pt'
+            restored_path = studio.workdir(imported['selected_checkpoint']) / 'checkpoint.pt'
+            original = torch.load(original_path, map_location='cpu', weights_only=True)
+            restored = torch.load(restored_path, map_location='cpu', weights_only=True)
+            assert original['config'] == restored['config']
+            assert original['epoch'] == restored['epoch']
+            assert set(original['model']) == set(restored['model'])
+            assert all(torch.equal(tensor, restored['model'][name])
+                       for name, tensor in original['model'].items())
+            assert 'optimizer' not in restored
             assert studio.convert(imported['id'], root / 'fixture1.wav')['ok']
+            # Corrupt a package without changing its manifest; reject before import.
+            from modules.ZoeVoiceGen.studio.portable import inspect
+            tampered = root / 'tampered.zvoice'
+            with zipfile.ZipFile(io.BytesIO(package)) as archive, zipfile.ZipFile(tampered, 'w') as bad:
+                for name in archive.namelist():
+                    data = archive.read(name)
+                    bad.writestr(name, data + b'x' if name == 'model.safetensors' else data)
+            try:
+                inspect(tampered)
+            except ValueError as exc:
+                assert str(exc) == 'voice_package_checksum_mismatch'
+            else:
+                raise AssertionError('corrupted portable model accepted')
             resumed = studio.start(profile['id'], 2, 1, confirmed=True, clean_voice_confirmed=True, resume_job_id=job['id'])
             assert await_job(studio, resumed['id'])['epoch'] == 2
+            resumed_model = torch.load(studio.workdir(resumed['id']) / 'checkpoint.pt',
+                                       map_location='cpu', weights_only=True)
+            assert resumed_model['epoch'] == 1
+            assert any(not torch.equal(tensor, resumed_model['model'][name])
+                       for name, tensor in original['model'].items())
+            assert digest(original_path) == completed['checkpoint_sha256']
             cancelling = studio.start(profile['id'], 200, 1, confirmed=True, clean_voice_confirmed=True)
             assert studio.cancel(cancelling['id'])['state'] == 'cancelled'
             assert not any(c['id'] == cancelling['id'] for c in studio.store.load(profile['id'])['checkpoints'])
