@@ -30,6 +30,30 @@ UNVERIFIED = (
 )
 
 
+def inspect_generation_host(system: str | None = None, machine: str | None = None) -> dict:
+    """Describe official modern Torch wheel eligibility, not renderer readiness."""
+    system = platform.system() if system is None else system
+    machine = platform.machine() if machine is None else machine
+    arch = machine.lower()
+    intel_mac = system == "Darwin" and arch in ("x86_64", "amd64", "i386", "i686")
+    candidate = (system == "Darwin" and arch == "arm64") or (
+        system in ("Linux", "Windows") and arch in ("x86_64", "amd64")
+    )
+    return {
+        "system": system,
+        "machine": machine,
+        "official_modern_torch_pip": (
+            "unsupported" if intel_mac else "candidate" if candidate else "unverified"
+        ),
+        "detail": (
+            "Official macOS Intel Torch wheels ended at 2.2.x; use a separate compatible generation runtime. Alternative builds require validation."
+            if intel_mac else "Verify Python, package wheels, device, drivers and rendering before enabling generation."
+        ),
+        "generation_ready": False,
+        "core_ui_requires_generation": False,
+    }
+
+
 @dataclass(frozen=True)
 class Check:
     name: str
@@ -62,6 +86,7 @@ class PreflightReport:
             "dependency_checks_passed": self.dependency_checks_passed,
             "generation_ready": False,
             "not_verified": list(UNVERIFIED),
+            "generation_host": inspect_generation_host(),
             "python_executable": sys.executable,
             "python_version": platform.python_version(),
             "state_modified": False,
