@@ -150,6 +150,30 @@ class JobTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.studio.select_checkpoint(self.profile['id'],uuid.uuid4().hex)
     def test_selected_untrained_profile_not_ready(self):
         self.studio.store.select(self.profile['id']);self.assertFalse(self.studio.voice_health()['operations']['voice_conversion']['ready'])
+    def test_selected_checkpoint_survives_restart_and_rejects_tamper(self):
+        checkpoint_id = uuid.uuid4().hex
+        work = self.studio.workdir(checkpoint_id)
+        work.mkdir(parents=True)
+        path = work / 'checkpoint.pt'
+        path.write_bytes(b'synthetic checkpoint fixture')
+        self.profile.update(checkpoints=[{'id':checkpoint_id, 'sha256':hashlib.sha256(path.read_bytes()).hexdigest()}],
+                            selected_checkpoint=checkpoint_id)
+        self.studio.store.save(self.profile)
+        self.studio.store.select(self.profile['id'])
+        other = Studio(ROOT/'modules/ZoeVoiceGen', self.root, Runner(self.root))
+        try:
+            with patch.object(other, 'doctor', return_value={'ready':True}):
+                status = other.voice_health()['operations']['voice_conversion']
+                self.assertTrue(status['ready'])
+                self.assertEqual(status['checkpoint_id'], checkpoint_id)
+                path.write_bytes(b'changed')
+                status = other.voice_health()['operations']['voice_conversion']
+                self.assertFalse(status['ready'])
+                self.assertEqual(status['blockers'], ['checkpoint_integrity_failed'])
+                with self.assertRaisesRegex(ValueError, 'checkpoint_integrity_failed'):
+                    other.convert(self.profile['id'], self.root/'unused.wav')
+        finally:
+            other.close()
     def test_cancel_queued_job(self):
         job={'id':uuid.uuid4().hex,'profile_id':self.profile['id'],'state':'queued'};self.studio.save_job(job)
         self.assertEqual(self.studio.cancel(job['id'])['state'],'cancelled')
@@ -197,6 +221,27 @@ class HTTPTests(unittest.TestCase):
         p=self.studio.store.create('Selected voice',True);self.studio.store.select(p['id'])
         with self.assertRaises(error.HTTPError) as context:self.post('/api/voice/convert',{'source_audio':'unused','target_reference':'unused'})
         self.assertEqual(context.exception.code,400)
+    def test_corrupt_selection_blocks_conversion_and_can_be_cleared(self):
+        (self.studio.store.root/'selection.json').write_text('{broken')
+        with self.assertRaises(error.HTTPError) as context:
+            self.post('/api/voice/convert', {'source_audio':'unused'})
+        self.assertEqual(context.exception.code, 409)
+        with self.assertRaises(error.HTTPError) as health:
+            self.get('/api/voice/health')
+        self.assertEqual(health.exception.code, 503)
+        self.assertEqual(json.load(health.exception)['operations']['voice_conversion']['selection_state'], 'blocked')
+        self.post('/api/voice/studio/profiles/clear', {})
+        self.assertIsNone(self.studio.store.active_id())
+    def test_conversion_pins_selection_once(self):
+        first = self.studio.store.create('First voice', True)
+        second = self.studio.store.create('Second voice', True)
+        source = self.root/'fixture.wav'
+        with patch.object(self.studio.store, 'active_id', side_effect=[first['id'], second['id']]) as selected, \
+             patch.object(self.server.RequestHandlerClass, 'staged_source', return_value=source), \
+             patch.object(self.studio, 'convert', return_value={'ok':True}) as convert:
+            self.assertTrue(self.post('/api/voice/convert', {'source_audio':'fixture'})['ok'])
+            selected.assert_called_once()
+            convert.assert_called_once_with(first['id'], source)
     def test_invalid_csrf_token_rejected(self):
         with self.assertRaises(error.HTTPError) as context:self.post('/api/voice/studio/profiles/create',{'name':'Voice','authorised':True},**{'X-Zoe-Studio-Token':'bad'})
         self.assertEqual(context.exception.code,403)
