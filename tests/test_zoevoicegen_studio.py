@@ -15,6 +15,8 @@ from unittest.mock import patch
 from urllib import request, error
 import uuid
 import zipfile
+import wave
+import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -186,8 +188,13 @@ class JobTests(unittest.TestCase):
         self.studio.store.save(self.profile)
         source = self.root/'source.wav'
         source.write_bytes(b'fixture')
-        with patch.object(self.studio.runner, 'synthesize', create=True, return_value={'ok':True,'artifact_id':'source'}) as synth, \
-             patch.object(self.studio.runner, 'artifact_path', create=True, return_value=source), \
+        final = self.root/'final.wav'
+        with wave.open(str(final), 'wb') as out:
+            out.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
+            out.writeframes(bytes(320*2) + struct.pack('<h', 10000)*320 + bytes(320*2))
+        with patch.object(self.studio, 'doctor', return_value={'ready':True}), \
+             patch.object(self.studio.runner, 'synthesize', create=True, return_value={'ok':True,'artifact_id':'source'}) as synth, \
+             patch.object(self.studio.runner, 'artifact_path', create=True, side_effect={'source':source,'final':final}.__getitem__), \
              patch.object(self.studio, 'convert', return_value={'ok':True,'artifact_id':'final','audio_url':'/api/voice/audio?artifact_id=final'}) as convert:
             result = self.studio.synthesize_selected(self.profile['id'], 'Hello Zoe')
             synth.assert_called_once_with('Hello Zoe', mode='native_tts', mark_synthetic=None)
@@ -196,6 +203,10 @@ class JobTests(unittest.TestCase):
             self.assertEqual(result['source_artifact_id'], 'source')
             self.assertFalse(result['fallback'])
             self.assertFalse(result['phoneme_alignment'])
+            self.assertEqual(result['jaw_envelope_status'], 'ready')
+            self.assertEqual(result['jaw_envelope']['values'][0], 0)
+            self.assertGreater(result['jaw_envelope']['values'][1], .5)
+            self.assertEqual(result['jaw_envelope']['values'][2], 0)
             path.write_bytes(b'corrupted')
             with self.assertRaisesRegex(ValueError, 'checkpoint_integrity_failed'):
                 self.studio.synthesize_selected(self.profile['id'], 'Hello Zoe')
