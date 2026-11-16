@@ -36,7 +36,13 @@ def jaw_envelope(path: Path) -> dict:
     # Absolute silence gate prevents amplification of tiny background noise.
     # Use a robust upper percentile rather than a single transient peak.
     sorted_rms = sorted(rms)
-    reference = max(0.04, sorted_rms[int(0.9 * (len(rms) - 1))])
+    upper = sorted_rms[int(0.9 * (len(rms) - 1))]
+    lower = sorted_rms[int(0.1 * (len(rms) - 1))]
+    # A converter can replace speech pauses with sustained noise or a nearly
+    # constant carrier. Do not manufacture articulation from that signal.
+    if len(rms) >= 25 and lower >= 0.03 and upper < lower * 1.3:
+        raise ValueError("jaw_audio_insufficient_dynamic_range")
+    reference = max(0.04, upper)
     gate = max(0.006, reference * 0.045)
     values = []
     previous = 0.0
