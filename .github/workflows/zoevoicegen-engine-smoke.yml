@@ -21,7 +21,7 @@ jobs:
       HF_HUB_OFFLINE: '1'
       TRANSFORMERS_OFFLINE: '1'
       TORCH_FORCE_WEIGHTS_ONLY_LOAD: '1'
-      ZOEVOICEGEN_SYNTHETIC_EVIDENCE_DIR: ${{ runner.temp }}/zoevoicegen-evidence
+      ZOEVOICEGEN_SYNTHETIC_EVIDENCE_DIR: ${{ github.workspace }}/.zoevoicegen-smoke-evidence
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -73,6 +73,6 @@ jobs:
         if: always()
         with:
           name: zoevoicegen-v13-synthetic-evidence
-          path: ${{ runner.temp }}/zoevoicegen-evidence/
+          path: ${{ github.workspace }}/.zoevoicegen-smoke-evidence/
           retention-days: 7
           if-no-files-found: warn
