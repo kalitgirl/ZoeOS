@@ -23,6 +23,7 @@
   let primeInFlight = false;
   let generation = 0;
   let selectedVoiceRequired = false;
+  let selectionKnown = false;
   let healthRevision = 0;
   let frameRequest = null;
   function stopClock() {
@@ -111,6 +112,7 @@
       try { payload = await response.json(); } catch (_error) {}
       if (revision !== healthRevision) return health;
       if (typeof payload.ok === 'boolean') {
+        selectionKnown = true;
         const selection = payload.operations?.voice_conversion?.selection_state;
         selectedVoiceRequired = selection === 'selected' || selection === 'blocked' || Boolean(payload.active_conversion_profile);
       }
@@ -123,7 +125,7 @@
       if (revision !== healthRevision) return health;
       health = { checkedAt: now, ready: false, payload: null };
     }
-    setMode(health.ready ? 'zoevoicegen' : selectedVoiceRequired ? 'selected_voice_blocked' : 'browser_tts', {
+    setMode(health.ready ? 'zoevoicegen' : (selectedVoiceRequired || !selectionKnown) ? 'selected_voice_blocked' : 'browser_tts', {
       backend: health.payload?.backend || null,
       engine: health.payload?.engine || null,
     });
@@ -132,10 +134,11 @@
 
   function browserFallback(utterance, token) {
     if (token !== generation) return;
-    if (selectedVoiceRequired) {
-      setMode('selected_voice_blocked', { reason: 'selected_voice_unavailable' });
-      if (typeof utterance.onerror === 'function') utterance.onerror({error: 'selected_voice_unavailable'});
-      dispatch('zoevoice:error', { error: 'selected_voice_unavailable' });
+    if (selectedVoiceRequired || !selectionKnown) {
+      const reason = selectedVoiceRequired ? 'selected_voice_unavailable' : 'voice_selection_unknown';
+      setMode('selected_voice_blocked', { reason });
+      if (typeof utterance.onerror === 'function') utterance.onerror({error: reason});
+      dispatch('zoevoice:error', { error: reason });
       return;
     }
     setMode('browser_tts', { reason: 'zoevoicegen_not_ready' });
@@ -166,7 +169,7 @@
     }
 
     if (token !== generation) return;
-    if (payload.fallback === false || payload.voice_profile_selected === true) selectedVoiceRequired = true;
+    if (payload.fallback === false || payload.voice_profile_selected === true) { selectedVoiceRequired = true; selectionKnown = true; }
     if (!response.ok || !payload.ok || !payload.audio_url) {
       health.checkedAt = 0;
       health.ready = false;
