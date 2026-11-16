@@ -21,6 +21,7 @@ function harness({health, speech, rejectPlay=false}) {
   const document={addEventListener(){},removeEventListener(){}};
   class CustomEvent {constructor(type,{detail}){this.type=type;this.detail=detail;}}
   const fetch=async(url)=>{calls.push(url);const payload=url.endsWith('/health')?health:speech;
+    if(payload instanceof Error)throw payload;
     return {ok:payload.ok,json:async()=>payload};};
   vm.runInNewContext(source,{window,document,Audio,CustomEvent,fetch,Date});
   return {window,synth,events,frames,native,calls,get audio(){return audio;},
@@ -70,4 +71,10 @@ test('selected voice playback rejection reports error, never substitutes voice',
   const h=harness({health:selected,speech:result,rejectPlay:true});await settle();
   let errors=0;h.synth.speak({text:'Hello',onerror:()=>errors++});await settle();
   assert.equal(errors,1);assert.equal(h.native.length,0);
+});
+
+test('unknown selection after failed health check does not substitute browser voice',async()=>{
+  const h=harness({health:new Error('offline'),speech:result});await settle();
+  let reason;h.synth.speak({text:'Hello',onerror:e=>reason=e.error});await settle();
+  assert.equal(reason,'voice_selection_unknown');assert.equal(h.native.length,0);
 });
