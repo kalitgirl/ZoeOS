@@ -136,9 +136,13 @@ def make_handler(base, studio, runtime, project_root: Path):
                     except (ValueError, OSError):
                         active_profile_id = None
                         selection_error = "invalid_voice_selection"
+                    profiles = studio.store.list_profiles()
+                    if active_profile_id is not None and not any(p["id"] == active_profile_id for p in profiles):
+                        active_profile_id = None
+                        selection_error = "profile_not_found"
                     return self.reply(200, {"ok": True, "token": token, "active_profile_id": active_profile_id,
                                             "selection_error": selection_error,
-                                            "profiles": studio.store.list_profiles(), "jobs": studio.jobs()[-50:],
+                                            "profiles": profiles, "jobs": studio.jobs()[-50:],
                                             "studio_version": "0.1.0", "engine_version": "1.3"})
                 if action == "health":
                     return self.reply(200, {"ok": True, **studio.doctor()})
