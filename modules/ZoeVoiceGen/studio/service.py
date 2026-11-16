@@ -82,7 +82,15 @@ class Studio:
         status = selection_status(self.store, self.workdir, self.doctor)
         if status["selection_state"] == "default":
             return report
-        report.setdefault("operations", {})["voice_conversion"] = status
+        operations = report.setdefault("operations", {})
+        operations["voice_conversion"] = status
+        native_ready = operations.get("native_tts", {}).get("ready") is True
+        operations["selected_profile_tts"] = {
+            "ready": bool(status["ready"] and native_ready),
+            "profile_id": status["profile_id"], "checkpoint_id": status["checkpoint_id"],
+            "quality_tier": "engineering", "human_reviewed": False,
+            "blockers": status["blockers"] + ([] if native_ready else ["native_tts_not_ready"]),
+        }
         report["ok"] = bool(report.get("ok") or status["ready"])
         report["active_conversion_profile"] = status["profile_id"]
         return report
@@ -285,7 +293,9 @@ class Studio:
                 "voice_profile_selected": True, "fallback": False,
                 "source_artifact_id": source["artifact_id"],
                 "checkpoint_id": ck["id"], "checkpoint_sha256": ck["sha256"],
-                "timing_source": "final_audio_playback", "phoneme_alignment": False}
+                "timing_source": "final_audio_playback", "phoneme_alignment": False,
+                "synthetic_marking_requested": source.get("synthetic_marking_requested", False),
+                "synthetic_marking_applied": False}
 
     def convert(self, profile_id: str, source: Path, *, expected_checkpoint=None) -> dict:
         profile = self.store.load(profile_id)
