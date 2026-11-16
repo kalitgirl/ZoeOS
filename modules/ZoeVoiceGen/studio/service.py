@@ -12,7 +12,9 @@ import sys
 import threading
 import time
 import uuid
+import wave
 
+from .jaw_envelope import jaw_envelope
 from .active_voice import selection_status, verified_checkpoint
 from .store import Store, atomic_json, digest, identifier, resolve_engine, cleanup_prepared
 from .lifecycle import launch_worker, release_worker, wait_for_worker_release
@@ -289,7 +291,19 @@ class Studio:
             raise RuntimeError("native_speech_source_missing")
         converted = self.convert(profile_id, source_path,
                                  expected_checkpoint=(ck["id"], ck["sha256"]))
-        return {**converted, "operation": "selected_profile_tts", "source_operation": "native_tts",
+        # Analyse the converted artifact, never the source TTS or its text.
+        jaw = None
+        jaw_status = "unavailable"
+        try:
+            final_path = self.runner.artifact_path(converted["artifact_id"])
+            if final_path is not None:
+                jaw = jaw_envelope(final_path)
+                jaw_status = "ready"
+        except (ValueError, OSError, EOFError, wave.Error):
+            # Unsupported audio must not prevent valid speech playback.
+            pass
+        return {**converted, "jaw_envelope": jaw, "jaw_envelope_status": jaw_status,
+                "operation": "selected_profile_tts", "source_operation": "native_tts",
                 "voice_profile_selected": True, "fallback": False,
                 "source_artifact_id": source["artifact_id"],
                 "checkpoint_id": ck["id"], "checkpoint_sha256": ck["sha256"],
