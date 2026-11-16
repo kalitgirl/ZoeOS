@@ -88,6 +88,17 @@ except RuntimeError:
 else:
     raise AssertionError("VRAM-incompatible adapters unexpectedly remained routable")
 
+# Explicit generation host must not be confused with the UI host.
+intel = installed_profile(["diffusers", "comfyui"], generation_host_system="Darwin", generation_host_machine="x86_64")
+request = GenerationRequest(task="image_to_video", preferred_adapter="diffusers")
+assert router.select(request, intel).adapter_id == "comfyui"
+remote = installed_profile(["diffusers"], backend="cuda", vram_gb=24, generation_host_system="Linux", generation_host_machine="x86_64")
+assert router.select(request, remote).adapter_id == "diffusers"
+unknown = installed_profile(["diffusers"])
+assert router.select(request, unknown).adapter_id == "diffusers"
+intel_only = installed_profile(["diffusers"], generation_host_system="Darwin", generation_host_machine="x86_64")
+assert router.fallback_chain(request, intel_only) == ()
+
 # Routine compatibility updates live under the isolated Zoeanimation module boundary.
 assert UPSTREAM_CONFIG_PATH == ROOT / "Zoeanimation" / "config" / "upstreams.json"
 assert UPSTREAM_CONFIG_PATH.is_file()
