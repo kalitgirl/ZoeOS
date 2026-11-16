@@ -78,3 +78,34 @@ test('unknown selection after failed health check does not substitute browser vo
   let reason;h.synth.speak({text:'Hello',onerror:e=>reason=e.error});await settle();
   assert.equal(reason,'voice_selection_unknown');assert.equal(h.native.length,0);
 });
+
+const jaw={schema:'zoeos.jaw-envelope.v1',source:'final_pcm_rms',phoneme_alignment:false,
+  step_seconds:.02,duration_seconds:2.4,values:Array.from({length:120},(_,i)=>i<20||i>=60?0:.5)};
+test('final audio jaw follows media time, silence, pause, resume and cancellation',async()=>{
+  const h=harness({health:selected,speech:{...result,jaw_envelope:jaw}});await settle();
+  h.synth.speak({text:'Hello'});await settle();
+  h.tick(.1);assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().jaw_open,0);
+  h.tick(.5);assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().jaw_open,.5);
+  h.audio.pause();assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().active,false);
+  assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().jaw_open,0);
+  await h.audio.play();h.tick(.7);assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().jaw_open,.5);
+  h.tick(1.4);assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().jaw_open,0);
+  h.synth.cancel();assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().active,false);
+});
+test('malformed or mismatched jaw envelope cannot animate the mouth',async()=>{
+  for(const bad of [{...jaw,values:[2]}, {...jaw,duration_seconds:1}, {...jaw,phoneme_alignment:true}]){
+    const h=harness({health:selected,speech:{...result,jaw_envelope:bad}});await settle();
+    h.synth.speak({text:'Hello'});await settle();h.tick(.5);
+    assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().active,false);
+    assert.equal(h.events.filter(e=>e.type==='zoevoice:jaw').length,0);
+  }
+});
+test('seeking and buffering reset jaw until playback resumes',async()=>{
+  const h=harness({health:selected,speech:{...result,jaw_envelope:jaw}});await settle();
+  h.synth.speak({text:'Hello'});await settle();h.tick(.5);
+  h.audio.onwaiting();assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().jaw_open,0);
+  await h.audio.play();h.tick(.6);assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().jaw_open,.5);
+  h.audio.onseeking();assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().active,false);
+  h.audio.onseeked();h.tick(1.5);assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().jaw_open,0);
+  h.audio.ended=true;h.audio.onended();assert.equal(h.window.ZoeVoiceOutput.jawSnapshot().active,false);
+});
