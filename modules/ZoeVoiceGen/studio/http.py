@@ -191,16 +191,22 @@ def make_handler(base, studio, runtime, project_root: Path):
                 return self.reply(403, {"ok": False, "error": "untrusted_host"})
             parsed = urlparse(self.path)
             selected_profile = None
-            if parsed.path == "/api/voice/convert":
+            voice_route = parsed.path in {"/api/voice/convert", "/api/voice/tts"}
+            if voice_route:
                 try:
                     selected_profile = studio.store.active_id()
                 except (ValueError, OSError):
-                    return self.reply(409, {"ok": False, "error": "invalid_voice_selection"})
+                    return self.reply(409, {"ok": False, "error": "invalid_voice_selection", "fallback": False})
             using_profile = selected_profile is not None
             if not parsed.path.startswith(PREFIX) and not using_profile:
                 return super().do_POST()
             try:
                 body = self.read_json(require_token=not using_profile)
+                if using_profile and parsed.path == "/api/voice/tts":
+                    if set(body) - {"text", "mode", "mark_synthetic"} or body.get("mode", "native_tts") != "native_tts":
+                        raise ValueError("selected_voice_speech_uses_native_source_only")
+                    return self.reply(200, studio.synthesize_selected(selected_profile, body.get("text"),
+                                                                      mark_synthetic=body.get("mark_synthetic")))
                 if using_profile:
                     allowed = {"source_audio", "target_reference", "pitch_shift", "formant_shift", "retrieval_strength"}
                     if set(body) - allowed or body.get("target_reference") or any(body.get(k, 0) not in (None, 0, 0.0) for k in ("pitch_shift", "formant_shift", "retrieval_strength")):
@@ -248,6 +254,8 @@ def make_handler(base, studio, runtime, project_root: Path):
                 return self.reply(200, {"ok": True, **result})
             except PermissionError as exc:
                 return self.reply(403, {"ok": False, "error": str(exc)})
+            except RuntimeError as exc:
+                return self.reply(503, {"ok": False, "error": str(exc)[:240], "fallback": False})
             except (ValueError, TypeError, KeyError, OSError, zipfile.BadZipFile, subprocess.TimeoutExpired) as exc:
-                return self.reply(400, {"ok": False, "error": str(exc)[:240]})
+                return self.reply(400, {"ok": False, "error": str(exc)[:240], **({"fallback": False} if using_profile else {})})
     return VoiceStudioHandler
