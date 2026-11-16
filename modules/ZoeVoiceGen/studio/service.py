@@ -262,9 +262,36 @@ class Studio:
             self.store.save(profile)
             return profile
 
-    def convert(self, profile_id: str, source: Path) -> dict:
+    def synthesize_selected(self, profile_id: str, text: str, *, mark_synthetic=None) -> dict:
+        """Generate native source speech, then convert to the explicitly selected voice."""
+        if not isinstance(text, str) or not text.strip() or len(text) > 4000:
+            raise ValueError("speech_text_must_be_1_to_4000_characters")
+        if mark_synthetic is not None and type(mark_synthetic) is not bool:
+            raise ValueError("invalid_synthetic_marker")
+        profile = self.store.load(profile_id)
+        ck, _ = verified_checkpoint(profile, profile_id, self.workdir)
+        if not self.doctor().get("ready"):
+            raise RuntimeError("conversion_engine_not_ready")
+        # No source audio is returned to the caller if the selected conversion fails.
+        source = self.runner.synthesize(text, mode="native_tts", mark_synthetic=mark_synthetic)
+        if not source.get("ok") or not source.get("artifact_id"):
+            raise RuntimeError("native_speech_source_failed")
+        source_path = self.runner.artifact_path(source["artifact_id"])
+        if not source_path or not source_path.is_file():
+            raise RuntimeError("native_speech_source_missing")
+        converted = self.convert(profile_id, source_path,
+                                 expected_checkpoint=(ck["id"], ck["sha256"]))
+        return {**converted, "operation": "selected_profile_tts", "source_operation": "native_tts",
+                "voice_profile_selected": True, "fallback": False,
+                "source_artifact_id": source["artifact_id"],
+                "checkpoint_id": ck["id"], "checkpoint_sha256": ck["sha256"],
+                "timing_source": "final_audio_playback", "phoneme_alignment": False}
+
+    def convert(self, profile_id: str, source: Path, *, expected_checkpoint=None) -> dict:
         profile = self.store.load(profile_id)
         ck, checkpoint = verified_checkpoint(profile, profile_id, self.workdir)
+        if expected_checkpoint is not None and expected_checkpoint != (ck["id"], ck["sha256"]):
+            raise ValueError("selected_checkpoint_changed_during_speech")
         engine = resolve_engine(self.module_root, self.store.root)
         import tempfile
         import shutil
