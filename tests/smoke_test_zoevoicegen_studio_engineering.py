@@ -9,6 +9,8 @@ import hashlib
 import io
 import json
 import math
+import os
+import shutil
 from pathlib import Path
 import struct
 import sys
@@ -81,6 +83,22 @@ def main() -> None:
             converted = studio.convert(profile['id'], root / 'fixture0.wav')
             assert converted['sample_rate'] == 44100 and converted['duration_seconds'] > 0
             assert runner.artifact_path(converted['artifact_id']).is_file()
+            # Opt-in CI evidence only: this fixture is synthetic, never user audio.
+            evidence = os.environ.get("ZOEVOICEGEN_SYNTHETIC_EVIDENCE_DIR")
+            if evidence:
+                destination = Path(evidence)
+                destination.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(runner.artifact_path(converted['artifact_id']), destination / "synthetic_converted.wav")
+                (destination / "conversion.json").write_text(json.dumps({
+                    "fixture": "synthetic_harmonic_signals_not_a_cloned_person",
+                    "sample_rate": converted["sample_rate"],
+                    "duration_seconds": converted["duration_seconds"],
+                    "quality_tier": "engineering",
+                    "human_voice_quality_evaluated": False,
+                    "checkpoint_sha256": completed["checkpoint_sha256"],
+                    "validation_mel_l1": completed["result"]["validation_mel_l1"],
+                    "output_sha256": digest(destination / "synthetic_converted.wav"),
+                }, indent=2) + "\\n")
             package = studio.export_profile(profile['id'])
             with zipfile.ZipFile(io.BytesIO(package)) as archive:
                 assert set(archive.namelist()) == {'profile.json', 'checkpoint.json', 'model.safetensors', 'SHA256SUMS.json'}
