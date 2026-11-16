@@ -100,7 +100,7 @@
       }
     }
   }
-  async function refresh() { state = await call('state'); token = state.token; render(); if ($('vgsStatus').textContent === 'Reading voice profiles…') message('Create or select a voice profile to begin.'); }
+  async function refresh() { state = await call('state'); token = state.token; render(); if (state.selection_error) message('Saved voice selection is damaged. Clear the selection or select a valid profile to recover.', true); else if ($('vgsStatus').textContent === 'Reading voice profiles…') message('Create or select a voice profile to begin.'); }
   async function poll() {
     clearTimeout(timer);
     if (panel.hidden) return;
