@@ -79,7 +79,12 @@ def main() -> None:
             assert completed['result']['human_reviewed'] is False
             assert digest(studio.workdir(job['id']) / 'checkpoint.pt') == completed['checkpoint_sha256']
             studio.store.select(profile['id'])
-            assert studio.voice_health()['operations']['voice_conversion']['ready']
+            # A fresh Studio must recover the selected voice without retraining.
+            studio.close()
+            studio = Studio(ROOT / 'modules/ZoeVoiceGen', runner.runtime_root, runner)
+            assert studio.store.active_id() == profile['id']
+            status = studio.voice_health()['operations']['voice_conversion']
+            assert status['ready'] and status['checkpoint_id'] == job['id']
             converted = studio.convert(profile['id'], root / 'fixture1.wav')
             assert converted['sample_rate'] == 44100 and converted['duration_seconds'] > 0
             assert runner.artifact_path(converted['artifact_id']).is_file()
