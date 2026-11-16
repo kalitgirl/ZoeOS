@@ -174,6 +174,32 @@ class JobTests(unittest.TestCase):
                     other.convert(self.profile['id'], self.root/'unused.wav')
         finally:
             other.close()
+    def test_selected_speech_uses_verified_checkpoint_and_final_artifact(self):
+        checkpoint_id = uuid.uuid4().hex
+        work = self.studio.workdir(checkpoint_id)
+        work.mkdir(parents=True)
+        path = work / 'checkpoint.pt'
+        path.write_bytes(b'synthetic checkpoint fixture')
+        checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+        self.profile.update(checkpoints=[{'id':checkpoint_id, 'sha256':checksum}],
+                            selected_checkpoint=checkpoint_id)
+        self.studio.store.save(self.profile)
+        source = self.root/'source.wav'
+        source.write_bytes(b'fixture')
+        with patch.object(self.studio.runner, 'synthesize', create=True, return_value={'ok':True,'artifact_id':'source'}) as synth, \
+             patch.object(self.studio.runner, 'artifact_path', create=True, return_value=source), \
+             patch.object(self.studio, 'convert', return_value={'ok':True,'artifact_id':'final','audio_url':'/api/voice/audio?artifact_id=final'}) as convert:
+            result = self.studio.synthesize_selected(self.profile['id'], 'Hello Zoe')
+            synth.assert_called_once_with('Hello Zoe', mode='native_tts', mark_synthetic=None)
+            convert.assert_called_once_with(self.profile['id'], source, expected_checkpoint=(checkpoint_id, checksum))
+            self.assertEqual(result['artifact_id'], 'final')
+            self.assertEqual(result['source_artifact_id'], 'source')
+            self.assertFalse(result['fallback'])
+            self.assertFalse(result['phoneme_alignment'])
+            path.write_bytes(b'corrupted')
+            with self.assertRaisesRegex(ValueError, 'checkpoint_integrity_failed'):
+                self.studio.synthesize_selected(self.profile['id'], 'Hello Zoe')
+            synth.assert_called_once()
     def test_cancel_queued_job(self):
         job={'id':uuid.uuid4().hex,'profile_id':self.profile['id'],'state':'queued'};self.studio.save_job(job)
         self.assertEqual(self.studio.cancel(job['id'])['state'],'cancelled')
@@ -245,6 +271,22 @@ class HTTPTests(unittest.TestCase):
             self.assertTrue(self.post('/api/voice/convert', {'source_audio':'fixture'})['ok'])
             selected.assert_called_once()
             convert.assert_called_once_with(first['id'], source)
+    def test_selected_tts_routes_to_profile_and_never_falls_back(self):
+        profile = self.studio.store.create('Selected voice', True)
+        self.studio.store.select(profile['id'])
+        with patch.object(self.studio, 'synthesize_selected', return_value={'ok':True,'artifact_id':'final'}) as synth:
+            result = self.post('/api/voice/tts', {'text':'Hello Zoe','mode':'native_tts'})
+            self.assertEqual(result['artifact_id'], 'final')
+            synth.assert_called_once_with(profile['id'], 'Hello Zoe', mark_synthetic=None)
+        with patch.object(self.studio, 'synthesize_selected', side_effect=RuntimeError('conversion_engine_not_ready')):
+            with self.assertRaises(error.HTTPError) as context:
+                self.post('/api/voice/tts', {'text':'Hello Zoe'})
+            self.assertEqual(context.exception.code, 503)
+            self.assertIs(json.load(context.exception)['fallback'], False)
+        self.post('/api/voice/studio/profiles/clear', {})
+        with self.assertRaises(error.HTTPError) as context:
+            self.post('/api/voice/tts', {'text':'Hello Zoe'})
+        self.assertEqual(context.exception.code, 418)
     def test_invalid_csrf_token_rejected(self):
         with self.assertRaises(error.HTTPError) as context:self.post('/api/voice/studio/profiles/create',{'name':'Voice','authorised':True},**{'X-Zoe-Studio-Token':'bad'})
         self.assertEqual(context.exception.code,403)
