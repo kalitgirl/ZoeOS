@@ -13,6 +13,7 @@ import threading
 import time
 import uuid
 
+from .active_voice import selection_status, verified_checkpoint
 from .store import Store, atomic_json, digest, identifier, resolve_engine, cleanup_prepared
 from .lifecycle import launch_worker, release_worker, wait_for_worker_release
 from .provenance import build_conversion_record
@@ -78,20 +79,12 @@ class Studio:
 
     def voice_health(self) -> dict:
         report = self.runner.health()
-        profile_id = self.store.active_id()
-        if not profile_id:
+        status = selection_status(self.store, self.workdir, self.doctor)
+        if status["selection_state"] == "default":
             return report
-        profile = self.store.load(profile_id)
-        ck = next((c for c in profile["checkpoints"] if c["id"] == profile["selected_checkpoint"]), None)
-        ready = False
-        if ck and self.doctor().get("ready"):
-            path = self.workdir(ck["id"]) / "checkpoint.pt"
-            ready = path.is_file() and digest(path) == ck["sha256"]
-        report.setdefault("operations", {})["voice_conversion"] = {
-            "ready": ready, "profile_id": profile_id, "quality_tier": "engineering",
-            "checkpoint": bool(ck), "human_reviewed": False}
-        report["ok"] = bool(report.get("ok") or ready)
-        report["active_conversion_profile"] = profile_id
+        report.setdefault("operations", {})["voice_conversion"] = status
+        report["ok"] = bool(report.get("ok") or status["ready"])
+        report["active_conversion_profile"] = status["profile_id"]
         return report
 
     def preflight(self, profile_id: str, epochs: int = 20, batch_size: int = 2) -> dict:
@@ -271,10 +264,7 @@ class Studio:
 
     def convert(self, profile_id: str, source: Path) -> dict:
         profile = self.store.load(profile_id)
-        ck = next((c for c in profile["checkpoints"] if c["id"] == profile["selected_checkpoint"]), None)
-        if not ck:
-            raise ValueError("selected_profile_has_no_trained_checkpoint")
-        checkpoint = self.workdir(ck["id"]) / "checkpoint.pt"
+        ck, checkpoint = verified_checkpoint(profile, profile_id, self.workdir)
         engine = resolve_engine(self.module_root, self.store.root)
         import tempfile
         import shutil
