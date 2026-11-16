@@ -26,21 +26,56 @@
   let selectionKnown = false;
   let healthRevision = 0;
   let frameRequest = null;
+  let jawState = Object.freeze({artifact_id:null, jaw_open:0, active:false, phoneme_alignment:false});
+  function validJawEnvelope(value, duration) {
+    if (!value || value.schema !== 'zoeos.jaw-envelope.v1' || value.source !== 'final_pcm_rms'
+      || value.phoneme_alignment !== false || !Number.isFinite(value.step_seconds)
+      || value.step_seconds < .019 || value.step_seconds > .021
+      || !Number.isFinite(value.duration_seconds) || value.duration_seconds <= 0 || value.duration_seconds > 120
+      || !Array.isArray(value.values) || value.values.length < 1 || value.values.length > 6000
+      || Math.abs(value.values.length * value.step_seconds - value.duration_seconds) > value.step_seconds + .001
+      || !value.values.every(v => Number.isFinite(v) && v >= 0 && v <= .75)
+      || (Number.isFinite(duration) && Math.abs(duration - value.duration_seconds) > .05)) return null;
+    return value;
+  }
+  function publishJaw(artifactId, open, active) {
+    jawState = Object.freeze({artifact_id:artifactId, jaw_open:open, active,
+      source:'final_pcm_rms', phoneme_alignment:false});
+    dispatch('zoevoice:jaw', jawState);
+  }
+  function resetJaw() {
+    if (jawState.active || jawState.jaw_open !== 0) publishJaw(jawState.artifact_id, 0, false);
+  }
+  function sampleJaw(envelope, time) {
+    if (!envelope || !Number.isFinite(time) || time < 0 || time >= envelope.duration_seconds) return 0;
+    const position = time / envelope.step_seconds;
+    const index = Math.min(envelope.values.length - 1, Math.floor(position));
+    const next = Math.min(envelope.values.length - 1, index + 1);
+    // Do not interpolate into a silent frame: preserve the closed-mouth pause.
+    if (envelope.values[index] === 0) return 0;
+    return envelope.values[index] + (envelope.values[next] - envelope.values[index]) * (position - index);
+  }
   function stopClock() {
     if (frameRequest !== null) window.cancelAnimationFrame(frameRequest);
     frameRequest = null;
+    resetJaw();
   }
   function startClock(token, payload) {
     stopClock();
+    const envelope = validJawEnvelope(payload.jaw_envelope, zoeAudio.duration);
     const tick = () => {
       frameRequest = null;
-      if (token !== generation || activeAudio !== zoeAudio || zoeAudio.paused || zoeAudio.ended) return;
+      if (token !== generation || activeAudio !== zoeAudio || zoeAudio.paused || zoeAudio.ended) { resetJaw(); return; }
       const time = zoeAudio.currentTime;
-      if (Number.isFinite(time)) dispatch('zoevoice:frame', {
+      if (Number.isFinite(time)) {
+        if (envelope) publishJaw(payload.artifact_id, sampleJaw(envelope, time), true);
+        dispatch('zoevoice:frame', {
         artifact_id: payload.artifact_id, time_seconds: time,
         duration_seconds: Number.isFinite(zoeAudio.duration) ? zoeAudio.duration : null,
         timing_source: 'final_audio_playback', phoneme_alignment: false,
+        jaw_open: envelope ? jawState.jaw_open : null,
       });
+      }
       frameRequest = window.requestAnimationFrame(tick);
     };
     frameRequest = window.requestAnimationFrame(tick);
@@ -229,6 +264,9 @@
       });
     };
     zoeAudio.onpause = stopClock;
+    zoeAudio.onwaiting = stopClock;
+    zoeAudio.onseeking = stopClock;
+    zoeAudio.onseeked = () => { if (!zoeAudio.paused && !zoeAudio.ended && token === generation && !finished) startClock(token, payload); };
     zoeAudio.onended = () => finish('end');
     zoeAudio.onerror = () => {
       if (token !== generation || finished) return;
@@ -287,6 +325,7 @@
     audioPrimed: () => audioPrimed,
     primeAudio,
     refreshHealth,
+    jawSnapshot: () => jawState,
     cancel: () => synth.cancel(),
   };
 
