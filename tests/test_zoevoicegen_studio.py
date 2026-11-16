@@ -230,6 +230,9 @@ class HTTPTests(unittest.TestCase):
             self.get('/api/voice/health')
         self.assertEqual(health.exception.code, 503)
         self.assertEqual(json.load(health.exception)['operations']['voice_conversion']['selection_state'], 'blocked')
+        state = self.get('/api/voice/studio/state')
+        self.assertEqual(state['selection_error'], 'invalid_voice_selection')
+        self.assertEqual(state['token'], self.token)
         self.post('/api/voice/studio/profiles/clear', {})
         self.assertIsNone(self.studio.store.active_id())
     def test_conversion_pins_selection_once(self):
