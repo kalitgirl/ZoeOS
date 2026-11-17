@@ -15,6 +15,7 @@ import uuid
 import wave
 
 from .jaw_envelope import jaw_envelope
+from .dynamics import restore_source_dynamics
 from .active_voice import selection_status, verified_checkpoint
 from .store import Store, atomic_json, digest, identifier, resolve_engine, cleanup_prepared
 from .lifecycle import launch_worker, release_worker, wait_for_worker_release
@@ -290,7 +291,8 @@ class Studio:
         if not source_path or not source_path.is_file():
             raise RuntimeError("native_speech_source_missing")
         converted = self.convert(profile_id, source_path,
-                                 expected_checkpoint=(ck["id"], ck["sha256"]))
+                                 expected_checkpoint=(ck["id"], ck["sha256"]),
+                                 preserve_source_dynamics=True)
         # Analyse the converted artifact, never the source TTS or its text.
         jaw = None
         jaw_status = "unavailable"
@@ -314,7 +316,8 @@ class Studio:
                 "synthetic_marking_requested": source.get("synthetic_marking_requested", False),
                 "synthetic_marking_applied": False}
 
-    def convert(self, profile_id: str, source: Path, *, expected_checkpoint=None) -> dict:
+    def convert(self, profile_id: str, source: Path, *, expected_checkpoint=None,
+                preserve_source_dynamics: bool = False) -> dict:
         profile = self.store.load(profile_id)
         ck, checkpoint = verified_checkpoint(profile, profile_id, self.workdir)
         if expected_checkpoint is not None and expected_checkpoint != (ck["id"], ck["sha256"]):
@@ -341,6 +344,8 @@ class Studio:
             if digest(source) != source_sha256 or digest(staged_source) != source_sha256:
                 raise ValueError("source_changed_during_conversion")
             output = work / "converted.wav"
+            dynamics = (restore_source_dynamics(staged_source, output)
+                        if preserve_source_dynamics else {"status": "not_requested", "method": None})
             audio = self.runner._validate_output(output)
             artifact_id = "voice_" + uuid.uuid4().hex
             self.runner.audio_root.mkdir(parents=True, exist_ok=True)
@@ -352,12 +357,14 @@ class Studio:
                     artifact_id=artifact_id, profile_id=profile_id, checkpoint_sha256=ck["sha256"],
                     source_sha256=source_sha256, output_sha256=digest(destination),
                     backend_config=ck["backend_config"], audio=audio,
+                    postprocessing=dynamics["method"],
                     authorisation_record_id=profile.get("authorisation", {}).get("record_id"))
                 atomic_json(self.runner.provenance_root / (artifact_id + ".provenance.json"), record)
             except Exception:
                 destination.unlink(missing_ok=True)
                 raise
         return {"ok": True, "artifact_id": artifact_id, "operation": "voice_conversion", **audio,
+                "dynamics": dynamics,
                 "quality_tier": "engineering", "profile_id": profile_id,
                 "audio_url": f"/api/voice/audio?artifact_id={artifact_id}",
                 "provenance_url": f"/api/voice/provenance?artifact_id={artifact_id}"}
