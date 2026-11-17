@@ -15,11 +15,13 @@ import uuid
 import wave
 
 from .jaw_envelope import jaw_envelope
+from .mfa_adapter import run_mfa_alignment
+from .mouth_intent import build_mouth_intents
 from .dynamics import restore_source_dynamics
 from .active_voice import selection_status, verified_checkpoint
 from .store import Store, atomic_json, digest, identifier, resolve_engine, cleanup_prepared
 from .lifecycle import launch_worker, release_worker, wait_for_worker_release
-from .provenance import build_conversion_record
+from .provenance import build_conversion_record, verify_record
 
 ACTIVE = {"queued", "preparing", "extracting", "training", "validating"}
 
@@ -315,6 +317,40 @@ class Studio:
                 "timing_source": "final_audio_playback", "phoneme_alignment": False,
                 "synthetic_marking_requested": source.get("synthetic_marking_requested", False),
                 "synthetic_marking_applied": False}
+
+    def align_final_speech(self, artifact_id: str, transcript: str, *,
+                           dictionary: Path, acoustic_model: Path,
+                           executable: str = "mfa") -> dict:
+        """Opt-in engineering alignment for a verified converted artifact only.
+
+        This does not enable facial rig parameters or claim human-reviewed
+        alignment. No alignment is attempted on unverified/source TTS audio.
+        """
+        audio = self.runner.artifact_path(artifact_id)
+        provenance = self.runner.provenance_path(artifact_id)
+        if audio is None or provenance is None:
+            raise ValueError("converted_artifact_provenance_required")
+        try:
+            record = json.loads(provenance.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValueError("invalid_conversion_provenance") from exc
+        if (record.get("artifact_id") != artifact_id or
+                record.get("operation") != "voice_conversion" or
+                not verify_record(record, audio).get("ok")):
+            raise ValueError("unverified_conversion_artifact")
+        alignment = run_mfa_alignment(audio, transcript, dictionary=dictionary,
+                                      acoustic_model=acoustic_model,
+                                      executable=executable)
+        # The timeline planner takes the strict raw contract rather than the
+        # enriched, already-validated alignment response.
+        raw = {key: alignment[key] for key in (
+            "schema", "audio_sha256", "transcript_sha256",
+            "source", "engine", "segments")}
+        intents = build_mouth_intents(raw, audio, transcript)
+        return {"ok": True, "artifact_id": artifact_id,
+                "alignment": alignment, "mouth_intents": intents,
+                "rig_activation_allowed": False,
+                "human_reviewed": False}
 
     def convert(self, profile_id: str, source: Path, *, expected_checkpoint=None,
                 preserve_source_dynamics: bool = False) -> dict:
