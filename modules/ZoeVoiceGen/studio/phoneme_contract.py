@@ -29,7 +29,7 @@ def _phoneme(value: object) -> bool:
     return (base in VOWELS and suffix in ("", "0", "1", "2")) or (base in CONSONANTS and not suffix)
 
 
-def validate_final_audio_alignment(payload: dict, final_wav: Path) -> dict:
+def validate_final_audio_alignment(payload: dict, final_wav: Path, transcript: str) -> dict:
     """Return safe metadata only when the alignment binds to the exact final PCM WAV.
 
     Checks shape, time bounds and digest, not linguistic accuracy. Caller must
@@ -42,6 +42,10 @@ def validate_final_audio_alignment(payload: dict, final_wav: Path) -> dict:
     if not all(isinstance(payload[k], str) and SHA256.fullmatch(payload[k])
                for k in ("audio_sha256", "transcript_sha256")):
         raise ValueError("invalid_phoneme_alignment_digest")
+    if not isinstance(transcript, str) or not transcript.strip() or len(transcript) > 4000:
+        raise ValueError("invalid_phoneme_alignment_transcript")
+    if hashlib.sha256(transcript.encode("utf-8")).hexdigest() != payload["transcript_sha256"]:
+        raise ValueError("phoneme_alignment_transcript_mismatch")
     engine = payload["engine"]
     if not isinstance(engine, dict) or set(engine) != {"name", "version"} or not all(
         isinstance(engine[k], str) and 0 < len(engine[k]) <= 80 and engine[k].isascii()
@@ -80,6 +84,7 @@ def validate_final_audio_alignment(payload: dict, final_wav: Path) -> dict:
         previous_end = end
     return {"schema": SCHEMA, "audio_sha256": payload["audio_sha256"],
             "source": "external_forced_aligner", "engine": dict(engine),
+            "transcript_sha256": payload["transcript_sha256"],
             "duration_seconds": duration, "phoneme_alignment": True,
             "accuracy_human_reviewed": False, "segments": safe}
 
