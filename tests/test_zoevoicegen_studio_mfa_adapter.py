@@ -110,6 +110,10 @@ sys.exit(1)
         with self.assertRaisesRegex(ValueError, 'unsupported_mfa_phoneme_inventory'):
             parse_mfa_textgrid(textgrid('ɐ'))
 
+    def test_silence_only_cannot_claim_speech_alignment(self):
+        with self.assertRaisesRegex(ValueError, 'mfa_no_speech_phonemes'):
+            parse_mfa_textgrid(textgrid('sil'))
+
     def test_no_phone_tier_fails_closed(self):
         with self.assertRaisesRegex(ValueError, 'mfa_phone_tier_missing_or_empty'):
             parse_mfa_textgrid(textgrid().replace('name = "phones"', 'name = "other"'))
