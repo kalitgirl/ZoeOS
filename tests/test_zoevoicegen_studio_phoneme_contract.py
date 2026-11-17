@@ -76,6 +76,11 @@ class ContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid_phoneme_alignment_segment"):
             validate_final_audio_alignment(self.data, self.path, self.transcript)
 
+    def test_unknown_confidence_is_preserved_not_invented(self):
+        self.data["segments"][0]["confidence"] = None
+        result = validate_final_audio_alignment(self.data, self.path, self.transcript)
+        self.assertIsNone(result["segments"][0]["confidence"])
+
 
 if __name__ == "__main__":
     unittest.main()
