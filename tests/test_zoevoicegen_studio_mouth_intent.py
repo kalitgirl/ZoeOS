@@ -84,6 +84,12 @@ class MouthIntentTests(unittest.TestCase):
         for time in (float("nan"), float("inf"), -1, True):
             self.assertEqual(sample_mouth_intent(timeline, time)["intent"], "rest")
 
+    def test_unknown_mfa_confidence_fails_closed(self):
+        self.payload["segments"][0]["confidence"] = None
+        timeline = build_mouth_intents(self.payload, self.path, self.transcript)
+        self.assertEqual(sample_mouth_intent(timeline, .2)["intent"], "rest")
+        self.assertFalse(timeline["segments"][0]["confidence_accepted"])
+
 
 if __name__ == "__main__":
     unittest.main()
