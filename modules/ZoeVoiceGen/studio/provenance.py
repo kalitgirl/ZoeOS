@@ -90,12 +90,15 @@ consent, inspect the audio watermark, or verify a signature.
         if expected_record_sha256 is not None and not hmac.compare_digest(stored, _hash(expected_record_sha256)):
             raise ValueError('trusted_record_hash_mismatch')
         # Rebuild from explicit fields to reject rehashed contradictory evidence.
+        processing = record.get('postprocessing')
+        if processing is not None and not isinstance(processing, dict):
+            raise ValueError('invalid_postprocessing')
         expected = build_conversion_record(
             artifact_id=record['artifact_id'], profile_id=record['profile_id'],
             checkpoint_sha256=record['checkpoint_sha256'], source_sha256=record['source_sha256'],
             output_sha256=record['output_sha256'], backend_config=record['backend']['config'],
             audio=record['audio'], authorisation_record_id=record['authorisation']['record_id'],
-            postprocessing=(record.get('postprocessing') or {}).get('method'))
+            postprocessing=processing.get('method') if processing is not None else None)
         if record != expected: raise ValueError('inconsistent_provenance_record')
         if not hmac.compare_digest(record['output_sha256'], digest(Path(output))):
             raise ValueError('output_hash_mismatch')
