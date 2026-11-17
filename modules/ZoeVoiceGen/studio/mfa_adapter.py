@@ -152,6 +152,10 @@ def run_mfa_alignment(final_wav: Path, transcript: str, *, dictionary: Path,
             raise RuntimeError('mfa_alignment_unavailable') from exc
         if result.returncode != 0:
             raise RuntimeError('mfa_alignment_failed')
+        if hashlib.sha256(staged.read_bytes()).hexdigest() != digest:
+            raise ValueError('mfa_staged_audio_changed')
+        if (corpus / 'utterance.lab').read_text(encoding='utf-8') != transcript:
+            raise ValueError('mfa_staged_transcript_changed')
         textgrid = output / 'utterance.TextGrid'
         if not textgrid.is_file() or textgrid.is_symlink() or textgrid.stat().st_size > 2_000_000:
             raise RuntimeError('mfa_textgrid_missing')
