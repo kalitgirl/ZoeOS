@@ -4,6 +4,9 @@ import copy
 import hashlib
 import importlib.util
 import json
+import math
+import struct
+import wave
 from pathlib import Path
 import sys
 import tempfile
@@ -51,6 +54,19 @@ class ProvenanceTests(unittest.TestCase):
         self.assertFalse(record['synthetic_marking_applied'])
         self.assertFalse(record['evidence']['signed'])
         self.assertFalse(record['evidence']['c2pa_embedded'])
+
+    def test_optional_dynamics_processing_is_verified_and_legacy_compatible(self):
+        original = build_conversion_record(**self.kw)
+        self.assertTrue(verify_record(original, self.output)['ok'])
+        self.assertNotIn('postprocessing', original)
+        corrected = build_conversion_record(**self.kw, postprocessing='source_envelope_attenuation_v1')
+        self.assertTrue(verify_record(corrected, self.output)['ok'])
+        self.assertEqual(corrected['postprocessing']['purpose'], 'speech_dynamics_only')
+        self.assertFalse(corrected['postprocessing']['phoneme_alignment'])
+        with self.assertRaisesRegex(ValueError, 'invalid_postprocessing_method'):
+            build_conversion_record(**self.kw, postprocessing='unverified_lip_sync')
+        corrected['postprocessing'] = ['invalid']
+        self.assertFalse(verify_record(corrected, self.output)['ok'])
 
     def test_output_tampering_detected(self):
         record = build_conversion_record(**self.kw); self.output.write_bytes(b'altered')
@@ -135,6 +151,29 @@ class StudioIntegrationTests(unittest.TestCase):
         self.assertEqual(record['authorisation']['record_id'], self.profile['authorisation']['record_id'])
         self.assertEqual(record['backend']['family'], 'engineering_mel_vc')
         self.assertEqual(record['quality_tier'], 'engineering')
+
+    def test_opt_in_speech_dynamics_is_in_hashed_final_provenance(self):
+        def wav(path, amplitudes):
+            with wave.open(str(path), 'wb') as out:
+                out.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
+                for amplitude in amplitudes:
+                    samples = [int(32767 * amplitude * math.sin(2 * math.pi * 200 * i / 16000))
+                               for i in range(320)]
+                    out.writeframes(b''.join(struct.pack('<h', value) for value in samples))
+        wav(self.source, [0]*20 + [.35]*60 + [0]*20)
+        def worker(command, **kwargs):
+            work = Path(command[command.index('--work')+1])
+            wav(work/'converted.wav', [.25]*100)
+            return SimpleNamespace(returncode=0)
+        with patch('modules.ZoeVoiceGen.studio.service.resolve_engine', return_value=self.root), \\
+             patch('modules.ZoeVoiceGen.studio.service.subprocess.run', side_effect=worker):
+            result = self.studio.convert(self.profile['id'], self.source, preserve_source_dynamics=True)
+        self.assertEqual(result['dynamics']['status'], 'applied')
+        audio_path = self.root/'audio'/(result['artifact_id']+'.wav')
+        record = json.loads((self.root/'provenance'/(result['artifact_id']+'.provenance.json')).read_text())
+        self.assertEqual(record['postprocessing']['method'], 'source_envelope_attenuation_v1')
+        self.assertEqual(record['output_sha256'], digest(audio_path))
+        self.assertTrue(verify_record(record, audio_path)['ok'])
 
     def test_changed_source_is_not_misbound_to_output(self):
         with self.assertRaisesRegex(ValueError, 'source_changed_during_conversion'):
