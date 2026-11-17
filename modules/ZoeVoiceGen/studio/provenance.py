@@ -36,7 +36,8 @@ def _record_digest(record):
 
 
 def build_conversion_record(*, artifact_id, profile_id, checkpoint_sha256, source_sha256,
-                            output_sha256, backend_config, audio, authorisation_record_id=None):
+                            output_sha256, backend_config, audio, authorisation_record_id=None,
+                            postprocessing=None):
     """Keep legacy conversion fields while making evidence limitations explicit."""
     if not isinstance(artifact_id, str) or not artifact_id.startswith('voice_'):
         raise ValueError('invalid_artifact_id')
@@ -46,6 +47,8 @@ def build_conversion_record(*, artifact_id, profile_id, checkpoint_sha256, sourc
             any(not isinstance(v, str) or not v or len(v) > 128 for v in backend_config.values())):
         raise ValueError('explicit_backend_config_required')
     if not isinstance(audio, dict): raise ValueError('audio_metadata_required')
+    if postprocessing is not None and postprocessing != 'source_envelope_attenuation_v1':
+        raise ValueError('invalid_postprocessing_method')
     if authorisation_record_id is not None: identifier(authorisation_record_id)
     record = {
         'schema':SCHEMA, 'project':'ZoeVoiceGen', 'project_version':'1.3',
@@ -61,6 +64,9 @@ def build_conversion_record(*, artifact_id, profile_id, checkpoint_sha256, sourc
         'evidence':{'signed':False, 'c2pa_embedded':False, 'authenticity':'not_assessed',
                     'speaker_identity':'not_verified', 'binding':'sha256_unsigned_sidecar'},
     }
+    if postprocessing is not None:
+        record['postprocessing'] = {'method': postprocessing, 'purpose': 'speech_dynamics_only',
+                                    'phoneme_alignment': False}
     # Round-trip rejects NaN, non-JSON objects, and mutable aliases into profile state.
     record = json.loads(_canonical(record))
     record['record_sha256'] = _record_digest(record)
@@ -88,7 +94,8 @@ consent, inspect the audio watermark, or verify a signature.
             artifact_id=record['artifact_id'], profile_id=record['profile_id'],
             checkpoint_sha256=record['checkpoint_sha256'], source_sha256=record['source_sha256'],
             output_sha256=record['output_sha256'], backend_config=record['backend']['config'],
-            audio=record['audio'], authorisation_record_id=record['authorisation']['record_id'])
+            audio=record['audio'], authorisation_record_id=record['authorisation']['record_id'],
+            postprocessing=(record.get('postprocessing') or {}).get('method'))
         if record != expected: raise ValueError('inconsistent_provenance_record')
         if not hmac.compare_digest(record['output_sha256'], digest(Path(output))):
             raise ValueError('output_hash_mismatch')
