@@ -74,13 +74,19 @@ def validate_final_audio_alignment(payload: dict, final_wav: Path, transcript: s
             raise ValueError("invalid_phoneme_alignment_segment")
         phoneme = segment["phoneme"]
         start, end, confidence = (segment[k] for k in ("start_seconds", "end_seconds", "confidence"))
+        # MFA's TextGrid has no per-phoneme confidence. None means unknown,
+        # never manufacture a perfect confidence value from a successful run.
+        confidence_valid = (confidence is None or
+                            (type(confidence) in (float, int) and
+                             math.isfinite(confidence) and 0 <= confidence <= 1))
         if not _phoneme(phoneme) or not all(type(v) in (float, int) and math.isfinite(v)
-                                        for v in (start, end, confidence)) or not (
-            0 <= previous_end <= start < end <= duration + 1e-6 and 0 <= confidence <= 1
+                                        for v in (start, end)) or not confidence_valid or not (
+            0 <= previous_end <= start < end <= duration + 1e-6
         ):
             raise ValueError("invalid_phoneme_alignment_segment")
         safe.append({"phoneme": phoneme, "start_seconds": float(start),
-                     "end_seconds": min(float(end), duration), "confidence": float(confidence)})
+                     "end_seconds": min(float(end), duration),
+                     "confidence": None if confidence is None else float(confidence)})
         previous_end = end
     return {"schema": SCHEMA, "audio_sha256": payload["audio_sha256"],
             "source": "external_forced_aligner", "engine": dict(engine),
