@@ -93,6 +93,8 @@ def parse_mfa_textgrid(contents: str) -> list[dict]:
     flush()
     if not found or not segments:
         raise ValueError('mfa_phone_tier_missing_or_empty')
+    if not any(segment['phoneme'] != 'SIL' for segment in segments):
+        raise ValueError('mfa_no_speech_phonemes')
     return segments
 
 
@@ -117,6 +119,8 @@ def run_mfa_alignment(final_wav: Path, transcript: str, *, dictionary: Path,
     if not dictionary.is_file() or not (acoustic_model.is_file() or acoustic_model.is_dir()):
         raise RuntimeError('mfa_models_not_configured')
     final_wav = Path(final_wav)
+    if final_wav.stat().st_size > 60_000_000:
+        raise ValueError('mfa_final_audio_too_large')
     with wave.open(str(final_wav), 'rb') as wav:
         if wav.getcomptype() != 'NONE' or wav.getsampwidth() != 2 or wav.getnchannels() not in (1, 2) or not 8000 <= wav.getframerate() <= 96000 or not 0 < wav.getnframes() <= wav.getframerate() * 120:
             raise ValueError('unsupported_mfa_final_audio')
