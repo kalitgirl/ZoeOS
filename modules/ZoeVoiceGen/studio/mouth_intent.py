@@ -65,7 +65,10 @@ def build_mouth_intents(payload: dict, final_wav: Path, transcript: str,
     segments = []
     for segment in alignment["segments"]:
         phoneme = segment["phoneme"]
-        trusted = segment["confidence"] >= minimum_confidence
+        # Unknown confidence is not equivalent to 1.0 or 0.0. Until a
+        # qualified confidence source or human review exists, fail closed.
+        trusted = (segment["confidence"] is not None and
+                   segment["confidence"] >= minimum_confidence)
         intent = _intent(phoneme) if trusted else "rest"
         # A lower jaw may move only vertically; do not imply a head/neck transform.
         jaw_constraint = "closed" if intent in ("rest", "bilabial") else "audio_driven"
