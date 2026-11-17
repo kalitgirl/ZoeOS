@@ -334,13 +334,17 @@ class Studio:
             record = json.loads(provenance.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             raise ValueError("invalid_conversion_provenance") from exc
-        if (record.get("artifact_id") != artifact_id or
+        if (not isinstance(record, dict) or
+                record.get("artifact_id") != artifact_id or
                 record.get("operation") != "voice_conversion" or
                 not verify_record(record, audio).get("ok")):
             raise ValueError("unverified_conversion_artifact")
         alignment = run_mfa_alignment(audio, transcript, dictionary=dictionary,
                                       acoustic_model=acoustic_model,
                                       executable=executable)
+        if (alignment["audio_sha256"] != record["output_sha256"] or
+                not verify_record(record, audio).get("ok")):
+            raise ValueError("conversion_artifact_changed_during_alignment")
         # The timeline planner takes the strict raw contract rather than the
         # enriched, already-validated alignment response.
         raw = {key: alignment[key] for key in (
