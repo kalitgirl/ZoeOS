@@ -198,7 +198,8 @@ class JobTests(unittest.TestCase):
              patch.object(self.studio, 'convert', return_value={'ok':True,'artifact_id':'final','audio_url':'/api/voice/audio?artifact_id=final'}) as convert:
             result = self.studio.synthesize_selected(self.profile['id'], 'Hello Zoe')
             synth.assert_called_once_with('Hello Zoe', mode='native_tts', mark_synthetic=None)
-            convert.assert_called_once_with(self.profile['id'], source, expected_checkpoint=(checkpoint_id, checksum))
+            convert.assert_called_once_with(self.profile['id'], source, expected_checkpoint=(checkpoint_id, checksum),
+                                            preserve_source_dynamics=True)
             self.assertEqual(result['artifact_id'], 'final')
             self.assertEqual(result['source_artifact_id'], 'source')
             self.assertFalse(result['fallback'])
