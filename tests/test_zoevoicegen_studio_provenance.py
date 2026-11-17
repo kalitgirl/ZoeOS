@@ -165,7 +165,7 @@ class StudioIntegrationTests(unittest.TestCase):
             work = Path(command[command.index('--work')+1])
             wav(work/'converted.wav', [.25]*100)
             return SimpleNamespace(returncode=0)
-        with patch('modules.ZoeVoiceGen.studio.service.resolve_engine', return_value=self.root), \\
+        with patch('modules.ZoeVoiceGen.studio.service.resolve_engine', return_value=self.root), \
              patch('modules.ZoeVoiceGen.studio.service.subprocess.run', side_effect=worker):
             result = self.studio.convert(self.profile['id'], self.source, preserve_source_dynamics=True)
         self.assertEqual(result['dynamics']['status'], 'applied')
