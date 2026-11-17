@@ -133,6 +133,17 @@ sys.exit(1)
         with self.assertRaisesRegex(ValueError, 'invalid_mfa_timeout'):
             self.align(timeout_seconds=0)
 
+    def test_modified_staged_wav_is_rejected(self):
+        script = self.engine.read_text()
+        script = script.replace(
+            '    output = pathlib.Path(sys.argv[5]);',
+            '    (pathlib.Path(sys.argv[2]) / "utterance.wav").write_bytes(b"tampered")\\n'
+            '    output = pathlib.Path(sys.argv[5]);'
+        )
+        self.engine.write_text(script)
+        with self.assertRaisesRegex(ValueError, 'mfa_staged_audio_changed'):
+            self.align()
+
     def test_modified_final_wav_fails_closed(self):
         self.wav.write_bytes(b'not a wav')
         with self.assertRaises((ValueError, wave.Error, EOFError)):
