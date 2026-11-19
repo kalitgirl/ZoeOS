@@ -70,12 +70,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Resolve candidate dependency set without installing
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install --dry-run --ignore-installed --report /tmp/diffusers-043-candidate.json \
-            -r skills/imagegen/requirements-local.txt 'diffusers==0.43.0' \
-            || echo 'Candidate conflicts with current production cap as expected'
       - name: Resolve isolated candidate without the production version cap
         run: |
           python -m pip install --dry-run --ignore-installed --report /tmp/diffusers-043-isolated.json \
