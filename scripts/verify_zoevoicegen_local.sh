@@ -6,7 +6,7 @@ export PYTHONNOUSERSITE=1
 export LC_ALL=C
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-if [[ ! -d .git ]]; then
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "ERROR: Run inside a local ZoeOS git checkout." >&2
   exit 2
 fi
@@ -22,10 +22,10 @@ if ! command -v shasum >/dev/null && ! command -v sha256sum >/dev/null; then
   echo "ERROR: A local SHA-256 utility is required." >&2
   exit 2
 fi
-OUT="$(git rev-parse --git-path zoe-local-verification)"
+OUT="$(git rev-parse --path-format=absolute --git-path zoe-local-verification)"
 mkdir -p "$OUT"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-REPORT="$OUT/$STAMP"
+REPORT="$OUT/$STAMP-$"
 mkdir -p "$REPORT"
 echo "commit=$(git rev-parse HEAD)" > "$REPORT/metadata.txt"
 echo "branch=$(git branch --show-current)" >> "$REPORT/metadata.txt"
