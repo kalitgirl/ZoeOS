@@ -6,7 +6,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from zoe_animation import GenerationRequest, GeneratorRouter, HardwareProfile, UPSTREAMS
-from zoe_animation.router import installed_profile
+from zoe_animation.router import installed_profile, local_installed_profile
+from unittest.mock import patch
 from zoe_animation.upstream import EXCLUDED_ADAPTERS, FUTURE_LICENCE_RECHECK_TRIGGERS, UPSTREAM_CONFIG_PATH
 
 router = GeneratorRouter()
@@ -98,6 +99,19 @@ unknown = installed_profile(["diffusers"])
 assert router.select(request, unknown).adapter_id == "diffusers"
 intel_only = installed_profile(["diffusers"], generation_host_system="Darwin", generation_host_machine="x86_64")
 assert router.fallback_chain(request, intel_only) == ()
+
+# Local factory reads the executing host, not the UI or a remote GPU.
+with patch("platform.system", return_value="Darwin"), patch("platform.machine", return_value="x86_64"):
+    local_intel = local_installed_profile(["diffusers", "comfyui"])
+assert local_intel.generation_host_system == "Darwin"
+assert local_intel.generation_host_machine == "x86_64"
+assert router.select(request, local_intel).adapter_id == "comfyui"
+try:
+    local_installed_profile(["diffusers"], generation_host_system="Linux")
+except ValueError:
+    pass
+else:
+    raise AssertionError("Local factory unexpectedly accepted an explicit remote host")
 
 # Routine compatibility updates live under the isolated Zoeanimation module boundary.
 assert UPSTREAM_CONFIG_PATH == ROOT / "Zoeanimation" / "config" / "upstreams.json"
