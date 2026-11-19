@@ -31,6 +31,21 @@ class AlignmentDiagnosticsTests(unittest.TestCase):
         self.assertEqual(result["speech_phoneme_count"], 0)
         self.assertEqual(result["unlabelled_fraction"], 1)
         self.assertTrue(result["human_review_required"])
+        self.assertFalse(result["confidence_available"])
+
+    def test_nonfinite_or_boolean_intervals_are_rejected(self):
+        for start, end in ((float("nan"), .5), (.1, float("inf")),
+                           (True, .5), (.1, False)):
+            with self.subTest(start=start, end=end):
+                with self.assertRaisesRegex(ValueError, "invalid_alignment_intervals"):
+                    alignment_diagnostics({"duration_seconds": 1.0, "segments": [
+                        {"phoneme": "M", "start_seconds": start,
+                         "end_seconds": end, "confidence": None},
+                    ]})
+
+    def test_boolean_duration_rejected(self):
+        with self.assertRaisesRegex(ValueError, "invalid_alignment_duration"):
+            alignment_diagnostics({"duration_seconds": True, "segments": []})
 
 
 if __name__ == "__main__":
