@@ -73,6 +73,11 @@ class MFAServiceTests(unittest.TestCase):
         self.assertFalse(result['human_reviewed'])
         self.assertEqual(result['mouth_intents']['segments'][0]['intent'], 'rest')
         self.assertFalse(result['mouth_intents']['segments'][0]['confidence_accepted'])
+        self.assertEqual(result['alignment_diagnostics']['speech_phoneme_count'], 1)
+        self.assertEqual(result['alignment_diagnostics']['speech_fraction'], .2)
+        self.assertEqual(result['alignment_diagnostics']['unlabelled_fraction'], .8)
+        self.assertFalse(result['alignment_diagnostics']['timing_accuracy_verified'])
+        self.assertFalse(result['alignment_diagnostics']['rig_activation_allowed'])
 
     def test_missing_provenance_blocks_alignment(self):
         self.runner.provenance = None
