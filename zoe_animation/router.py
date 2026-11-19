@@ -194,3 +194,24 @@ def installed_profile(
         generation_host_system=generation_host_system,
         generation_host_machine=generation_host_machine,
     )
+
+
+def local_installed_profile(
+    adapters: Iterable[str],
+    **kwargs: object,
+) -> HardwareProfile:
+    """Build a profile for the *executing* local machine, never a remote GPU.
+
+    Remote runtimes must supply their own explicit host inventory through
+    installed_profile(). This helper does not imply the backend is usable.
+    """
+    import platform
+
+    if "generation_host_system" in kwargs or "generation_host_machine" in kwargs:
+        raise ValueError("Use installed_profile for explicit or remote host information")
+    return installed_profile(
+        adapters,
+        generation_host_system=platform.system(),
+        generation_host_machine=platform.machine(),
+        **kwargs,
+    )
