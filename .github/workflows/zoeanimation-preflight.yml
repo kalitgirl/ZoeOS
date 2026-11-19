@@ -59,3 +59,36 @@ jobs:
           assert packages['torch'] >= Version('2.6'), packages
           print('Resolved ImageGen dependency baseline:', packages['diffusers'], packages['torch'])
           PY
+
+  diffusers-043-candidate:
+    # Explicitly opt in via workflow_dispatch. Never promote the production pin.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Resolve candidate dependency set without installing
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --dry-run --ignore-installed --report /tmp/diffusers-043-candidate.json \
+            -r skills/imagegen/requirements-local.txt 'diffusers==0.43.0' \
+            || echo 'Candidate conflicts with current production cap as expected'
+      - name: Resolve isolated candidate without the production version cap
+        run: |
+          python -m pip install --dry-run --ignore-installed --report /tmp/diffusers-043-isolated.json \
+            'diffusers==0.43.0' 'torch>=2.6'
+      - name: Check candidate metadata
+        run: |
+          python - <<'PY'
+          import json
+          from pip._vendor.packaging.version import Version
+          with open('/tmp/diffusers-043-isolated.json', encoding='utf-8') as stream:
+              entries = json.load(stream)['install']
+          versions = {p['metadata']['name'].lower(): p['metadata']['version'] for p in entries}
+          assert versions['diffusers'] == '0.43.0', versions
+          assert Version(versions['torch']) >= Version('2.6'), versions
+          print('Candidate metadata resolved; no packages installed or inference validated')
+          PY
