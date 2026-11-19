@@ -22,7 +22,7 @@ if ! command -v shasum >/dev/null && ! command -v sha256sum >/dev/null; then
   echo "ERROR: A local SHA-256 utility is required." >&2
   exit 2
 fi
-OUT="$ROOT/.zoe-local-verification"
+OUT="$(git rev-parse --git-path zoe-local-verification)"
 mkdir -p "$OUT"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 REPORT="$OUT/$STAMP"
