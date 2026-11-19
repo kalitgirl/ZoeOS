@@ -16,6 +16,7 @@ import wave
 
 from .jaw_envelope import jaw_envelope
 from .mfa_adapter import run_mfa_alignment
+from .alignment_diagnostics import alignment_diagnostics
 from .mouth_intent import build_mouth_intents
 from .dynamics import restore_source_dynamics
 from .active_voice import selection_status, verified_checkpoint
@@ -353,6 +354,7 @@ class Studio:
         intents = build_mouth_intents(raw, audio, transcript)
         return {"ok": True, "artifact_id": artifact_id,
                 "alignment": alignment, "mouth_intents": intents,
+                "alignment_diagnostics": alignment_diagnostics(alignment),
                 "rig_activation_allowed": False,
                 "human_reviewed": False}
 
