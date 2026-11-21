@@ -6,7 +6,7 @@ export PYTHONNOUSERSITE=1
 export LC_ALL=C
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+if [[ "$(git rev-parse --show-toplevel 2>/dev/null || true)" != "$ROOT" ]]; then
   echo "ERROR: Run inside a local ZoeOS git checkout." >&2
   exit 2
 fi
