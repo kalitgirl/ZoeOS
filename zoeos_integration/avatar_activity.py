@@ -96,6 +96,20 @@ class AvatarActivityController:
         self._character_continuity = continuity
         return self.set_character_context()
 
+    def character_dialogue_style(self) -> dict | None:
+        """Read tone preferences from the attached character, never UI metadata.
+
+        Each call derives a new snapshot. Private Chronicles, appearance and
+        evidence text are deliberately outside this dialogue contract.
+        """
+        if self._character_continuity is None:
+            return None
+        hints = self._character_continuity.semantic_motion_hints()
+        return {
+            "identity_id": hints["identity_id"],
+            "speech_tone_hints": dict(hints["speech_tone_hints"]),
+        }
+
     def set_character_context(
         self, *, energy: float = 0.5, stress: float = 0.0,
         reduced_motion: bool = False,
