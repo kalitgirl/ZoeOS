@@ -276,6 +276,7 @@ COGNITIVE = ZoeCognitiveSession(
     execution_event_hook=EXECUTION_LEDGER,
     learning_signals_provider=EXECUTION_LEDGER.learning_signals,
     attachment_resolver=CHAT_UPLOADS.resolve,
+    character_style_provider=RUNTIME.character_dialogue_style,
 )
 RUNTIME.attach_cognitive_session(COGNITIVE)
 

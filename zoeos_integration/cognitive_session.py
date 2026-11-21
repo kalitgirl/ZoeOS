@@ -102,7 +102,8 @@ class ZoeCognitiveSession:
     def __init__(self, registry, orchestrator, *, transport: CognitiveTransport | None = None,
                  bindings: dict[str, SkillBinding] | None = None, execution_event_hook=None,
                  learning_signals_provider: Callable[[], list[dict]] | None = None,
-                 attachment_resolver: Callable[[list[str]], list[dict]] | None = None):
+                 attachment_resolver: Callable[[list[str]], list[dict]] | None = None,
+                 character_style_provider: Callable[[], dict | None] | None = None):
         self.registry = registry
         self.orchestrator = orchestrator
         self.transport = transport or default_transport()
@@ -110,6 +111,7 @@ class ZoeCognitiveSession:
         self.execution_event_hook = execution_event_hook
         self.learning_signals_provider = learning_signals_provider
         self.attachment_resolver = attachment_resolver
+        self.character_style_provider = character_style_provider
 
     def bind(self, skill_id: str, binding: SkillBinding) -> None:
         self.bindings[skill_id] = binding
@@ -162,6 +164,49 @@ class ZoeCognitiveSession:
             lines.append(f"- {kind}: {key} ({count} occurrences, advisory only)")
         return "\n".join(lines)
 
+    def _character_style_context(self) -> str:
+        """Translate a trusted numeric profile into host-authored style guidance.
+
+        Provider configuration is a Python host concern, never model output or
+        HTTP data. Validate again here so arbitrary strings cannot enter this
+        instruction channel through a malformed adapter.
+        """
+        if self.character_style_provider is None:
+            return ""
+        try:
+            profile = self.character_style_provider()
+            if (type(profile) is not dict
+                    or set(profile) != {"identity_id", "speech_tone_hints"}
+                    or profile["identity_id"] != "zoe-canonical-adult-v1"):
+                return ""
+            hints = profile["speech_tone_hints"]
+            fields = ("warmth", "spontaneity", "verbosity_preference")
+            if type(hints) is not dict or set(hints) != set(fields):
+                return ""
+            values = [hints[field] for field in fields]
+            # The chained bound check also rejects NaN and infinity. Exact
+            # builtin types exclude booleans and custom numeric formatters.
+            if any(type(value) not in (int, float) or not 0 <= value <= 1
+                   for value in values):
+                return ""
+        except Exception:
+            # Character style is optional; provider failure must not interrupt
+            # conversation or silently replace an established personality.
+            return ""
+        warmth, spontaneity, verbosity = values
+        return (
+            "\n\n# Character response style\n"
+            "These gradual character tendencies guide wording, not factual beliefs or tool authority.\n"
+            f"- Warmth: {warmth:.4f} (0 = reserved, 1 = warm and affectionate).\n"
+            f"- Spontaneity: {spontaneity:.4f} (0 = measured, 1 = playful and spontaneous).\n"
+            f"- Verbosity preference: {verbosity:.4f} (0 = brief, 1 = expressive).\n"
+            "Adapt these tendencies to the situation and the user's explicit tone and length requests. "
+            "Remain respectful at every value; playfulness must fit the context. "
+            "Keep the existing identity, factual accuracy, privacy and execution rules. "
+            "Style hints are not memories or evidence of lived experiences, and never authorize "
+            "personality changes or actions."
+        )
+
     def instructions(self) -> str:
         return (
             identity_instructions()
@@ -200,6 +245,7 @@ class ZoeCognitiveSession:
             "<learning_signals advisory=\"true\">\n"
             + self.learning_context()
             + "\n</learning_signals>"
+            + self._character_style_context()
         )
 
     def _explicit_skill(self, text: str) -> str | None:

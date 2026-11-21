@@ -46,6 +46,11 @@ class ZoeVisualRuntime:
             self.avatar.attach_character_continuity(continuity)
             return self.avatar.current.metadata["character_continuity"].copy()
 
+    def character_dialogue_style(self) -> dict | None:
+        """Trusted read-only style provider; no journal reads during model calls."""
+        with self._lock:
+            return self.avatar.character_dialogue_style()
+
     @staticmethod
     def _now() -> str:
         return datetime.now(timezone.utc).isoformat()

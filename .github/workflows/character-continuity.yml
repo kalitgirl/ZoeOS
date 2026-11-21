@@ -6,9 +6,14 @@ on:
       - 'tests/test_character_continuity.py'
       - 'zoeos_integration/character_continuity_store.py'
       - 'zoeos_integration/avatar_activity.py'
+      - 'zoeos_integration/cognitive_session.py'
       - 'zoeos_ui/runtime.py'
+      - 'zoeos_ui/server.py'
       - 'tests/test_character_avatar_bridge.py'
       - 'tests/test_character_runtime_continuity.py'
+      - 'tests/test_character_dialogue_continuity.py'
+      - 'tests/test_chat_attachment_context.py'
+      - 'tests/test_chat_media_http.py'
       - 'zoeos_ui/web/character-motion-policy.js'
       - 'tests/character_motion_policy.test.cjs'
       - 'tests/test_character_continuity_store.py'
@@ -21,11 +26,18 @@ on:
       - 'tests/test_character_continuity.py'
       - 'zoeos_integration/character_continuity_store.py'
       - 'zoeos_integration/avatar_activity.py'
+      - 'zoeos_integration/cognitive_session.py'
+      - 'zoeos_ui/runtime.py'
+      - 'zoeos_ui/server.py'
       - 'tests/test_character_avatar_bridge.py'
       - 'tests/test_character_runtime_continuity.py'
+      - 'tests/test_character_dialogue_continuity.py'
+      - 'tests/test_chat_attachment_context.py'
+      - 'tests/test_chat_media_http.py'
       - 'zoeos_ui/web/character-motion-policy.js'
       - 'tests/character_motion_policy.test.cjs'
       - 'tests/test_character_continuity_store.py'
+      - 'docs/architecture/CHARACTER_CONTINUITY.md'
       - '.github/workflows/character-continuity.yml'
 permissions:
   contents: read
@@ -50,7 +62,8 @@ jobs:
           node --test tests/character_motion_policy.test.cjs
       - name: Compile and run deterministic DNA, Chronicles, personality regression tests
         run: |
-          python -m py_compile zoeos_integration/character_continuity.py zoeos_integration/character_continuity_store.py zoeos_integration/avatar_activity.py tests/test_character_continuity.py tests/test_character_continuity_store.py tests/test_character_avatar_bridge.py tests/test_character_runtime_continuity.py zoeos_ui/runtime.py
+          python -m py_compile zoeos_integration/character_continuity.py zoeos_integration/character_continuity_store.py zoeos_integration/avatar_activity.py zoeos_integration/cognitive_session.py zoeos_ui/runtime.py zoeos_ui/server.py tests/test_character_continuity.py tests/test_character_continuity_store.py tests/test_character_avatar_bridge.py tests/test_character_runtime_continuity.py tests/test_character_dialogue_continuity.py
           python -m unittest discover -s tests -p 'test_character_continuity*.py' -v
           python -m unittest discover -s tests -p 'test_character_avatar_bridge.py' -v
           python -m unittest discover -s tests -p 'test_character_runtime_continuity.py' -v
+          python -m unittest tests.test_character_dialogue_continuity tests.test_chat_attachment_context tests.test_chat_media_http -v

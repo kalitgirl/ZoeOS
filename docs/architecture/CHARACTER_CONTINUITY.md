@@ -1,9 +1,11 @@
 # Zoe character continuity v1 — DNA, Chronicles, personality evolution
 
-**Status: renderer-neutral implementation and tests; not yet bound to the running ZoeOS
-avatar or ZoeVoiceGen.** This is distinct from the existing *Evolution 0.3*
-self-development/CI learning engine. Neither subsystem is given access to the other's
-history or edit authority by this change.
+**Status: replay-verified persistence, opt-in runtime loading and avatar metadata
+handoff are implemented.** The browser uses signature-fidget preferences; fuller
+gait and gaze integration remains pending in PR #418. The dialogue bridge below
+adds conversational style guidance, not a ZoeVoiceGen voice change. Character
+continuity is distinct from the existing *Evolution 0.3* self-development/CI
+learning engine. Neither subsystem receives the other's history or edit authority.
 
 ## Sources of identity
 
@@ -53,7 +55,7 @@ access control, safe atomic persistence, journal backup and authorization.
 
 ## Minimal example
 
-'''python
+```python
 from zoeos_integration.character_continuity import CharacterContinuity
 
 zoe = CharacterContinuity()
@@ -72,7 +74,7 @@ from zoeos_integration.character_continuity_store import CharacterContinuityStor
 store = CharacterContinuityStore(project_root)
 store.append("appearance.set", {"field": "hair_colour", "value": "pink"})
 reloaded = store.read()
-'''
+```
 
 ## Trusted persistence and access control
 
@@ -98,36 +100,79 @@ now exists in the same 'AvatarActivityController': instantiate it with
 refreshes 'avatar.current.metadata["character_continuity"]'. The same
 activity controller retains its existing gestures, anchors, voice state,
 interruptions and external semantic contract. Without opt-in, its previous
-behaviour is unchanged. This is a metadata handoff: the browser renderer does
-not yet read these hints, and existing UI screens have not been modified.
+behaviour is unchanged.
+
+The existing server enables this handoff only when the trusted host sets
+'ZOEOS_CHARACTER_CONTINUITY=1'. Startup calls
+'RUNTIME.load_character_continuity(PROJECT_ROOT)', which replays the private
+Chronicles before attaching the resulting state to the same avatar controller.
+An invalid journal aborts that startup path. A later explicit trusted reload
+that fails verification leaves the previously attached state unchanged.
+
+The browser's existing 'app.js' validates this metadata through
+'character-motion-policy.js' and uses signature-fidget weights during eligible
+idle activity. Gait/pace policy helpers exist, but the main integrated renderer
+does not yet consume those character preferences. Fuller gait and gaze intent
+integration is tracked separately in PR #418; it must not be described as already
+running on main.
 
 The existing ZoeMotionRig and ZoeGaitPose keep authority for physical locomotion, UI-safe
 anchors, interruptions, reduced-motion preferences, planted-foot calculations,
-head/eye motion and fallbacks. When the primary v5.10 layered-art renderer is
-accepted, its host adapter may *optionally* read 'preferred_gait', 'pace_bias',
+head/eye motion and fallbacks. Further integration may read 'preferred_gait', 'pace_bias',
 'gesture_expressiveness', 'signature_fidget_weights', 'stance_style',
 'gaze_curiosity' and 'idle_curiosity' as bounded selection preferences. The
 'speech_tone_hints' are only abstract performance preferences, not a voice swap.
 
-These changes do not register new gait types, modify 'integrated-rig.js', replace
-the running renderer, mutate the voice controller, or trigger any walking by
-itself. ZoeVoiceGen can later consume semantic speech/style signals through
+The continuity handoff does not register new gait types, replace the running
+renderer, mutate the voice controller, or trigger walking by itself.
+ZoeVoiceGen can later consume semantic speech/style signals through
 its existing controller without changing Zoe's voice identity. Avatar and
 voice identity therefore remain independently locked even as gesture and
 speech habits evolve.
+
+## Dialogue style handoff
+
+'RUNTIME.character_dialogue_style()' supplies a trusted, read-only snapshot of
+the canonical identity identifier and 'speech_tone_hints': warmth, spontaneity
+and verbosity preference. It reads the currently attached, verified character
+state; it does not read arbitrary chat-supplied paths or append Chronicles.
+
+The server wires this method to the optional
+'ZoeCognitiveSession.character_style_provider'. It returns no profile until
+character continuity is enabled. The cognitive session obtains a fresh snapshot for each model turn
+and translates the bounded numeric hints into fixed style guidance. Explicitly
+reloading verified Chronicles through the trusted runtime therefore updates
+later turns without replacing the cognitive session. A failed reload retains
+the last verified character state. Without opt-in, the base instructions remain
+unchanged.
+
+Only the canonical identifier and allowed numeric speech hints cross this
+boundary. Chronicle event text, evidence identifiers, sources, appearance fields,
+modification descriptions and history are not model instructions or dialogue
+context. Chat and model replies gain no event-writing interface. The preferences
+do not override user-requested tone or length, factual accuracy, identity,
+privacy, tool permissions or truthful execution reporting. Warmth and spontaneity
+are expression preferences, not evidence of actual feelings or lived events.
+
+Developer Evolution results remain in their own CI/development journals. A passed
+build does not become a personal experience or change the character's traits.
+The deterministic dialogue tests verify instruction construction, persistence
+and these boundaries; they do not evaluate a live model's personality or prove
+that every provider will follow the guidance.
 
 ## Validation / next integration gates
 
 1. Run: 'python -m unittest discover -s tests -p "test_character_continuity*.py" -v'.
 2. Verify every malformed event leaves the state and chain unchanged, every
-   export replays to the same state, and semantic avatar bridge tests pass. Preserve the ability to migrate schemas.
-3. Connect the now-implemented atomic store to a trusted *authenticated*
-   owner-session adapter (no public endpoint for fabricated evidence),
-   including backup, migration/version management and owner-approval checks.
-4. Expose renderer-neutral hints to the existing ZoeOS semantic activity
-   controller after v5.10 art promotion, keeping v5.10 primary and the old
-   fallback intact. Test realistic moving and stationary scenes, gaze, head,
-   outfits and voice attention on the running Intel Mac.
+   export replays to the same state, and avatar/runtime bridge tests pass.
+   Run 'python -m unittest tests.test_character_dialogue_continuity -v' for
+   dialogue persistence, reload, opt-out and instruction-boundary coverage.
+3. Retain trusted-host-only writes, backup and migration/version management;
+   runtime loading is implemented, but there is no public endpoint for fabricated
+   experiences or owner approval.
+4. Validate the pending gait and gaze integration separately, keeping v5.10
+   primary and the existing fallback intact. Test realistic moving and stationary
+   scenes, gaze, head, outfits and voice attention on the running Intel Mac.
 5. Provide owner-reviewed appearance-modification UI; obtain authoring layers
    for tattoos/scars and do not show unpainted features by merely changing
    metadata.
