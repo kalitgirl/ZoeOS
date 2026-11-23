@@ -134,7 +134,7 @@ assert ltx2.local_personal_enabled is False
 assert ltx2.uk_personal_use_compatible is False
 assert "Attachment A" in ltx2.notes and "§20" in ltx2.notes
 assert "private, local, non-distributed" in ltx2.notes
-assert "2026-10-29" in ltx2.notes and "watermark" in ltx2.notes
+assert "2026-11-11" in ltx2.notes and "watermark" in ltx2.notes
 assert ltx2.licence_recheck_triggers == FUTURE_LICENCE_RECHECK_TRIGGERS
 
 comfyui = UPSTREAMS["comfyui"]
