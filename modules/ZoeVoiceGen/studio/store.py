@@ -131,7 +131,16 @@ class Store:
 
     def active_id(self) -> str | None:
         path = self.root / "selection.json"
-        return json.loads(path.read_text()).get("profile_id") if path.exists() else None
+        if not path.exists():
+            return None
+        try:
+            selection = json.loads(path.read_text())
+            if not isinstance(selection, dict) or "profile_id" not in selection:
+                raise ValueError("invalid_voice_selection")
+            value = selection["profile_id"]
+            return None if value is None else identifier(value)
+        except (ValueError, OSError, TypeError) as exc:
+            raise ValueError("invalid_voice_selection") from exc
 
     def select(self, profile_id: str) -> dict:
         with self.lock:

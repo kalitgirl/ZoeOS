@@ -12,10 +12,17 @@ import sys
 import threading
 import time
 import uuid
+import wave
 
+from .jaw_envelope import jaw_envelope
+from .mfa_adapter import run_mfa_alignment
+from .alignment_diagnostics import alignment_diagnostics
+from .mouth_intent import build_mouth_intents
+from .dynamics import restore_source_dynamics
+from .active_voice import selection_status, verified_checkpoint
 from .store import Store, atomic_json, digest, identifier, resolve_engine, cleanup_prepared
 from .lifecycle import launch_worker, release_worker, wait_for_worker_release
-from .provenance import build_conversion_record
+from .provenance import build_conversion_record, verify_record
 
 ACTIVE = {"queued", "preparing", "extracting", "training", "validating"}
 
@@ -78,20 +85,20 @@ class Studio:
 
     def voice_health(self) -> dict:
         report = self.runner.health()
-        profile_id = self.store.active_id()
-        if not profile_id:
+        status = selection_status(self.store, self.workdir, self.doctor)
+        if status["selection_state"] == "default":
             return report
-        profile = self.store.load(profile_id)
-        ck = next((c for c in profile["checkpoints"] if c["id"] == profile["selected_checkpoint"]), None)
-        ready = False
-        if ck and self.doctor().get("ready"):
-            path = self.workdir(ck["id"]) / "checkpoint.pt"
-            ready = path.is_file() and digest(path) == ck["sha256"]
-        report.setdefault("operations", {})["voice_conversion"] = {
-            "ready": ready, "profile_id": profile_id, "quality_tier": "engineering",
-            "checkpoint": bool(ck), "human_reviewed": False}
-        report["ok"] = bool(report.get("ok") or ready)
-        report["active_conversion_profile"] = profile_id
+        operations = report.setdefault("operations", {})
+        operations["voice_conversion"] = status
+        native_ready = operations.get("native_tts", {}).get("ready") is True
+        operations["selected_profile_tts"] = {
+            "ready": bool(status["ready"] and native_ready),
+            "profile_id": status["profile_id"], "checkpoint_id": status["checkpoint_id"],
+            "quality_tier": "engineering", "human_reviewed": False,
+            "blockers": status["blockers"] + ([] if native_ready else ["native_tts_not_ready"]),
+        }
+        report["ok"] = bool(report.get("ok") or status["ready"])
+        report["active_conversion_profile"] = status["profile_id"]
         return report
 
     def preflight(self, profile_id: str, epochs: int = 20, batch_size: int = 2) -> dict:
@@ -269,12 +276,94 @@ class Studio:
             self.store.save(profile)
             return profile
 
-    def convert(self, profile_id: str, source: Path) -> dict:
+    def synthesize_selected(self, profile_id: str, text: str, *, mark_synthetic=None) -> dict:
+        """Generate native source speech, then convert to the explicitly selected voice."""
+        if not isinstance(text, str) or not text.strip() or len(text) > 4000:
+            raise ValueError("speech_text_must_be_1_to_4000_characters")
+        if mark_synthetic is not None and type(mark_synthetic) is not bool:
+            raise ValueError("invalid_synthetic_marker")
         profile = self.store.load(profile_id)
-        ck = next((c for c in profile["checkpoints"] if c["id"] == profile["selected_checkpoint"]), None)
-        if not ck:
-            raise ValueError("selected_profile_has_no_trained_checkpoint")
-        checkpoint = self.workdir(ck["id"]) / "checkpoint.pt"
+        ck, _ = verified_checkpoint(profile, profile_id, self.workdir)
+        if not self.doctor().get("ready"):
+            raise RuntimeError("conversion_engine_not_ready")
+        # No source audio is returned to the caller if the selected conversion fails.
+        source = self.runner.synthesize(text, mode="native_tts", mark_synthetic=mark_synthetic)
+        if not source.get("ok") or not source.get("artifact_id"):
+            raise RuntimeError("native_speech_source_failed")
+        source_path = self.runner.artifact_path(source["artifact_id"])
+        if not source_path or not source_path.is_file():
+            raise RuntimeError("native_speech_source_missing")
+        converted = self.convert(profile_id, source_path,
+                                 expected_checkpoint=(ck["id"], ck["sha256"]),
+                                 preserve_source_dynamics=True)
+        # Analyse the converted artifact, never the source TTS or its text.
+        jaw = None
+        jaw_status = "unavailable"
+        try:
+            final_path = self.runner.artifact_path(converted["artifact_id"])
+            if final_path is not None:
+                jaw = jaw_envelope(final_path)
+                jaw_status = "ready"
+        except ValueError as exc:
+            if str(exc) == "jaw_audio_insufficient_dynamic_range":
+                jaw_status = "insufficient_dynamic_range"
+        except (OSError, EOFError, wave.Error):
+            # Unsupported audio must not prevent valid speech playback.
+            pass
+        return {**converted, "jaw_envelope": jaw, "jaw_envelope_status": jaw_status,
+                "operation": "selected_profile_tts", "source_operation": "native_tts",
+                "voice_profile_selected": True, "fallback": False,
+                "source_artifact_id": source["artifact_id"],
+                "checkpoint_id": ck["id"], "checkpoint_sha256": ck["sha256"],
+                "timing_source": "final_audio_playback", "phoneme_alignment": False,
+                "synthetic_marking_requested": source.get("synthetic_marking_requested", False),
+                "synthetic_marking_applied": False}
+
+    def align_final_speech(self, artifact_id: str, transcript: str, *,
+                           dictionary: Path, acoustic_model: Path,
+                           executable: str = "mfa") -> dict:
+        """Opt-in engineering alignment for a verified converted artifact only.
+
+        This does not enable facial rig parameters or claim human-reviewed
+        alignment. No alignment is attempted on unverified/source TTS audio.
+        """
+        audio = self.runner.artifact_path(artifact_id)
+        provenance = self.runner.provenance_path(artifact_id)
+        if audio is None or provenance is None:
+            raise ValueError("converted_artifact_provenance_required")
+        try:
+            record = json.loads(provenance.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValueError("invalid_conversion_provenance") from exc
+        if (not isinstance(record, dict) or
+                record.get("artifact_id") != artifact_id or
+                record.get("operation") != "voice_conversion" or
+                not verify_record(record, audio).get("ok")):
+            raise ValueError("unverified_conversion_artifact")
+        alignment = run_mfa_alignment(audio, transcript, dictionary=dictionary,
+                                      acoustic_model=acoustic_model,
+                                      executable=executable)
+        if (alignment["audio_sha256"] != record["output_sha256"] or
+                not verify_record(record, audio).get("ok")):
+            raise ValueError("conversion_artifact_changed_during_alignment")
+        # The timeline planner takes the strict raw contract rather than the
+        # enriched, already-validated alignment response.
+        raw = {key: alignment[key] for key in (
+            "schema", "audio_sha256", "transcript_sha256",
+            "source", "engine", "segments")}
+        intents = build_mouth_intents(raw, audio, transcript)
+        return {"ok": True, "artifact_id": artifact_id,
+                "alignment": alignment, "mouth_intents": intents,
+                "alignment_diagnostics": alignment_diagnostics(alignment),
+                "rig_activation_allowed": False,
+                "human_reviewed": False}
+
+    def convert(self, profile_id: str, source: Path, *, expected_checkpoint=None,
+                preserve_source_dynamics: bool = False) -> dict:
+        profile = self.store.load(profile_id)
+        ck, checkpoint = verified_checkpoint(profile, profile_id, self.workdir)
+        if expected_checkpoint is not None and expected_checkpoint != (ck["id"], ck["sha256"]):
+            raise ValueError("selected_checkpoint_changed_during_speech")
         engine = resolve_engine(self.module_root, self.store.root)
         import tempfile
         import shutil
@@ -297,6 +386,8 @@ class Studio:
             if digest(source) != source_sha256 or digest(staged_source) != source_sha256:
                 raise ValueError("source_changed_during_conversion")
             output = work / "converted.wav"
+            dynamics = (restore_source_dynamics(staged_source, output)
+                        if preserve_source_dynamics else {"status": "not_requested", "method": None})
             audio = self.runner._validate_output(output)
             artifact_id = "voice_" + uuid.uuid4().hex
             self.runner.audio_root.mkdir(parents=True, exist_ok=True)
@@ -308,12 +399,14 @@ class Studio:
                     artifact_id=artifact_id, profile_id=profile_id, checkpoint_sha256=ck["sha256"],
                     source_sha256=source_sha256, output_sha256=digest(destination),
                     backend_config=ck["backend_config"], audio=audio,
+                    postprocessing=dynamics["method"],
                     authorisation_record_id=profile.get("authorisation", {}).get("record_id"))
                 atomic_json(self.runner.provenance_root / (artifact_id + ".provenance.json"), record)
             except Exception:
                 destination.unlink(missing_ok=True)
                 raise
         return {"ok": True, "artifact_id": artifact_id, "operation": "voice_conversion", **audio,
+                "dynamics": dynamics,
                 "quality_tier": "engineering", "profile_id": profile_id,
                 "audio_url": f"/api/voice/audio?artifact_id={artifact_id}",
                 "provenance_url": f"/api/voice/provenance?artifact_id={artifact_id}"}

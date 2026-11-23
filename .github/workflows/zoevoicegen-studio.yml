@@ -8,6 +8,8 @@ on:
       - 'skills/voicegen/**'
       - 'tests/test_zoevoicegen_studio*.py'
       - 'zoeos_ui/server.py'
+      - 'zoeos_ui/web/voice-output.js'
+      - 'tests/voice_output_selected_profile.test.cjs'
       - '.github/workflows/zoevoicegen-studio.yml'
   pull_request:
     paths:
@@ -15,6 +17,8 @@ on:
       - 'skills/voicegen/**'
       - 'tests/test_zoevoicegen_studio*.py'
       - 'zoeos_ui/server.py'
+      - 'zoeos_ui/web/voice-output.js'
+      - 'tests/voice_output_selected_profile.test.cjs'
       - '.github/workflows/zoevoicegen-studio.yml'
 
 permissions:
@@ -30,6 +34,8 @@ jobs:
           persist-credentials: false
       - name: Run module and HTTP contract tests
         run: python3 -m unittest discover -s tests -p 'test_zoevoicegen_studio*.py' -v
+      - name: Run selected voice browser controller contracts
+        run: node --test tests/voice_output_selected_profile.test.cjs
       - name: Package the exact tracked source for reproducibility
         if: always()
         run: |

@@ -117,7 +117,7 @@ def make_handler(base, studio, runtime, project_root: Path):
             if parsed.path in {"/web/voice-studio.js", "/web/voice-studio.css"}:
                 path = assets / parsed.path.rsplit("/", 1)[1]
                 return self.send_bytes(200, path.read_bytes(), "text/javascript" if path.suffix == ".js" else "text/css")
-            if parsed.path == "/api/voice/health" and studio.store.active_id():
+            if parsed.path == "/api/voice/health":
                 report = studio.voice_health()
                 return self.reply(200 if report.get("ok") else 503, report)
             if not parsed.path.startswith(PREFIX):
@@ -130,8 +130,19 @@ def make_handler(base, studio, runtime, project_root: Path):
             action = parsed.path[len(PREFIX):]
             try:
                 if action == "state":
-                    return self.reply(200, {"ok": True, "token": token, "active_profile_id": studio.store.active_id(),
-                                            "profiles": studio.store.list_profiles(), "jobs": studio.jobs()[-50:],
+                    selection_error = None
+                    try:
+                        active_profile_id = studio.store.active_id()
+                    except (ValueError, OSError):
+                        active_profile_id = None
+                        selection_error = "invalid_voice_selection"
+                    profiles = studio.store.list_profiles()
+                    if active_profile_id is not None and not any(p["id"] == active_profile_id for p in profiles):
+                        active_profile_id = None
+                        selection_error = "profile_not_found"
+                    return self.reply(200, {"ok": True, "token": token, "active_profile_id": active_profile_id,
+                                            "selection_error": selection_error,
+                                            "profiles": profiles, "jobs": studio.jobs()[-50:],
                                             "studio_version": "0.1.0", "engine_version": "1.3"})
                 if action == "health":
                     return self.reply(200, {"ok": True, **studio.doctor()})
@@ -179,16 +190,28 @@ def make_handler(base, studio, runtime, project_root: Path):
             if not self.trusted_host():
                 return self.reply(403, {"ok": False, "error": "untrusted_host"})
             parsed = urlparse(self.path)
-            using_profile = parsed.path == "/api/voice/convert" and studio.store.active_id() is not None
+            selected_profile = None
+            voice_route = parsed.path in {"/api/voice/convert", "/api/voice/tts"}
+            if voice_route:
+                try:
+                    selected_profile = studio.store.active_id()
+                except (ValueError, OSError):
+                    return self.reply(409, {"ok": False, "error": "invalid_voice_selection", "fallback": False})
+            using_profile = selected_profile is not None
             if not parsed.path.startswith(PREFIX) and not using_profile:
                 return super().do_POST()
             try:
                 body = self.read_json(require_token=not using_profile)
+                if using_profile and parsed.path == "/api/voice/tts":
+                    if set(body) - {"text", "mode", "mark_synthetic"} or body.get("mode", "native_tts") != "native_tts":
+                        raise ValueError("selected_voice_speech_uses_native_source_only")
+                    return self.reply(200, studio.synthesize_selected(selected_profile, body.get("text"),
+                                                                      mark_synthetic=body.get("mark_synthetic")))
                 if using_profile:
                     allowed = {"source_audio", "target_reference", "pitch_shift", "formant_shift", "retrieval_strength"}
                     if set(body) - allowed or body.get("target_reference") or any(body.get(k, 0) not in (None, 0, 0.0) for k in ("pitch_shift", "formant_shift", "retrieval_strength")):
                         raise ValueError("studio_engineering_conversion_uses_selected_profile_with_default_settings_only")
-                    return self.reply(200, studio.convert(studio.store.active_id(), self.staged_source(body.get("source_audio"))))
+                    return self.reply(200, studio.convert(selected_profile, self.staged_source(body.get("source_audio"))))
                 action = parsed.path[len(PREFIX):]
                 store = studio.store
                 if action == "profiles/create":
@@ -231,6 +254,8 @@ def make_handler(base, studio, runtime, project_root: Path):
                 return self.reply(200, {"ok": True, **result})
             except PermissionError as exc:
                 return self.reply(403, {"ok": False, "error": str(exc)})
+            except RuntimeError as exc:
+                return self.reply(503, {"ok": False, "error": str(exc)[:240], "fallback": False})
             except (ValueError, TypeError, KeyError, OSError, zipfile.BadZipFile, subprocess.TimeoutExpired) as exc:
-                return self.reply(400, {"ok": False, "error": str(exc)[:240]})
+                return self.reply(400, {"ok": False, "error": str(exc)[:240], **({"fallback": False} if using_profile else {})})
     return VoiceStudioHandler

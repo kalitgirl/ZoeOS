@@ -15,6 +15,8 @@ from unittest.mock import patch
 from urllib import request, error
 import uuid
 import zipfile
+import wave
+import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -150,6 +152,66 @@ class JobTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.studio.select_checkpoint(self.profile['id'],uuid.uuid4().hex)
     def test_selected_untrained_profile_not_ready(self):
         self.studio.store.select(self.profile['id']);self.assertFalse(self.studio.voice_health()['operations']['voice_conversion']['ready'])
+    def test_selected_checkpoint_survives_restart_and_rejects_tamper(self):
+        checkpoint_id = uuid.uuid4().hex
+        work = self.studio.workdir(checkpoint_id)
+        work.mkdir(parents=True)
+        path = work / 'checkpoint.pt'
+        path.write_bytes(b'synthetic checkpoint fixture')
+        self.profile.update(checkpoints=[{'id':checkpoint_id, 'sha256':hashlib.sha256(path.read_bytes()).hexdigest()}],
+                            selected_checkpoint=checkpoint_id)
+        self.studio.store.save(self.profile)
+        self.studio.store.select(self.profile['id'])
+        other = Studio(ROOT/'modules/ZoeVoiceGen', self.root, Runner(self.root))
+        try:
+            with patch.object(other, 'doctor', return_value={'ready':True}):
+                status = other.voice_health()['operations']['voice_conversion']
+                self.assertTrue(status['ready'])
+                self.assertEqual(status['checkpoint_id'], checkpoint_id)
+                path.write_bytes(b'changed')
+                status = other.voice_health()['operations']['voice_conversion']
+                self.assertFalse(status['ready'])
+                self.assertEqual(status['blockers'], ['checkpoint_integrity_failed'])
+                with self.assertRaisesRegex(ValueError, 'checkpoint_integrity_failed'):
+                    other.convert(self.profile['id'], self.root/'unused.wav')
+        finally:
+            other.close()
+    def test_selected_speech_uses_verified_checkpoint_and_final_artifact(self):
+        checkpoint_id = uuid.uuid4().hex
+        work = self.studio.workdir(checkpoint_id)
+        work.mkdir(parents=True)
+        path = work / 'checkpoint.pt'
+        path.write_bytes(b'synthetic checkpoint fixture')
+        checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+        self.profile.update(checkpoints=[{'id':checkpoint_id, 'sha256':checksum}],
+                            selected_checkpoint=checkpoint_id)
+        self.studio.store.save(self.profile)
+        source = self.root/'source.wav'
+        source.write_bytes(b'fixture')
+        final = self.root/'final.wav'
+        with wave.open(str(final), 'wb') as out:
+            out.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
+            out.writeframes(bytes(320*2) + struct.pack('<h', 10000)*320 + bytes(320*2))
+        with patch.object(self.studio, 'doctor', return_value={'ready':True}), \
+             patch.object(self.studio.runner, 'synthesize', create=True, return_value={'ok':True,'artifact_id':'source'}) as synth, \
+             patch.object(self.studio.runner, 'artifact_path', create=True, side_effect={'source':source,'final':final}.__getitem__), \
+             patch.object(self.studio, 'convert', return_value={'ok':True,'artifact_id':'final','audio_url':'/api/voice/audio?artifact_id=final'}) as convert:
+            result = self.studio.synthesize_selected(self.profile['id'], 'Hello Zoe')
+            synth.assert_called_once_with('Hello Zoe', mode='native_tts', mark_synthetic=None)
+            convert.assert_called_once_with(self.profile['id'], source, expected_checkpoint=(checkpoint_id, checksum),
+                                            preserve_source_dynamics=True)
+            self.assertEqual(result['artifact_id'], 'final')
+            self.assertEqual(result['source_artifact_id'], 'source')
+            self.assertFalse(result['fallback'])
+            self.assertFalse(result['phoneme_alignment'])
+            self.assertEqual(result['jaw_envelope_status'], 'ready')
+            self.assertEqual(result['jaw_envelope']['values'][0], 0)
+            self.assertGreater(result['jaw_envelope']['values'][1], .5)
+            self.assertEqual(result['jaw_envelope']['values'][2], 0)
+            path.write_bytes(b'corrupted')
+            with self.assertRaisesRegex(ValueError, 'checkpoint_integrity_failed'):
+                self.studio.synthesize_selected(self.profile['id'], 'Hello Zoe')
+            synth.assert_called_once()
     def test_cancel_queued_job(self):
         job={'id':uuid.uuid4().hex,'profile_id':self.profile['id'],'state':'queued'};self.studio.save_job(job)
         self.assertEqual(self.studio.cancel(job['id'])['state'],'cancelled')
@@ -197,6 +259,46 @@ class HTTPTests(unittest.TestCase):
         p=self.studio.store.create('Selected voice',True);self.studio.store.select(p['id'])
         with self.assertRaises(error.HTTPError) as context:self.post('/api/voice/convert',{'source_audio':'unused','target_reference':'unused'})
         self.assertEqual(context.exception.code,400)
+    def test_corrupt_selection_blocks_conversion_and_can_be_cleared(self):
+        (self.studio.store.root/'selection.json').write_text('{broken')
+        with self.assertRaises(error.HTTPError) as context:
+            self.post('/api/voice/convert', {'source_audio':'unused'})
+        self.assertEqual(context.exception.code, 409)
+        with self.assertRaises(error.HTTPError) as health:
+            self.get('/api/voice/health')
+        self.assertEqual(health.exception.code, 503)
+        self.assertEqual(json.load(health.exception)['operations']['voice_conversion']['selection_state'], 'blocked')
+        state = self.get('/api/voice/studio/state')
+        self.assertEqual(state['selection_error'], 'invalid_voice_selection')
+        self.assertEqual(state['token'], self.token)
+        self.post('/api/voice/studio/profiles/clear', {})
+        self.assertIsNone(self.studio.store.active_id())
+    def test_conversion_pins_selection_once(self):
+        first = self.studio.store.create('First voice', True)
+        second = self.studio.store.create('Second voice', True)
+        source = self.root/'fixture.wav'
+        with patch.object(self.studio.store, 'active_id', side_effect=[first['id'], second['id']]) as selected, \
+             patch.object(self.server.RequestHandlerClass, 'staged_source', return_value=source), \
+             patch.object(self.studio, 'convert', return_value={'ok':True}) as convert:
+            self.assertTrue(self.post('/api/voice/convert', {'source_audio':'fixture'})['ok'])
+            selected.assert_called_once()
+            convert.assert_called_once_with(first['id'], source)
+    def test_selected_tts_routes_to_profile_and_never_falls_back(self):
+        profile = self.studio.store.create('Selected voice', True)
+        self.studio.store.select(profile['id'])
+        with patch.object(self.studio, 'synthesize_selected', return_value={'ok':True,'artifact_id':'final'}) as synth:
+            result = self.post('/api/voice/tts', {'text':'Hello Zoe','mode':'native_tts'})
+            self.assertEqual(result['artifact_id'], 'final')
+            synth.assert_called_once_with(profile['id'], 'Hello Zoe', mark_synthetic=None)
+        with patch.object(self.studio, 'synthesize_selected', side_effect=RuntimeError('conversion_engine_not_ready')):
+            with self.assertRaises(error.HTTPError) as context:
+                self.post('/api/voice/tts', {'text':'Hello Zoe'})
+            self.assertEqual(context.exception.code, 503)
+            self.assertIs(json.load(context.exception)['fallback'], False)
+        self.post('/api/voice/studio/profiles/clear', {})
+        with self.assertRaises(error.HTTPError) as context:
+            self.post('/api/voice/tts', {'text':'Hello Zoe'})
+        self.assertEqual(context.exception.code, 418)
     def test_invalid_csrf_token_rejected(self):
         with self.assertRaises(error.HTTPError) as context:self.post('/api/voice/studio/profiles/create',{'name':'Voice','authorised':True},**{'X-Zoe-Studio-Token':'bad'})
         self.assertEqual(context.exception.code,403)
