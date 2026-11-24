@@ -1,0 +1,58 @@
+"""In-memory planning job lifecycle; deliberately cannot start model execution."""
+from dataclasses import dataclass, replace
+from uuid import uuid4
+from .request import AnimationRequest
+from .planning import plan, RenderPlan
+
+
+@dataclass(frozen=True)
+class Job:
+    id: str
+    request: AnimationRequest
+    state: str = "queued"
+    render_plan: RenderPlan | None = None
+    error: str | None = None
+
+
+class JobController:
+    """Single-threaded planning controller. No worker, persistence or inference."""
+    def __init__(self):
+        self._jobs: dict[str, Job] = {}
+
+    def submit(self, request: AnimationRequest) -> Job:
+        job = Job(uuid4().hex, request)
+        self._jobs[job.id] = job
+        return job
+
+    def get(self, job_id: str) -> Job:
+        return self._jobs[job_id]
+
+    def prepare(self, job_id: str, *, max_output_bytes: int = 512 * 1024**2) -> Job:
+        job = self.get(job_id)
+        if job.state != "queued":
+            raise ValueError("Only queued jobs can be prepared")
+        try:
+            result = plan(job.request, max_output_bytes=max_output_bytes)
+        except ValueError as exc:
+            updated = replace(job, state="failed", error=str(exc))
+        else:
+            updated = replace(job, state="blocked", render_plan=result,
+                              error="Model execution is disabled")
+        self._jobs[job_id] = updated
+        return updated
+
+    def cancel(self, job_id: str) -> Job:
+        job = self.get(job_id)
+        if job.state == "cancelled":
+            return job
+        if job.state not in ("queued", "blocked"):
+            raise ValueError("Job cannot be cancelled in its current state")
+        updated = replace(job, state="cancelled")
+        self._jobs[job_id] = updated
+        return updated
+
+    def retry(self, job_id: str) -> Job:
+        job = self.get(job_id)
+        if job.state != "failed":
+            raise ValueError("Only failed planning jobs can be retried")
+        return self.submit(job.request)
