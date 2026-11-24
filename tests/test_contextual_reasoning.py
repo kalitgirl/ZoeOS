@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from zoeos_integration.conversation_memory import Memory
-from zoeos_integration.contextual_reasoning import select, validated
+from zoeos_integration.contextual_reasoning import validated
 
 
 class ContextTests(unittest.TestCase):
@@ -14,7 +14,7 @@ class ContextTests(unittest.TestCase):
         self.m.goal_command('/goal add voice 3 - Test voice')
 
     def packet(self, query, **kwargs):
-        return select(self.m.state.get('goals',{}),query,**kwargs)
+        return self.m.objective_context(query,**kwargs)
 
     def test_relevant_goal_and_dependency(self):
         r=self.packet('What is next for animation?')['objectives']
