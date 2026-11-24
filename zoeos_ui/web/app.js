@@ -605,6 +605,7 @@ if (SpeechRecognition) {
 
 let liveSession = null;
 let liveGeneration = 0;
+let liveStartup = null;
 let cloudRecorder = null;
 let micBusy = false;
 let recordingTimer = null;
@@ -706,6 +707,7 @@ async function beginCloudRecording(config) {
 }
 micBtn.addEventListener('click', async () => {
   if (liveSession) { liveSession.stop(); return; }
+  if (liveStartup) { liveStartup.abort(); return; }
   if (cloudRecorder) {
     if (cloudRecorder.state !== 'inactive') cloudRecorder.stop();
     return;
@@ -727,7 +729,10 @@ micBtn.addEventListener('click', async () => {
       const liveEngine = config.cloud_live ? window.ZoeSpeechCloudLive : window.ZoeSpeechLive;
       if (!liveEngine) throw new Error('live_engine_missing');
       const generation = ++liveGeneration;
+      const startup = new AbortController();
+      liveStartup = startup;
       const session = await liveEngine.start({
+        signal: startup.signal,
         onText(text) {
           if (generation !== liveGeneration) return;
           input.value = input.value ? input.value + ' ' + text : text;
@@ -740,7 +745,7 @@ micBtn.addEventListener('click', async () => {
           micBtn.title = 'Start live transcription'; showBubble(message);
         }
       });
-      if (generation !== liveGeneration) { session.cancel(); return; }
+      if (startup.signal.aborted || generation !== liveGeneration) { session.cancel(); return; }
       liveSession = session; startListening(); micBtn.title = 'Stop live transcription';
     } else {
       await beginCloudRecording(config);
@@ -751,11 +756,13 @@ micBtn.addEventListener('click', async () => {
     finishListening();
     showBubble('Speech recognition could not start. Check microphone access and ZoeOS configuration.');
   } finally {
+    liveStartup = null;
     micBusy = false;
   }
 });
 window.addEventListener('pagehide', () => {
   ++liveGeneration;
+  if (liveStartup) liveStartup.abort();
   if (liveSession) liveSession.cancel();
   liveSession = null; finishListening();
   recordingCancelled = true;
