@@ -15,6 +15,7 @@ from Zoeanimation.runner import AnimationRunner
 from Zoeanimation.backend_manager import BackendManager
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.voicegen.studio import create_voice_studio_handler
+from zoeos_integration import transcription
 from skills.zoeforge.runner import ZoeForgeRunner
 from skills.evolution.service import EvolutionRunner, PERMISSIONS as EVOLUTION_PERMISSIONS, chat_payload as evolution_payload
 from skills.evolution.ci_learning import CILearningSync
@@ -417,6 +418,8 @@ class ZoeHandler(BaseHTTPRequestHandler):
             return _json(self, 200 if result.get("ok") else 409, result)
         if parsed.path == "/api/health":
             return _json(self, 200, {"ok": True, "service": "zoeos-ui", "version": VERSION})
+        if parsed.path == "/api/voice/transcription/health":
+            return _json(self, 200, transcription.configuration())
         if parsed.path == "/api/voice/health":
             result = VOICEGEN.health()
             return _json(self, 200 if result.get("ok") else 503, result)
@@ -448,6 +451,28 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path == "/api/voice/transcribe":
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            if not transcription.configuration()["configured"]:
+                return _json(self, 503, {"ok": False, "error": "transcription_not_configured"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return _json(self, 400, {"ok": False, "error": "invalid_content_length"})
+            if length <= 0 or length > transcription.MAX_AUDIO_BYTES:
+                return _json(self, 413 if length > 0 else 400,
+                             {"ok": False, "error": "audio_too_large" if length > 0 else "empty_audio"})
+            if self.headers.get("Transfer-Encoding"):
+                return _json(self, 400, {"ok": False, "error": "transfer_encoding_not_supported"})
+            try:
+                audio = self.rfile.read(length)
+                if len(audio) != length:
+                    return _json(self, 400, {"ok": False, "error": "incomplete_audio"})
+                result = transcription.transcribe(audio, self.headers.get("Content-Type", ""))
+                return _json(self, 200, result)
+            except transcription.TranscriptionError as exc:
+                return _json(self, exc.status, {"ok": False, "error": exc.code})
         if parsed.path == "/api/chat/attachments" or parsed.path.startswith("/api/animation/"):
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
