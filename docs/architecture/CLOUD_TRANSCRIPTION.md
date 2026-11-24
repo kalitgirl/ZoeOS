@@ -28,8 +28,7 @@ Tap the microphone to record; tap again to stop (automatic stop after 60 seconds
 The app sends the bounded recording to OpenAI via the local owner-authorized
 server, with English specified. Review the resulting text in the ChatBox and
 send it yourself. Audio is not written to disk by this integration, but is sent
-to OpenAI for processing under its API data policies. No always-on listening,
-live streaming, offline Whisper engine, or speaker identification is included.
+to OpenAI for processing under its API data policies. File mode does not provide always-on listening or speaker identification. See live modes below.
 
 When disabled (or provider=browser), the original browser recognition remains available. When enabled
 but unavailable, the UI reports the failure rather than silently sending audio
@@ -85,8 +84,55 @@ context and permission to record. Non-streamable audio containers may require
 a future bounded staging decoder; this initial decoder uses pipes only.
 
 Development roadmap (not implemented): local VAD and endpointing, audio isolation
-via ZoeVoiceGen, domain vocabulary and wake-word detection, streaming partial
+via ZoeVoiceGen, domain vocabulary and wake-word detection, improved streaming partial
 transcripts, consent-based evaluation corpus and word-error-rate benchmarks,
 hardware-specific acceleration and optional model fine-tuning. Never promote
-learned changes without held-out evaluation, versioning and rollback. A cloud
-realtime adapter using gpt-live-transcribe is a separate future milestone.
+learned changes without held-out evaluation, versioning and rollback. A cloud realtime adapter is now included as an experimental mode below.
+
+## ZoeSpeech Live v0.2
+
+Local live mode is enabled by default when the selected provider is local.
+The browser AudioWorklet captures mono PCM without playing the microphone through
+speakers. It produces up to four-second independent WAV windows, with a basic
+energy/silence gate and early endpoint on a pause. The owner-authorized
+/api/voice/live/local endpoint validates each window and calls only the local
+engine. The ChatBox receives recognized segments during capture; inference is
+sequential, bounded, and stops visibly if the device cannot keep up.
+Set ZOEOS_LOCAL_LIVE=0 to use the original local record-then-transcribe mode.
+
+Cloud realtime is separately opt-in:
+
+```sh
+python -m pip install websocket-client
+export ZOEOS_TRANSCRIPTION_PROVIDER=cloud
+export ZOEOS_CLOUD_TRANSCRIPTION=1
+export ZOEOS_CLOUD_LIVE=1
+python run_zoeos.py
+```
+
+Use the existing private OPENAI_API_KEY. This mode streams 24 kHz mono PCM
+in half-second packets through authenticated local HTTP endpoints to one
+server-side WebSocket at the documented OpenAI realtime transcription endpoint.
+The provider receives audio while recording, emits interim deltas to Zoe's speech
+bubble, and returns a committed final transcript to the ChatBox when stopped.
+A single manual commit per capture is used in this baseline; local turn
+detection and continuous conversational turns remain future work. The server
+holds the key and uses a 90-second session expiry and bounded audio budget.
+Browser capture stops automatically within about one minute. Both modes
+require a deliberate microphone gesture and review before sending; neither is
+an always-on assistant or full-duplex conversation. Cloud live may incur usage
+charges and audio is processed by OpenAI. Local live never uses the cloud.
+If live recognition fails, no silent provider fallback occurs.
+
+Tests:
+```sh
+python -m unittest discover -s tests -p test_transcription.py
+node --test tests/zoespeech_live.test.js
+node --check zoeos_ui/web/app.js
+```
+
+The local mode is rolling window inference, not native token-level streaming;
+word boundaries, CPU latency, quiet speech and noise sensitivity require real
+evaluation. Cloud session authentication, microphone permissions, provider
+event timing, and iPhone/WKWebView compatibility remain unverified.
+Reference: https://developers.openai.com/api/docs/guides/realtime-transcription.
