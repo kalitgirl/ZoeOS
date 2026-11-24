@@ -5,6 +5,7 @@ Add consented real recordings and licensed background samples separately.
 """
 import argparse
 import csv
+import hashlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -24,13 +25,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
-    espeak = shutil.which("espeak-ng")
+    espeak = shutil.which("espeak-ng") or shutil.which("espeak")
     ffmpeg = shutil.which("ffmpeg")
     if not espeak or not ffmpeg:
-        p.error("install espeak-ng and ffmpeg locally first")
+        p.error("install espeak-ng (or espeak) and ffmpeg locally first")
     root = args.output
     root.mkdir(parents=True, exist_ok=False)
     rows = []
+    seen = set()
     with tempfile.TemporaryDirectory() as temp:
         raw = Path(temp) / "source.wav"
         for label, phrases in (("positive", POSITIVE), ("negative", NEGATIVE)):
@@ -48,9 +50,11 @@ def main():
                                             "-n", str(dest)], check=True, timeout=20)
                             with wave.open(str(dest), "rb") as wav:
                                 valid = 8000 <= wav.getnframes() <= 32000
-                            if not valid:
+                                digest = hashlib.sha256(wav.readframes(wav.getnframes())).digest()
+                            if not valid or digest in seen:
                                 dest.unlink()
                                 continue
+                            seen.add(digest)
                             rows.append({"path":name,"label":label,"split":"train",
                                          "group":"synthetic_espeak_family","consent":"yes"})
     with (root/"synthetic_train.csv").open("w", newline="", encoding="utf-8") as handle:
