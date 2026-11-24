@@ -6,7 +6,7 @@ import threading
 
 
 class CachedEmbeddings:
-    def __init__(self, encoder, *, capacity=352):
+    def __init__(self, encoder, *, capacity=353):
         if type(capacity) is not int or not 1 <= capacity <= 512:
             raise ValueError("invalid_cache_capacity")
         self._encoder = encoder
