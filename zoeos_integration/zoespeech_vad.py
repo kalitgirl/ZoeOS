@@ -36,8 +36,13 @@ class VoiceActivity:
             return None
         self.active.append(frame)
         self.quiet = 0 if loud else self.quiet + 1
-        if self.quiet >= 20 or len(self.active) >= 200:
+        if self.quiet >= 20:
             return self.flush()
+        if len(self.active) >= 200:
+            segment = b"".join(self.active)
+            # Keep 200 ms of context and remain active across forced boundaries.
+            self.active = self.active[-10:]
+            return segment
         return None
 
     def flush(self):
