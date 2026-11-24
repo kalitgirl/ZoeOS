@@ -62,7 +62,7 @@ class Memory:
             raise ValueError("invalid_memory_path")
         self.state={"version":1,"turns":[],"facts":[]}
         if self.path.exists():
-            if self.path.stat().st_mode & 0o077 or self.path.stat().st_size>2_000_000:
+            if self.path.stat().st_mode & 0o077 or self.path.stat().st_size>8_000_000:
                 raise ValueError("invalid_memory_file")
             state=json.loads(self.path.read_text(encoding="utf-8"))
             if state.get("version")!=1 or not isinstance(state.get("turns"),list) or not isinstance(state.get("facts"),list):
@@ -91,7 +91,7 @@ class Memory:
 
     def record(self,user,assistant):
         """Store a completed dialogue pair, never treat Zoe's own claims as facts."""
-        if not safe(user) or not safe(assistant) or user.lstrip().startswith("/"):
+        if not safe(user) or not safe(assistant) or user.lstrip().startswith("/") or re.match(r'^(?:please )?(?:forget|do not remember|don.t remember)\b',user.strip(),re.I):
             return False
         with self.lock:
             self._prune()
