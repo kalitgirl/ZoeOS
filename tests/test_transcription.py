@@ -31,9 +31,24 @@ class TranscriptionTests(unittest.TestCase):
     def setUp(self):
         env = patch.dict(os.environ, {"OPENAI_API_KEY": "test-only",
                                      "ZOEOS_CLOUD_TRANSCRIPTION": "1",
+                                     "ZOEOS_TRANSCRIPTION_PROVIDER": "cloud",
+                                     "ZOEOS_ALLOW_PAID_SPEECH": "1",
                                      "ZOEOS_TRANSCRIPTION_MODEL": "gpt-transcribe"}, clear=True)
         env.start()
         self.addCleanup(env.stop)
+
+    def test_default_local_even_with_cloud_credentials(self):
+        os.environ.pop("ZOEOS_TRANSCRIPTION_PROVIDER")
+        with patch.object(t.zoespeech_local, "configuration", return_value={"configured": False, "provider": "zoespeech_local"}):
+            self.assertEqual(t.configuration()["provider"], "zoespeech_local")
+
+    def test_paid_permission_required(self):
+        os.environ.pop("ZOEOS_ALLOW_PAID_SPEECH")
+        provider = FakeOpener()
+        self.assertFalse(t.configuration()["configured"])
+        with self.assertRaises(t.TranscriptionError):
+            t.transcribe(b"audio", "audio/wav", opener=provider)
+        self.assertIsNone(provider.request)
 
     def test_default_off(self):
         os.environ.pop("ZOEOS_CLOUD_TRANSCRIPTION")
