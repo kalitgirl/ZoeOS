@@ -162,6 +162,11 @@ def append(sid, sequence, audio):
                     detected = session["gate"].push(float(prediction["hey_zoe"]))
                 if detected:
                     break
+        except WakeError:
+            with _LOCK:
+                if _ACTIVE is session:
+                    _clear()
+            raise
         except Exception:
             with _LOCK:
                 if _ACTIVE is session:
