@@ -1,5 +1,6 @@
 """Trusted-host activity registry. Unknown or active sources fail closed."""
 from threading import RLock
+from contextlib import contextmanager
 
 SOURCES = frozenset({
     "microphone", "speech_output", "conversation", "research",
@@ -21,6 +22,19 @@ class ActivityBus:
         with self._lock:
             self._states[source] = active
         return True
+
+    @contextmanager
+    def activity_scope(self, source, *, owner_authorized=False):
+        """Report active for the duration of trusted host work; always release."""
+        if owner_authorized is not True:
+            raise PermissionError("activity_scope_unauthorized")
+        if source not in SOURCES:
+            raise ValueError("invalid_activity_signal")
+        self.report(source, True, owner_authorized=True)
+        try:
+            yield
+        finally:
+            self.report(source, False, owner_authorized=True)
 
     def snapshot(self):
         with self._lock:
