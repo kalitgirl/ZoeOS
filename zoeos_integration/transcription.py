@@ -36,7 +36,7 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 def configuration():
-    provider = os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "cloud").lower()
+    provider = os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "local").lower()
     if provider == "local":
         local = zoespeech_local.configuration()
         return {**{k: v for k, v in local.items() if k != "checkpoint"}, "max_bytes": MAX_AUDIO_BYTES, "live": os.environ.get("ZOEOS_LOCAL_LIVE", "1") != "0"}
@@ -45,7 +45,7 @@ def configuration():
                 "model": None, "language": "en", "max_bytes": MAX_AUDIO_BYTES}
     enabled = os.environ.get("ZOEOS_CLOUD_TRANSCRIPTION", "").lower() in {"1", "true", "yes"}
     model = os.environ.get("ZOEOS_TRANSCRIPTION_MODEL", "gpt-transcribe")
-    enabled = enabled and provider == "cloud"
+    enabled = enabled and provider == "cloud" and os.environ.get("ZOEOS_ALLOW_PAID_SPEECH", "") == "1"
     ready = enabled and model in MODELS and bool(os.environ.get("OPENAI_API_KEY", "").strip())
     return {"enabled": enabled, "configured": ready, "model": model if model in MODELS else None,
             "provider": "openai", "language": "en", "max_bytes": MAX_AUDIO_BYTES}
