@@ -127,6 +127,50 @@ class MemoryTests(unittest.TestCase):
         self.assertTrue(self.m.forget(fact["id"]))
         self.assertEqual(self.m.inventory(),{"turns":[],"facts":[]})
 
+    def test_contextual_goal_retention_and_promotion(self):
+        self.m.record("My goal is to finish the rig.", "Noted.")
+        fact=self.m.inventory()["facts"][0]
+        self.assertEqual(fact["salience"]["kind"],"stated_goal")
+        self.assertEqual(fact["salience"]["score"],70)
+        self.assertEqual(fact["expires"],self.now+30*DAY)
+        self.advance(8*DAY)
+        self.m.record("My goal is to finish the rig.", "Noted.")
+        fact=self.m.inventory()["facts"][0]
+        self.assertEqual(fact["tier"],"long")
+        self.assertEqual(fact["salience"]["score"],80)
+
+    def test_milestone_is_reported_not_verified(self):
+        self.m.record("I completed the rig.", "Congratulations.")
+        fact=self.m.inventory()["facts"][0]
+        self.assertEqual(fact["salience"]["kind"],"reported_milestone")
+        self.assertFalse(fact["salience"]["verified"])
+
+    def test_emotion_alone_does_not_create_durable_fact(self):
+        self.m.record("I feel extremely excited!", "Glad to hear it.")
+        self.m.record("My goal is to maybe finish tomorrow.", "Noted.")
+        self.assertEqual(self.m.inventory()["facts"],[])
+
+    def test_contextual_importance_cannot_auto_pin(self):
+        self.m.auto_permanent=True
+        for _ in range(8):
+            self.m.record("This is important to me: finish the rig.", "Noted.")
+            self.advance(DAY)
+        fact=self.m.inventory()["facts"][0]
+        self.assertEqual(fact["tier"],"long")
+        self.assertEqual(fact["salience"]["score"],100)
+
+    def test_contextual_recall_does_not_increase_score(self):
+        self.m.record("I plan to practise coding.", "Noted.")
+        before=self.m.inventory()["facts"][0]
+        for _ in range(5):
+            self.m.recall("coding")
+        self.assertEqual(before,self.m.inventory()["facts"][0])
+
+    def test_contextual_candidate_expires(self):
+        self.m.record("I completed the rig.", "Noted.")
+        self.advance(30*DAY+1)
+        self.assertEqual(self.m.inventory()["facts"],[])
+
 
 if __name__=="__main__":
     unittest.main()
