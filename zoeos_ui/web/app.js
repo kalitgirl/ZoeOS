@@ -395,7 +395,7 @@ async function sendMessage(text) {
 
   try {
     const uploaded = attachments ? await attachments.prepare() : [];
-    if (!/^\/(?:memory|style|personality|goal|preflight)(?:\s|$)/i.test(clean) && window.crypto?.getRandomValues) {
+    if (!/^\/(?:memory|style|personality|goal|vocab|preflight)(?:\s|$)/i.test(clean) && window.crypto?.getRandomValues) {
       request.id = Array.from(window.crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('');
     }
     const response = await fetch('/api/chat', {
