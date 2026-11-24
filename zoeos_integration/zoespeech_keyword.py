@@ -16,7 +16,17 @@ _CACHE = None
 
 
 def configuration():
-    enabled = os.environ.get("ZOEOS_WAKE_BACKEND", "whisper").lower() == "keyword"
+    selected = os.environ.get("ZOEOS_WAKE_BACKEND", "whisper").lower()
+    if selected == "mfcc_onnx":
+        from zoeos_integration import zoespeech_mfcc_wake as mfcc, zoespeech_local
+        ready = (os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "").lower() == "local"
+                 and os.environ.get("ZOEOS_LOCAL_LIVE", "1") != "0"
+                 and mfcc.trusted(mfcc.model_path())
+                 and all(importlib.util.find_spec(n) is not None for n in ("cv2", "numpy", "scipy"))
+                 and zoespeech_local.configuration()["configured"])
+        return {"requested": True, "configured": bool(ready), "backend": "mfcc_onnx",
+                "threshold": mfcc.THRESHOLD, "experimental": True, "local_confirmation": True}
+    enabled = selected == "keyword"
     directory = Path(os.environ.get("ZOEOS_WAKE_MODELS", "~/.local/share/zoespeech/wake")).expanduser()
     try:
         threshold = float(os.environ.get("ZOEOS_WAKE_THRESHOLD", "0.65"))
@@ -92,14 +102,18 @@ def start():
             raise WakeError("wake_busy")
         _clear()
         try:
-            model = _model()
+            if config["backend"] == "mfcc_onnx":
+                from zoeos_integration import zoespeech_mfcc_wake as mfcc
+                model = mfcc.load()
+            else:
+                model = _model()
         except Exception:
             raise WakeError("wake_model_unavailable") from None
         sid = secrets.token_urlsafe(24)
         timer = threading.Timer(TTL, _expire, args=(sid,))
         timer.daemon = True
         _ACTIVE = {"id": sid, "expires": time.monotonic()+TTL,
-                   "sequence": 0, "model": model, "gate": Gate(config["threshold"]), "timer": timer}
+                   "sequence": 0, "model": model, "backend": config["backend"], "gate": Gate(config["threshold"]), "timer": timer}
         timer.start()
         return {"ok": True, "session_id": _ACTIVE["id"], "rate": 16000, "frame": FRAME}
 
@@ -121,15 +135,20 @@ def append(sid, sequence, audio):
         session = _session(sid)
         if type(sequence) is not int or sequence != session["sequence"]:
             raise WakeError("wake_sequence_mismatch")
-        if not configuration()["configured"]:
+        config = configuration()
+        if not config["configured"] or config["backend"] != session["backend"]:
             _clear()
             raise WakeError("wake_not_configured")
         try:
             import numpy as np
             for offset in range(0, len(audio), FRAME*2):
                 frame = np.frombuffer(audio[offset:offset+FRAME*2], dtype="<i2").astype(np.int16, copy=False)
-                prediction = session["model"].predict(frame)
-                if session["gate"].push(float(prediction["hey_zoe"])):
+                if session["backend"] == "mfcc_onnx":
+                    detected = session["model"].push(frame)
+                else:
+                    prediction = session["model"].predict(frame)
+                    detected = session["gate"].push(float(prediction["hey_zoe"]))
+                if detected:
                     _clear()
                     return {"ok": True, "wake": True, "next_sequence": sequence+1}
         except Exception:
