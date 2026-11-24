@@ -10,7 +10,7 @@ import threading
 import time
 import uuid
 from .memory_salience import classify, salience
-from . import conversation_style
+from . import conversation_style, goal_memory
 
 DAY = 86400
 RECENT_TTL = DAY
@@ -193,6 +193,23 @@ class Memory:
                         fact["expires"]=None if fact["tier"]=="permanent" else now+(LONG_TTL if fact["tier"]=="long" else CONTEXT_TTL if context else CANDIDATE_TTL)
             self._save()
             return True
+
+    def goal_command(self, text):
+        with self.lock:
+            old = self.state.get("goals", {})
+            new, message, view = goal_memory.command(old, text, self.clock(), safe)
+            if new != old:
+                had_goals = "goals" in self.state
+                self.state["goals"] = new
+                try:
+                    self._save()
+                except (OSError, ValueError):
+                    if had_goals:
+                        self.state["goals"] = old
+                    else:
+                        self.state.pop("goals", None)
+                    raise
+            return message, view
 
     def style(self):
         with self.lock:
