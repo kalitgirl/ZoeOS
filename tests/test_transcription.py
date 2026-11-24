@@ -1,0 +1,88 @@
+"""Offline tests: no API calls, credentials, or microphone hardware."""
+import io
+import json
+import os
+import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
+
+from zoeos_integration import transcription as t
+
+
+class Response(io.BytesIO):
+    pass
+
+
+class FakeOpener:
+    def __init__(self, payload=b'{"text":"Hello Zoe"}', error=None):
+        self.payload = payload
+        self.error = error
+        self.request = None
+
+    def open(self, request, timeout):
+        self.request = request
+        if self.error:
+            raise self.error
+        return Response(self.payload)
+
+
+class TranscriptionTests(unittest.TestCase):
+    def setUp(self):
+        env = patch.dict(os.environ, {"OPENAI_API_KEY": "test-only",
+                                     "ZOEOS_CLOUD_TRANSCRIPTION": "1",
+                                     "ZOEOS_TRANSCRIPTION_MODEL": "gpt-transcribe"}, clear=True)
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_default_off(self):
+        os.environ.pop("ZOEOS_CLOUD_TRANSCRIPTION")
+        self.assertFalse(t.configuration()["configured"])
+        with self.assertRaises(t.TranscriptionError):
+            t.transcribe(b"audio", "audio/wav", opener=FakeOpener())
+
+    def test_missing_key_and_unknown_model(self):
+        os.environ.pop("OPENAI_API_KEY")
+        self.assertFalse(t.configuration()["configured"])
+        os.environ["OPENAI_API_KEY"] = "test-only"
+        os.environ["ZOEOS_TRANSCRIPTION_MODEL"] = "unknown"
+        self.assertFalse(t.configuration()["configured"])
+
+    def test_request_and_legacy_model(self):
+        for model in ("gpt-transcribe", "whisper-1"):
+            os.environ["ZOEOS_TRANSCRIPTION_MODEL"] = model
+            provider = FakeOpener()
+            result = t.transcribe(b"example bytes", "audio/webm;codecs=opus", opener=provider)
+            self.assertEqual(result["text"], "Hello Zoe")
+            self.assertEqual(result["model"], model)
+            self.assertEqual(provider.request.full_url, t.ENDPOINT)
+            self.assertEqual(provider.request.get_header("Authorization"), "Bearer test-only")
+            self.assertIn(model.encode(), provider.request.data)
+            self.assertIn(b'name="language"\r\n\r\nen', provider.request.data)
+            self.assertIn(b'filename="recording.webm"', provider.request.data)
+            self.assertIn(b"example bytes", provider.request.data)
+
+    def test_invalid_inputs(self):
+        for audio, mime, status in [(b"", "audio/wav", 400), (b"x", "text/plain", 415)]:
+            with self.assertRaises(t.TranscriptionError) as caught:
+                t.transcribe(audio, mime, opener=FakeOpener())
+            self.assertEqual(caught.exception.status, status)
+        with patch.object(t, "MAX_AUDIO_BYTES", 2):
+            with self.assertRaises(t.TranscriptionError) as caught:
+                t.transcribe(b"xxx", "audio/wav", opener=FakeOpener())
+            self.assertEqual(caught.exception.status, 413)
+
+    def test_provider_error_does_not_disclose_body(self):
+        error = HTTPError(t.ENDPOINT, 429, "secret text", {}, None)
+        with self.assertRaises(t.TranscriptionError) as caught:
+            t.transcribe(b"x", "audio/mp4", opener=FakeOpener(error=error))
+        self.assertEqual(str(caught.exception), "provider_rate_limited")
+        self.assertEqual(caught.exception.status, 429)
+
+    def test_bad_response(self):
+        for payload in (b'not json', b'{"text":123}', b'[]'):
+            with self.assertRaises(t.TranscriptionError):
+                t.transcribe(b"x", "audio/wav", opener=FakeOpener(payload))
+
+
+if __name__ == "__main__":
+    unittest.main()
