@@ -145,3 +145,46 @@ zero failures/skips. Exact source blobs verified:
 No new dependency or paid API. No full app/CI verification. Broader
 semantic reasoning, vocal prosody, goal completion tracking, multi-person
 isolation and automatic importance learned from feedback are future work.
+
+
+## v0.4 / ZoeSpeech RC5 — communication adaptation
+
+Explicit owner feedback can be recognised as a standalone short statement
+(e.g. "Please keep your replies shorter", "Use a warmer tone", "I prefer
+British English", "Speak more slowly"). It is intercepted locally when
+memory is enabled, without storing the feedback as ordinary dialogue.
+No implicit emotional inference, quoted feedback, or assistant-originated
+self-modification is used. Only four enumerated axes are permitted:
+
+- length: concise, balanced, detailed
+- tone: warm, neutral, formal
+- language: en-GB, en-US
+- pace: slower, normal, faster
+
+New feedback applies immediately as a candidate for seven days; three
+observations spaced at least ten minutes apart across at least two
+calendar days extend retention to 180 days. Conflicting feedback replaces
+the old value and begins a new evidence count. Explicit owner setting
+uses 180 days directly. Reads do not reinforce. No automatic permanent
+style retention; /memory clear CONFIRM also clears style state.
+
+Owner commands: /style list, /style set AXIS VALUE, /style reset AXIS,
+or /style reset all. Existing owner authorization and memory opt-in
+are required. Automatic model application requires the existing
+ZOEOS_MEMORY_MODEL_CONTEXT=1 flag; with a remote provider enabled,
+the selected fixed style hints are passed to that provider. No arbitrary
+stored text is elevated into system instructions. Identity, safety,
+accuracy, permissions and current user requests are unchanged. Pace
+is a phrasing hint, not a calibrated change to audio playback speed.
+No additional API or network service is required.
+
+Local Python unittest: 9/9 style-policy tests passed, no failures or skips.
+Verified exact Git blobs:
+- conversation_style.py: 8164732d17a537b7c4e0c5a043062c641e4788ec
+- test_conversation_style.py: c05b30250ab1e29fc202869a3d964d6569b4ccf6
+
+Run: python -m unittest discover -s tests -p test_conversation_style.py -v
+
+The isolated tests cover policy, not persistent store integration,
+model response quality, voice playback speed or owner/session HTTP
+authorization. Full regression and CI are still required; PR is draft.
