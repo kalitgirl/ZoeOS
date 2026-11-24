@@ -1,6 +1,18 @@
-/* Opt-in review-and-resume conversation controller; does not auto-execute speech. */
+/* Opt-in voice-confirmed conversation controller. */
 (function(root) {
   'use strict';
+  // Only a successfully completed turn with an explicit terminal cue may submit.
+  // Never submit provisional/failed recognition, edits, attachments, or slash commands.
+  function confirmedTurn({text, draft, complete, enabled, cleanStart, hasAttachments}) {
+    if (!enabled || !complete || !cleanStart || hasAttachments ||
+        typeof text !== 'string' || typeof draft !== 'string' || text !== draft) return null;
+    const match = text.trim().match(/^([\s\S]+?)\s+zoe[,\s]+send[.!?]?$/i);
+    if (!match) return null;
+    const message = match[1].trim().replace(/[,;:]$/, '').trim();
+    if (!message || message.length > 4000 || message.startsWith('/')) return null;
+    return message;
+  }
+
   class Conversation {
     constructor({canListen, listen, stop, status, delay = 350, schedule = setTimeout, unschedule = clearTimeout}) {
       Object.assign(this, {canListen, listen, stop, status, delay, schedule, unschedule});
@@ -46,6 +58,6 @@
       }, this.delay);
     }
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = {Conversation};
-  else root.ZoeSpeechConversation = {Conversation};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {Conversation, confirmedTurn};
+  else root.ZoeSpeechConversation = {Conversation, confirmedTurn};
 })(typeof window !== 'undefined' ? window : globalThis);
