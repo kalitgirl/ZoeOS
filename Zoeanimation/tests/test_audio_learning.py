@@ -113,7 +113,7 @@ class AudioLearningTests(unittest.TestCase):
         from Zoeanimation.adapters.ltx2.voice_activity import VoiceActivity
         vad = VoiceActivity()
         with self.assertRaises(ValueError):
-            vad.feed(b"\\x00")
+            vad.feed(bytes(1))
         with self.assertRaises(ValueError):
             vad.feed(bytes(32001 * 2))
 
