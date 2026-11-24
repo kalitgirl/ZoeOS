@@ -40,6 +40,8 @@ class ZoeVisualRuntime:
         self.memory = memory
         self.memory_controller = None
         self.memory_scheduler = None
+        from zoeos_integration.activity_bus import ActivityBus
+        self.activity_bus = ActivityBus()
         self.memory_model_context = memory_model_context
         self._memory_revision = 0
         self._chat_gate = ChatGate()
@@ -67,6 +69,9 @@ class ZoeVisualRuntime:
     def has_private_context(self) -> bool:
         return self.memory is not None or self.has_attachment_context()
 
+    def report_activity(self, source, active, *, owner_authorized=False):
+        return self.activity_bus.report(source, active, owner_authorized=owner_authorized)
+
     def prepare_idle_memory(self, *, owner_authorized=False, microphone_active=None,
                             speech_active=None, task_active=None):
         """Trusted host tick only; unknown external activity blocks preparation."""
@@ -84,10 +89,11 @@ class ZoeVisualRuntime:
                 if self.memory_scheduler is None:
                     self.memory_scheduler = MemoryScheduler(self.memory_controller)
                 avatar = self.avatar.current
+                bus_idle = self.activity_bus.idle_confirmed()
                 return self.memory_scheduler.tick(
                     activity=avatar.state, microphone_active=microphone_active,
                     speech_active=(False if speech_active is False and avatar.speaking is False else True),
-                    task_active=task_active)
+                    task_active=(False if task_active is False and bus_idle else True))
             finally:
                 self._lock.release()
         finally:
