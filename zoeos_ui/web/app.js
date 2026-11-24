@@ -16,6 +16,8 @@ const activity = $('#zoeActivity');
 const micBtn = $('#micBtn');
 let conversation = null;
 let voiceConfirmEnabled = false;
+let acousticInterruptEnabled = false;
+let acousticMonitor = null;
 const zoeforgeGenerateBtn = $('#zoeforgeGenerateBtn');
 const zoeforgeStatus = $('#zoeforgeStatus');
 const zoeforgeDownloads = $('#zoeforgeDownloads');
@@ -217,6 +219,7 @@ function speak(text) {
   utterance.onstart = () => {
     if (revision !== speechRevision) return;
     avatar.classList.add('speaking');
+    startAcousticMonitor(revision);
     postEvent('speak_started', { detail: text.slice(0, 120) }).catch(() => {});
   };
   const finish = () => {
@@ -230,7 +233,44 @@ function speak(text) {
   try { speechSynthesis.speak(utterance); } catch (_error) { finish(); }
 }
 
+function stopAcousticMonitor() {
+  if (acousticMonitor) acousticMonitor.abort();
+  acousticMonitor = null;
+}
+function interruptZoeSpeech() {
+  if (!speechActive) return;
+  stopAcousticMonitor();
+  speechSynthesis.cancel(); cancelSpeechAttention();
+  postEvent('speak_finished').catch(() => {});
+  conversation?.replyFinished();
+}
+async function startAcousticMonitor(revision) {
+  if (!acousticInterruptEnabled || !conversation?.active || document.hidden || !window.ZoeSpeechBargeIn) return;
+  stopAcousticMonitor();
+  const controller = new AbortController();
+  acousticMonitor = controller;
+  try {
+    await window.ZoeSpeechBargeIn.start({
+      signal: controller.signal,
+      onInterrupt() {
+        if (controller.signal.aborted || revision !== speechRevision || !speechActive || !conversation?.active || document.hidden) return;
+        interruptZoeSpeech();
+        showBubble('Zoe paused. Continue speaking when listening resumes.');
+      },
+      onFailure(message) {
+        if (controller.signal.aborted || revision !== speechRevision) return;
+        setAcousticInterrupt(false); showBubble(message);
+      }
+    });
+  } catch (error) {
+    if (!controller.signal.aborted && revision === speechRevision) {
+      setAcousticInterrupt(false);
+      showBubble('Acoustic interruption unavailable; use the microphone button.');
+    }
+  }
+}
 function cancelSpeechAttention() {
+  stopAcousticMonitor();
   speechRevision += 1;
   speechActive = false;
   avatar.classList.remove('speaking');
@@ -795,6 +835,15 @@ function cancelLiveCapture() {
 }
 const conversationButton = $('#conversationBtn');
 const voiceConfirmButton = $('#voiceConfirmBtn');
+const acousticButton = $('#acousticInterruptBtn');
+function setAcousticInterrupt(enabled) {
+  acousticInterruptEnabled = !!enabled && !!conversation?.active;
+  if (!acousticInterruptEnabled) stopAcousticMonitor();
+  if (acousticButton) {
+    acousticButton.disabled = !conversation?.active;
+    acousticButton.setAttribute('aria-pressed', String(acousticInterruptEnabled));
+  }
+}
 if (conversationButton && window.ZoeSpeechConversation) {
   conversation = new window.ZoeSpeechConversation.Conversation({
     canListen: () => !document.hidden && !speechActive && !pendingChats && !micBusy && !liveSession && !liveStartup && !cloudRecorder && !input.value.trim() && !window.ZoeChatAttachments?.count(),
@@ -802,7 +851,8 @@ if (conversationButton && window.ZoeSpeechConversation) {
     stop: cancelLiveCapture,
     status(message) {
       conversationButton.setAttribute('aria-pressed', String(conversation.active));
-      if (!conversation.active) voiceConfirmEnabled = false;
+      if (!conversation.active) { voiceConfirmEnabled = false; setAcousticInterrupt(false); }
+      if (acousticButton) acousticButton.disabled = !conversation.active;
       if (voiceConfirmButton) {
         voiceConfirmButton.disabled = !conversation.active;
         voiceConfirmButton.setAttribute('aria-pressed', String(voiceConfirmEnabled));
@@ -814,6 +864,12 @@ if (conversationButton && window.ZoeSpeechConversation) {
     if (conversation.active) conversation.disable();
     else if (micBusy || liveSession || cloudRecorder || speechActive || pendingChats || input.value.trim() || window.ZoeChatAttachments?.count()) showBubble('Finish the current turn or clear the draft before enabling conversation mode.');
     else conversation.enable();
+  });
+  acousticButton?.addEventListener('click', () => {
+    if (!conversation.active) return;
+    if (!acousticInterruptEnabled && speechActive) { showBubble('Enable acoustic interruption before Zoe starts her next reply.'); return; }
+    setAcousticInterrupt(!acousticInterruptEnabled);
+    showBubble(acousticInterruptEnabled ? 'Experimental acoustic interruption enabled for headphone use. Microphone monitors locally during replies.' : 'Acoustic interruption off.');
   });
   voiceConfirmButton?.addEventListener('click', () => {
     if (!conversation.active) return;
@@ -827,14 +883,14 @@ if (conversationButton && window.ZoeSpeechConversation) {
 }
 micBtn.addEventListener('click', () => {
   if (speechActive) {
-    // Deliberate button-based barge-in; automatic acoustic barge-in is not enabled.
-    speechSynthesis.cancel(); cancelSpeechAttention();
-    postEvent('speak_finished').catch(() => {});
-    if (conversation?.active) { conversation.replyFinished(); return; }
+    // Button-based interruption remains available regardless of acoustic mode.
+    interruptZoeSpeech();
+    if (conversation?.active) return;
   }
   startMicrophone();
 });
 window.addEventListener('pagehide', () => {
+  stopAcousticMonitor();
   if (conversation?.active) conversation.disable();
   ++liveGeneration;
   if (liveStartup) liveStartup.abort();
