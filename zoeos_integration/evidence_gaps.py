@@ -2,6 +2,7 @@
 import math
 import re
 from .contextual_reasoning import validated
+from .research_source_review import recommend_checks
 
 DAY = 86400
 MAX_AGE = 30 * DAY
@@ -57,7 +58,8 @@ def inspect(query, *, recalled=None, objectives=None, now):
         if any(r['state'] == 'waiting' or r['waiting_for'] for r in packet['objectives']):
             flags.append('unfinished_prerequisite')
     return {'status': 'evidence_gaps' if flags else 'no_findings', 'issues': flags,
-            'retained_observations': len(timestamps), 'current_source_verified': False,
+            'retained_observations': len(timestamps), 'recommended_checks': recommend_checks(flags),
+            'current_source_verified': False,
             'factual_accuracy_verified': False, 'execution_authorized': False}
 
 
