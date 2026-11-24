@@ -13,10 +13,13 @@ actor PlanningBridgeClient {
     private let output = Pipe()
     private var pending = Data()
 
-    init(python: URL, repository: URL) throws {
+    init(python: URL, repository: URL, database: URL? = nil) throws {
         process.executableURL = python
         process.currentDirectoryURL = repository
         process.arguments = ["-u", "-m", "Zoeanimation.adapters.ltx2.bridge"]
+        if let database = database {
+            process.arguments = (process.arguments ?? []) + ["--database", database.path]
+        }
         process.standardInput = input
         process.standardOutput = output
         process.standardError = FileHandle.standardError
@@ -101,6 +104,7 @@ actor PlanningBridgeClient {
         let version: Int
         let ok: Bool
         let job: Job?
+        let jobs: [Job]?
         let events: [Event]?
         let error: String?
     }
