@@ -33,6 +33,14 @@ class OnnxWhisper:
             trust_remote_code=False, export=False, use_cache=False)
 
     def transcribe(self, pcm, *, language="en", **kwargs):
+        if not 0 < len(pcm) <= 60 * 16000:
+            raise RuntimeError("onnx_whisper_audio_duration_invalid")
+        segments = []
+        for offset in range(0, len(pcm), 30 * 16000):
+            segments.append(self._transcribe_window(pcm[offset:offset + 30 * 16000], language))
+        return {"text": " ".join(part for part in segments if part)}
+
+    def _transcribe_window(self, pcm, language):
         features = self.processor(pcm, sampling_rate=16000, return_tensors="np")
         tokens = self.model.generate(
             input_features=features.input_features,
@@ -40,4 +48,4 @@ class OnnxWhisper:
         texts = self.processor.batch_decode(tokens, skip_special_tokens=True)
         if not texts or not isinstance(texts[0], str):
             raise RuntimeError("onnx_whisper_invalid_response")
-        return {"text": texts[0].strip()}
+        return texts[0].strip()
