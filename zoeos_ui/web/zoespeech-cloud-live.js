@@ -33,7 +33,7 @@
   const {EndpointDetector} = typeof module !== 'undefined' && module.exports
     ? require('./zoespeech-endpoint.js') : root.ZoeSpeechEndpoint;
 
-  async function start({onText, onStatus, onEnd, signal}) {
+  async function start({onText, onStatus, onEnd, signal, profile = null}) {
     const Audio = root.AudioContext || root.webkitAudioContext;
     if (!Audio || !root.AudioWorkletNode || !navigator.mediaDevices?.getUserMedia) {
       throw new Error('Cloud live microphone capture is unavailable.');
@@ -151,7 +151,7 @@
       if (!state.ready || state.error || state.closed) throw new Error(state.error || 'cloud_live_session_not_ready');
       if (ended) throw new Error('cancelled');
       encoder = pcmEncoder(ctx.sampleRate, enqueue);
-      endpoint = new EndpointDetector(ctx.sampleRate, {adaptive:true});
+      endpoint = new EndpointDetector(ctx.sampleRate, {adaptive:true, profile});
       source = ctx.createMediaStreamSource(stream);
       node = new AudioWorkletNode(ctx, 'zoespeech-capture');
       mute = ctx.createGain(); mute.gain.value = 0;
