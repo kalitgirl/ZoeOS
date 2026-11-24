@@ -1,6 +1,7 @@
 """In-memory planning job lifecycle; deliberately cannot start model execution."""
 from dataclasses import dataclass, replace
 from uuid import uuid4
+from typing import Callable
 from .request import AnimationRequest
 from .planning import plan, RenderPlan
 
@@ -15,14 +16,27 @@ class Job:
 
 
 class JobController:
-    """Single-threaded planning controller. No worker, persistence or inference."""
-    def __init__(self):
+    """Single-threaded planning controller. Optional snapshot writer; no worker or inference."""
+    def __init__(self, save: Callable[[Job], None] | None = None):
         self._jobs: dict[str, Job] = {}
+        self._save = save
+        self._events: list[tuple[str, str]] = []
+
+    def _commit(self, job: Job) -> Job:
+        if self._save is not None:
+            self._save(job)
+        self._jobs[job.id] = job
+        self._events.append((job.id, job.state))
+        return job
+
+    def drain_events(self) -> tuple[tuple[str, str], ...]:
+        events = tuple(self._events)
+        self._events.clear()
+        return events
 
     def submit(self, request: AnimationRequest) -> Job:
         job = Job(uuid4().hex, request)
-        self._jobs[job.id] = job
-        return job
+        return self._commit(job)
 
     def restore(self, job_id: str, request: AnimationRequest) -> Job:
         """Restore a planning snapshot without replacing a live job."""
@@ -49,8 +63,7 @@ class JobController:
         else:
             updated = replace(job, state="blocked", render_plan=result,
                               error="Model execution is disabled")
-        self._jobs[job_id] = updated
-        return updated
+        return self._commit(updated)
 
     def cancel(self, job_id: str) -> Job:
         job = self.get(job_id)
@@ -59,8 +72,7 @@ class JobController:
         if job.state not in ("queued", "blocked"):
             raise ValueError("Job cannot be cancelled in its current state")
         updated = replace(job, state="cancelled")
-        self._jobs[job_id] = updated
-        return updated
+        return self._commit(updated)
 
     def retry(self, job_id: str) -> Job:
         job = self.get(job_id)
