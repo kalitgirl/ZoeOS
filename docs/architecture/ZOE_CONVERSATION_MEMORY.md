@@ -110,3 +110,38 @@ This supersedes the v0.1 isolated test status above. Cognitive provider
 wiring, actual app deployment, full CI, arbitrary semantic paraphrases,
 multi-person memory isolation and emotional/prosodic learning remain
 unverified or unimplemented. No paid dependency added.
+
+
+## v0.3 — contextual salience
+
+A local deterministic classifier recognises short owner-stated goals (70),
+intentions (65), reported milestones (70), and explicit significance
+statements (80). Ordinary preferences start at 45, explicit remember
+notes at 75. Scores are bounded at 100: +5 per additional counted
+observation (maximum +20) and +5 per additional distinct day (maximum +10).
+These are chosen policy values, not calibrated probabilities, emotional
+measurements, or factual confidence. Provenance marks these as owner text
+and not independently verified.
+
+Contextual candidates expire after 30 days without refresh. A contextual
+candidate scoring at least 75 with two counted observations on separate
+days may enter the existing 180-day long-term tier. The original three
+observations/two-day and explicit remember rules still apply. Contextual
+scores never bypass permanent-memory restrictions: the existing opt-in
+auto-pin path requires a repeatedly stated explicit remember preference,
+or the owner can pin manually. Mere emotional language is not a contextual
+candidate, and specified uncertainty markers block contextual classification.
+Ambiguous text may still be retained in recent dialogue; this is not a
+comprehensive sensitive-information classifier. Retrieval uses salience
+as a tie-breaker after keyword overlap, not as evidence of factual truth.
+Recall itself does not update salience or reinforcement.
+
+Executed the entire memory suite locally with Python 3.13: 20 passed,
+zero failures/skips. Exact source blobs verified:
+- memory_salience.py: b11ca3c17caca3426fa1b487215fb65abf5c5a92
+- conversation_memory.py: 26213bdefaef0908feb6f2cfda2703daa87e8faa
+- test_conversation_memory.py: 6513b202e6adb1a8e1d4927d8ebce86febd2d9f0
+
+No new dependency or paid API. No full app/CI verification. Broader
+semantic reasoning, vocal prosody, goal completion tracking, multi-person
+isolation and automatic importance learned from feedback are future work.
