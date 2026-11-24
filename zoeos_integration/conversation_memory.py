@@ -32,6 +32,22 @@ SLOTS = {"color","language","nickname","music genre","drink"}
 def words(text):
     return {ALIASES.get(w,w) for w in re.findall(r"[^\W_]+",text.casefold())}-STOP
 
+# Small, deliberately conservative retrieval-only vocabulary.
+RECALL_GROUPS = (
+    {"goal", "objective", "aim"},
+    {"colour", "color"},
+    {"music", "song", "track"},
+    {"programming", "coding"},
+    {"intention", "plan"},
+)
+
+def recall_score(query_tokens, candidate_tokens):
+    direct = len(query_tokens & candidate_tokens)
+    related = sum(1 for group in RECALL_GROUPS
+                  if query_tokens & group and candidate_tokens & group
+                  and not (query_tokens & candidate_tokens & group))
+    return direct, related
+
 def association(text):
     """Only resolve unambiguous, explicitly single-valued preference slots."""
     value = norm(text)
@@ -211,14 +227,14 @@ class Memory:
             tokens=words(query)
             facts=[]
             for fact in self.state["facts"]:
-                overlap=len(tokens & words(fact["text"]))
-                if overlap:
+                overlap=recall_score(tokens, words(fact["text"]))
+                if any(overlap):
                     facts.append((overlap,fact.get("salience",{}).get("score",fact["importance"]*20),fact["last"],fact))
             facts.sort(key=lambda x:x[:3],reverse=True)
             turns=[]
             for turn in self.state["turns"]:
-                overlap=len(tokens & words(turn["user"]+" "+turn["assistant"]))
-                if overlap:
+                overlap=recall_score(tokens, words(turn["user"]+" "+turn["assistant"]))
+                if any(overlap):
                     turns.append((overlap,turn["at"],turn))
             turns.sort(key=lambda x:x[:2],reverse=True)
             limit=max(1,min(limit,24))
