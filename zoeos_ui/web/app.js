@@ -14,6 +14,7 @@ const moodText = $('#moodText');
 const quote = $('#zoeQuote');
 const activity = $('#zoeActivity');
 const micBtn = $('#micBtn');
+let conversation = null;
 const zoeforgeGenerateBtn = $('#zoeforgeGenerateBtn');
 const zoeforgeStatus = $('#zoeforgeStatus');
 const zoeforgeDownloads = $('#zoeforgeDownloads');
@@ -194,6 +195,7 @@ function chooseVoice() {
 }
 
 function speak(text) {
+  conversation?.speechPending();
   showBubble(text, Math.max(3300, text.length * 58));
   if (!('speechSynthesis' in window)) return;
 
@@ -220,6 +222,7 @@ function speak(text) {
     if (revision !== speechRevision || !speechActive) return;
     cancelSpeechAttention();
     postEvent('speak_finished').catch(() => {});
+    conversation?.replyFinished();
   };
   utterance.onend = finish;
   utterance.onerror = finish;
@@ -238,7 +241,9 @@ async function sendMessage(text) {
   const clean = text.trim();
   const attachments = window.ZoeChatAttachments;
   if ((!clean && !attachments?.count()) || pendingChats) return;
+  conversation?.pauseForReply();
   if (/^\/code(?:\s|$)/i.test(clean)) {
+    if (conversation?.active) conversation.disable('Conversation paused for coding.');
     if (attachments?.count()) {
       attachments.fail('Send attachments as a chat message before opening a coding proposal.');
       return;
@@ -308,6 +313,7 @@ async function sendMessage(text) {
     if (!pendingChats) input.placeholder = 'Give Zoe a task or ask a question…';
     attachments?.setBusy(false);
     if (send) send.disabled = false;
+    if (!speechActive) conversation?.replyFinished();
   }
 }
 
@@ -705,7 +711,7 @@ async function beginCloudRecording(config) {
     if (recorder.state !== 'inactive') recorder.stop();
   }, 60000);
 }
-micBtn.addEventListener('click', async () => {
+async function startMicrophone() {
   if (liveSession) { liveSession.stop(); return; }
   if (liveStartup) { liveStartup.abort(); return; }
   if (cloudRecorder) {
@@ -718,6 +724,10 @@ micBtn.addEventListener('click', async () => {
     const response = await fetch('/api/voice/transcription/health', {cache: 'no-store'});
     if (!response.ok) throw new Error('transcription_health_failed');
     const config = await response.json();
+    if (conversation?.active && (!config.configured || !(config.cloud_live || (config.provider === 'zoespeech_local' && config.live)))) {
+      conversation.disable('Conversation mode requires a configured live speech engine.');
+      return;
+    }
     if (!config.enabled) {
       if (recognition) recognition.start();
       else showBubble('Your browser does not expose speech recognition here.');
@@ -733,6 +743,7 @@ micBtn.addEventListener('click', async () => {
       liveStartup = startup;
       const session = await liveEngine.start({
         signal: startup.signal,
+        autoEndpoint: !!conversation?.active,
         onText(text) {
           if (generation !== liveGeneration) return;
           input.value = input.value ? input.value + ' ' + text : text;
@@ -754,13 +765,51 @@ micBtn.addEventListener('click', async () => {
     releaseRecordingStream();
     cloudRecorder = null;
     finishListening();
-    showBubble('Speech recognition could not start. Check microphone access and ZoeOS configuration.');
+    if (conversation?.active) conversation.disable('Conversation paused: microphone could not start.');
+    else showBubble('Speech recognition could not start. Check microphone access and ZoeOS configuration.');
   } finally {
     liveStartup = null;
     micBusy = false;
   }
+}
+function cancelLiveCapture() {
+  ++liveGeneration;
+  if (liveStartup) liveStartup.abort();
+  if (liveSession) liveSession.cancel();
+  liveSession = null;
+  finishListening();
+}
+const conversationButton = $('#conversationBtn');
+if (conversationButton && window.ZoeSpeechConversation) {
+  conversation = new window.ZoeSpeechConversation.Conversation({
+    canListen: () => !document.hidden && !speechActive && !pendingChats && !micBusy && !liveSession && !liveStartup && !cloudRecorder && !input.value.trim() && !window.ZoeChatAttachments?.count(),
+    listen: startMicrophone,
+    stop: cancelLiveCapture,
+    status(message) {
+      conversationButton.setAttribute('aria-pressed', String(conversation.active));
+      showBubble(message);
+    }
+  });
+  conversationButton.addEventListener('click', () => {
+    if (conversation.active) conversation.disable();
+    else if (micBusy || liveSession || cloudRecorder || speechActive || pendingChats || input.value.trim() || window.ZoeChatAttachments?.count()) showBubble('Finish the current turn or clear the draft before enabling conversation mode.');
+    else conversation.enable();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && conversation.active) conversation.disable('Conversation stopped when ZoeOS was hidden.');
+  });
+}
+micBtn.addEventListener('click', () => {
+  if (speechActive) {
+    // Deliberate button-based barge-in; automatic acoustic barge-in is not enabled.
+    speechSynthesis.cancel(); cancelSpeechAttention();
+    postEvent('speak_finished').catch(() => {});
+    if (conversation?.active) { conversation.replyFinished(); return; }
+  }
+  startMicrophone();
 });
 window.addEventListener('pagehide', () => {
+  if (conversation?.active) conversation.disable();
   ++liveGeneration;
   if (liveStartup) liveStartup.abort();
   if (liveSession) liveSession.cancel();
