@@ -764,7 +764,12 @@ async function beginCloudRecording(config) {
 async function startMicrophone() {
   wakeListener?.stop('Wake listening stopped for manual microphone.');
   if (liveSession) { liveSession.stop(); return; }
-  if (liveStartup) { liveStartup.abort(); return; }
+  if (liveStartup) {
+    // Explicit user cancellation must not automatically re-arm the microphone.
+    if (conversation?.active) conversation.disable('Conversation paused by microphone control.');
+    else cancelLiveCapture();
+    return;
+  }
   if (cloudRecorder) {
     if (cloudRecorder.state !== 'inactive') cloudRecorder.stop();
     return;
