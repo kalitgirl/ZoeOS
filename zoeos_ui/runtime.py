@@ -6,6 +6,7 @@ from threading import RLock
 from pathlib import Path
 import re
 from zoeos_integration.conversation_memory import RECENT_TTL
+from zoeos_integration.chat_lifecycle import ChatGate, single_chat, discarded_reply
 from zoeos_integration import conversation_style, personality_profile
 
 from zoeos_integration.character_continuity_store import CharacterContinuityStore
@@ -39,6 +40,7 @@ class ZoeVisualRuntime:
         self.memory = memory
         self.memory_model_context = memory_model_context
         self._memory_revision = 0
+        self._chat_gate = ChatGate()
 
     def load_character_continuity(self, project_root: str | Path) -> dict:
         """Trusted-host opt-in: replay private Chronicles into the existing avatar.
@@ -151,6 +153,7 @@ class ZoeVisualRuntime:
             state = self.avatar.on_event(event_type, **payload)
             return {"ok": True, "avatar": state.to_dict(), "timestamp": self._now()}
 
+    @single_chat
     def chat(self, text: str, *, attachments: list[dict] | None = None,
              owner_authorized: bool = True, speech_prosody: dict | None = None, experience_context: list[dict] | None = None) -> dict:
         attachments = attachments or []
@@ -223,7 +226,7 @@ class ZoeVisualRuntime:
                 if re.fullmatch(r'what did you (?:just )?say(?: earlier| before| last time)?[?.!]*',clean,re.I):
                     rows = self.memory.recent(1)
                     message = 'I previously replied: '+rows[-1]['assistant'] if rows else 'I have no unexpired saved reply to quote.'
-                    return {'ok':True,'message':message,'avatar':self.avatar.current.to_dict(),'memory_command':not self.memory_model_context}
+                    return {'ok':True,'message':message,'avatar':self.avatar.current.to_dict(),'memory_command':True}
                 if re.fullmatch(r'what did we (?:talk|speak) about(?: earlier| before| last time)?[?.!]*',clean,re.I):
                     return self._memory_command('/memory recent')
             memory_revision = self._memory_revision
@@ -272,6 +275,8 @@ class ZoeVisualRuntime:
                 kwargs['experience_context'] = experience_context
             turn = self.cognitive_session.respond(clean, **kwargs)
             with self._lock:
+                if memory_revision != self._memory_revision:
+                    return discarded_reply()
                 response = turn.message or "I’m here."
                 self.avatar.on_event(turn.event or "nod", emotion=turn.emotion or "calm")
                 if memory_revision == self._memory_revision:
@@ -299,6 +304,8 @@ class ZoeVisualRuntime:
         with self._lock:
             # Kept only for unit/regression construction that instantiates the
             # visual runtime without the actual server-side Cognitive Session.
+            if memory_revision != self._memory_revision:
+                return discarded_reply()
             response, event, emotion = self._legacy_test_reply(clean.lower())
             self.avatar.on_event(event, emotion=emotion)
             self._messages.append(RuntimeMessage("zoe", response, self._now()))
