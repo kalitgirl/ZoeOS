@@ -451,6 +451,27 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path == "/api/voice/live/local":
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            config = transcription.configuration()
+            if config.get("provider") != "zoespeech_local" or not config.get("configured"):
+                return _json(self, 503, {"ok": False, "error": "local_live_not_configured"})
+            if self.headers.get("Transfer-Encoding") or self.headers.get("Content-Type") != "audio/wav":
+                return _json(self, 415, {"ok": False, "error": "live_pcm_wav_required"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                length = 0
+            if not 44 < length <= 1_600_044:
+                return _json(self, 400, {"ok": False, "error": "invalid_live_window_size"})
+            audio = self.rfile.read(length)
+            if len(audio) != length:
+                return _json(self, 400, {"ok": False, "error": "incomplete_audio"})
+            try:
+                return _json(self, 200, transcription.transcribe_local_window(audio))
+            except transcription.TranscriptionError as exc:
+                return _json(self, exc.status, {"ok": False, "error": exc.code})
         if parsed.path == "/api/voice/transcribe":
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
