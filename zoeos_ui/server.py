@@ -22,6 +22,7 @@ from skills.evolution.ci_learning import CILearningSync
 from skills.surfacecorrect.service import SurfaceCorrectRunner, PERMISSIONS as SURFACE_PERMISSIONS, chat_payload as surface_payload
 from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession, normalize_chat_text
 from zoeos_integration.connectivity import ConnectivityState
+from zoeos_integration.conversation_memory import Memory
 from zoeos_integration.execution_learning import ExecutionLearningLedger
 from zoeos_integration.chat_upload_store import ChatUploadStore
 from zoeos_integration.orchestrator import ZoeOrchestrator
@@ -73,6 +74,13 @@ def _env_true(name: str, default: bool = False) -> bool:
         return default
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
+
+# Conversation memory is owner-only and opt-in. Persistent history is not
+# supplied to the cognitive transport unless separately enabled by the host.
+if _env_true('ZOEOS_CONVERSATION_MEMORY', False):
+    RUNTIME.memory = Memory(os.getenv('ZOEOS_MEMORY_ROOT', '~/.local/share/zoeos/memory'),
+                            auto_permanent=_env_true('ZOEOS_MEMORY_AUTO_PERMANENT', False))
+    RUNTIME.memory_model_context = _env_true('ZOEOS_MEMORY_MODEL_CONTEXT', False)
 
 # Explicit trusted-host opt-in. Never admit Chronicle writes from chat text.
 # Failed replay leaves the current avatar untouched and aborts startup.
@@ -402,10 +410,9 @@ class ZoeHandler(BaseHTTPRequestHandler):
             result = ZOECODE.health(probe_model=True)
             return _json(self, 200 if result.get("model", {}).get("ok") else 503, result)
         if parsed.path == "/api/state":
-            snapshot = RUNTIME.snapshot()
-            if RUNTIME.has_attachment_context() and not self._coding_authorized():
+            if RUNTIME.has_private_context() and not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
-            return _json(self, 200, snapshot)
+            return _json(self, 200, RUNTIME.snapshot())
         if parsed.path == "/api/avatar/capabilities":
             return _json(self, 200, {"ok": True, **RUNTIME.avatar.capabilities()})
         if parsed.path == "/api/cognitive/health":
