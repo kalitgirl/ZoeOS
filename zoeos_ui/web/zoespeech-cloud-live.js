@@ -80,7 +80,9 @@
       if (ended) return;
       if (snapshot.error) throw new Error(snapshot.error);
       if (snapshot.final !== null && snapshot.final !== undefined) {
-        if (snapshot.final.trim()) onText(snapshot.final.trim());
+        if (!captureDone || !committed || queue.length || typeof snapshot.final !== 'string')
+          throw new Error('unexpected_cloud_final');
+        onText(snapshot.final.trim(), {sequence:0, final:true});
         finish('Cloud live transcription finished. Review the ChatBox before sending.', false);
       } else if (snapshot.closed) {
         throw new Error('cloud_live_disconnected');
