@@ -74,6 +74,59 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(self.root.stat().st_mode & 0o777,0o700)
         self.assertEqual(self.m.path.stat().st_mode & 0o777,0o600)
 
+    def test_equivalent_preference_wording_merges(self):
+        self.m.record("My favourite colour is purple.", "Noted.")
+        self.advance(601)
+        self.m.record("My favorite color is purple.", "Noted.")
+        facts=self.m.inventory()["facts"]
+        self.assertEqual(len(facts),1)
+        self.assertEqual(facts[0]["count"],2)
+        self.assertEqual(self.m.recall("What is my favourite colour?")["facts"][0]["text"],"My favorite color is purple.")
+
+    def test_correction_supersedes_permanent_preference_without_inheriting_counts(self):
+        self.m.record("Remember that my preferred language is French.", "Noted.")
+        old=self.m.inventory()["facts"][0]
+        self.m.pin(old["id"])
+        self.advance(DAY)
+        self.m.record("Actually, my preferred language is British English.", "Updated.")
+        facts=self.m.inventory()["facts"]
+        self.assertEqual(len(facts),1)
+        self.assertEqual(facts[0]["text"],"my preferred language is British English.")
+        self.assertEqual(facts[0]["count"],1)
+        self.assertEqual(facts[0]["tier"],"candidate")
+        self.assertNotEqual(facts[0]["id"],old["id"])
+
+    def test_ambiguous_preferences_are_not_merged(self):
+        self.m.record("I like tea.", "Noted.")
+        self.m.record("I like coffee.", "Noted.")
+        self.m.record("My favourite drink is tea or coffee.", "Noted.")
+        self.assertEqual(len(self.m.inventory()["facts"]),3)
+
+    def test_recall_and_export_cannot_reinforce_or_mutate_memory(self):
+        self.m.record("My favourite colour is purple.", "Noted.")
+        self.advance(601)
+        for _ in range(10):
+            result=self.m.recall("color")
+            result["facts"][0]["days"].append(999)
+            result["facts"][0]["count"]=100
+        result=self.m.inventory()
+        self.assertEqual(result["facts"][0]["count"],1)
+        self.assertNotIn(999,result["facts"][0]["days"])
+
+    def test_frequent_mentions_use_last_counted_time(self):
+        self.m.record("I prefer tea.", "Noted.")
+        for _ in range(6):
+            self.advance(120)
+            self.m.record("I prefer tea.", "Noted.")
+        self.assertEqual(self.m.inventory()["facts"][0]["count"],2)
+
+    def test_forget_equivalent_preference_variants(self):
+        self.m.record("My favourite colour is purple.", "Noted.")
+        self.m.record("My favorite color is purple.", "Noted.")
+        fact=self.m.inventory()["facts"][0]
+        self.assertTrue(self.m.forget(fact["id"]))
+        self.assertEqual(self.m.inventory(),{"turns":[],"facts":[]})
+
 
 if __name__=="__main__":
     unittest.main()
