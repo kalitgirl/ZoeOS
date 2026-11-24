@@ -11,6 +11,7 @@ FILES = (
     "test_free_runtime_discovery.py",
     "test_local_llama_transport.py",
     "test_free_cognitive_routing.py",
+    "test_local_model_selection.py",
 )
 
 
@@ -23,7 +24,7 @@ def main():
         for pattern in FILES:
             suite.addTests(loader.discover(str(ROOT / "tests"), pattern=pattern))
         result = unittest.TextTestRunner(verbosity=2).run(suite)
-    return 0 if result.wasSuccessful() and result.testsRun >= 14 else 1
+    return 0 if result.wasSuccessful() and result.testsRun >= 16 else 1
 
 
 if __name__ == "__main__":
