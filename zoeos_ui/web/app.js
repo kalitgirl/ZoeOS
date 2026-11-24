@@ -210,11 +210,17 @@ function speak(text) {
   holdAttention('speech-replacement', true);
   cancelSpeechAttention();
   speechSynthesis.cancel();
+  // The cancellation event releases the previous playback gate. Acquire
+  // a fresh gate for this reply before starting its audio preparation.
+  conversation?.speechPending();
   const revision = ++speechRevision;
   speechActive = true;
   holdAttention('speech', true); // Includes time spent preparing native audio.
   holdAttention('speech-replacement', false);
-  const utterance = new SpeechSynthesisUtterance(text);
+  let utterance;
+  try { utterance = new SpeechSynthesisUtterance(text); } catch (_) {
+    cancelSpeechAttention(); conversation?.speechFinished(); return;
+  }
   const voice = chooseVoice();
   if (voice) utterance.voice = voice;
   utterance.rate = .98;
