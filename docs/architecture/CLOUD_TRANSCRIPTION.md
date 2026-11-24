@@ -175,3 +175,30 @@ The microphone is closed during generated speech. The microphone button
 can interrupt playback, but acoustic interruption and simultaneous capture
 remain future work; do not describe this as full duplex. Recognition errors
 can still misinterpret a cue, so this mode is optional and off by default.
+
+
+## Experimental acoustic interruption (v0.6 candidate)
+
+Enable conversation mode, then optionally enable the diamond control **while
+using headphones**. During actual ZoeVoiceGen/browser speech playback, a
+separate AudioWorklet analyses microphone energy locally. It requests browser
+echo cancellation and rejects startup if the microphone does not report that
+echo cancellation is enabled. It calibrates against residual noise during
+the first 650 ms, then looks for 350 ms of sustained energy above an adaptive
+threshold. A trigger cancels Zoe's playback, stops the monitor and allows
+ordinary conversation capture to resume. A button interruption remains
+available.
+
+This is an experimental energy detector, not speaker identification, a
+speech classifier or verified echo cancellation. Background speech, music
+and speaker leakage can cause false interruptions; quiet speech may be
+missed. The initial interruption audio is not transcribed or retained:
+continue speaking when the listening state resumes. The monitor never
+uploads audio or submits a command, expires after 60 seconds, and is
+cancelled on playback completion, opt-out, page hiding and stale playback
+revisions. Browser microphone permissions and device audio behaviour need
+physical testing; no full-duplex or owner-voice authentication claim is made.
+
+```sh
+node --test tests/zoespeech_barge_in.test.js tests/zoespeech_conversation.test.js
+```
