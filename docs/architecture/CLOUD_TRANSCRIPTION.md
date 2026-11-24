@@ -244,3 +244,29 @@ speaker analysis. Real embeddings, quality and latency remain unverified.
 ```sh
 python -m unittest discover -s tests -p test_zoespeech_speaker.py
 ```
+
+
+## Local wake activation (v0.8 candidate)
+
+Select the Z button beside the ChatBox microphone to arm a visible, bounded
+wake-listening session. Say "Hey Zoe" as a standalone phrase and wait for
+the ordinary conversation listening indicator before giving a request.
+The detector also accepts "Hi Zoe" and the common spelling "Zoey".
+It uses the existing local Whisper live windows, with no cloud fallback,
+and requires the local live engine to be configured. Non-matching text
+is not inserted into ChatBox or submitted to the Cognitive Core.
+A match only opens conversation mode; it does not grant permissions
+or enable spoken submission, which has its own opt-in.
+
+The session captures at most 60 seconds of audio and disarms after completion,
+manual stop, chat submission, Zoe speech or page hiding. Local inference may
+take longer than capture itself. It does not run outside the foreground
+page, automatically rearm, preserve following command audio, or provide a
+trained low-power keyword model. Whisper latency and false activations must
+be measured on real hardware. Speaker filtering may reject short wake phrases.
+The next stage should use a dedicated locally trained keyword detector and
+bounded in-memory pre-roll with explicit consent.
+
+```sh
+node --test tests/zoespeech_wake.test.js
+```
