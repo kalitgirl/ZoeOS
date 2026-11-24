@@ -31,3 +31,13 @@ class CacheTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.cache.encode("music")
         self.assertEqual(self.cache.stats()["entries"], 0)
+
+    def test_retain_active_only(self):
+        self.cache.encode("old")
+        self.cache.encode("current")
+        self.cache.retain(["current"])
+        self.assertEqual(self.cache.stats()["entries"], 1)
+        self.cache.encode("current")
+        self.assertEqual(self.encoder.encode.call_count, 2)
+        self.cache.encode("old")
+        self.assertEqual(self.encoder.encode.call_count, 3)
