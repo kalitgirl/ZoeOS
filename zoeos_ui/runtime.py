@@ -118,9 +118,6 @@ class ZoeVisualRuntime:
             message = '\n'.join([('Related saved note (owner-linked): ' if r.get('retrieval') == 'owner_linked_note' else 'You previously said: ') + r["text"] for r in rows['facts']] + [f'You: {r["user"][:500]}\nZoe: {r["assistant"][:500]}' for r in rows['turns']]) or 'No matching unexpired memories.'
         elif command in ('link','unlink','links'):
             message = self.memory.link_command(command, argument)
-            if command == 'unlink':
-                self._memory_revision += 1
-                self._messages.clear()
         elif command == 'pin' and argument:
             message = 'Memory pinned.' if self.memory.pin(argument) else 'Memory not found.'
         elif command == 'forget' and argument:
