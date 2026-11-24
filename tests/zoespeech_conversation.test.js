@@ -38,3 +38,16 @@ test('stop before asynchronous listen dispatch', async () => {
   f.c.enable(); const fn = [...f.timers.values()][0]; fn(); f.c.disable();
   await Promise.resolve(); assert.equal(f.starts(), 0);
 });
+
+test('voice confirmation requires explicit final cue and pristine draft', () => {
+  const {confirmedTurn} = require('../zoeos_ui/web/zoespeech-conversation.js');
+  const valid = {text:'What is the weather, Zoe send.', draft:'What is the weather, Zoe send.',
+    complete:true, enabled:true, cleanStart:true, hasAttachments:false};
+  assert.equal(confirmedTurn(valid), 'What is the weather');
+  for (const override of [{complete:false},{enabled:false},{cleanStart:false},{hasAttachments:true},
+    {draft:'edited'},{text:'Zoe send',draft:'Zoe send'},
+    {text:'/code test Zoe send',draft:'/code test Zoe send'},
+    {text:'Zoe send this later',draft:'Zoe send this later'}]) {
+    assert.equal(confirmedTurn({...valid,...override}),null);
+  }
+});
