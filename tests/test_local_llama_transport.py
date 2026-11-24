@@ -18,7 +18,8 @@ class LocalLlamaTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             exe, model = Path(folder)/"cli", Path(folder)/"m.gguf"
             exe.touch()
-            model.touch()
+            exe.chmod(0o700)
+            model.write_bytes(b'GGUF fixture')
             with patch("subprocess.run", return_value=CompletedProcess([], 0, "Hello", "")) as run:
                 reply = LocalLlamaTransport(exe, model).generate([{"role":"user","content":"Hi"}], instructions="Zoe")
                 self.assertTrue(reply.ok)
@@ -29,7 +30,18 @@ class LocalLlamaTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             exe, model = Path(folder)/"cli", Path(folder)/"m.gguf"
             exe.touch()
-            model.touch()
+            exe.chmod(0o700)
+            model.write_bytes(b'GGUF fixture')
             with patch("subprocess.run", side_effect=TimeoutExpired("cli", 1)) as run:
                 self.assertFalse(LocalLlamaTransport(exe, model).generate([], instructions="Zoe").ok)
                 run.assert_called_once()
+
+    def test_empty_model_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            exe, model = Path(folder)/"cli", Path(folder)/"m.gguf"
+            exe.touch()
+            exe.chmod(0o700)
+            model.touch()
+            with patch("subprocess.run") as run:
+                self.assertFalse(LocalLlamaTransport(exe, model).generate([], instructions="Zoe").ok)
+                run.assert_not_called()
