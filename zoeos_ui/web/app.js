@@ -897,13 +897,16 @@ async function startMicrophone() {
       liveStartup = startup;
       const transcript = new window.ZoeSpeechTranscript.Transcript(input.value);
       const initialDraftRevision = liveDraftRevision;
+      let vocabularyReview = !config.cloud_live && config.vocabulary_context_available === true;
       let finalProsody = null;
       const session = await liveEngine.start({
         signal: startup.signal,
         autoEndpoint: !!conversation?.active,
         profile: {...listeningSettings},
+        vocabularyContext: vocabularyReview,
         onText(text, metadata) {
           if (generation !== liveGeneration) return;
+          if (metadata?.vocabularyContext === true) vocabularyReview = true;
           const before = transcript.next;
           const view = transcript.append(text, metadata, input.value);
           if (transcript.next !== before) finalProsody = !config.cloud_live && text.trim() && !view.review ? metadata?.prosody || null : null;
@@ -920,16 +923,16 @@ async function startMicrophone() {
           const assembled = transcript.finish(outcome, input.value);
           const unedited = initialDraftRevision === liveDraftRevision;
           const confirmed = window.ZoeSpeechConversation?.confirmedTurn({
-            text: assembled.text, draft: input.value, complete: assembled.voiceConfirm,
+            text: assembled.text, draft: input.value, complete: assembled.voiceConfirm && !vocabularyReview,
             enabled: voiceConfirmEnabled && !!conversation?.active && !pendingChats && !speechActive && !document.hidden,
             cleanStart: unedited && assembled.untouched, hasAttachments: !!window.ZoeChatAttachments?.count()
           });
-          if (assembled.trusted && unedited && finalProsody && !window.ZoeChatAttachments?.count()) {
+          if (assembled.trusted && !vocabularyReview && unedited && finalProsody && !window.ZoeChatAttachments?.count()) {
             pendingProsody = {text:(confirmed || assembled.text).trim(),value:finalProsody,at:Date.now()};
           }
           if (confirmed) { input.value = confirmed; sendMessage(confirmed); }
           else if (conversation?.active && outcome?.complete !== true) conversation.disable(message || 'Conversation paused: live recognition failed.');
-          else showBubble(assembled.review ? 'Some recognition windows need review. Check the draft before sending.' : message);
+          else showBubble(vocabularyReview ? 'Vocabulary hints enabled. Check the recognised draft and send manually.' : assembled.review ? 'Some recognition windows need review. Check the draft before sending.' : message);
         }
       });
       if (startup.signal.aborted || generation !== liveGeneration) { session.cancel(); return; }
