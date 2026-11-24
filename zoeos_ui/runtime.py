@@ -170,6 +170,12 @@ class ZoeVisualRuntime:
                 message = self._working_memory.command(argument, safe)
             except ValueError:
                 return {'ok':False,'message':FOCUS_HELP,'memory_command':True}
+        elif command == 'research':
+            from zoeos_integration.research_memory import HELP as RESEARCH_HELP
+            try:
+                message = self.memory.research_command(argument)
+            except (ValueError,OSError):
+                return {'ok':False,'message':'Research memory request failed. '+RESEARCH_HELP,'memory_command':True}
         elif command == 'timeline':
             from zoeos_integration.memory_timeline import timeline_command
             try:
@@ -193,9 +199,9 @@ class ZoeVisualRuntime:
                 message = 'Memory not found.'
         elif command == 'clear' and argument == 'CONFIRM':
             (self.memory_controller or self.memory).clear(); self._memory_revision += 1; self._messages.clear(); self._working_memory.clear()
-            message = 'Conversation memory, working-memory bookmarks, retrieval links, objectives, communication preferences, vocabulary, presentation mode and current dialogue cleared.'
+            message = 'Conversation memory, working-memory bookmarks, retrieval links, objectives, research observations, communication preferences, vocabulary, presentation mode and current dialogue cleared.'
         else:
-            message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory timeline DAYS [TOPIC], /memory focus, /memory pin ID, /memory forget ID, /memory links, /memory link ID ID CONFIRM, /memory unlink ID ID CONFIRM, or /memory clear CONFIRM.'
+            message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory timeline DAYS [TOPIC], /memory focus, /memory research, /memory pin ID, /memory forget ID, /memory links, /memory link ID ID CONFIRM, /memory unlink ID ID CONFIRM, or /memory clear CONFIRM.'
         return {'ok': True, 'message':message[:12000], 'avatar':self.avatar.current.to_dict(), 'memory_command':True}
 
     def _style_command(self, clean, feedback):
