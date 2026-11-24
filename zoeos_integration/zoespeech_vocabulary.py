@@ -1,6 +1,7 @@
 """Host-opt-in vocabulary hints for ordinary local Whisper dictation."""
 import os
 import re
+from .vocabulary_memory import term_key
 
 DEFAULT_TERMS = ("ZoeOS", "ZoeVoiceGen", "ZoeEvolution", "ZoeSpeech",
                  "ZoeMemory", "ZoeSurfaceCorrect", "Live2D", "ONNX", "Whisper")
@@ -13,8 +14,8 @@ def available(backend, environ=None):
     return backend == "whisper" and env.get("ZOEOS_SPEECH_VOCABULARY", "").strip() == "1"
 
 
-def vocabulary_prompt(backend, requested=False, environ=None):
-    """Only explicit host vocabulary, never conversation history or audio-derived text."""
+def vocabulary_prompt(backend, requested=False, environ=None, *, learned_terms=()):
+    """Explicit host and confirmed owner vocabulary; never raw dialogue or audio-derived text."""
     env = os.environ if environ is None else environ
     if requested is not True or not available(backend, env):
         return None
@@ -29,13 +30,22 @@ def vocabulary_prompt(backend, requested=False, environ=None):
             continue
         terms.append(term)
         seen.add(term.lower())
+    if env.get("ZOEOS_SPEECH_LEARNED_VOCABULARY", "") == "1" and isinstance(learned_terms,(list,tuple)):
+        for term in learned_terms[:6]:
+            try:
+                key=term_key(term)
+            except ValueError:
+                continue
+            if key not in seen:
+                terms.append(term)
+                seen.add(key)
     return "British English. " + ", ".join(terms) + "."
 
 
-def decoder_options(backend, requested=False, environ=None):
+def decoder_options(backend, requested=False, environ=None, *, learned_terms=()):
     options = {"language": "en", "task": "transcribe", "fp16": False,
                "condition_on_previous_text": False}
-    prompt = vocabulary_prompt(backend, requested, environ)
+    prompt = vocabulary_prompt(backend, requested, environ, learned_terms=learned_terms)
     if prompt is not None:
         options["initial_prompt"] = prompt
     return options
