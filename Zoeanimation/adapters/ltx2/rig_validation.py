@@ -33,7 +33,15 @@ for side in ("left", "right"):
     for joint, axis, low, high in (
         ("wrist", "flexion", -70, 80), ("wrist", "deviation", -20, 35),
         ("elbow", "flexion", -10, 150), ("forearm", "twist", -90, 90),
-        ("shoulder", "flexion", -45, 180), ("shoulder", "abduction", 0, 180)):
+        ("shoulder", "flexion", -45, 180), ("shoulder", "abduction", 0, 180),
+        # Provisional normalized limits; positive flexion/abduction,
+        # positive internal hip rotation and ankle dorsiflexion.
+        ("hip", "flexion", -20, 120),
+        ("hip", "abduction", -30, 45),
+        ("hip", "rotation", -45, 40),
+        ("knee", "flexion", -5, 140),
+        ("ankle", "flexion", -50, 20),
+        ("foot", "inversion", -15, 35)):
         LIMITS[(key(joint), axis)] = (low, high)
 
 def validate_hierarchy(joints: list[Joint]) -> tuple[str, ...]:
