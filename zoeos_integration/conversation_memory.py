@@ -178,8 +178,11 @@ class Memory:
                 raw=handle.read(MAX_FILE_BYTES+1)
             if len(raw)>MAX_FILE_BYTES:
                 raise ValueError("invalid_memory_file")
-            state=json.loads(raw.decode("utf-8"),object_pairs_hook=_unique_keys,parse_constant=_reject_constant)
-            _validate_state(state)
+            try:
+                state=json.loads(raw.decode("utf-8"),object_pairs_hook=_unique_keys,parse_constant=_reject_constant)
+                _validate_state(state)
+            except (OverflowError,RecursionError) as exc:
+                raise ValueError("invalid_memory_numeric_or_nesting_limit") from exc
             self.state=state
         self._prune()
 
