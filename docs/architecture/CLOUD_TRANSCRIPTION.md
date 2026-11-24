@@ -311,3 +311,51 @@ node --test tests/zoespeech_keyword.test.js tests/zoespeech_wake.test.js
 
 Training, measured false accept/reject rates, real-device latency and CPU
 usage, and Apple host dependency compatibility remain unverified.
+
+
+## Custom wake training (v0.9.1 candidate)
+
+The offline baseline trainer uses openWakeWord's two frozen feature networks
+and a regularised logistic classifier with a static ONNX input of [1,16,96]
+and sigmoid score [1,1]. The classifier is Zoe-specific; the frontend is
+reused, not newly trained. No paid API or runtime model download is required.
+Provision trusted, compatible frontend models, review the upstream model/data
+licences and keep all training assets out of Git.
+
+Optional free synthetic training data (not validation):
+```sh
+python -m zoeos_integration.zoespeech_wake_samples --output /private/wake/synthetic
+```
+Requires local espeak-ng and ffmpeg. Generates variations of "Hey Zoe" and
+near-miss negative phrases using English voices, pitch and speed. These are
+robotic synthetic voices, not a substitute for real British speakers.
+
+Create a private CSV with columns path,label,split,group,consent.
+Paths are relative to the manifest directory; labels positive/negative;
+splits train/test; consent yes; group is a pseudonymous recording source.
+All derivatives of a speaker or recording source must share a group.
+Copy the synthetic rows with adjusted relative paths, add consented real
+training speech and a genuinely independent test set. Include negative
+background speech, music, similar phrases, and consented/owned ZoeVoiceGen
+playback. Positives should be tightly trimmed to <=2 seconds; all audio
+must be mono 16 kHz PCM16 WAV. The test corpus should be held out from any
+threshold tuning; create a new independent evaluation set if tuning occurs.
+
+```sh
+python -m pip install openwakeword onnxruntime onnx scikit-learn numpy
+python -m zoeos_integration.zoespeech_wake_train --manifest /private/wake/manifest.csv --frontend /private/wake/frontend --output /private/wake/candidate-001
+```
+
+The output directory must not exist. Training creates hey_zoe.onnx and
+evaluation.json, checks ONNX score parity against the trained classifier,
+and measures the runtime's actual two-score wake gate on held-out recordings
+at thresholds 0.50/0.65/0.80/0.90. Report includes clip-level false activation,
+false rejection and real-time factor; it does not estimate false alarms
+per hour or certify device latency. No model is automatically installed
+or activated. Review the candidate before copying it to the runtime model
+directory along with its matching frontend. No actual training run or
+real-audio accuracy is claimed by this commit.
+
+```sh
+python -m unittest discover -s tests -p test_zoespeech_wake_train.py
+```
