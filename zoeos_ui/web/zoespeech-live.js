@@ -94,7 +94,7 @@
         if (typeof result.text !== 'string') throw new Error('invalid_local_transcript');
         if (!ended) {
           const metadata = {sequence: sequence++, final: false, prosody: result.prosody || null};
-          if (result.text) onText(result.text, metadata);
+          onText(result.text, metadata); // Include empty recognised windows for integrity review.
         }
       } catch (error) {
         if (!ended) finish('Live transcription stopped: ' + error.message + '. Review text already received.');
