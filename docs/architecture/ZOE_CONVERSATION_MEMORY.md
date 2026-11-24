@@ -78,3 +78,35 @@ turn. Server and browser integration, owner access isolation, corruption
 recovery, and long-duration expiry are not yet release-verified.
 This is a draft feature, not production-ready. Emotional/prosodic analysis
 remains the next separate task.
+
+
+## v0.2 — preference associations and corrections
+
+The local store now recognises British/American spelling variants and
+explicit single-valued preference statements in five categories: colour,
+language, nickname, music genre and drink. Statements such as
+"My favourite colour is purple" and "My favorite color is purple"
+share a record. A new unambiguous value supersedes the previous value
+even if pinned; the new value starts its own reinforcement count and
+retention tier. Old dialogue may remain until the 24-hour expiry.
+Ambiguous preferences, multiple options and generic likes remain separate.
+This is a conservative rule-based association layer, not unrestricted
+semantic embeddings or an emotion-based importance model.
+
+Reinforcement now measures time since the last counted occurrence, not
+since the latest mention. Recall and inventory return independent copies
+and do not change counts. Forgetting a preference also removes recognised
+equivalent statement variants in stored dialogue. Existing normalised
+keys migrate lazily when a matching preference is observed; old duplicate
+counts are not added together. Historical context includes timestamps
+and explicit guidance that current corrections outrank older statements.
+
+Validation: 14 tests passed in local Python unittest, zero failures or
+skips, on files with Git blob hashes:
+- conversation_memory.py: 0b3971c81a518acff046dc63a20ebcb0ae88e0c0
+- test_conversation_memory.py: 9ccf409b348eee6d41c65fb9bbc891f6772d3e28
+
+This supersedes the v0.1 isolated test status above. Cognitive provider
+wiring, actual app deployment, full CI, arbitrary semantic paraphrases,
+multi-person memory isolation and emotional/prosodic learning remain
+unverified or unimplemented. No paid dependency added.
