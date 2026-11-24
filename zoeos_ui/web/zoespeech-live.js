@@ -57,6 +57,7 @@
     let ctx, stream, node, source, mute, timer, drainTimer;
     let stopping = false, ended = false, captureDone = false, busy = false;
     let controller = null, queue = [], endpoint = null;
+    let sequence = 0;
     function release() {
       clearTimeout(timer); clearTimeout(drainTimer);
       if (stream) stream.getTracks().forEach(track => track.stop());
@@ -90,7 +91,11 @@
         if (!response.ok || !result.ok || result.provider !== 'zoespeech_local') {
           throw new Error(result.error || 'local_transcription_failed');
         }
-        if (!ended && result.text) onText(result.text);
+        if (typeof result.text !== 'string') throw new Error('invalid_local_transcript');
+        if (!ended) {
+          const metadata = {sequence: sequence++, final: false};
+          if (result.text) onText(result.text, metadata);
+        }
       } catch (error) {
         if (!ended) finish('Live transcription stopped: ' + error.message + '. Review text already received.');
       } finally {
