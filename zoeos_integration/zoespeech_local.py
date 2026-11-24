@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import threading
-from zoeos_integration import zoespeech_speaker
+from zoeos_integration import zoespeech_speaker, zoespeech_onnx
 
 VERSION = "0.1.0"
 SAMPLE_RATE = 16000
@@ -22,11 +22,18 @@ def configuration():
     ready = (model in allowed and checkpoint.is_file() and
              importlib.util.find_spec("whisper") is not None and
              shutil.which("ffmpeg") is not None)
+    backend = os.environ.get("ZOEOS_LOCAL_SPEECH_BACKEND", "whisper")
+    if backend == "onnx":
+        directory = os.environ.get("ZOEOS_WHISPER_ONNX_DIR", "")
+        checkpoint = Path(directory).expanduser()
+        ready = zoespeech_onnx.prerequisites(directory) and shutil.which("ffmpeg") is not None
+    elif backend != "whisper":
+        ready = False
     speaker = zoespeech_speaker.configuration()
     ready = ready and (not speaker["enabled"] or speaker["configured"])
     return {"enabled": True, "configured": bool(ready), "speaker_filter": speaker, "model": model if model in allowed else None,
             "provider": "zoespeech_local", "language": "en", "version": VERSION,
-            "checkpoint": checkpoint}
+            "checkpoint": checkpoint, "backend": backend}
 
 
 def transcribe(audio):
@@ -52,11 +59,15 @@ def transcribe(audio):
         raise RuntimeError("local_whisper_busy")
     try:
         import numpy as np
-        import whisper
-        key = str(config["checkpoint"].resolve())
+        backend = config["backend"]
+        key = (backend, str(config["checkpoint"].resolve()))
         if _MODEL is None or key != _MODEL_KEY:
             # Passing an existing checkpoint path prevents model downloads at inference time.
-            _MODEL = whisper.load_model(key, device="cpu")
+            if backend == "onnx":
+                _MODEL = zoespeech_onnx.OnnxWhisper(key[1])
+            else:
+                import whisper
+                _MODEL = whisper.load_model(key[1], device="cpu")
             _MODEL_KEY = key
         pcm = np.frombuffer(decoded, dtype="<i2").astype(np.float32) / 32768.0
         result = _MODEL.transcribe(pcm, language="en", task="transcribe", fp16=False,
