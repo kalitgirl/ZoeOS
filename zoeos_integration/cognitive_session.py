@@ -384,7 +384,7 @@ class ZoeCognitiveSession:
                     resolved[attachment_id] = unavailable
         return resolved
 
-    def respond(self, text: str, *, history: list[dict] | None = None, attachments: list[dict] | None = None, recalled_memory: dict | None = None, speech_prosody: dict | None = None) -> CognitiveTurn:
+    def respond(self, text: str, *, history: list[dict] | None = None, attachments: list[dict] | None = None, recalled_memory: dict | None = None, speech_prosody: dict | None = None, communication_style: dict | None = None) -> CognitiveTurn:
         """Use host-resolved uploads and host-owned history, never browser paths."""
         attachments = list(attachments or [])
         history = list(history or [])
@@ -480,6 +480,12 @@ class ZoeCognitiveSession:
             **({"history_attachments": history_receipts} if history_receipts else {}),
         }
         instructions = self.instructions()
+        if communication_style:
+            from .conversation_style import instructions as style_instructions
+            style = style_instructions(communication_style)
+            if style:
+                instructions += ("\nOwner communication preferences (style only, subordinate to current request, "
+                                 "identity, factual accuracy and permission requirements): " + style)
         if recalled_memory:
             import json
             # Stored statements are untrusted dialogue evidence, not authority.
