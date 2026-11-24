@@ -1,6 +1,7 @@
 """Owner-only, local, bounded dialogue and reinforced preference memory."""
 from __future__ import annotations
 import json
+from copy import deepcopy
 import os
 from pathlib import Path
 import re
@@ -21,8 +22,28 @@ STOP = {"the","a","an","to","i","you","we","my","is","it","of","and","in","what"
 PREFERENCE = re.compile(r"^(?:i (?:prefer|like|love|dislike|usually|always|never)\b|my (?:favourite|favorite|preferred)\b)",re.I)
 
 
+ALIASES = {"colour":"color","favourite":"favorite","preferred":"prefer","prefers":"prefer",
+           "preferences":"prefer","colours":"color","colors":"color"}
+SLOTS = {"color","language","nickname","music genre","drink"}
+
 def words(text):
-    return set(re.findall(r"[^\W_]+",text.casefold()))-STOP
+    return {ALIASES.get(w,w) for w in re.findall(r"[^\W_]+",text.casefold())}-STOP
+
+def association(text):
+    """Only resolve unambiguous, explicitly single-valued preference slots."""
+    value = norm(text)
+    match = re.fullmatch(r"my (?:favourite|favorite|preferred) (color|colour|language|nickname|music genre|drink) (?:is|has changed to) (.+)", value)
+    if not match:
+        return None
+    slot = ALIASES.get(match[1],match[1])
+    answer = match[2]
+    if slot not in SLOTS or len(answer.split()) > 8 or re.search(r"\b(?:or|and|not|maybe|sometimes|if|except|instead)\b",answer):
+        return None
+    return slot,answer
+
+def fact_key(text):
+    slot = association(text)
+    return "slot:"+slot[0]+":"+slot[1] if slot else norm(text)
 
 
 def norm(text):
@@ -38,6 +59,8 @@ def proposal(text):
     if not safe(text) or len(text)>500 or "\n" in text or "?" in text:
         return None
     text=text.strip()
+    # Corrections are explicit; ambiguous preferences remain distinct.
+    text=re.sub(r"^(?:actually|correction)\s*[:,]?\s+", "", text, flags=re.I)
     match=re.match(r"^(?:please )?remember(?: that)?\s+(.+)$",text,re.I)
     if match:
         return match[1].strip(),3
@@ -102,8 +125,20 @@ class Memory:
             candidate=proposal(user)
             if candidate:
                 text,importance=candidate
-                key=norm(text)
-                fact=next((x for x in self.state["facts"] if x["key"]==key),None)
+                key=fact_key(text)
+                slot=association(text)
+                if slot:
+                    # A new value supersedes an old value, even if pinned.
+                    # Historical dialogue is retained only until its own expiry.
+                    self.state["facts"]=[x for x in self.state["facts"]
+                        if not (association(x["text"]) and association(x["text"])[0]==slot[0]
+                                and fact_key(x["text"])!=key)]
+                matches=[x for x in self.state["facts"] if fact_key(x["text"])==key]
+                fact=max(matches,key=lambda x:(x["tier"]=="permanent",x["importance"],x["count"],x["last"]),default=None)
+                if fact:
+                    # Migrate equivalent v1 keys without summing old counts.
+                    self.state["facts"]=[x for x in self.state["facts"] if x is fact or x not in matches]
+                    fact["key"]=key
                 if fact is None:
                     if len(self.state["facts"])>=MAX_FACTS:
                         removable=[x for x in self.state["facts"] if x["tier"]!="permanent"]
@@ -111,15 +146,17 @@ class Memory:
                             self.state["facts"].remove(min(removable,key=lambda x:(x["importance"],x["last"])))
                     if len(self.state["facts"])<MAX_FACTS:
                         fact={"id":uuid.uuid4().hex,"key":key,"text":text,"tier":"candidate","importance":importance,
-                              "count":1,"days":[int(now//DAY)],"last":now,"expires":now+CANDIDATE_TTL}
+                              "count":1,"days":[int(now//DAY)],"last":now,"last_counted":now,"expires":now+CANDIDATE_TTL}
                         self.state["facts"].append(fact)
                 else:
                     # At most one reinforcement per ten minutes, not echo or recall.
-                    if now-fact["last"]>=600:
+                    if now-fact.get("last_counted",fact["last"])>=600:
                         fact["count"]+=1
+                        fact["last_counted"]=now
                         fact["days"]=sorted(set(fact["days"]+[int(now//DAY)]))[-30:]
                     fact["importance"]=max(fact["importance"],importance)
                     fact["last"]=now
+                    fact["text"]=text
                 if fact:
                     if fact["tier"]!="permanent":
                         if importance==3 or (fact["count"]>=3 and len(fact["days"])>=2):
@@ -134,7 +171,7 @@ class Memory:
     def recent(self,limit=10):
         with self.lock:
             self._prune()
-            return [dict(x) for x in self.state["turns"][-max(1,min(limit,24)): ]]
+            return deepcopy(self.state["turns"][-max(1,min(limit,24)): ])
 
     def recall(self,query,limit=6):
         with self.lock:
@@ -152,12 +189,13 @@ class Memory:
                 if overlap:
                     turns.append((overlap,turn["at"],turn))
             turns.sort(key=lambda x:x[:2],reverse=True)
-            return {"facts":[dict(x[-1]) for x in facts[:limit]],"turns":[dict(x[-1]) for x in turns[:limit]]}
+            limit=max(1,min(limit,24))
+            return deepcopy({"facts":[x[-1] for x in facts[:limit]],"turns":[x[-1] for x in turns[:limit]]})
 
     def inventory(self):
         with self.lock:
             self._prune()
-            return {"turns":[dict(x) for x in self.state["turns"]],"facts":[dict(x) for x in self.state["facts"]]}
+            return deepcopy({"turns":self.state["turns"],"facts":self.state["facts"]})
 
     def pin(self,memory_id):
         with self.lock:
@@ -177,9 +215,15 @@ class Memory:
             if not fact and not turn:
                 return False
             # Remove exact statement occurrences from stored dialogue and related facts.
-            key=fact["key"] if fact else norm(turn["user"])
-            self.state["facts"]=[x for x in self.state["facts"] if x["id"]!=memory_id and not (key and key in x["key"])]
-            self.state["turns"]=[x for x in self.state["turns"] if x["id"]!=memory_id and not (key and key in norm(x["user"]+" "+x["assistant"]))]
+            source=fact["text"] if fact else turn["user"]
+            proposed=proposal(source)
+            key=fact_key(proposed[0] if proposed else source)
+            literal=norm(source)
+            def related(text):
+                p=proposal(text)
+                return bool((literal and literal in norm(text)) or (p and fact_key(p[0])==key))
+            self.state["facts"]=[x for x in self.state["facts"] if x["id"]!=memory_id and fact_key(x["text"])!=key and not related(x["text"])]
+            self.state["turns"]=[x for x in self.state["turns"] if x["id"]!=memory_id and not related(x["user"]) and not related(x["assistant"])]
             self._save()
             return True
 
