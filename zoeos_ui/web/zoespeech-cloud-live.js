@@ -91,7 +91,7 @@
       for (const request of requests) request.abort();
       release();
       if (cancel && sid) request('cancel', {}, true).catch(() => {});
-      onEnd(message);
+      onEnd(message, {complete: !cancel});
     }
     function cancel() { finish('Cloud live transcription cancelled.'); }
     function report(snapshot) {
