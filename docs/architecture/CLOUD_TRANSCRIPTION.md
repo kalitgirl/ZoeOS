@@ -270,3 +270,44 @@ bounded in-memory pre-roll with explicit consent.
 ```sh
 node --test tests/zoespeech_wake.test.js
 ```
+
+
+## Dedicated wake keyword backend (v0.9 candidate)
+
+The optional openWakeWord backend runs a custom binary keyword classifier
+on 16 kHz mono PCM, using 80 ms model frames and 320 ms browser packets.
+It avoids Whisper transcription during wake monitoring. Provision trusted
+compatible ONNX models before enabling:
+
+```sh
+python -m pip install openwakeword onnxruntime
+export ZOEOS_WAKE_BACKEND=keyword
+export ZOEOS_WAKE_MODELS=/private/zoespeech/wake
+export ZOEOS_WAKE_THRESHOLD=0.65
+```
+
+The directory must contain a separately trained `hey_zoe.onnx` binary
+classifier and compatible `melspectrogram.onnx` and `embedding_model.onnx`
+feature models. See https://github.com/dscripka/openWakeWord for the
+training and inference framework. No custom model weights are included.
+No runtime model downloads or automatic fallback to Whisper are intended.
+Set ZOEOS_WAKE_BACKEND=whisper to explicitly return to the older detector.
+
+The Z control starts a five-minute foreground session, with a server-side
+310-second expiry. The first 12 frames are ignored for warmup; two
+consecutive scores >= the configured threshold trigger wake. This is an
+uncalibrated decision rule, not a measured probability. A trigger opens
+the existing local conversation mode; there is no command pre-roll.
+The detector does not identify the speaker or apply the reference-speaker
+filter to wake audio. Command recognition can still use that filter.
+Only local ZoeOS host requests are used; no audio files are written.
+Session cancellation or expiry discards model audio history. Do not expose
+the local host to untrusted networks.
+
+```sh
+python -m unittest discover -s tests -p test_zoespeech_keyword.py
+node --test tests/zoespeech_keyword.test.js tests/zoespeech_wake.test.js
+```
+
+Training, measured false accept/reject rates, real-device latency and CPU
+usage, and Apple host dependency compatibility remain unverified.
