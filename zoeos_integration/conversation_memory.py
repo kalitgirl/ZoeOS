@@ -157,6 +157,8 @@ def _validate_state(state):
     memory_links.validate(state.get("links",[]))
     from . import research_memory
     research_memory.validate(state.get("research",[]),safe)
+    from . import experiment_history
+    experiment_history.validate(state.get("experiments",[]))
 
 
 class Memory:
@@ -224,9 +226,12 @@ class Memory:
         from . import research_memory
         old_research=self.state.get('research',[])
         self.state['research']=research_memory.active(old_research,now,safe)
+        from . import experiment_history
+        old_experiments=self.state.get('experiments',[])
+        self.state['experiments']=experiment_history.active(old_experiments,now)
         old_links=self.state.get('links',[])
         self.state['links']=memory_links.active(old_links,self.state['facts'])
-        if before!=(len(self.state["turns"]),len(self.state["facts"])) or old_style!=self.state['style'] or old_vocabulary!=self.state['vocabulary'] or old_links!=self.state['links'] or old_research!=self.state['research']:
+        if before!=(len(self.state["turns"]),len(self.state["facts"])) or old_style!=self.state['style'] or old_vocabulary!=self.state['vocabulary'] or old_links!=self.state['links'] or old_research!=self.state['research'] or old_experiments!=self.state['experiments']:
             self._save_or_restore(previous)
 
     def record(self,user,assistant):
@@ -320,6 +325,25 @@ class Memory:
         with self.lock:
             self._prune()
             return [term for term in vocabulary_memory.confirmed_terms(self.state.get("vocabulary",{}),self.clock()) if safe(term)]
+
+    def record_experiment(self, protocol_raw, baseline_raw, candidate_raw, *, expected_protocol_sha256):
+        from . import experiment_history
+        with self.lock:
+            self._prune()
+            old=self.state.get('experiments',[])
+            new,view=experiment_history.record(old,self.clock(),protocol_raw,baseline_raw,candidate_raw,
+                                               expected_protocol_sha256=expected_protocol_sha256)
+            if new!=old:
+                previous=self.state.copy()
+                self.state['experiments']=new
+                self._save_or_restore(previous)
+            return view
+
+    def experiment_report(self, **filters):
+        from . import experiment_history
+        with self.lock:
+            self._prune()
+            return experiment_history.report(self.state.get('experiments',[]),self.clock(),**filters)
 
     def research_command(self, argument):
         from . import research_memory
