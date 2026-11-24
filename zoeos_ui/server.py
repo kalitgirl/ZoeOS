@@ -664,6 +664,14 @@ class ZoeHandler(BaseHTTPRequestHandler):
                 return _json(self, 200, RUNTIME.event(event_type, **body))
             except (TypeError, ValueError) as exc:
                 return _json(self, 400, {"ok": False, "error": str(exc)})
+        if parsed.path == "/api/chat/cancel":
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            from zoeos_integration.chat_lifecycle import valid_request_id
+            if parsed.query or not isinstance(body,dict) or set(body)!={"request_id"} or not valid_request_id(body["request_id"]):
+                return _json(self, 400, {"ok": False, "error": "invalid_request_id"})
+            result = RUNTIME.cancel_chat(body["request_id"], owner_authorized=True)
+            return _json(self, 202 if result["ok"] else 409, result)
         if parsed.path == "/api/chat":
             message = str(body.get("message", ""))
             attachment_ids = body.get("attachment_ids", [])
@@ -696,6 +704,13 @@ class ZoeHandler(BaseHTTPRequestHandler):
                 return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to access local images with ZoeSurfaceCorrect."})
             owner_authorized = self._coding_authorized()
             kwargs = {"attachments": attachments, "owner_authorized": owner_authorized}
+            request_id = body.get("request_id")
+            if request_id is not None:
+                from zoeos_integration.chat_lifecycle import valid_request_id
+                if not valid_request_id(request_id):
+                    return _json(self, 400, {"ok":False,"error":"invalid_request_id"})
+                if owner_authorized:
+                    kwargs["request_id"] = request_id
             if owner_authorized and not attachments and _env_true("ZOEOS_SPEECH_PROSODY_MODEL_CONTEXT", False):
                 from zoeos_integration import zoespeech_prosody
                 if zoespeech_prosody.enabled():
