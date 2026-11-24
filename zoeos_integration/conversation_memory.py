@@ -12,7 +12,7 @@ import threading
 import time
 import uuid
 from .memory_salience import classify, salience
-from . import conversation_style, goal_memory, personality_profile
+from . import conversation_style, goal_memory, personality_profile, vocabulary_memory
 
 DAY = 86400
 RECENT_TTL = DAY
@@ -153,6 +153,7 @@ def _validate_state(state):
             if not _finite(score) or not 0<=score<=100:
                 raise ValueError("invalid_memory_salience")
     goal_memory.validate(state.get("goals",{}))
+    vocabulary_memory.validate(state.get("vocabulary",{}))
 
 
 class Memory:
@@ -211,11 +212,13 @@ class Memory:
         previous = self.state.copy()
         now=self.clock()
         before=(len(self.state["turns"]),len(self.state["facts"]))
+        old_vocabulary=self.state.get('vocabulary',{})
+        self.state['vocabulary']=vocabulary_memory.active(old_vocabulary,now)
         old_style=self.state.get('style',{})
         self.state['style']=conversation_style.active(old_style,now)
         self.state["turns"]=[x for x in self.state["turns"] if x["expires"]>now][-MAX_TURNS:]
         self.state["facts"]=[x for x in self.state["facts"] if x["expires"] is None or x["expires"]>now]
-        if before!=(len(self.state["turns"]),len(self.state["facts"])) or old_style!=self.state['style']:
+        if before!=(len(self.state["turns"]),len(self.state["facts"])) or old_style!=self.state['style'] or old_vocabulary!=self.state['vocabulary']:
             self._save_or_restore(previous)
 
     def record(self,user,assistant):
@@ -277,6 +280,21 @@ class Memory:
                         fact["expires"]=None if fact["tier"]=="permanent" else now+(LONG_TTL if fact["tier"]=="long" else CONTEXT_TTL if context else CANDIDATE_TTL)
             self._save_or_restore(previous)
             return True
+
+    def vocabulary_command(self, text):
+        with self.lock:
+            old=self.state.get("vocabulary",{})
+            new,message=vocabulary_memory.command(old,text,self.clock(),safe)
+            if new!=old:
+                previous=self.state.copy()
+                self.state["vocabulary"]=new
+                self._save_or_restore(previous)
+            return message
+
+    def speech_vocabulary(self):
+        with self.lock:
+            self._prune()
+            return [term for term in vocabulary_memory.confirmed_terms(self.state.get("vocabulary",{}),self.clock()) if safe(term)]
 
     def goal_command(self, text):
         with self.lock:
