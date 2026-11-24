@@ -38,6 +38,14 @@ class MemoryStorageValidationTests(unittest.TestCase):
     def test_nonfinite_values(self):
         self.reject(b'{"version":1,"turns":[],"facts":[],"extra":NaN}')
 
+    def test_numeric_and_nesting_limits(self):
+        memory=self.open()
+        memory.record('Hello','Hi')
+        state=json.loads(self.path.read_bytes())
+        state['turns'][0]['at']=10**400
+        self.reject(json.dumps(state).encode())
+        self.reject(b'['*2000+b'0'+b']'*2000)
+
     def test_duplicate_record_ids(self):
         memory=self.open()
         memory.record('Hello','Hi')
