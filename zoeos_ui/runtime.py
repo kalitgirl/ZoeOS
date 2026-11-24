@@ -4,6 +4,8 @@ from dataclasses import dataclass, asdict, field
 from datetime import datetime, timezone
 from threading import RLock
 from pathlib import Path
+import re
+from zoeos_integration.conversation_memory import RECENT_TTL
 
 from zoeos_integration.character_continuity_store import CharacterContinuityStore
 
@@ -24,7 +26,7 @@ class ZoeVisualRuntime:
     """Stateful bridge between ZoeOS cognition and the persistent avatar UI."""
 
     def __init__(self, avatar: AvatarActivityController | None = None, cognitive_session=None,
-                 attachment_stager: ChatAttachmentStager | None = None):
+                 attachment_stager: ChatAttachmentStager | None = None, memory=None, memory_model_context=False):
         self.avatar = avatar or AvatarActivityController()
         self.cognitive_session = cognitive_session
         self.attachment_stager = attachment_stager or ChatAttachmentStager()
@@ -33,6 +35,9 @@ class ZoeVisualRuntime:
         # out of the visible history. Privacy therefore lasts for this session.
         self._attachment_context_used = False
         self._lock = RLock()
+        self.memory = memory
+        self.memory_model_context = memory_model_context
+        self._memory_revision = 0
 
     def load_character_continuity(self, project_root: str | Path) -> dict:
         """Trusted-host opt-in: replay private Chronicles into the existing avatar.
@@ -53,6 +58,38 @@ class ZoeVisualRuntime:
     def attach_cognitive_session(self, session):
         self.cognitive_session = session
         return session
+
+    def has_private_context(self) -> bool:
+        return self.memory is not None or self.has_attachment_context()
+
+    def _memory_command(self, clean):
+        parts = clean.split(maxsplit=2)
+        command = parts[1].lower() if len(parts)>1 else 'recent'
+        argument = parts[2] if len(parts)>2 else ''
+        if command == 'recent':
+            rows = self.memory.recent(5)
+            message = '\n'.join(f'You: {r["user"][:500]}\nZoe: {r["assistant"][:500]}' for r in rows) or 'No unexpired conversation turns.'
+        elif command == 'list':
+            rows = self.memory.inventory()['facts']
+            message = '\n'.join(f'{r["id"]} [{r["tier"]}, repeated {r["count"]} times] {r["text"]}' for r in rows) or 'No saved preferences yet.'
+        elif command == 'recall' and argument:
+            rows = self.memory.recall(argument)
+            message = '\n'.join([f'You previously said: {r["text"]}' for r in rows['facts']] + [f'You: {r["user"][:500]}\nZoe: {r["assistant"][:500]}' for r in rows['turns']]) or 'No matching unexpired memories.'
+        elif command == 'pin' and argument:
+            message = 'Memory pinned.' if self.memory.pin(argument) else 'Memory not found.'
+        elif command == 'forget' and argument:
+            if self.memory.forget(argument):
+                self._memory_revision += 1
+                self._messages.clear()
+                message = 'Matching stored memory removed and current dialogue cleared.'
+            else:
+                message = 'Memory not found.'
+        elif command == 'clear' and argument == 'CONFIRM':
+            self.memory.clear(); self._memory_revision += 1; self._messages.clear()
+            message = 'Conversation memory and current dialogue cleared.'
+        else:
+            message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory pin ID, /memory forget ID, or /memory clear CONFIRM.'
+        return {'ok': True, 'message':message[:12000], 'avatar':self.avatar.current.to_dict(), 'memory_command':True}
 
     def has_attachment_context(self) -> bool:
         with self._lock:
@@ -95,9 +132,17 @@ class ZoeVisualRuntime:
             return {"ok": False, "error": "empty_message"}
 
         with self._lock:
-            if (attachments or self._attachment_context_used) and not owner_authorized:
+            if (attachments or self._attachment_context_used or self.memory is not None) and not owner_authorized:
                 return {"ok": False, "error": "owner_session_required",
                         "message": "Open ZoeOS using its owner-session launch link to access this private conversation."}
+            if self.memory is not None and re.match(r'^/memory(?:\s|$)',clean,re.I):
+                if attachments:
+                    return {'ok':False,'error':'memory_command_no_attachments','message':'Remove attachments before managing memory.'}
+                return self._memory_command(clean)
+            memory_revision = self._memory_revision
+            if self.memory is not None:
+                cutoff = self.memory.clock()-RECENT_TTL
+                self._messages = [m for m in self._messages if datetime.fromisoformat(m.at).timestamp()>cutoff]
             if attachments:
                 self._attachment_context_used = True
             references = [
@@ -106,17 +151,37 @@ class ZoeVisualRuntime:
             ]
             self._messages.append(RuntimeMessage("user", clean, self._now(), references))
             history = [asdict(message) for message in self._messages[-24:]]
+            recalled = None
+            if self.memory is not None and self.memory_model_context and not self._attachment_context_used:
+                recent = self.memory.recent(8)
+                existing = {(m['role'],m['content']) for m in history}
+                prior = []
+                for row in recent:
+                    for role,key in [('user','user'),('zoe','assistant')]:
+                        if (role,row[key]) not in existing:
+                            prior.append({'role':role,'content':row[key]})
+                history = (prior+history)[-23:]
+                recalled = self.memory.recall(clean)
 
         if self.cognitive_session is not None:
             # Long model/video calls must not hold the avatar's state lock.
             kwargs = {"history": history}
             if attachments:
                 kwargs["attachments"] = attachments
+            if recalled is not None:
+                kwargs['recalled_memory'] = recalled
             turn = self.cognitive_session.respond(clean, **kwargs)
             with self._lock:
                 response = turn.message or "I’m here."
                 self.avatar.on_event(turn.event or "nod", emotion=turn.emotion or "calm")
-                self._messages.append(RuntimeMessage("zoe", response, self._now()))
+                if memory_revision == self._memory_revision:
+                    self._messages.append(RuntimeMessage("zoe", response, self._now()))
+                    self._messages = self._messages[-96:]
+                    if self.memory is not None and not self._attachment_context_used and turn.ok and not turn.skill_id:
+                        try:
+                            self.memory.record(clean,response)
+                        except (OSError,ValueError):
+                            pass  # Storage failure must not turn a successful reply into a retry.
                 return {
                     "ok": bool(turn.ok),
                     "message": response,
