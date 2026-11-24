@@ -24,6 +24,17 @@ class JobController:
         self._jobs[job.id] = job
         return job
 
+    def restore(self, job_id: str, request: AnimationRequest) -> Job:
+        """Restore a planning snapshot without replacing a live job."""
+        if job_id in self._jobs:
+            existing = self._jobs[job_id]
+            if existing.request != request:
+                raise ValueError("Conflicting persistent job ID")
+            return existing
+        job = Job(job_id, request)
+        self._jobs[job_id] = job
+        return job
+
     def get(self, job_id: str) -> Job:
         return self._jobs[job_id]
 
