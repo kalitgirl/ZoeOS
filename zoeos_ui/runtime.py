@@ -97,6 +97,29 @@ class ZoeVisualRuntime:
         return personality_profile.profile(self._personality_mode,
                                            preferences=self._personality_preferences)
 
+    def apply_facial_expression(self, expression, *, intensity=0.5, viseme="sil", owner_authorized=False):
+        """Publish renderer-neutral facial cues to the existing avatar state."""
+        if owner_authorized is not True:
+            return None
+        from zoeos_integration.facial_expression import expression_cue
+        cue = expression_cue(expression, intensity=intensity, viseme=viseme)
+        with self._lock:
+            current = self.avatar.current
+            metadata = {**current.metadata, "facial_cues": cue.__dict__}
+            self.avatar._replace(emotion=expression, intensity=intensity, metadata=metadata)
+            return cue
+
+    def set_avatar_blink(self, *, closed=False, owner_authorized=False):
+        if owner_authorized is not True:
+            return None
+        from zoeos_integration.facial_expression import blink_cue
+        cue = blink_cue(closed=closed)
+        with self._lock:
+            current = self.avatar.current
+            metadata = {**current.metadata, "blink": cue}
+            self.avatar._replace(metadata=metadata)
+            return cue
+
     def apply_personality_motion(self, *, activity="idle", context="everyday", owner_authorized=False):
         """Apply deterministic, renderer-neutral personality cues to the existing avatar."""
         if owner_authorized is not True:
