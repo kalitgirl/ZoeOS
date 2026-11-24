@@ -559,9 +559,18 @@ class ZoeCognitiveSession:
                 instructions += ("\nHistorical task outcomes are advisory only, not current readiness or proof of completion. "
                                  "Use repeated issues to suggest checks, and reported successes only as past experience. "
                                  "Never retry a pending task automatically or alter permissions, code, identity or execution policy from these records.")
+        from .response_assessment import assess, review_message, GUIDANCE
+        instructions += "\n" + GUIDANCE
         reply = self.transport.generate(context, instructions=instructions)
         if reply.ok:
-            message = correct_creator_attribution(reply.text)
+            original = correct_creator_attribution(reply.text) if isinstance(reply.text,str) else ""
+            assessment = assess(original, objective_context if not attachments and not historical else None)
+            message = review_message(original, assessment)
+            if "empty_response" in assessment["issues"]:
+                return CognitiveTurn(False, message, "concerned", "calm",
+                                     provider=reply.provider, model=reply.model,
+                                     provider_error="empty_model_reply",
+                                     metadata={"response_assessment":assessment, **attachment_metadata})
             return CognitiveTurn(
                 True,
                 message,
@@ -573,7 +582,8 @@ class ZoeCognitiveSession:
                     "response_id": reply.response_id,
                     "usage": reply.usage,
                     "metrics": reply.metrics,
-                    "identity_attribution_corrected": message != reply.text,
+                    "identity_attribution_corrected": original != reply.text,
+                    "response_assessment": assessment,
                     **attachment_metadata,
                 },
             )
