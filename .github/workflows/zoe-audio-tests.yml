@@ -31,7 +31,7 @@ jobs:
       - name: Compile modules
         run: python -m compileall -q Zoeanimation/adapters/ltx2
       - name: Run synthetic duplex regressions
-        run: python Zoeanimation/run_audio_tests.py --report audio-test-results.json
+        run: python -m Zoeanimation.run_audio_tests --report audio-test-results.json
       - name: Upload test report even on failures
         if: always()
         uses: actions/upload-artifact@v4
