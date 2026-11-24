@@ -630,7 +630,15 @@ class ZoeHandler(BaseHTTPRequestHandler):
                 return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to access Evolution's recorded history."})
             if COGNITIVE._detect_skill(normalize_chat_text(message)) == "surfacecorrect" and not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to access local images with ZoeSurfaceCorrect."})
-            result = RUNTIME.chat(message, attachments=attachments, owner_authorized=self._coding_authorized())
+            owner_authorized = self._coding_authorized()
+            kwargs = {"attachments": attachments, "owner_authorized": owner_authorized}
+            if owner_authorized and not attachments and _env_true("ZOEOS_SPEECH_PROSODY_MODEL_CONTEXT", False):
+                from zoeos_integration import zoespeech_prosody
+                if zoespeech_prosody.enabled():
+                    descriptor = zoespeech_prosody.validated(body.get("speech_prosody"))
+                    if descriptor is not None:
+                        kwargs["speech_prosody"] = descriptor
+            result = RUNTIME.chat(message, **kwargs)
             if result.get("error") == "owner_session_required":
                 return _json(self, 401, result)
             if result.get("skill_id") == "animation" and not result.get("ok"):
