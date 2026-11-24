@@ -68,6 +68,7 @@ let eventRevision = 0;
 let speechRevision = 0;
 let speechActive = false;
 let pendingProsody = null;
+let liveDraftRevision = 0;
 let pendingChats = 0;
 let activeChatRequest = null;
 const listeningKey = 'zoespeech.listening.v1';
@@ -547,7 +548,7 @@ form.addEventListener('submit', (event) => {
   sendMessage(input.value);
 });
 
-input.addEventListener('input', () => { pendingProsody = null; });
+input.addEventListener('input', event => { pendingProsody = null; if (event.isTrusted) ++liveDraftRevision; });
 input.addEventListener('focus', () => {
   holdAttention('input', true);
 });
@@ -894,36 +895,41 @@ async function startMicrophone() {
       const startup = new AbortController();
       ownedStartup = startup;
       liveStartup = startup;
-      const cleanStart = !input.value.trim();
-      let turnText = '', untouched = cleanStart, finalProsody = null;
+      const transcript = new window.ZoeSpeechTranscript.Transcript(input.value);
+      const initialDraftRevision = liveDraftRevision;
+      let finalProsody = null;
       const session = await liveEngine.start({
         signal: startup.signal,
         autoEndpoint: !!conversation?.active,
         profile: {...listeningSettings},
         onText(text, metadata) {
           if (generation !== liveGeneration) return;
-          finalProsody = !config.cloud_live ? metadata?.prosody || null : null;
-          if (input.value !== turnText) untouched = false;
-          turnText = turnText ? turnText + ' ' + text : text;
-          input.value = input.value ? input.value + ' ' + text : text;
-          input.dispatchEvent(new Event('input', {bubbles: true}));
+          const before = transcript.next;
+          const view = transcript.append(text, metadata, input.value);
+          if (transcript.next !== before) finalProsody = !config.cloud_live && text.trim() && !view.review ? metadata?.prosody || null : null;
+          if (input.value !== view.draft) {
+            input.value = view.draft;
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+          }
         },
         onStatus(message) { if (generation === liveGeneration) showBubble(message); },
         onEnd(message, outcome) {
           if (generation !== liveGeneration) return;
           ++liveGeneration; liveSession = null; finishListening();
           micBtn.title = 'Start live transcription';
+          const assembled = transcript.finish(outcome, input.value);
+          const unedited = initialDraftRevision === liveDraftRevision;
           const confirmed = window.ZoeSpeechConversation?.confirmedTurn({
-            text: turnText, draft: input.value, complete: outcome?.complete === true,
+            text: assembled.text, draft: input.value, complete: assembled.voiceConfirm,
             enabled: voiceConfirmEnabled && !!conversation?.active && !pendingChats && !speechActive && !document.hidden,
-            cleanStart: cleanStart && untouched, hasAttachments: !!window.ZoeChatAttachments?.count()
+            cleanStart: unedited && assembled.untouched, hasAttachments: !!window.ZoeChatAttachments?.count()
           });
-          if (outcome?.complete === true && cleanStart && untouched && input.value === turnText && finalProsody && !window.ZoeChatAttachments?.count()) {
-            pendingProsody = {text:(confirmed || turnText).trim(),value:finalProsody,at:Date.now()};
+          if (assembled.trusted && unedited && finalProsody && !window.ZoeChatAttachments?.count()) {
+            pendingProsody = {text:(confirmed || assembled.text).trim(),value:finalProsody,at:Date.now()};
           }
           if (confirmed) { input.value = confirmed; sendMessage(confirmed); }
           else if (conversation?.active && outcome?.complete !== true) conversation.disable(message || 'Conversation paused: live recognition failed.');
-          else showBubble(message);
+          else showBubble(assembled.review ? 'Some recognition windows need review. Check the draft before sending.' : message);
         }
       });
       if (startup.signal.aborted || generation !== liveGeneration) { session.cancel(); return; }
