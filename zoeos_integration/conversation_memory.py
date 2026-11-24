@@ -125,7 +125,15 @@ class Memory:
         finally:
             Path(name).unlink(missing_ok=True)
 
+    def _save_or_restore(self, previous):
+        try:
+            self._save()
+        except (OSError, ValueError):
+            self.state = previous
+            raise
+
     def _prune(self):
+        previous = self.state.copy()
         now=self.clock()
         before=(len(self.state["turns"]),len(self.state["facts"]))
         old_style=self.state.get('style',{})
@@ -133,7 +141,7 @@ class Memory:
         self.state["turns"]=[x for x in self.state["turns"] if x["expires"]>now][-MAX_TURNS:]
         self.state["facts"]=[x for x in self.state["facts"] if x["expires"] is None or x["expires"]>now]
         if before!=(len(self.state["turns"]),len(self.state["facts"])) or old_style!=self.state['style']:
-            self._save()
+            self._save_or_restore(previous)
 
     def record(self,user,assistant):
         """Store a completed dialogue pair, never treat Zoe's own claims as facts."""
@@ -141,6 +149,7 @@ class Memory:
             return False
         with self.lock:
             self._prune()
+            previous=deepcopy(self.state)
             now=self.clock()
             turn={"id":uuid.uuid4().hex,"user":user,"assistant":assistant,"at":now,"expires":now+RECENT_TTL}
             self.state["turns"].append(turn)
@@ -191,7 +200,7 @@ class Memory:
                                 and len(fact["days"])>=3 and PREFERENCE.match(text)):
                             fact["tier"]="permanent"
                         fact["expires"]=None if fact["tier"]=="permanent" else now+(LONG_TTL if fact["tier"]=="long" else CONTEXT_TTL if context else CANDIDATE_TTL)
-            self._save()
+            self._save_or_restore(previous)
             return True
 
     def goal_command(self, text):
@@ -239,19 +248,23 @@ class Memory:
     def set_style(self,axis,value,*,explicit=False):
         with self.lock:
             self._prune()
+            previous=self.state.copy()
             self.state['style']=conversation_style.observe(self.state.get('style',{}),axis,value,self.clock(),explicit=explicit)
-            self._save()
+            self._save_or_restore(previous)
 
     def reset_style(self,axis=None):
         if axis is not None and axis not in conversation_style.VALUES:
             raise ValueError('invalid_style_axis')
         with self.lock:
             self._prune()
+            previous=self.state.copy()
+            style=dict(self.state.get('style',{}))
             if axis is None:
-                self.state['style']={}
+                style={}
             else:
-                self.state['style'].pop(axis,None)
-            self._save()
+                style.pop(axis,None)
+            self.state['style']=style
+            self._save_or_restore(previous)
 
     def recent(self,limit=10):
         with self.lock:
@@ -288,8 +301,9 @@ class Memory:
             fact=next((x for x in self.state["facts"] if x["id"]==memory_id),None)
             if fact is None:
                 return False
+            previous=deepcopy(self.state)
             fact.update(tier="permanent",expires=None)
-            self._save()
+            self._save_or_restore(previous)
             return True
 
     def forget(self,memory_id):
@@ -300,6 +314,7 @@ class Memory:
             if not fact and not turn:
                 return False
             # Remove exact statement occurrences from stored dialogue and related facts.
+            previous=self.state.copy()
             source=fact["text"] if fact else turn["user"]
             proposed=proposal(source)
             key=fact_key(proposed[0] if proposed else source)
@@ -309,10 +324,11 @@ class Memory:
                 return bool((literal and literal in norm(text)) or (p and fact_key(p[0])==key))
             self.state["facts"]=[x for x in self.state["facts"] if x["id"]!=memory_id and fact_key(x["text"])!=key and not related(x["text"])]
             self.state["turns"]=[x for x in self.state["turns"] if x["id"]!=memory_id and not related(x["user"]) and not related(x["assistant"])]
-            self._save()
+            self._save_or_restore(previous)
             return True
 
     def clear(self):
         with self.lock:
+            previous=self.state
             self.state={"version":1,"turns":[],"facts":[]}
-            self._save()
+            self._save_or_restore(previous)
