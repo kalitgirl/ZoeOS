@@ -330,6 +330,7 @@ class ZoeVisualRuntime:
             style = None
             personality = None
             working_context = None
+            objective_context = None
             if self.memory is not None and self.memory_model_context and not self._attachment_context_used:
                 recent = self.memory.recent(8)
                 existing = {(m['role'],m['content']) for m in history}
@@ -341,6 +342,8 @@ class ZoeVisualRuntime:
                 history = (prior+history)[-23:]
                 working_context = self._working_memory.context(clean) if owner_authorized else None
                 recalled = self._recall_memory(working_context['title'] if working_context else clean)
+                if owner_authorized:
+                    objective_context = self.memory.objective_context(clean, focus=working_context, experience=experience_context)
                 style = {axis:row['value'] for axis,row in self.memory.style().items()}
                 personality = personality_profile.profile(self.memory.personality_mode(),self.avatar.personality_traits(),style)
                 style = personality['style']
@@ -360,7 +363,9 @@ class ZoeVisualRuntime:
                 kwargs['working_context'] = working_context
             if owner_authorized and speech_prosody is not None and not attachments and not self._attachment_context_used:
                 kwargs['speech_prosody'] = speech_prosody
-            if owner_authorized and experience_context and not attachments and not self._attachment_context_used:
+            if objective_context:
+                kwargs['objective_context'] = objective_context
+            if owner_authorized and experience_context and not objective_context and not attachments and not self._attachment_context_used:
                 kwargs['experience_context'] = experience_context
             with self._lock:
                 if self._chat_gate.cancelled():
