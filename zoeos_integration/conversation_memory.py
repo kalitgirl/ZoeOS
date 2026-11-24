@@ -155,6 +155,8 @@ def _validate_state(state):
     goal_memory.validate(state.get("goals",{}))
     vocabulary_memory.validate(state.get("vocabulary",{}))
     memory_links.validate(state.get("links",[]))
+    from . import research_memory
+    research_memory.validate(state.get("research",[]),safe)
 
 
 class Memory:
@@ -219,9 +221,12 @@ class Memory:
         self.state['style']=conversation_style.active(old_style,now)
         self.state["turns"]=[x for x in self.state["turns"] if x["expires"]>now][-MAX_TURNS:]
         self.state["facts"]=[x for x in self.state["facts"] if x["expires"] is None or x["expires"]>now]
+        from . import research_memory
+        old_research=self.state.get('research',[])
+        self.state['research']=research_memory.active(old_research,now,safe)
         old_links=self.state.get('links',[])
         self.state['links']=memory_links.active(old_links,self.state['facts'])
-        if before!=(len(self.state["turns"]),len(self.state["facts"])) or old_style!=self.state['style'] or old_vocabulary!=self.state['vocabulary'] or old_links!=self.state['links']:
+        if before!=(len(self.state["turns"]),len(self.state["facts"])) or old_style!=self.state['style'] or old_vocabulary!=self.state['vocabulary'] or old_links!=self.state['links'] or old_research!=self.state['research']:
             self._save_or_restore(previous)
 
     def record(self,user,assistant):
@@ -315,6 +320,24 @@ class Memory:
         with self.lock:
             self._prune()
             return [term for term in vocabulary_memory.confirmed_terms(self.state.get("vocabulary",{}),self.clock()) if safe(term)]
+
+    def research_command(self, argument):
+        from . import research_memory
+        with self.lock:
+            self._prune()
+            old=self.state.get('research',[])
+            new,message=research_memory.command(old,argument,self.clock(),safe)
+            if new!=old:
+                previous=self.state.copy()
+                self.state['research']=new
+                self._save_or_restore(previous)
+            return message
+
+    def research_report(self, claim=None):
+        from . import research_memory
+        with self.lock:
+            self._prune()
+            return research_memory.report(self.state.get('research',[]),self.clock(),safe,claim)
 
     def objective_context(self, query, *, focus=None, experience=None):
         from .contextual_reasoning import select
