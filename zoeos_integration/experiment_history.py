@@ -62,3 +62,41 @@ def report(rows,now,*,suite=None,baseline=None,candidate=None):
             'repeat_warning':bool(suite and baseline and candidate and failures),
             'measurements_independently_verified':False,'promotion_authorized':False,
             'execution_authorized':False,'advisory_only':True}
+
+
+def main(argv=None):
+    import argparse
+    import json
+    from pathlib import Path
+    from .controlled_experiment import MAX_BYTES
+    from .conversation_memory import Memory
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--memory-dir',required=True)
+    sub=parser.add_subparsers(dest='command',required=True)
+    add=sub.add_parser('record')
+    for flag in ('protocol','baseline','candidate','protocol-sha256'):
+        add.add_argument('--'+flag,required=True)
+    show=sub.add_parser('report')
+    for flag in ('suite','baseline','candidate'):
+        show.add_argument('--'+flag)
+    args=parser.parse_args(argv)
+    def load(path):
+        with open(path,'rb') as handle:
+            return handle.read(MAX_BYTES+1)
+    try:
+        root=Path(args.memory_dir).expanduser()
+        if not (root/'conversation_memory.json').is_file():
+            raise ValueError('existing_memory_required')
+        memory=Memory(root)
+        if args.command=='record':
+            result=memory.record_experiment(load(args.protocol),load(args.baseline),load(args.candidate),
+                                            expected_protocol_sha256=args.protocol_sha256)
+        else:
+            result=memory.experiment_report(suite=args.suite,baseline=args.baseline,candidate=args.candidate)
+    except (OSError,ValueError):
+        parser.error('invalid or unavailable comparison history input')
+    print(json.dumps(result,indent=2,allow_nan=False))
+
+
+if __name__=='__main__':
+    main()
