@@ -9,8 +9,13 @@ def hybrid_recall(memory, query, *, encoder=None, limit=6):
         raise ValueError("invalid_query")
     lexical = memory.recall(query, limit=24)
     scores = {}
+    evidence = {}
     def add(kind, record, rank, weight):
         key = (kind, record["id"])
+        if key in evidence and evidence[key] != record:
+            evidence[key] = None
+            return
+        evidence[key] = record
         scores[key] = scores.get(key, 0.0) + weight / (20 + rank)
     for kind, records in (("fact", lexical["facts"]), ("turn", lexical["turns"])):
         for rank, record in enumerate(records, 1):
@@ -27,7 +32,7 @@ def hybrid_recall(memory, query, *, encoder=None, limit=6):
     active = memory.inventory()
     records = {(kind, r["id"]): r for kind, entries in
                (("fact", active["facts"]), ("turn", active["turns"])) for r in entries}
-    keys = sorted((k for k in scores if k in records),
+    keys = sorted((k for k in scores if k in records and records[k] == evidence[k]),
                   key=lambda k: (-scores[k], k))
     return {"semantic_status": status, "results": [
         {"kind": k[0], "record": records[k], "rank_score": scores[k]}
