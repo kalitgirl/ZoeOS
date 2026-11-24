@@ -43,9 +43,9 @@
         });
         if (!this.active || generation !== this.generation) {session.cancel(); return;}
         this.session = session;
-        this.onState(true,'Listening locally for “Hey Zoe”. Wake listening expires after 60 seconds.');
+        this.onState(true,'Listening locally for “Hey Zoe”. Wake listening is time-limited.');
       } catch (_) {
-        if (this.active && generation === this.generation) this.stop('Wake listening unavailable. Check local Whisper and microphone permissions.');
+        if (this.active && generation === this.generation) this.stop('Wake listening unavailable. Check the selected local wake engine and microphone permissions.');
       }
     }
   }
