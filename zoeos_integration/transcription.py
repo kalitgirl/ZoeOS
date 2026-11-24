@@ -1,4 +1,6 @@
 """Opt-in, server-side OpenAI file transcription (no audio persistence)."""
+import io
+import wave
 import json
 import os
 import uuid
@@ -37,7 +39,7 @@ def configuration():
     provider = os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "cloud").lower()
     if provider == "local":
         local = zoespeech_local.configuration()
-        return {**{k: v for k, v in local.items() if k != "checkpoint"}, "max_bytes": MAX_AUDIO_BYTES}
+        return {**{k: v for k, v in local.items() if k != "checkpoint"}, "max_bytes": MAX_AUDIO_BYTES, "live": os.environ.get("ZOEOS_LOCAL_LIVE", "1") != "0"}
     if provider not in {"cloud", "browser"}:
         return {"enabled": True, "configured": False, "provider": "invalid",
                 "model": None, "language": "en", "max_bytes": MAX_AUDIO_BYTES}
@@ -97,3 +99,24 @@ def transcribe(audio, content_type, *, opener=None):
     except (URLError, TimeoutError, OSError, ValueError):
         raise TranscriptionError("transcription_provider_unavailable", 502) from None
     return {"ok": True, "text": result["text"].strip(), "model": config["model"], "provider": "openai"}
+
+def transcribe_local_window(audio):
+    """Validate a standalone mono PCM window; never route to the cloud."""
+    config = configuration()
+    if config.get("provider") != "zoespeech_local" or not config.get("configured"):
+        raise TranscriptionError("local_live_not_configured", 503)
+    try:
+        with wave.open(io.BytesIO(audio), "rb") as source:
+            rate, frames = source.getframerate(), source.getnframes()
+            if (source.getnchannels() != 1 or source.getsampwidth() != 2
+                    or not 8000 <= rate <= 192000 or not 0 < frames <= 4 * rate
+                    or len(source.readframes(frames)) != frames * 2):
+                raise ValueError("invalid_live_pcm")
+    except (wave.Error, EOFError, ValueError):
+        raise TranscriptionError("invalid_live_pcm", 400) from None
+    try:
+        return zoespeech_local.transcribe(audio)
+    except RuntimeError as exc:
+        code = str(exc)
+        status = 409 if code == "local_whisper_busy" else 503
+        raise TranscriptionError(code, status) from None
