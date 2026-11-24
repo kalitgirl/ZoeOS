@@ -157,3 +157,21 @@ node --test tests/zoespeech_conversation.test.js tests/zoespeech_live.test.js
 ```
 Physical-device permissions, autoplay, and repeated turn latency still require
 acceptance testing. No speech is saved or used for training by this controller.
+
+
+## Voice-confirmed send (v0.5 candidate)
+
+Enable conversation mode, then separately enable the checkmark beside the
+microphone. Say a complete request ending with "Zoe send", for example
+"What is the weather, Zoe send." Only a successful final recognition turn
+with this exact terminal cue and an unchanged, initially empty draft can
+submit through the ordinary ChatBox. Attachments and slash commands remain
+manual. Cancellation, partial recognition, errors, and changed drafts are
+not submitted automatically. Disabling conversation or hiding the page
+clears the voice-confirmation opt-in. Existing skill permission and approval
+requirements remain in force.
+
+The microphone is closed during generated speech. The microphone button
+can interrupt playback, but acoustic interruption and simultaneous capture
+remain future work; do not describe this as full duplex. Recognition errors
+can still misinterpret a cue, so this mode is optional and off by default.
