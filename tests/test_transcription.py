@@ -57,7 +57,8 @@ class TranscriptionTests(unittest.TestCase):
             self.assertEqual(provider.request.full_url, t.ENDPOINT)
             self.assertEqual(provider.request.get_header("Authorization"), "Bearer test-only")
             self.assertIn(model.encode(), provider.request.data)
-            self.assertIn(b'name="language"\r\n\r\nen', provider.request.data)
+            language = b"languages[]" if model == "gpt-transcribe" else b"language"
+            self.assertIn(b'name="' + language + b'"\r\n\r\nen', provider.request.data)
             self.assertIn(b'filename="recording.webm"', provider.request.data)
             self.assertIn(b"example bytes", provider.request.data)
 
@@ -77,6 +78,25 @@ class TranscriptionTests(unittest.TestCase):
             t.transcribe(b"x", "audio/mp4", opener=FakeOpener(error=error))
         self.assertEqual(str(caught.exception), "provider_rate_limited")
         self.assertEqual(caught.exception.status, 429)
+
+    def test_local_route_never_calls_cloud(self):
+        os.environ["ZOEOS_TRANSCRIPTION_PROVIDER"] = "local"
+        os.environ.pop("OPENAI_API_KEY")
+        local = {"enabled": True, "configured": True, "provider": "zoespeech_local",
+                 "model": "base.en", "language": "en", "checkpoint": "/private/weights"}
+        result = {"ok": True, "text": "Hello Zoe", "provider": "zoespeech_local"}
+        with patch.object(t.zoespeech_local, "configuration", return_value=local), \
+             patch.object(t.zoespeech_local, "transcribe", return_value=result) as run:
+            self.assertNotIn("checkpoint", t.configuration())
+            self.assertEqual(t.transcribe(b"audio", "audio/wav", opener=FakeOpener()), result)
+            run.assert_called_once_with(b"audio")
+
+    def test_local_not_ready_never_falls_back_to_cloud(self):
+        os.environ["ZOEOS_TRANSCRIPTION_PROVIDER"] = "local"
+        with patch.object(t.zoespeech_local, "configuration",
+                          return_value={"enabled": True, "configured": False, "provider": "zoespeech_local"}):
+            with self.assertRaises(t.TranscriptionError):
+                t.transcribe(b"audio", "audio/wav", opener=FakeOpener())
 
     def test_bad_response(self):
         for payload in (b'not json', b'{"text":123}', b'[]'):
