@@ -97,7 +97,7 @@ class ZoeVisualRuntime:
                 message = 'Memory not found.'
         elif command == 'clear' and argument == 'CONFIRM':
             (self.memory_controller or self.memory).clear(); self._memory_revision += 1; self._messages.clear()
-            message = 'Conversation memory, objectives, communication preferences, presentation mode and current dialogue cleared.'
+            message = 'Conversation memory, objectives, communication preferences, vocabulary, presentation mode and current dialogue cleared.'
         else:
             message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory pin ID, /memory forget ID, or /memory clear CONFIRM.'
         return {'ok': True, 'message':message[:12000], 'avatar':self.avatar.current.to_dict(), 'memory_command':True}
@@ -183,6 +183,16 @@ class ZoeVisualRuntime:
             if (attachments or self._attachment_context_used or self.memory is not None) and not owner_authorized:
                 return {"ok": False, "error": "owner_session_required",
                         "message": "Open ZoeOS using its owner-session launch link to access this private conversation."}
+            if re.match(r'^/vocab(?:\s|$)',clean,re.I):
+                if not owner_authorized:
+                    return {'ok':False,'error':'owner_session_required','message':'Owner authorization is required.'}
+                if self.memory is None or attachments:
+                    return {'ok':False,'message':'Enable local memory and remove attachments to manage vocabulary.','memory_command':True}
+                try:
+                    message=self.memory.vocabulary_command(clean)
+                except (OSError,ValueError):
+                    return {'ok':False,'message':'Vocabulary operation rejected or storage unavailable. No update confirmed.','memory_command':True}
+                return {'ok':True,'message':message,'memory_command':True,'avatar':self.avatar.current.to_dict()}
             if re.match(r'^/personality(?:\s|$)',clean,re.I):
                 if not owner_authorized:
                     return {'ok':False,'error':'owner_session_required','message':'Owner authorization is required.'}
