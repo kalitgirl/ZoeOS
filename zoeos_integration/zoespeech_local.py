@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import threading
-from zoeos_integration import zoespeech_speaker, zoespeech_onnx
+from zoeos_integration import zoespeech_speaker, zoespeech_onnx, zoespeech_prosody
 
 VERSION = "0.1.0"
 SAMPLE_RATE = 16000
@@ -36,7 +36,7 @@ def configuration():
             "checkpoint": checkpoint, "backend": backend}
 
 
-def transcribe(audio):
+def transcribe(audio, *, include_prosody=False):
     global _MODEL, _MODEL_KEY
     config = configuration()
     if not config["configured"]:
@@ -74,8 +74,14 @@ def transcribe(audio):
                                    condition_on_previous_text=False)
         if not isinstance(result, dict) or not isinstance(result.get("text"), str):
             raise RuntimeError("local_whisper_invalid_response")
-        return {"ok": True, "text": result["text"].strip(), "model": config["model"],
-                "provider": "zoespeech_local", "version": VERSION}
+        response = {"ok": True, "text": result["text"].strip(), "model": config["model"],
+                    "provider": "zoespeech_local", "version": VERSION}
+        if include_prosody and zoespeech_prosody.enabled() and response["text"]:
+            try:
+                response["prosody"] = zoespeech_prosody.analyse(decoded,response["text"])
+            except Exception:
+                pass  # Optional descriptors must never break a transcript.
+        return response
     except Exception:
         raise RuntimeError("local_whisper_inference_failed") from None
     finally:
