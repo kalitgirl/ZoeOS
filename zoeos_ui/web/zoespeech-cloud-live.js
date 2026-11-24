@@ -30,26 +30,8 @@
     };
   }
 
-  // Conservative client endpoint detector; provider does not implement server VAD.
-  class EndpointDetector {
-    constructor(rate) {
-      if (!Number.isFinite(rate) || rate <= 0) throw new Error('invalid_sample_rate');
-      this.rate = rate; this.voiced = 0; this.silent = 0; this.seenVoice = false;
-    }
-    push(samples) {
-      if (!samples.length) return false;
-      let energy = 0;
-      for (const sample of samples) energy += Number.isFinite(sample) ? sample * sample : 0;
-      if (energy / samples.length >= 0.000064) {
-        this.voiced += samples.length; this.silent = 0;
-        if (this.voiced >= this.rate * 0.20) this.seenVoice = true;
-      } else {
-        this.silent += samples.length;
-        if (!this.seenVoice && this.silent >= this.rate * 0.25) this.voiced = 0;
-      }
-      return this.seenVoice && this.silent >= this.rate * 1.2;
-    }
-  }
+  const {EndpointDetector} = typeof module !== 'undefined' && module.exports
+    ? require('./zoespeech-endpoint.js') : root.ZoeSpeechEndpoint;
 
   async function start({onText, onStatus, onEnd, signal}) {
     const Audio = root.AudioContext || root.webkitAudioContext;
@@ -84,14 +66,14 @@
       if (mute) mute.disconnect();
       if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
     }
-    function finish(message, cancel = true) {
+    function finish(message, shouldCancel = true) {
       if (ended) return;
       ended = true; queue = []; clearInterval(interval);
       signal?.removeEventListener('abort', cancel);
       for (const request of requests) request.abort();
       release();
-      if (cancel && sid) request('cancel', {}, true).catch(() => {});
-      onEnd(message, {complete: !cancel});
+      if (shouldCancel && sid) request('cancel', {}, true).catch(() => {});
+      onEnd(message, {complete: !shouldCancel});
     }
     function cancel() { finish('Cloud live transcription cancelled.'); }
     function report(snapshot) {
@@ -169,7 +151,7 @@
       if (!state.ready || state.error || state.closed) throw new Error(state.error || 'cloud_live_session_not_ready');
       if (ended) throw new Error('cancelled');
       encoder = pcmEncoder(ctx.sampleRate, enqueue);
-      endpoint = new EndpointDetector(ctx.sampleRate);
+      endpoint = new EndpointDetector(ctx.sampleRate, {adaptive:true});
       source = ctx.createMediaStreamSource(stream);
       node = new AudioWorkletNode(ctx, 'zoespeech-capture');
       mute = ctx.createGain(); mute.gain.value = 0;
