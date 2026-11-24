@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, asdict, field
 from datetime import datetime, timezone
 from threading import RLock
+from contextlib import contextmanager
 from pathlib import Path
 import re
 from zoeos_integration.conversation_memory import RECENT_TTL
@@ -71,6 +72,11 @@ class ZoeVisualRuntime:
 
     def report_activity(self, source, active, *, owner_authorized=False):
         return self.activity_bus.report(source, active, owner_authorized=owner_authorized)
+
+    @contextmanager
+    def activity_scope(self, source, *, owner_authorized=False):
+        with self.activity_bus.activity_scope(source, owner_authorized=owner_authorized):
+            yield
 
     def prepare_idle_memory(self, *, owner_authorized=False, microphone_active=None,
                             speech_active=None, task_active=None):
