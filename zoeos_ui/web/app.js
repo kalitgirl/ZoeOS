@@ -616,8 +616,10 @@ function releaseRecordingStream() {
   recordingStream = null;
 }
 async function beginCloudRecording(config) {
+  const local = config.provider === 'zoespeech_local';
+  const engine = local ? 'ZoeSpeech Local' : 'OpenAI';
   if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showBubble('Cloud transcription requires microphone recording support in this browser.');
+    showBubble('Transcription requires microphone recording support in this browser.');
     return;
   }
   recordingCancelled = false;
@@ -639,7 +641,7 @@ async function beginCloudRecording(config) {
     if (bytes > config.max_bytes) {
       recordingCancelled = true;
       if (recorder.state !== 'inactive') recorder.stop();
-      showBubble('Recording exceeded the cloud transcription size limit.');
+      showBubble('Recording exceeded the transcription size limit.');
       return;
     }
     chunks.push(event.data);
@@ -663,7 +665,7 @@ async function beginCloudRecording(config) {
         showBubble('No audio recorded. Please try again.');
         return;
       }
-      showBubble('Transcribing recording with OpenAI…');
+      showBubble('Transcribing recording with ' + engine + '…');
       transcriptionRequest = new AbortController();
       const response = await fetch('/api/voice/transcribe', {
         method: 'POST', credentials: 'same-origin',
@@ -673,8 +675,8 @@ async function beginCloudRecording(config) {
       const result = await response.json();
       if (!response.ok || !result.ok) {
         showBubble(result.error === 'owner_session_required'
-          ? 'Open the owner-session launch link to use cloud transcription.'
-          : 'Cloud transcription failed: ' + (result.error || 'request_failed'));
+          ? 'Open the owner-session launch link to use transcription.'
+          : 'Transcription failed: ' + (result.error || 'request_failed'));
         return;
       }
       if (!result.text) {
@@ -686,7 +688,7 @@ async function beginCloudRecording(config) {
       input.dispatchEvent(new Event('input', {bubbles: true}));
       showBubble('Transcription ready. Review it in the ChatBox, then send.');
     } catch (error) {
-      if (!recordingCancelled) showBubble('Cloud transcription could not complete. Please try again.');
+      if (!recordingCancelled) showBubble('Transcription could not complete. Please try again.');
     } finally {
       transcriptionRequest = null;
       micBusy = false;
@@ -695,7 +697,7 @@ async function beginCloudRecording(config) {
   recorder.start(1000);
   startListening();
   micBtn.title = 'Stop and transcribe recording';
-  showBubble('Recording for OpenAI transcription. Tap the microphone again to stop.');
+  showBubble('Recording for ' + engine + ' transcription. Tap the microphone again to stop.');
   recordingTimer = setTimeout(() => {
     if (recorder.state !== 'inactive') recorder.stop();
   }, 60000);
@@ -715,7 +717,7 @@ micBtn.addEventListener('click', async () => {
       if (recognition) recognition.start();
       else showBubble('Your browser does not expose speech recognition here.');
     } else if (!config.configured) {
-      showBubble('Cloud transcription is enabled but the server model or API key is not configured.');
+      showBubble('The selected transcription engine is not configured. Check the server settings.');
     } else {
       await beginCloudRecording(config);
     }
