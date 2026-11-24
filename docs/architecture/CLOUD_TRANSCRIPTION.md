@@ -136,3 +136,24 @@ word boundaries, CPU latency, quiet speech and noise sensitivity require real
 evaluation. Cloud session authentication, microphone permissions, provider
 event timing, and iPhone/WKWebView compatibility remain unverified.
 Reference: https://developers.openai.com/api/docs/guides/realtime-transcription.
+
+
+## Conversation mode (v0.4 candidate)
+
+Select the circular-arrow button next to the microphone to enable the opt-in
+review-and-resume loop. It requires configured local live or cloud live input.
+After a speech pause the microphone stops. Review and send recognised text;
+Zoe speaks using the existing ZoeVoiceGen or browser fallback, then listening
+resumes after a short 350 ms delay. No automatic submission is enabled.
+The microphone button interrupts Zoe's playback on deliberate tap. The
+conversation toggle or hiding the page disables automatic listening.
+The microphone is not deliberately open during Zoe's reply or synthesis.
+This is half-duplex turn-taking, not verified acoustic echo cancellation,
+automatic spoken interruption, or full-duplex voice chat.
+
+Offline controller test:
+```sh
+node --test tests/zoespeech_conversation.test.js tests/zoespeech_live.test.js
+```
+Physical-device permissions, autoplay, and repeated turn latency still require
+acceptance testing. No speech is saved or used for training by this controller.
