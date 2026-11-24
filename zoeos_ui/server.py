@@ -82,6 +82,10 @@ if _env_true('ZOEOS_CONVERSATION_MEMORY', False):
     RUNTIME.memory = Memory(os.getenv('ZOEOS_MEMORY_ROOT', '~/.local/share/zoeos/memory'),
                             auto_permanent=_env_true('ZOEOS_MEMORY_AUTO_PERMANENT', False))
     RUNTIME.memory_model_context = _env_true('ZOEOS_MEMORY_MODEL_CONTEXT', False)
+    if _env_true('ZOEOS_UNIFIED_MEMORY', False):
+        from zoeos_integration.memory_controller import MemoryController
+        # Lexical-only initial rollout; no model loading or downloads at startup.
+        RUNTIME.memory_controller = MemoryController(RUNTIME.memory)
 
 # Explicit trusted-host opt-in. Never admit Chronicle writes from chat text.
 # Failed replay leaves the current avatar untouched and aborts startup.
