@@ -67,6 +67,21 @@ def _model():
     return model
 
 
+def _clear():
+    global _ACTIVE, _CACHE
+    if _ACTIVE:
+        _ACTIVE["timer"].cancel()
+    _ACTIVE = None
+    # Drop model state including raw audio/feature history on all terminal paths.
+    _CACHE = None
+
+
+def _expire(sid):
+    with _LOCK:
+        if _ACTIVE and secrets.compare_digest(sid, _ACTIVE["id"]):
+            _clear()
+
+
 def start():
     global _ACTIVE
     config = configuration()
@@ -75,20 +90,24 @@ def start():
     with _LOCK:
         if _ACTIVE and time.monotonic() < _ACTIVE["expires"]:
             raise WakeError("wake_busy")
-        _ACTIVE = None
+        _clear()
         try:
             model = _model()
         except Exception:
             raise WakeError("wake_model_unavailable") from None
-        _ACTIVE = {"id": secrets.token_urlsafe(24), "expires": time.monotonic()+TTL,
-                   "sequence": 0, "model": model, "gate": Gate(config["threshold"])}
+        sid = secrets.token_urlsafe(24)
+        timer = threading.Timer(TTL, _expire, args=(sid,))
+        timer.daemon = True
+        _ACTIVE = {"id": sid, "expires": time.monotonic()+TTL,
+                   "sequence": 0, "model": model, "gate": Gate(config["threshold"]), "timer": timer}
+        timer.start()
         return {"ok": True, "session_id": _ACTIVE["id"], "rate": 16000, "frame": FRAME}
 
 
 def _session(sid):
     global _ACTIVE
     if _ACTIVE and time.monotonic() >= _ACTIVE["expires"]:
-        _ACTIVE = None
+        _clear()
     if not _ACTIVE or not isinstance(sid, str) or not secrets.compare_digest(sid, _ACTIVE["id"]):
         raise WakeError("wake_session_not_found")
     return _ACTIVE
@@ -103,7 +122,7 @@ def append(sid, sequence, audio):
         if type(sequence) is not int or sequence != session["sequence"]:
             raise WakeError("wake_sequence_mismatch")
         if not configuration()["configured"]:
-            _ACTIVE = None
+            _clear()
             raise WakeError("wake_not_configured")
         try:
             import numpy as np
@@ -111,10 +130,10 @@ def append(sid, sequence, audio):
                 frame = np.frombuffer(audio[offset:offset+FRAME*2], dtype="<i2").astype(np.int16, copy=False)
                 prediction = session["model"].predict(frame)
                 if session["gate"].push(float(prediction["hey_zoe"])):
-                    _ACTIVE = None
+                    _clear()
                     return {"ok": True, "wake": True, "next_sequence": sequence+1}
         except Exception:
-            _ACTIVE = None
+            _clear()
             raise WakeError("wake_inference_failed") from None
         session["sequence"] += 1
         return {"ok": True, "wake": False, "next_sequence": session["sequence"]}
@@ -124,5 +143,5 @@ def cancel(sid):
     global _ACTIVE
     with _LOCK:
         _session(sid)
-        _ACTIVE = None
+        _clear()
         return {"ok": True}
