@@ -39,6 +39,7 @@ class ZoeVisualRuntime:
         self._lock = RLock()
         self.memory = memory
         self.memory_controller = None
+        self.memory_scheduler = None
         self.memory_model_context = memory_model_context
         self._memory_revision = 0
         self._chat_gate = ChatGate()
@@ -65,6 +66,32 @@ class ZoeVisualRuntime:
 
     def has_private_context(self) -> bool:
         return self.memory is not None or self.has_attachment_context()
+
+    def prepare_idle_memory(self, *, owner_authorized=False, microphone_active=None,
+                            speech_active=None, task_active=None):
+        """Trusted host tick only; unknown external activity blocks preparation."""
+        if owner_authorized is not True:
+            return {"status": "unauthorized"}
+        if self.memory_controller is None:
+            return {"status": "disabled"}
+        if not self._chat_gate.enter():
+            return {"status": "busy"}
+        try:
+            if not self._lock.acquire(blocking=False):
+                return {"status": "busy"}
+            try:
+                from zoeos_integration.memory_scheduler import MemoryScheduler
+                if self.memory_scheduler is None:
+                    self.memory_scheduler = MemoryScheduler(self.memory_controller)
+                avatar = self.avatar.current
+                return self.memory_scheduler.tick(
+                    activity=avatar.state, microphone_active=microphone_active,
+                    speech_active=(False if speech_active is False and avatar.speaking is False else True),
+                    task_active=task_active)
+            finally:
+                self._lock.release()
+        finally:
+            self._chat_gate.leave()
 
     def _recall_memory(self, query):
         if self.memory_controller is None:
