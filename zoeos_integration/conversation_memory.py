@@ -10,7 +10,7 @@ import threading
 import time
 import uuid
 from .memory_salience import classify, salience
-from . import conversation_style, goal_memory
+from . import conversation_style, goal_memory, personality_profile
 
 DAY = 86400
 RECENT_TTL = DAY
@@ -210,6 +210,26 @@ class Memory:
                         self.state.pop("goals", None)
                     raise
             return message, view
+
+    def personality_mode(self):
+        with self.lock:
+            mode=self.state.get("personality_mode","natural")
+            return mode if isinstance(mode,str) and mode in personality_profile.MODES else "natural"
+
+    def set_personality_mode(self, mode):
+        if not isinstance(mode,str) or mode not in personality_profile.MODES:
+            raise ValueError("invalid_personality_mode")
+        with self.lock:
+            old=self.state.get("personality_mode")
+            self.state["personality_mode"]=mode
+            try:
+                self._save()
+            except (OSError,ValueError):
+                if old is None:
+                    self.state.pop("personality_mode",None)
+                else:
+                    self.state["personality_mode"]=old
+                raise
 
     def style(self):
         with self.lock:
