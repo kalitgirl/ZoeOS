@@ -55,6 +55,8 @@ class ZoeVisualRuntime:
         self._memory_revision = 0
         self._chat_gate = ChatGate()
         self._working_memory = WorkingMemory()
+        self._personality_mode = "natural"
+        self._personality_preferences = {}
 
     def load_character_continuity(self, project_root: str | Path) -> dict:
         """Trusted-host opt-in: replay private Chronicles into the existing avatar.
@@ -78,6 +80,22 @@ class ZoeVisualRuntime:
 
     def has_private_context(self) -> bool:
         return self.memory is not None or self.has_attachment_context()
+
+    def set_personality_presentation(self, mode, *, preferences=None, owner_authorized=False):
+        """Change presentation only; never changes canonical character identity."""
+        if owner_authorized is not True:
+            return None
+        try:
+            result = personality_profile.profile(mode, preferences=preferences)
+        except ValueError:
+            return None
+        self._personality_mode = mode
+        self._personality_preferences = dict(preferences or {})
+        return result
+
+    def get_personality_presentation(self):
+        return personality_profile.profile(self._personality_mode,
+                                           preferences=self._personality_preferences)
 
     def begin_voice_turn(self, *, owner_authorized=False):
         return self.conversation_activity.begin(owner_authorized=owner_authorized)
