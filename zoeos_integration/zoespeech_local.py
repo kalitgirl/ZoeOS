@@ -1,0 +1,67 @@
+"""ZoeSpeech v0.1: local Whisper inference, with explicit model provisioning."""
+import importlib.util
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import threading
+
+VERSION = "0.1.0"
+SAMPLE_RATE = 16000
+MAX_SECONDS = 60
+_LOCK = threading.Lock()
+_MODEL = None
+_MODEL_KEY = None
+
+
+def configuration():
+    model = os.environ.get("ZOEOS_LOCAL_WHISPER_MODEL", "base.en")
+    allowed = {"tiny.en", "base.en", "small.en", "medium.en", "turbo"}
+    checkpoint = Path(os.environ.get("ZOEOS_WHISPER_CACHE", "~/.cache/whisper")).expanduser() / (model + ".pt")
+    ready = (model in allowed and checkpoint.is_file() and
+             importlib.util.find_spec("whisper") is not None and
+             shutil.which("ffmpeg") is not None)
+    return {"enabled": True, "configured": bool(ready), "model": model if model in allowed else None,
+            "provider": "zoespeech_local", "language": "en", "version": VERSION,
+            "checkpoint": checkpoint}
+
+
+def transcribe(audio):
+    global _MODEL, _MODEL_KEY
+    config = configuration()
+    if not config["configured"]:
+        raise RuntimeError("local_whisper_not_configured")
+    # Decode stdin to bounded mono PCM; restrict protocols to avoid external input fetches.
+    try:
+        decoded = subprocess.run(
+            ["ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "pipe",
+             "-i", "pipe:0", "-t", str(MAX_SECONDS + 1), "-vn", "-sn", "-dn",
+             "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "s16le", "pipe:1"],
+            input=audio, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=30, check=True,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        raise RuntimeError("local_audio_decode_failed") from None
+    if not decoded or len(decoded) > MAX_SECONDS * SAMPLE_RATE * 2 or len(decoded) % 2:
+        raise RuntimeError("local_audio_duration_invalid")
+    if not _LOCK.acquire(blocking=False):
+        raise RuntimeError("local_whisper_busy")
+    try:
+        import numpy as np
+        import whisper
+        key = str(config["checkpoint"].resolve())
+        if _MODEL is None or key != _MODEL_KEY:
+            # Passing an existing checkpoint path prevents model downloads at inference time.
+            _MODEL = whisper.load_model(key, device="cpu")
+            _MODEL_KEY = key
+        pcm = np.frombuffer(decoded, dtype="<i2").astype(np.float32) / 32768.0
+        result = _MODEL.transcribe(pcm, language="en", task="transcribe", fp16=False,
+                                   condition_on_previous_text=False)
+        if not isinstance(result, dict) or not isinstance(result.get("text"), str):
+            raise RuntimeError("local_whisper_invalid_response")
+        return {"ok": True, "text": result["text"].strip(), "model": config["model"],
+                "provider": "zoespeech_local", "version": VERSION}
+    except Exception:
+        raise RuntimeError("local_whisper_inference_failed") from None
+    finally:
+        _LOCK.release()
