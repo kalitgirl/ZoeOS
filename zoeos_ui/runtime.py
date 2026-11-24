@@ -125,6 +125,12 @@ class ZoeVisualRuntime:
         elif command == 'list':
             rows = self.memory.inventory()['facts']
             message = '\n'.join(f'{r["id"]} [{r["tier"]}, repeated {r["count"]} times] {r["text"]}' for r in rows) or 'No saved preferences yet.'
+        elif command == 'timeline':
+            from zoeos_integration.memory_timeline import timeline_command
+            try:
+                message = timeline_command(self.memory, argument)
+            except ValueError:
+                return {'ok':False,'message':'Use /memory timeline DAYS [TOPIC], with 1–180 days.','memory_command':True}
         elif command == 'recall' and argument:
             rows = self._recall_memory(argument)
             message = '\n'.join([('Related saved note (owner-linked): ' if r.get('retrieval') == 'owner_linked_note' else 'You previously said: ') + r["text"] for r in rows['facts']] + [f'You: {r["user"][:500]}\nZoe: {r["assistant"][:500]}' for r in rows['turns']]) or 'No matching unexpired memories.'
@@ -143,7 +149,7 @@ class ZoeVisualRuntime:
             (self.memory_controller or self.memory).clear(); self._memory_revision += 1; self._messages.clear()
             message = 'Conversation memory, retrieval links, objectives, communication preferences, vocabulary, presentation mode and current dialogue cleared.'
         else:
-            message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory pin ID, /memory forget ID, /memory links, /memory link ID ID CONFIRM, /memory unlink ID ID CONFIRM, or /memory clear CONFIRM.'
+            message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory timeline DAYS [TOPIC], /memory pin ID, /memory forget ID, /memory links, /memory link ID ID CONFIRM, /memory unlink ID ID CONFIRM, or /memory clear CONFIRM.'
         return {'ok': True, 'message':message[:12000], 'avatar':self.avatar.current.to_dict(), 'memory_command':True}
 
     def _style_command(self, clean, feedback):
