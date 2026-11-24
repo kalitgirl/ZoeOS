@@ -3,7 +3,7 @@ from functools import wraps
 from threading import Lock
 import re
 
-LOCAL_CONTROL = re.compile(r"^\s*/(?:memory|style|personality|goal)(?:\s|$)",re.I)
+LOCAL_CONTROL = re.compile(r"^\s*/(?:memory|style|personality|goal|vocab)(?:\s|$)",re.I)
 REQUEST_ID = re.compile(r"[a-f0-9]{32}")
 
 
