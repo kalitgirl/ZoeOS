@@ -5,6 +5,8 @@ import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
+from zoeos_integration import zoespeech_local
+
 MAX_AUDIO_BYTES = 24_000_000
 ENDPOINT = "https://api.openai.com/v1/audio/transcriptions"
 MODELS = {"gpt-transcribe", "whisper-1"}
@@ -32,8 +34,16 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 def configuration():
+    provider = os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "cloud").lower()
+    if provider == "local":
+        local = zoespeech_local.configuration()
+        return {**{k: v for k, v in local.items() if k != "checkpoint"}, "max_bytes": MAX_AUDIO_BYTES}
+    if provider not in {"cloud", "browser"}:
+        return {"enabled": True, "configured": False, "provider": "invalid",
+                "model": None, "language": "en", "max_bytes": MAX_AUDIO_BYTES}
     enabled = os.environ.get("ZOEOS_CLOUD_TRANSCRIPTION", "").lower() in {"1", "true", "yes"}
     model = os.environ.get("ZOEOS_TRANSCRIPTION_MODEL", "gpt-transcribe")
+    enabled = enabled and provider == "cloud"
     ready = enabled and model in MODELS and bool(os.environ.get("OPENAI_API_KEY", "").strip())
     return {"enabled": enabled, "configured": ready, "model": model if model in MODELS else None,
             "provider": "openai", "language": "en", "max_bytes": MAX_AUDIO_BYTES}
@@ -50,10 +60,18 @@ def transcribe(audio, content_type, *, opener=None):
     fmt = FORMATS.get(content_type.split(";", 1)[0].strip().lower())
     if not fmt:
         raise TranscriptionError("unsupported_audio_type", 415)
+    if config["provider"] == "zoespeech_local":
+        try:
+            return zoespeech_local.transcribe(audio)
+        except RuntimeError as exc:
+            code = str(exc)
+            status = 409 if code == "local_whisper_busy" else 400 if code in {"local_audio_decode_failed", "local_audio_duration_invalid"} else 503
+            raise TranscriptionError(code, status) from None
     filename, mime = fmt
     boundary = "zoeos-" + uuid.uuid4().hex
     prefix = b""
-    for name, value in (("model", config["model"]), ("language", "en")):
+    language_field = "languages[]" if config["model"] == "gpt-transcribe" else "language"
+    for name, value in (("model", config["model"]), (language_field, "en")):
         prefix += (f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"'
                    f'\r\n\r\n{value}\r\n').encode()
     prefix += (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"'
