@@ -36,9 +36,10 @@ def compare_strategies(proposal):
     baseline=proposal["selected_candidate"]["candidate_id"]
     views={}
     for name,weights in PROFILES.items():
-        ranked=sorted(rows,key=lambda r:(_score(r,weights),r["confidence"],r["candidate_id"]),reverse=True)
+        score = (lambda r: r["score"]) if name=="balanced" else (lambda r: _score(r,weights))
+        ranked=sorted(rows,key=lambda r:(score(r),r["confidence"],r["candidate_id"]),reverse=True)
         views[name]={"preferred":ranked[0]["candidate_id"],
-                     "scores":[{"candidate_id":r["candidate_id"],"score":_score(r,weights)} for r in ranked]}
+                     "scores":[{"candidate_id":r["candidate_id"],"score":score(r)} for r in ranked]}
     alternatives=[]
     for row in rows:
         cid=row["candidate_id"]
