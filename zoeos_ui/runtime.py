@@ -95,10 +95,13 @@ class ZoeVisualRuntime:
 
     def _recall_memory(self, query):
         if self.memory_controller is None:
-            return self.memory.recall(query)
-        result = self.memory_controller.recall(query)
-        return {"facts": [x["record"] for x in result["results"] if x["kind"] == "fact"],
-                "turns": [x["record"] for x in result["results"] if x["kind"] == "turn"]}
+            rows = self.memory.recall(query)
+        else:
+            result = self.memory_controller.recall(query)
+            rows = {"facts": [x["record"] for x in result["results"] if x["kind"] == "fact"],
+                    "turns": [x["record"] for x in result["results"] if x["kind"] == "turn"]}
+        rows["facts"] = self.memory.expand_recall(rows["facts"])
+        return rows
 
     def _memory_command(self, clean):
         parts = clean.split(maxsplit=2)
@@ -112,7 +115,12 @@ class ZoeVisualRuntime:
             message = '\n'.join(f'{r["id"]} [{r["tier"]}, repeated {r["count"]} times] {r["text"]}' for r in rows) or 'No saved preferences yet.'
         elif command == 'recall' and argument:
             rows = self._recall_memory(argument)
-            message = '\n'.join([f'You previously said: {r["text"]}' for r in rows['facts']] + [f'You: {r["user"][:500]}\nZoe: {r["assistant"][:500]}' for r in rows['turns']]) or 'No matching unexpired memories.'
+            message = '\n'.join([('Related saved note (owner-linked): ' if r.get('retrieval') == 'owner_linked_note' else 'You previously said: ') + r["text"] for r in rows['facts']] + [f'You: {r["user"][:500]}\nZoe: {r["assistant"][:500]}' for r in rows['turns']]) or 'No matching unexpired memories.'
+        elif command in ('link','unlink','links'):
+            message = self.memory.link_command(command, argument)
+            if command == 'unlink':
+                self._memory_revision += 1
+                self._messages.clear()
         elif command == 'pin' and argument:
             message = 'Memory pinned.' if self.memory.pin(argument) else 'Memory not found.'
         elif command == 'forget' and argument:
@@ -124,9 +132,9 @@ class ZoeVisualRuntime:
                 message = 'Memory not found.'
         elif command == 'clear' and argument == 'CONFIRM':
             (self.memory_controller or self.memory).clear(); self._memory_revision += 1; self._messages.clear()
-            message = 'Conversation memory, objectives, communication preferences, vocabulary, presentation mode and current dialogue cleared.'
+            message = 'Conversation memory, retrieval links, objectives, communication preferences, vocabulary, presentation mode and current dialogue cleared.'
         else:
-            message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory pin ID, /memory forget ID, or /memory clear CONFIRM.'
+            message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory pin ID, /memory forget ID, /memory links, /memory link ID ID CONFIRM, /memory unlink ID ID CONFIRM, or /memory clear CONFIRM.'
         return {'ok': True, 'message':message[:12000], 'avatar':self.avatar.current.to_dict(), 'memory_command':True}
 
     def _style_command(self, clean, feedback):
