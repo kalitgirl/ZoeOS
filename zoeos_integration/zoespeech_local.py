@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import threading
-from zoeos_integration import zoespeech_speaker, zoespeech_onnx, zoespeech_prosody
+from zoeos_integration import zoespeech_speaker, zoespeech_onnx, zoespeech_prosody, zoespeech_vocabulary
 
 VERSION = "0.1.0"
 SAMPLE_RATE = 16000
@@ -33,10 +33,11 @@ def configuration():
     ready = ready and (not speaker["enabled"] or speaker["configured"])
     return {"enabled": True, "configured": bool(ready), "speaker_filter": speaker, "model": model if model in allowed else None,
             "provider": "zoespeech_local", "language": "en", "version": VERSION,
-            "checkpoint": checkpoint, "backend": backend}
+            "checkpoint": checkpoint, "backend": backend,
+            "vocabulary_context_available": zoespeech_vocabulary.available(backend)}
 
 
-def transcribe(audio, *, include_prosody=False):
+def transcribe(audio, *, include_prosody=False, vocabulary_context=False):
     global _MODEL, _MODEL_KEY
     config = configuration()
     if not config["configured"]:
@@ -70,12 +71,14 @@ def transcribe(audio, *, include_prosody=False):
                 _MODEL = whisper.load_model(key[1], device="cpu")
             _MODEL_KEY = key
         pcm = np.frombuffer(decoded, dtype="<i2").astype(np.float32) / 32768.0
-        result = _MODEL.transcribe(pcm, language="en", task="transcribe", fp16=False,
-                                   condition_on_previous_text=False)
+        options = zoespeech_vocabulary.decoder_options(backend, vocabulary_context)
+        result = _MODEL.transcribe(pcm, **options)
         if not isinstance(result, dict) or not isinstance(result.get("text"), str):
             raise RuntimeError("local_whisper_invalid_response")
         response = {"ok": True, "text": result["text"].strip(), "model": config["model"],
                     "provider": "zoespeech_local", "version": VERSION}
+        if "initial_prompt" in options:
+            response["vocabulary_context_used"] = True
         if include_prosody and zoespeech_prosody.enabled() and response["text"]:
             try:
                 response["prosody"] = zoespeech_prosody.analyse(decoded,response["text"])
