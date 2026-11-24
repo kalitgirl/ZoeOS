@@ -140,7 +140,7 @@
       if (ended) { release(); throw new Error('cancelled'); }
       await ctx.audioWorklet.addModule('/web/zoespeech-capture.js');
       if (ended) throw new Error('cancelled');
-      if (autoEndpoint && root.ZoeSpeechCloudLive?.EndpointDetector) endpoint = new root.ZoeSpeechCloudLive.EndpointDetector(ctx.sampleRate);
+      if (autoEndpoint && root.ZoeSpeechEndpoint?.EndpointDetector) endpoint = new root.ZoeSpeechEndpoint.EndpointDetector(ctx.sampleRate, {adaptive:true});
       windows = new Windows(ctx.sampleRate, enqueue);
       source = ctx.createMediaStreamSource(stream);
       node = new AudioWorkletNode(ctx, 'zoespeech-capture');
