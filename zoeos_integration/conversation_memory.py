@@ -316,6 +316,11 @@ class Memory:
             self._prune()
             return [term for term in vocabulary_memory.confirmed_terms(self.state.get("vocabulary",{}),self.clock()) if safe(term)]
 
+    def objective_context(self, query, *, focus=None, experience=None):
+        from .contextual_reasoning import select
+        with self.lock:
+            return select(self.state.get("goals",{}), query, focus, experience)
+
     def goal_command(self, text):
         with self.lock:
             old = self.state.get("goals", {})
