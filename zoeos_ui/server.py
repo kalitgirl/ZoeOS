@@ -15,7 +15,7 @@ from Zoeanimation.runner import AnimationRunner
 from Zoeanimation.backend_manager import BackendManager
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.voicegen.studio import create_voice_studio_handler
-from zoeos_integration import transcription
+from zoeos_integration import transcription, zoespeech_realtime
 from skills.zoeforge.runner import ZoeForgeRunner
 from skills.evolution.service import EvolutionRunner, PERMISSIONS as EVOLUTION_PERMISSIONS, chat_payload as evolution_payload
 from skills.evolution.ci_learning import CILearningSync
@@ -419,7 +419,7 @@ class ZoeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/health":
             return _json(self, 200, {"ok": True, "service": "zoeos-ui", "version": VERSION})
         if parsed.path == "/api/voice/transcription/health":
-            return _json(self, 200, transcription.configuration())
+            return _json(self, 200, {**transcription.configuration(), "cloud_live": zoespeech_realtime.configured()})
         if parsed.path == "/api/voice/health":
             result = VOICEGEN.health()
             return _json(self, 200 if result.get("ok") else 503, result)
@@ -451,6 +451,26 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/voice/live/cloud/"):
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            try:
+                if self.headers.get("Transfer-Encoding") or self.headers.get("Content-Type", "").split(";")[0] != "application/json":
+                    raise ValueError("invalid_content_type")
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 70_000:
+                    raise ValueError("invalid_body_size")
+                body = json.loads(self.rfile.read(length))
+                if not isinstance(body, dict):
+                    raise ValueError("invalid_body")
+                operation = parsed.path.rsplit("/", 1)[-1]
+                if operation not in {"start", "append", "poll", "commit", "cancel"}:
+                    return _json(self, 404, {"ok": False, "error": "unknown_live_operation"})
+                return _json(self, 200, zoespeech_realtime.action(operation, body))
+            except (ValueError, UnicodeError):
+                return _json(self, 400, {"ok": False, "error": "invalid_live_request"})
+            except transcription.TranscriptionError as exc:
+                return _json(self, exc.status, {"ok": False, "error": exc.code})
         if parsed.path == "/api/voice/live/local":
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
