@@ -15,6 +15,7 @@ const quote = $('#zoeQuote');
 const activity = $('#zoeActivity');
 const micBtn = $('#micBtn');
 let conversation = null;
+let wakeListener = null;
 let voiceConfirmEnabled = false;
 let acousticInterruptEnabled = false;
 let acousticMonitor = null;
@@ -198,6 +199,7 @@ function chooseVoice() {
 }
 
 function speak(text) {
+  wakeListener?.stop('Wake listening paused for Zoe’s reply.');
   conversation?.speechPending();
   showBubble(text, Math.max(3300, text.length * 58));
   if (!('speechSynthesis' in window)) return;
@@ -282,6 +284,7 @@ async function sendMessage(text) {
   const clean = text.trim();
   const attachments = window.ZoeChatAttachments;
   if ((!clean && !attachments?.count()) || pendingChats) return;
+  wakeListener?.stop('Wake listening stopped for chat.');
   conversation?.pauseForReply();
   if (/^\/code(?:\s|$)/i.test(clean)) {
     if (conversation?.active) conversation.disable('Conversation paused for coding.');
@@ -753,6 +756,7 @@ async function beginCloudRecording(config) {
   }, 60000);
 }
 async function startMicrophone() {
+  wakeListener?.stop('Wake listening stopped for manual microphone.');
   if (liveSession) { liveSession.stop(); return; }
   if (liveStartup) { liveStartup.abort(); return; }
   if (cloudRecorder) {
@@ -836,6 +840,7 @@ function cancelLiveCapture() {
 const conversationButton = $('#conversationBtn');
 const voiceConfirmButton = $('#voiceConfirmBtn');
 const acousticButton = $('#acousticInterruptBtn');
+const wakeButton = $('#wakeBtn');
 function setAcousticInterrupt(enabled) {
   acousticInterruptEnabled = !!enabled && !!conversation?.active;
   if (!acousticInterruptEnabled) stopAcousticMonitor();
@@ -863,7 +868,7 @@ if (conversationButton && window.ZoeSpeechConversation) {
   conversationButton.addEventListener('click', () => {
     if (conversation.active) conversation.disable();
     else if (micBusy || liveSession || cloudRecorder || speechActive || pendingChats || input.value.trim() || window.ZoeChatAttachments?.count()) showBubble('Finish the current turn or clear the draft before enabling conversation mode.');
-    else conversation.enable();
+    else { wakeListener?.stop(); conversation.enable(); }
   });
   acousticButton?.addEventListener('click', () => {
     if (!conversation.active) return;
@@ -878,7 +883,38 @@ if (conversationButton && window.ZoeSpeechConversation) {
     showBubble(voiceConfirmEnabled ? 'Voice send enabled. End a complete request with “Zoe send”.' : 'Voice send off. Review and send manually.');
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && conversation.active) conversation.disable('Conversation stopped when ZoeOS was hidden.');
+    if (document.hidden) {
+      wakeListener?.stop('Wake listening stopped when ZoeOS was hidden.');
+      if (conversation.active) conversation.disable('Conversation stopped when ZoeOS was hidden.');
+    }
+  });
+}
+if (wakeButton && conversation && window.ZoeSpeechWake && window.ZoeSpeechLive) {
+  wakeListener = new window.ZoeSpeechWake.Wake({
+    async start(options) {
+      const response = await fetch('/api/voice/transcription/health', {cache:'no-store',signal:options.signal});
+      if (!response.ok) throw Error('wake_health_failed');
+      const config = await response.json();
+      if (options.signal.aborted || document.hidden || config.provider !== 'zoespeech_local' || !config.configured || !config.live || config.cloud_live) throw Error('wake_requires_local_live');
+      return window.ZoeSpeechLive.start(options);
+    },
+    onWake() {
+      if (document.hidden || speechActive || pendingChats || micBusy || liveSession || liveStartup || cloudRecorder || input.value.trim() || window.ZoeChatAttachments?.count()) return;
+      conversation.enable();
+      showBubble('Hey Zoe recognised. Wait for the listening indicator, then speak your request.');
+    },
+    onState(active,message) {
+      wakeButton.setAttribute('aria-pressed',String(active));
+      wakeButton.title = active ? 'Stop local wake listening' : 'Enable local Hey Zoe wake listening (60 seconds)';
+      showBubble(message);
+    }
+  });
+  wakeButton.addEventListener('click', () => {
+    if (wakeListener.active) { wakeListener.stop(); return; }
+    if (document.hidden || conversation.active || speechActive || pendingChats || micBusy || liveSession || liveStartup || cloudRecorder || input.value.trim() || window.ZoeChatAttachments?.count()) {
+      showBubble('Finish the current conversation or clear the draft before enabling wake listening.'); return;
+    }
+    wakeListener.arm();
   });
 }
 micBtn.addEventListener('click', () => {
@@ -890,6 +926,7 @@ micBtn.addEventListener('click', () => {
   startMicrophone();
 });
 window.addEventListener('pagehide', () => {
+  wakeListener?.stop();
   stopAcousticMonitor();
   if (conversation?.active) conversation.disable();
   ++liveGeneration;
