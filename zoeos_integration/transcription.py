@@ -1,5 +1,6 @@
 """Opt-in, server-side OpenAI file transcription (no audio persistence)."""
 import io
+from contextlib import nullcontext
 import wave
 import json
 import os
@@ -64,7 +65,14 @@ def _local_error(exc):
     return TranscriptionError(code, status)
 
 
-def transcribe(audio, content_type, *, opener=None):
+def transcribe(audio, content_type, *, opener=None, activity_bus=None):
+    scope = (activity_bus.activity_scope("microphone", owner_authorized=True)
+             if activity_bus is not None else nullcontext())
+    with scope:
+        return _transcribe(audio, content_type, opener=opener)
+
+
+def _transcribe(audio, content_type, *, opener=None):
     config = configuration()
     if not config["configured"]:
         raise TranscriptionError("transcription_not_configured", 503)
@@ -111,7 +119,15 @@ def transcribe(audio, content_type, *, opener=None):
         raise TranscriptionError("transcription_provider_unavailable", 502) from None
     return {"ok": True, "text": result["text"].strip(), "model": config["model"], "provider": "openai"}
 
-def transcribe_local_window(audio, *, vocabulary_context=False, learned_terms=()):
+def transcribe_local_window(audio, *, vocabulary_context=False, learned_terms=(), activity_bus=None):
+    scope = (activity_bus.activity_scope("microphone", owner_authorized=True)
+             if activity_bus is not None else nullcontext())
+    with scope:
+        return _transcribe_local_window(audio, vocabulary_context=vocabulary_context,
+                                        learned_terms=learned_terms)
+
+
+def _transcribe_local_window(audio, *, vocabulary_context=False, learned_terms=()):
     """Validate a standalone mono PCM window; never route to the cloud."""
     config = configuration()
     if config.get("provider") != "zoespeech_local" or not config.get("configured"):
