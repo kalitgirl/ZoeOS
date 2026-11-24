@@ -111,7 +111,7 @@ def transcribe(audio, content_type, *, opener=None):
         raise TranscriptionError("transcription_provider_unavailable", 502) from None
     return {"ok": True, "text": result["text"].strip(), "model": config["model"], "provider": "openai"}
 
-def transcribe_local_window(audio, *, vocabulary_context=False):
+def transcribe_local_window(audio, *, vocabulary_context=False, learned_terms=()):
     """Validate a standalone mono PCM window; never route to the cloud."""
     config = configuration()
     if config.get("provider") != "zoespeech_local" or not config.get("configured"):
@@ -132,6 +132,8 @@ def transcribe_local_window(audio, *, vocabulary_context=False):
             options["include_prosody"] = True
         if vocabulary_context is True:
             options["vocabulary_context"] = True
+            if learned_terms:
+                options["learned_terms"] = learned_terms
         return zoespeech_local.transcribe(audio, **options)
     except RuntimeError as exc:
         raise _local_error(exc) from None
