@@ -67,6 +67,7 @@ let statusRevision = 0;
 let eventRevision = 0;
 let speechRevision = 0;
 let speechActive = false;
+let pendingProsody = null;
 let pendingChats = 0;
 
 function holdAttention(source, value) {
@@ -296,6 +297,8 @@ async function sendMessage(text) {
   const clean = text.trim();
   const attachments = window.ZoeChatAttachments;
   if ((!clean && !attachments?.count()) || pendingChats) return;
+  const prosody = pendingProsody && pendingProsody.text === clean && Date.now()-pendingProsody.at <= 60000 && !attachments?.count() ? pendingProsody.value : null;
+  pendingProsody = null;
   wakeListener?.stop('Wake listening stopped for chat.');
   conversation?.pauseForReply();
   if (/^\/code(?:\s|$)/i.test(clean)) {
@@ -330,7 +333,7 @@ async function sendMessage(text) {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: clean, attachment_ids: uploaded.map(item => item.attachment_id) }),
+      body: JSON.stringify({ message: clean, attachment_ids: uploaded.map(item => item.attachment_id), ...(prosody && !uploaded.length ? {speech_prosody:prosody} : {}) }),
     });
     const data = await response.json();
     const message = data.message || data.error || 'I’m here.';
@@ -467,6 +470,7 @@ form.addEventListener('submit', (event) => {
   sendMessage(input.value);
 });
 
+input.addEventListener('input', () => { pendingProsody = null; });
 input.addEventListener('focus', () => {
   holdAttention('input', true);
 });
@@ -783,6 +787,7 @@ async function startMicrophone() {
   }
   if (micBusy) return;
   micBusy = true;
+  pendingProsody = null;
   const requestGeneration = liveGeneration;
   let ownedGeneration = requestGeneration;
   let ownedStartup = null;
@@ -813,12 +818,13 @@ async function startMicrophone() {
       ownedStartup = startup;
       liveStartup = startup;
       const cleanStart = !input.value.trim();
-      let turnText = '', untouched = cleanStart;
+      let turnText = '', untouched = cleanStart, finalProsody = null;
       const session = await liveEngine.start({
         signal: startup.signal,
         autoEndpoint: !!conversation?.active,
-        onText(text) {
+        onText(text, metadata) {
           if (generation !== liveGeneration) return;
+          finalProsody = !config.cloud_live ? metadata?.prosody || null : null;
           if (input.value !== turnText) untouched = false;
           turnText = turnText ? turnText + ' ' + text : text;
           input.value = input.value ? input.value + ' ' + text : text;
@@ -834,6 +840,9 @@ async function startMicrophone() {
             enabled: voiceConfirmEnabled && !!conversation?.active && !pendingChats && !speechActive && !document.hidden,
             cleanStart: cleanStart && untouched, hasAttachments: !!window.ZoeChatAttachments?.count()
           });
+          if (outcome?.complete === true && cleanStart && untouched && input.value === turnText && finalProsody && !window.ZoeChatAttachments?.count()) {
+            pendingProsody = {text:(confirmed || turnText).trim(),value:finalProsody,at:Date.now()};
+          }
           if (confirmed) { input.value = confirmed; sendMessage(confirmed); }
           else if (conversation?.active && outcome?.complete !== true) conversation.disable(message || 'Conversation paused: live recognition failed.');
           else showBubble(message);
@@ -860,6 +869,7 @@ async function startMicrophone() {
   }
 }
 function cancelLiveCapture() {
+  pendingProsody = null;
   ++liveGeneration;
   if (liveStartup) liveStartup.abort();
   if (liveSession) liveSession.cancel();
