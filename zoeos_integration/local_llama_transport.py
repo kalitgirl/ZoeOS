@@ -1,5 +1,7 @@
 """Explicitly provisioned local llama.cpp transport; no automatic fallback."""
 import subprocess
+import os
+from collections import deque
 from pathlib import Path
 from .cognitive_transport import CognitiveTransport, CognitiveReply
 from .free_runtime_policy import ProviderKind, admit_provider
@@ -15,7 +17,16 @@ class LocalLlamaTransport(CognitiveTransport):
 
     @property
     def configured(self):
-        return self.executable.is_file() and self.model.is_file() and self.model.suffix.lower() == ".gguf"
+        try:
+            return (self.executable.is_file() and os.access(self.executable, os.X_OK)
+                    and self.model.is_file() and self.model.stat().st_size > 0
+                    and self.model.suffix.lower() == ".gguf")
+        except OSError:
+            return False
+
+    def health(self):
+        return {"ok": False, "provider": self.name, "configured": self.configured,
+                "inference_verified": False, "reason": "inference_probe_required"}
 
     def generate(self, messages, *, instructions):
         if not admit_provider(ProviderKind.LOCAL, available=self.configured).allowed:
@@ -23,7 +34,7 @@ class LocalLlamaTransport(CognitiveTransport):
         # Host-provisioned executable only. No shell, download or cloud fallback.
         # Text-only prototype; reject unsupported attachment inputs.
         parts = [str(instructions)]
-        for item in list(messages)[-24:]:
+        for item in deque(messages, maxlen=24):
             role = item.get("role", "user")
             if role not in ("user", "assistant", "zoe"):
                 continue
