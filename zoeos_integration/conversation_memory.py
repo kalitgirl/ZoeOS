@@ -9,10 +9,12 @@ import tempfile
 import threading
 import time
 import uuid
+from .memory_salience import classify, salience
 
 DAY = 86400
 RECENT_TTL = DAY
 CANDIDATE_TTL = 7 * DAY
+CONTEXT_TTL = 30 * DAY
 LONG_TTL = 180 * DAY
 MAX_TURNS = 96
 MAX_FACTS = 256
@@ -65,6 +67,8 @@ def proposal(text):
     if match:
         return match[1].strip(),3
     if PREFERENCE.match(text):
+        return text,2
+    if classify(text):
         return text,2
     return None
 
@@ -158,13 +162,16 @@ class Memory:
                     fact["last"]=now
                     fact["text"]=text
                 if fact:
+                    context=classify(text)
+                    fact["salience"]=salience(text,fact["importance"],fact["count"],fact["days"])
                     if fact["tier"]!="permanent":
-                        if importance==3 or (fact["count"]>=3 and len(fact["days"])>=2):
+                        if (importance==3 or (fact["count"]>=3 and len(fact["days"])>=2)
+                                or (context and fact["salience"]["score"]>=75 and fact["count"]>=2 and len(fact["days"])>=2)):
                             fact["tier"]="long"
                         if (self.auto_permanent and fact["importance"]==3 and fact["count"]>=5
                                 and len(fact["days"])>=3 and PREFERENCE.match(text)):
                             fact["tier"]="permanent"
-                        fact["expires"]=None if fact["tier"]=="permanent" else now+(LONG_TTL if fact["tier"]=="long" else CANDIDATE_TTL)
+                        fact["expires"]=None if fact["tier"]=="permanent" else now+(LONG_TTL if fact["tier"]=="long" else CONTEXT_TTL if context else CANDIDATE_TTL)
             self._save()
             return True
 
@@ -181,7 +188,7 @@ class Memory:
             for fact in self.state["facts"]:
                 overlap=len(tokens & words(fact["text"]))
                 if overlap:
-                    facts.append((overlap,fact["importance"],fact["last"],fact))
+                    facts.append((overlap,fact.get("salience",{}).get("score",fact["importance"]*20),fact["last"],fact))
             facts.sort(key=lambda x:x[:3],reverse=True)
             turns=[]
             for turn in self.state["turns"]:
