@@ -24,7 +24,7 @@ from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSessio
 from zoeos_integration.connectivity import ConnectivityState
 from zoeos_integration.conversation_memory import Memory
 from zoeos_integration.execution_learning import ExecutionLearningLedger
-from zoeos_integration import experience_memory, reflective_learning
+from zoeos_integration import experience_memory, reflective_learning, predictive_readiness
 from zoeos_integration.chat_upload_store import ChatUploadStore
 from zoeos_integration.orchestrator import ZoeOrchestrator
 from zoeos_integration.skill_registry import SkillRegistry
@@ -227,6 +227,14 @@ def _experience_status() -> dict:
     return experience_memory.summarize(EXECUTION_LEDGER.read(), SKILL_IDS)
 
 
+def _predictive_status(skill: str) -> dict:
+    try:
+        history = _experience_status()
+    except Exception:
+        history = None
+    return predictive_readiness.inspect_binding(COGNITIVE, skill, history)
+
+
 def _learning_status() -> dict:
     verification = EXECUTION_LEDGER.verify_integrity()
     if not verification.ok:
@@ -425,6 +433,12 @@ class ZoeHandler(BaseHTTPRequestHandler):
             result["execution_learning"] = _learning_status()
             result["voice_output"] = VOICEGEN.health()
             return _json(self, 200, result)
+        if parsed.path == "/api/cognitive/preflight":
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            if set(query) != {"skill"} or len(query["skill"]) != 1 or query["skill"][0] not in SKILL_IDS:
+                return _json(self, 400, {"ok": False, "error": "registered_skill_required"})
+            return _json(self, 200, {"ok": True, **_predictive_status(query["skill"][0])})
         if parsed.path in {"/api/cognitive/reflection", "/api/cognitive/reflection/compare"}:
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
@@ -653,6 +667,22 @@ class ZoeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/chat":
             message = str(body.get("message", ""))
             attachment_ids = body.get("attachment_ids", [])
+            if re.match(r"^\s*/preflight(?:\s|$)", message, re.I):
+                if not self._coding_authorized():
+                    return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+                match = re.fullmatch(r"\s*/preflight\s+([a-zA-Z0-9_.-]{1,64})\s*", message, re.I)
+                if attachment_ids or not match or match[1] not in SKILL_IDS:
+                    return _json(self, 400, {"ok": False, "message": "Use /preflight SKILL with a registered skill and no attachments.", "memory_command": True})
+                report = _predictive_status(match[1])
+                lines = ["Current preflight: " + ("ready" if report["current_preflight_ready"] else "blocked") + " (not execution authorization)."]
+                if report["historical_problem_fraction"] is not None:
+                    lines.append(f"Last 30 days: {report['problem_attempts']} of {report['closed_attempts']} closed attempts failed or were blocked. This is not a forecast probability.")
+                else:
+                    lines.append("Insufficient reliable historical evidence for an estimated problem fraction.")
+                lines.extend("- " + item["action"] for item in report["suggested_checks"])
+                return _json(self, 200, {"ok": True, "message": "\n".join(lines), "preflight": report,
+                                         "memory_command": True})
+
             if attachment_ids or RUNTIME.has_attachment_context() or COGNITIVE._detect_skill(normalize_chat_text(message)) == "animation":
                 if not self._coding_authorized():
                     return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to upload files or generate videos."})
