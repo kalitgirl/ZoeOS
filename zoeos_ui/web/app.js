@@ -603,6 +603,8 @@ if (SpeechRecognition) {
   };
 }
 
+let liveSession = null;
+let liveGeneration = 0;
 let cloudRecorder = null;
 let micBusy = false;
 let recordingTimer = null;
@@ -703,6 +705,7 @@ async function beginCloudRecording(config) {
   }, 60000);
 }
 micBtn.addEventListener('click', async () => {
+  if (liveSession) { liveSession.stop(); return; }
   if (cloudRecorder) {
     if (cloudRecorder.state !== 'inactive') cloudRecorder.stop();
     return;
@@ -718,6 +721,23 @@ micBtn.addEventListener('click', async () => {
       else showBubble('Your browser does not expose speech recognition here.');
     } else if (!config.configured) {
       showBubble('The selected transcription engine is not configured. Check the server settings.');
+    } else if (config.provider === 'zoespeech_local' && config.live && window.ZoeSpeechLive) {
+      const generation = ++liveGeneration;
+      const session = await window.ZoeSpeechLive.start({
+        onText(text) {
+          if (generation !== liveGeneration) return;
+          input.value = input.value ? input.value + ' ' + text : text;
+          input.dispatchEvent(new Event('input', {bubbles: true}));
+        },
+        onStatus(message) { if (generation === liveGeneration) showBubble(message); },
+        onEnd(message) {
+          if (generation !== liveGeneration) return;
+          ++liveGeneration; liveSession = null; finishListening();
+          micBtn.title = 'Start live transcription'; showBubble(message);
+        }
+      });
+      if (generation !== liveGeneration) { session.cancel(); return; }
+      liveSession = session; startListening(); micBtn.title = 'Stop live transcription';
     } else {
       await beginCloudRecording(config);
     }
@@ -731,6 +751,9 @@ micBtn.addEventListener('click', async () => {
   }
 });
 window.addEventListener('pagehide', () => {
+  ++liveGeneration;
+  if (liveSession) liveSession.cancel();
+  liveSession = null; finishListening();
   recordingCancelled = true;
   if (cloudRecorder && cloudRecorder.state !== 'inactive') cloudRecorder.stop();
   if (transcriptionRequest) transcriptionRequest.abort();
