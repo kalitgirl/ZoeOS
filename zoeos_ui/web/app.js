@@ -896,6 +896,14 @@ if (wakeButton && conversation && window.ZoeSpeechWake && window.ZoeSpeechLive) 
       if (!response.ok) throw Error('wake_health_failed');
       const config = await response.json();
       if (options.signal.aborted || document.hidden || config.provider !== 'zoespeech_local' || !config.configured || !config.live || config.cloud_live) throw Error('wake_requires_local_live');
+      const wakeHealth = await fetch('/api/voice/wake/health', {cache:'no-store',signal:options.signal});
+      if (!wakeHealth.ok) throw Error('wake_health_failed');
+      const wakeConfig = await wakeHealth.json();
+      if (options.signal.aborted) throw Error('cancelled');
+      if (wakeConfig.requested) {
+        if (!wakeConfig.configured || !window.ZoeSpeechKeyword) throw Error('keyword_model_not_configured');
+        return window.ZoeSpeechKeyword.start(options);
+      }
       return window.ZoeSpeechLive.start(options);
     },
     onWake() {
@@ -905,7 +913,7 @@ if (wakeButton && conversation && window.ZoeSpeechWake && window.ZoeSpeechLive) 
     },
     onState(active,message) {
       wakeButton.setAttribute('aria-pressed',String(active));
-      wakeButton.title = active ? 'Stop local wake listening' : 'Enable local Hey Zoe wake listening (60 seconds)';
+      wakeButton.title = active ? 'Stop local wake listening' : 'Enable local Hey Zoe wake listening';
       showBubble(message);
     }
   });
