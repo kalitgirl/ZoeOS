@@ -81,11 +81,8 @@
     clearTimeout(job.timer);
     job.controller.abort();
     detachAudio(job);
-    if (job.phase === 'browser') {
-      job.utterance.onstart = job.handlers.start;
-      job.utterance.onend = job.handlers.end;
-      job.utterance.onerror = job.handlers.error;
-    }
+    // Keep the guarded native callbacks installed: cancellation may emit a
+    // delayed end/error event, which must never reach the superseded job.
   }
   function retire() {
     const job = active;
@@ -159,7 +156,11 @@
     audio.playsInline = true; audio.preload = 'auto';
     audio.volume = Number.isFinite(job.utterance.volume)?job.utterance.volume:1;
     audio.onplaying = () => { if (current(job) && job.phase==='server') markStarted(job); };
-    audio.onended = () => { if (current(job) && job.phase==='server') finish(job,'end'); };
+    audio.onended = () => {
+      if (!current(job) || job.phase!=='server') return;
+      if (job.started) finish(job,'end');
+      else browserFallback(job,'empty_server_audio');
+    };
     const failure = () => {
       if (!current(job) || job.phase!=='server') return;
       if (job.started) finish(job,'error');
