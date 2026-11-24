@@ -51,6 +51,19 @@ def configuration():
             "provider": "openai", "language": "en", "max_bytes": MAX_AUDIO_BYTES}
 
 
+def _local_error(exc):
+    code = str(exc)
+    if code in {"local_whisper_busy", "speaker_filter_busy"}:
+        status = 409
+    elif code in {"speaker_not_matched", "speaker_audio_too_short"}:
+        status = 422
+    elif code in {"local_audio_decode_failed", "local_audio_duration_invalid"}:
+        status = 400
+    else:
+        status = 503
+    return TranscriptionError(code, status)
+
+
 def transcribe(audio, content_type, *, opener=None):
     config = configuration()
     if not config["configured"]:
@@ -66,9 +79,7 @@ def transcribe(audio, content_type, *, opener=None):
         try:
             return zoespeech_local.transcribe(audio)
         except RuntimeError as exc:
-            code = str(exc)
-            status = 409 if code == "local_whisper_busy" else 400 if code in {"local_audio_decode_failed", "local_audio_duration_invalid"} else 503
-            raise TranscriptionError(code, status) from None
+            raise _local_error(exc) from None
     filename, mime = fmt
     boundary = "zoeos-" + uuid.uuid4().hex
     prefix = b""
@@ -117,6 +128,4 @@ def transcribe_local_window(audio):
     try:
         return zoespeech_local.transcribe(audio)
     except RuntimeError as exc:
-        code = str(exc)
-        status = 409 if code == "local_whisper_busy" else 503
-        raise TranscriptionError(code, status) from None
+        raise _local_error(exc) from None
