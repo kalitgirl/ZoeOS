@@ -202,3 +202,45 @@ physical testing; no full-duplex or owner-voice authentication claim is made.
 ```sh
 node --test tests/zoespeech_barge_in.test.js tests/zoespeech_conversation.test.js
 ```
+
+
+## Optional reference-speaker filtering (v0.7 candidate)
+
+Local Whisper can now optionally compare decoded audio with a single
+consented speaker reference before transcription. The initial backend uses
+the Resemblyzer voice encoder, separately provisioned by the owner:
+https://github.com/resemble-ai/Resemblyzer
+
+Install the optional `resemblyzer` package in the host Python environment
+and obtain its trusted pretrained checkpoint. Set these only in private
+server configuration, never in repository files:
+
+```sh
+export ZOEOS_TRANSCRIPTION_PROVIDER=local
+export ZOEOS_SPEAKER_FILTER=1
+export ZOEOS_SPEAKER_REFERENCE=/private/consented-reference.wav
+export ZOEOS_SPEAKER_WEIGHTS=/private/trusted-pretrained.pt
+export ZOEOS_SPEAKER_THRESHOLD=0.80
+```
+
+The reference must contain 5–30 seconds of clean, single-speaker speech
+in mono 16 kHz PCM16 WAV. Only use a recording with the speaker's explicit
+permission. The reference embedding is cached in process memory, not
+stored as a separate artefact. Keep the original recording private; remove
+the settings and restart to discard the cache. The filter never uploads
+the reference and is not applied to cloud recognition.
+
+The 0.80 cosine threshold is an initial engineering choice, not a calibrated
+accuracy level or probability. Unmatched, too-short, and invalid windows
+are rejected rather than passed to Whisper; if a live window fails the
+current turn stops without automatic submission. This can reject valid
+short commands or changeable voices, and mixed speech is not separated.
+This is neither authentication nor liveness detection and does not grant
+permissions. No identification of unknown speakers is attempted. Future
+work: consent-based evaluation of false matches and false rejections,
+target-speaker extraction through ZoeVoiceGen, and low-latency buffered
+speaker analysis. Real embeddings, quality and latency remain unverified.
+
+```sh
+python -m unittest discover -s tests -p test_zoespeech_speaker.py
+```
