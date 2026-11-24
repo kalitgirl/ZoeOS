@@ -16,20 +16,21 @@
   class Conversation {
     constructor({canListen, listen, stop, status, delay = 350, schedule = setTimeout, unschedule = clearTimeout}) {
       Object.assign(this, {canListen, listen, stop, status, delay, schedule, unschedule});
-      this.active = false; this.waiting = false; this.timer = null; this.generation = 0;
+      this.active = false; this.waiting = false; this.speaking = false; this.timer = null; this.generation = 0; this.resumeRevision = 0;
     }
     clear() {
+      ++this.resumeRevision;
       if (this.timer !== null) this.unschedule(this.timer);
       this.timer = null;
     }
     enable() {
       if (this.active) return;
-      this.active = true; this.waiting = false; ++this.generation;
+      this.active = true; this.waiting = false; this.speaking = false; ++this.generation;
       this.status('Conversation mode on. Review recognised speech before sending.');
       this.resume();
     }
     disable(message = 'Conversation mode off.') {
-      this.active = false; this.waiting = false; ++this.generation;
+      this.active = false; this.waiting = false; this.speaking = false; ++this.generation;
       this.clear(); this.stop(); this.status(message);
     }
     pauseForReply() {
@@ -38,22 +39,28 @@
     }
     speechPending() {
       if (!this.active) return;
-      this.clear(); this.stop();
+      this.speaking = true; this.clear(); this.stop();
+    }
+    speechFinished() {
+      if (!this.active) return;
+      this.speaking = false; this.resume();
     }
     replyFinished() {
       if (!this.active) return;
       this.waiting = false; this.resume();
     }
     resume() {
-      if (!this.active || this.waiting || this.timer !== null || !this.canListen()) return;
-      const generation = this.generation;
+      if (!this.active || this.waiting || this.speaking || this.timer !== null || !this.canListen()) return;
+      const generation = this.generation, revision = ++this.resumeRevision;
+      const current = () => generation === this.generation && revision === this.resumeRevision && this.active;
       this.timer = this.schedule(() => {
+        if (!current()) return;
         this.timer = null;
-        if (generation !== this.generation || !this.active || this.waiting || !this.canListen()) return;
+        if (this.waiting || this.speaking || !this.canListen()) return;
         Promise.resolve().then(() => {
-          if (generation === this.generation && this.active && !this.waiting && this.canListen()) return this.listen();
+          if (current() && !this.waiting && !this.speaking && this.canListen()) return this.listen();
         }).catch(() => {
-          if (generation === this.generation && this.active) this.disable('Conversation paused: microphone could not start.');
+          if (current()) this.disable('Conversation paused: microphone could not start.');
         });
       }, this.delay);
     }
