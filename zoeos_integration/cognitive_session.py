@@ -384,7 +384,7 @@ class ZoeCognitiveSession:
                     resolved[attachment_id] = unavailable
         return resolved
 
-    def respond(self, text: str, *, history: list[dict] | None = None, attachments: list[dict] | None = None, recalled_memory: dict | None = None, speech_prosody: dict | None = None, communication_style: dict | None = None, experience_context: list[dict] | None = None) -> CognitiveTurn:
+    def respond(self, text: str, *, history: list[dict] | None = None, attachments: list[dict] | None = None, recalled_memory: dict | None = None, speech_prosody: dict | None = None, communication_style: dict | None = None, experience_context: list[dict] | None = None, personality_context: dict | None = None) -> CognitiveTurn:
         """Use host-resolved uploads and host-owned history, never browser paths."""
         attachments = list(attachments or [])
         history = list(history or [])
@@ -480,6 +480,11 @@ class ZoeCognitiveSession:
             **({"history_attachments": history_receipts} if history_receipts else {}),
         }
         instructions = self.instructions()
+        if personality_context:
+            from .personality_profile import guidance
+            hint = guidance(personality_context.get('mode'), personality_context.get('traits'))
+            if hint:
+                instructions += '\nPresentation guidance only; explicit preferences and current request take precedence. Identity, permissions and truthfulness remain fixed. ' + hint
         if communication_style:
             from .conversation_style import instructions as style_instructions
             style = style_instructions(communication_style)
