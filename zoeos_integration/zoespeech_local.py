@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import threading
+from zoeos_integration import zoespeech_speaker
 
 VERSION = "0.1.0"
 SAMPLE_RATE = 16000
@@ -21,7 +22,9 @@ def configuration():
     ready = (model in allowed and checkpoint.is_file() and
              importlib.util.find_spec("whisper") is not None and
              shutil.which("ffmpeg") is not None)
-    return {"enabled": True, "configured": bool(ready), "model": model if model in allowed else None,
+    speaker = zoespeech_speaker.configuration()
+    ready = ready and (not speaker["enabled"] or speaker["configured"])
+    return {"enabled": True, "configured": bool(ready), "speaker_filter": speaker, "model": model if model in allowed else None,
             "provider": "zoespeech_local", "language": "en", "version": VERSION,
             "checkpoint": checkpoint}
 
@@ -44,6 +47,7 @@ def transcribe(audio):
         raise RuntimeError("local_audio_decode_failed") from None
     if not decoded or len(decoded) > MAX_SECONDS * SAMPLE_RATE * 2 or len(decoded) % 2:
         raise RuntimeError("local_audio_duration_invalid")
+    zoespeech_speaker.match(decoded)
     if not _LOCK.acquire(blocking=False):
         raise RuntimeError("local_whisper_busy")
     try:
