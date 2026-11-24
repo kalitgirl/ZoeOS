@@ -6,7 +6,8 @@ from threading import RLock
 from contextlib import contextmanager
 from pathlib import Path
 import re
-from zoeos_integration.conversation_memory import RECENT_TTL
+from zoeos_integration.conversation_memory import RECENT_TTL, safe
+from zoeos_integration.working_memory import WorkingMemory, HELP as FOCUS_HELP
 from zoeos_integration.chat_lifecycle import ChatGate, single_chat, discarded_reply, cancelled_reply
 from zoeos_integration import conversation_style, personality_profile
 
@@ -46,6 +47,7 @@ class ZoeVisualRuntime:
         self.memory_model_context = memory_model_context
         self._memory_revision = 0
         self._chat_gate = ChatGate()
+        self._working_memory = WorkingMemory()
 
     def load_character_continuity(self, project_root: str | Path) -> dict:
         """Trusted-host opt-in: replay private Chronicles into the existing avatar.
@@ -125,6 +127,11 @@ class ZoeVisualRuntime:
         elif command == 'list':
             rows = self.memory.inventory()['facts']
             message = '\n'.join(f'{r["id"]} [{r["tier"]}, repeated {r["count"]} times] {r["text"]}' for r in rows) or 'No saved preferences yet.'
+        elif command == 'focus':
+            try:
+                message = self._working_memory.command(argument, safe)
+            except ValueError:
+                return {'ok':False,'message':FOCUS_HELP,'memory_command':True}
         elif command == 'timeline':
             from zoeos_integration.memory_timeline import timeline_command
             try:
@@ -142,14 +149,15 @@ class ZoeVisualRuntime:
             if (self.memory_controller or self.memory).forget(argument):
                 self._memory_revision += 1
                 self._messages.clear()
+                self._working_memory.clear()
                 message = 'Matching stored memory removed and current dialogue cleared.'
             else:
                 message = 'Memory not found.'
         elif command == 'clear' and argument == 'CONFIRM':
-            (self.memory_controller or self.memory).clear(); self._memory_revision += 1; self._messages.clear()
-            message = 'Conversation memory, retrieval links, objectives, communication preferences, vocabulary, presentation mode and current dialogue cleared.'
+            (self.memory_controller or self.memory).clear(); self._memory_revision += 1; self._messages.clear(); self._working_memory.clear()
+            message = 'Conversation memory, working-memory bookmarks, retrieval links, objectives, communication preferences, vocabulary, presentation mode and current dialogue cleared.'
         else:
-            message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory timeline DAYS [TOPIC], /memory pin ID, /memory forget ID, /memory links, /memory link ID ID CONFIRM, /memory unlink ID ID CONFIRM, or /memory clear CONFIRM.'
+            message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory timeline DAYS [TOPIC], /memory focus, /memory pin ID, /memory forget ID, /memory links, /memory link ID ID CONFIRM, /memory unlink ID ID CONFIRM, or /memory clear CONFIRM.'
         return {'ok': True, 'message':message[:12000], 'avatar':self.avatar.current.to_dict(), 'memory_command':True}
 
     def _style_command(self, clean, feedback):
@@ -321,6 +329,7 @@ class ZoeVisualRuntime:
             recalled = None
             style = None
             personality = None
+            working_context = None
             if self.memory is not None and self.memory_model_context and not self._attachment_context_used:
                 recent = self.memory.recent(8)
                 existing = {(m['role'],m['content']) for m in history}
@@ -330,7 +339,8 @@ class ZoeVisualRuntime:
                         if (role,row[key]) not in existing:
                             prior.append({'role':role,'content':row[key]})
                 history = (prior+history)[-23:]
-                recalled = self._recall_memory(clean)
+                working_context = self._working_memory.context(clean) if owner_authorized else None
+                recalled = self._recall_memory(working_context['title'] if working_context else clean)
                 style = {axis:row['value'] for axis,row in self.memory.style().items()}
                 personality = personality_profile.profile(self.memory.personality_mode(),self.avatar.personality_traits(),style)
                 style = personality['style']
@@ -346,6 +356,8 @@ class ZoeVisualRuntime:
                 kwargs['communication_style'] = style
             if personality:
                 kwargs['personality_context'] = personality
+            if working_context:
+                kwargs['working_context'] = working_context
             if owner_authorized and speech_prosody is not None and not attachments and not self._attachment_context_used:
                 kwargs['speech_prosody'] = speech_prosody
             if owner_authorized and experience_context and not attachments and not self._attachment_context_used:
