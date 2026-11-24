@@ -45,3 +45,20 @@ test('cloud encoder produces ordered 24 kHz mono PCM packets from 48 kHz', () =>
   encoder.flush();
   assert.equal(packets.length, 2);
 });
+
+test('cloud endpoint detector ignores initial silence and short clicks', () => {
+  const {EndpointDetector} = require('../zoeos_ui/web/zoespeech-cloud-live.js');
+  const vad = new EndpointDetector(24000);
+  assert.equal(vad.push(new Float32Array(48000)), false);
+  assert.equal(vad.push(new Float32Array(1200).fill(.2)), false);
+  assert.equal(vad.push(new Float32Array(48000)), false);
+});
+test('cloud endpoint detector commits only after speech followed by sustained pause', () => {
+  const {EndpointDetector} = require('../zoeos_ui/web/zoespeech-cloud-live.js');
+  const vad = new EndpointDetector(24000);
+  assert.equal(vad.push(new Float32Array(6000).fill(.2)), false);
+  assert.equal(vad.push(new Float32Array(24000)), false);
+  assert.equal(vad.push(new Float32Array(4800).fill(.2)), false);
+  assert.equal(vad.push(new Float32Array(24000)), false);
+  assert.equal(vad.push(new Float32Array(4800)), true);
+});
