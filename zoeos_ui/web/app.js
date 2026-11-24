@@ -721,9 +721,13 @@ micBtn.addEventListener('click', async () => {
       else showBubble('Your browser does not expose speech recognition here.');
     } else if (!config.configured) {
       showBubble('The selected transcription engine is not configured. Check the server settings.');
-    } else if (config.provider === 'zoespeech_local' && config.live && window.ZoeSpeechLive) {
+    } else if (config.cloud_live_requested && !config.cloud_live) {
+      showBubble('Cloud live is selected but its API key or WebSocket dependency is missing.');
+    } else if ((config.provider === 'zoespeech_local' && config.live) || config.cloud_live) {
+      const liveEngine = config.cloud_live ? window.ZoeSpeechCloudLive : window.ZoeSpeechLive;
+      if (!liveEngine) throw new Error('live_engine_missing');
       const generation = ++liveGeneration;
-      const session = await window.ZoeSpeechLive.start({
+      const session = await liveEngine.start({
         onText(text) {
           if (generation !== liveGeneration) return;
           input.value = input.value ? input.value + ' ' + text : text;
