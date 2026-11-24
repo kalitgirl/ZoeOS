@@ -199,6 +199,8 @@ class ZoeVisualRuntime:
                     return {'ok':False,'message':'Objective storage unavailable; no update saved.','memory_command':True}
                 return {'ok':True,'message':message[:12000],'avatar':self.avatar.current.to_dict(),
                         'memory_command':True,'goal_report':view}
+            if self.memory is None and re.match(r'^/style(?:\s|$)',clean,re.I):
+                return {'ok':False,'message':'Enable local conversation memory before using style commands.','memory_command':True}
             if self.memory is not None:
                 feedback=conversation_style.recognise(clean)
                 style_command=bool(re.match(r'^/style(?:\s|$)',clean,re.I))
@@ -206,10 +208,17 @@ class ZoeVisualRuntime:
                     if attachments:
                         return {'ok':False,'error':'style_command_no_attachments','message':'Remove attachments before managing communication preferences.'}
                     return self._style_command(clean,feedback)
-            if self.memory is not None and re.match(r'^/memory(?:\s|$)',clean,re.I):
+            if re.match(r'^/memory(?:\s|$)',clean,re.I):
+                if not owner_authorized:
+                    return {'ok':False,'error':'owner_session_required','message':'Owner authorization is required.'}
+                if self.memory is None:
+                    return {'ok':False,'message':'Enable local conversation memory before using memory commands.','memory_command':True}
                 if attachments:
-                    return {'ok':False,'error':'memory_command_no_attachments','message':'Remove attachments before managing memory.'}
-                return self._memory_command(clean)
+                    return {'ok':False,'error':'memory_command_no_attachments','message':'Remove attachments before managing memory.','memory_command':True}
+                try:
+                    return self._memory_command(clean)
+                except (OSError,ValueError):
+                    return {'ok':False,'message':'Memory operation could not be saved or read. Check local storage; no successful update is confirmed.','memory_command':True}
             if self.memory is not None and not attachments and not self._attachment_context_used:
                 if re.fullmatch(r'what did you (?:just )?say(?: earlier| before| last time)?[?.!]*',clean,re.I):
                     rows = self.memory.recent(1)
