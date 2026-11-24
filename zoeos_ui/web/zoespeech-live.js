@@ -49,7 +49,7 @@
     }
   }
 
-  async function start({onText, onStatus, onEnd, signal, autoEndpoint = false, profile = null}) {
+  async function start({onText, onStatus, onEnd, signal, autoEndpoint = false, profile = null, vocabularyContext = false}) {
     const Audio = root.AudioContext || root.webkitAudioContext;
     if (!Audio || !root.AudioWorkletNode || !navigator.mediaDevices?.getUserMedia) {
       throw new Error('Live microphone capture is unavailable in this browser.');
@@ -85,7 +85,7 @@
       try {
         const response = await fetch('/api/voice/live/local', {
           method: 'POST', credentials: 'same-origin',
-          headers: {'Content-Type': 'audio/wav'}, body: queue.shift(), signal: controller.signal
+          headers: {'Content-Type': 'audio/wav', ...(vocabularyContext === true ? {'X-ZoeSpeech-Context':'vocabulary'} : {})}, body: queue.shift(), signal: controller.signal
         });
         const result = await response.json();
         if (!response.ok || !result.ok || result.provider !== 'zoespeech_local') {
@@ -93,7 +93,7 @@
         }
         if (typeof result.text !== 'string') throw new Error('invalid_local_transcript');
         if (!ended) {
-          const metadata = {sequence: sequence++, final: false, prosody: result.prosody || null};
+          const metadata = {sequence: sequence++, final: false, prosody: result.prosody || null, vocabularyContext: result.vocabulary_context_used === true};
           onText(result.text, metadata); // Include empty recognised windows for integrity review.
         }
       } catch (error) {
