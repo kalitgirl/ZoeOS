@@ -1,6 +1,7 @@
 """Experimental local sentence embedding adapter; explicit provisioning only."""
 from pathlib import Path
 import math
+import os
 
 
 def cosine(left, right):
@@ -17,7 +18,11 @@ def cosine(left, right):
 
 class LocalEmbeddings:
     """For provisioned BERT-style ONNX encoders with mean pooling."""
-    def __init__(self, directory):
+    def __init__(self, directory, *, threads=None):
+        if threads is None:
+            threads = max(1, min(2, (os.cpu_count() or 1)//2))
+        if type(threads) is not int or not 1 <= threads <= 4:
+            raise ValueError("invalid_embedding_threads")
         root = Path(directory).expanduser().resolve()
         if not (root / "model.onnx").is_file() or not (root / "tokenizer.json").is_file():
             raise ValueError("local_embedding_model_missing")
@@ -25,7 +30,14 @@ class LocalEmbeddings:
         from tokenizers import Tokenizer
         self.tokenizer = Tokenizer.from_file(str(root / "tokenizer.json"))
         self.tokenizer.enable_truncation(max_length=256)
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = threads
+        options.inter_op_num_threads = 1
+        options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        options.add_session_config_entry("session.inter_op.allow_spinning", "0")
         self.session = ort.InferenceSession(str(root / "model.onnx"),
+                                            sess_options=options,
                                             providers=["CPUExecutionProvider"])
         self.inputs = {x.name for x in self.session.get_inputs()}
         if not {"input_ids", "attention_mask"} <= self.inputs or not self.inputs <= {"input_ids", "attention_mask", "token_type_ids"}:
