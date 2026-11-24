@@ -21,10 +21,12 @@ class StorageTests(unittest.TestCase):
             store.save(cancelled)
             failed = controller.prepare(controller.submit(AnimationRequest("Zoe dances")).id, max_output_bytes=1)
             store.save(failed)
-            recovered = JobStore(path).recover(JobController())
+            restored_controller = JobController()
+            recovered = JobStore(path).recover(restored_controller)
+            self.assertEqual(recovered, JobStore(path).recover(restored_controller))
             self.assertEqual({job.request.prompt for job in recovered}, {"Zoe waves", "Zoe walks"})
             self.assertTrue(all(job.state == "queued" and job.render_plan is None for job in recovered))
-            self.assertNotIn(queued.id, {job.id for job in recovered})
+            self.assertEqual({queued.id, blocked.id}, {job.id for job in recovered})
 
     def test_save_updates_state(self):
         with tempfile.TemporaryDirectory() as directory:
