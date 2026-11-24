@@ -6,7 +6,7 @@ from threading import RLock
 from pathlib import Path
 import re
 from zoeos_integration.conversation_memory import RECENT_TTL
-from zoeos_integration.chat_lifecycle import ChatGate, single_chat, discarded_reply
+from zoeos_integration.chat_lifecycle import ChatGate, single_chat, discarded_reply, cancelled_reply
 from zoeos_integration import conversation_style, personality_profile
 
 from zoeos_integration.character_continuity_store import CharacterContinuityStore
@@ -153,9 +153,17 @@ class ZoeVisualRuntime:
             state = self.avatar.on_event(event_type, **payload)
             return {"ok": True, "avatar": state.to_dict(), "timestamp": self._now()}
 
+    def cancel_chat(self, request_id, *, owner_authorized=False):
+        if not owner_authorized:
+            return {"ok":False,"error":"owner_session_required"}
+        accepted=self._chat_gate.cancel(request_id)
+        return {"ok":accepted,"cancellation_requested":accepted,
+                "message":"Reply cancellation requested; any running action may continue." if accepted
+                else "No matching cancellable request is active."}
+
     @single_chat
     def chat(self, text: str, *, attachments: list[dict] | None = None,
-             owner_authorized: bool = True, speech_prosody: dict | None = None, experience_context: list[dict] | None = None) -> dict:
+             owner_authorized: bool = True, speech_prosody: dict | None = None, experience_context: list[dict] | None = None, request_id: str | None = None) -> dict:
         attachments = attachments or []
         clean = normalize_chat_text(text)
         if not clean and attachments:
@@ -239,7 +247,8 @@ class ZoeVisualRuntime:
                 {key: item[key] for key in ("attachment_id", "filename", "category", "media_type", "size_bytes", "url") if key in item}
                 for item in attachments
             ]
-            self._messages.append(RuntimeMessage("user", clean, self._now(), references))
+            pending_message = RuntimeMessage("user", clean, self._now(), references)
+            self._messages.append(pending_message)
             history = [asdict(message) for message in self._messages[-24:]]
             recalled = None
             style = None
@@ -273,8 +282,26 @@ class ZoeVisualRuntime:
                 kwargs['speech_prosody'] = speech_prosody
             if owner_authorized and experience_context and not attachments and not self._attachment_context_used:
                 kwargs['experience_context'] = experience_context
-            turn = self.cognitive_session.respond(clean, **kwargs)
             with self._lock:
+                if self._chat_gate.cancelled():
+                    self._chat_gate.seal()
+                    self._messages = [m for m in self._messages if m is not pending_message]
+                    return cancelled_reply()
+            try:
+                turn = self.cognitive_session.respond(clean, **kwargs)
+            except Exception:
+                with self._lock:
+                    cancelled = self._chat_gate.seal()
+                    self._messages = [m for m in self._messages if m is not pending_message]
+                    if cancelled:
+                        return cancelled_reply()
+                    if memory_revision != self._memory_revision:
+                        return discarded_reply()
+                raise
+            with self._lock:
+                if self._chat_gate.seal():
+                    self._messages = [m for m in self._messages if m is not pending_message]
+                    return cancelled_reply()
                 if memory_revision != self._memory_revision:
                     return discarded_reply()
                 response = turn.message or "I’m here."
@@ -304,6 +331,9 @@ class ZoeVisualRuntime:
         with self._lock:
             # Kept only for unit/regression construction that instantiates the
             # visual runtime without the actual server-side Cognitive Session.
+            if self._chat_gate.seal():
+                self._messages = [m for m in self._messages if m is not pending_message]
+                return cancelled_reply()
             if memory_revision != self._memory_revision:
                 return discarded_reply()
             response, event, emotion = self._legacy_test_reply(clean.lower())
