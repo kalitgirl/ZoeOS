@@ -94,6 +94,25 @@ class ZoeVisualRuntime:
     def cancel_voice_turn(self, *, owner_authorized=False):
         return self.conversation_activity.cancel(owner_authorized=owner_authorized)
 
+    def voice_turn_context(self, query, *, owner_authorized=False):
+        """Build bounded recall and continuation context before a voice response."""
+        if owner_authorized is not True or not isinstance(query, str) or not query.strip():
+            return None
+        if not self._lock.acquire(blocking=False):
+            return None
+        try:
+            if self._attachment_context_used:
+                return None
+            focus = self._working_memory.context(query)
+            search_query = focus['title'] if focus else query
+            recalled = self._recall_memory(search_query) if self.memory is not None else None
+            history = [{'role': 'user' if m.role == 'user' else 'assistant', 'content': m.text}
+                       for m in self._messages[-12:]]
+            return {'history': history, 'recalled_memory': recalled,
+                    'working_context': focus}
+        finally:
+            self._lock.release()
+
     def complete_voice_turn(self, generation, user_text, assistant_text, *, owner_authorized=False):
         """Record one generated voice dialogue while its turn is speaking; then close it."""
         if owner_authorized is not True or self.conversation_memory_bridge is None:
