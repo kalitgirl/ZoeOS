@@ -202,7 +202,10 @@ function speak(text) {
   wakeListener?.stop('Wake listening paused for Zoe’s reply.');
   conversation?.speechPending();
   showBubble(text, Math.max(3300, text.length * 58));
-  if (!('speechSynthesis' in window)) return;
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) {
+    conversation?.speechFinished();
+    return;
+  }
 
   holdAttention('speech-replacement', true);
   cancelSpeechAttention();
@@ -228,7 +231,7 @@ function speak(text) {
     if (revision !== speechRevision || !speechActive) return;
     cancelSpeechAttention();
     postEvent('speak_finished').catch(() => {});
-    conversation?.replyFinished();
+    conversation?.speechFinished();
   };
   utterance.onend = finish;
   utterance.onerror = finish;
@@ -242,9 +245,9 @@ function stopAcousticMonitor() {
 function interruptZoeSpeech() {
   if (!speechActive) return;
   stopAcousticMonitor();
-  speechSynthesis.cancel(); cancelSpeechAttention();
+  cancelSpeechAttention(); speechSynthesis.cancel();
   postEvent('speak_finished').catch(() => {});
-  conversation?.replyFinished();
+  conversation?.speechFinished();
 }
 async function startAcousticMonitor(revision) {
   if (!acousticInterruptEnabled || !conversation?.active || document.hidden || !window.ZoeSpeechBargeIn) return;
@@ -278,7 +281,10 @@ function cancelSpeechAttention() {
   avatar.classList.remove('speaking');
   holdAttention('speech', false);
 }
-window.addEventListener('zoevoice:cancel', cancelSpeechAttention);
+window.addEventListener('zoevoice:cancel', () => {
+  cancelSpeechAttention();
+  conversation?.speechFinished();
+});
 
 async function sendMessage(text) {
   const clean = text.trim();
@@ -357,7 +363,7 @@ async function sendMessage(text) {
     if (!pendingChats) input.placeholder = 'Give Zoe a task or ask a question…';
     attachments?.setBusy(false);
     if (send) send.disabled = false;
-    if (!speechActive) conversation?.replyFinished();
+    conversation?.replyFinished();
   }
 }
 
@@ -766,6 +772,8 @@ async function startMicrophone() {
   if (micBusy) return;
   micBusy = true;
   const requestGeneration = liveGeneration;
+  let ownedGeneration = requestGeneration;
+  let ownedStartup = null;
   try {
     const response = await fetch('/api/voice/transcription/health', {cache: 'no-store'});
     if (!response.ok) throw new Error('transcription_health_failed');
@@ -781,12 +789,16 @@ async function startMicrophone() {
     } else if (!config.configured) {
       showBubble('The selected transcription engine is not configured. Check the server settings.');
     } else if (config.cloud_live_requested && !config.cloud_live) {
-      showBubble('Cloud live is selected but its API key or WebSocket dependency is missing.');
+      const message = 'Cloud live is selected but its API key or WebSocket dependency is missing.';
+      if (conversation?.active) conversation.disable(message);
+      else showBubble(message);
     } else if ((config.provider === 'zoespeech_local' && config.live) || config.cloud_live) {
       const liveEngine = config.cloud_live ? window.ZoeSpeechCloudLive : window.ZoeSpeechLive;
       if (!liveEngine) throw new Error('live_engine_missing');
       const generation = ++liveGeneration;
+      ownedGeneration = generation;
       const startup = new AbortController();
+      ownedStartup = startup;
       liveStartup = startup;
       const cleanStart = !input.value.trim();
       let turnText = '', untouched = cleanStart;
@@ -811,6 +823,7 @@ async function startMicrophone() {
             cleanStart: cleanStart && untouched, hasAttachments: !!window.ZoeChatAttachments?.count()
           });
           if (confirmed) { input.value = confirmed; sendMessage(confirmed); }
+          else if (conversation?.active && outcome?.complete !== true) conversation.disable(message || 'Conversation paused: live recognition failed.');
           else showBubble(message);
         }
       });
@@ -820,14 +833,18 @@ async function startMicrophone() {
       await beginCloudRecording(config);
     }
   } catch (error) {
+    if (ownedGeneration !== liveGeneration || ownedStartup?.signal.aborted) return;
     releaseRecordingStream();
     cloudRecorder = null;
     finishListening();
     if (conversation?.active) conversation.disable('Conversation paused: microphone could not start.');
     else showBubble('Speech recognition could not start. Check microphone access and ZoeOS configuration.');
   } finally {
-    liveStartup = null;
+    if (liveStartup === ownedStartup) liveStartup = null;
     micBusy = false;
+    // A reply may have finished while a cancelled microphone startup unwound.
+    // The controller will only resume if both its gates and the UI are clear.
+    if (ownedGeneration !== liveGeneration) conversation?.resume();
   }
 }
 function cancelLiveCapture() {
