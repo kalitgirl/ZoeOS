@@ -13,6 +13,7 @@ TEST_MODULES = (
     "Zoeanimation.tests.test_duplex_audio",
     "Zoeanimation.tests.test_audio_learning",
     "Zoeanimation.tests.test_conversation_audio",
+    "Zoeanimation.tests.test_speech_face",
 )
 
 
