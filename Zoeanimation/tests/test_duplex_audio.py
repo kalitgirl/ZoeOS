@@ -70,5 +70,24 @@ class DuplexAudioTests(unittest.TestCase):
         self.assertEqual(result.samples,80)
         self.assertTrue(result.confident)
 
+
+    def test_interruption_confirmation_resets_after_unconfirmed_frame(self):
+        gate = DuplexGate(confirmation_seconds=.16)
+        gate.speaking(4)
+        for _ in range(7):
+            self.assertIsNone(gate.observe(.02, True, True, True).interrupt_session)
+        self.assertIsNone(gate.observe(.02, True, False, True).interrupt_session)
+        for _ in range(7):
+            self.assertIsNone(gate.observe(.02, True, True, True).interrupt_session)
+        self.assertEqual(gate.observe(.02, True, True, True).interrupt_session, 4)
+
+    def test_interruption_requires_all_three_evidence_flags(self):
+        gate = DuplexGate()
+        gate.speaking(9)
+        for _ in range(20):
+            self.assertIsNone(gate.observe(.02, True, True, False).interrupt_session)
+        self.assertIsNone(gate.observe(.02, False, True, True).interrupt_session)
+        self.assertIsNone(gate.observe(.02, True, False, True).interrupt_session)
+
 if __name__=="__main__":
     unittest.main()
