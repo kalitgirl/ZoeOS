@@ -15,7 +15,7 @@ from Zoeanimation.runner import AnimationRunner
 from Zoeanimation.backend_manager import BackendManager
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.voicegen.studio import create_voice_studio_handler
-from zoeos_integration import transcription
+from zoeos_integration import transcription, zoespeech_realtime
 from skills.zoeforge.runner import ZoeForgeRunner
 from skills.evolution.service import EvolutionRunner, PERMISSIONS as EVOLUTION_PERMISSIONS, chat_payload as evolution_payload
 from skills.evolution.ci_learning import CILearningSync
@@ -451,6 +451,47 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/voice/live/cloud/"):
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            if not zoespeech_realtime.configured():
+                return _json(self, 503, {"ok": False, "error": "live_cloud_not_configured"})
+            if self.headers.get("Transfer-Encoding") or parsed.query:
+                return _json(self, 400, {"ok": False, "error": "invalid_live_request"})
+            action = parsed.path.rsplit("/", 1)[-1]
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length < 0 or length > zoespeech_realtime.MAX_CHUNK:
+                    return _json(self, 413, {"ok": False, "error": "live_request_too_large"})
+                if action != "append" and length:
+                    return _json(self, 400, {"ok": False, "error": "unexpected_live_body"})
+                if action == "start":
+                    result = zoespeech_realtime.start()
+                else:
+                    session = zoespeech_realtime.get(self.headers.get("X-ZoeSpeech-Session", ""))
+                    if action == "append":
+                        if self.headers.get("Content-Type") != "application/octet-stream":
+                            return _json(self, 415, {"ok": False, "error": "live_pcm_required"})
+                        audio = self.rfile.read(length)
+                        if len(audio) != length:
+                            return _json(self, 400, {"ok": False, "error": "incomplete_audio"})
+                        result = session.append(audio, int(self.headers.get("X-ZoeSpeech-Sequence", "-1")))
+                    elif action == "commit":
+                        result = session.commit()
+                    elif action == "status":
+                        result = session.status()
+                    elif action == "cancel":
+                        session.close()
+                        result = {"ok": True}
+                    else:
+                        return _json(self, 404, {"ok": False, "error": "unknown_live_action"})
+                return _json(self, 200 if result.get("ok") else 502, result)
+            except ValueError:
+                return _json(self, 400, {"ok": False, "error": "invalid_live_request"})
+            except zoespeech_realtime.LiveError as exc:
+                return _json(self, 409, {"ok": False, "error": str(exc)})
+            except Exception:
+                return _json(self, 502, {"ok": False, "error": "live_transport_failed"})
         if parsed.path == "/api/voice/live/local":
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
