@@ -70,6 +70,27 @@ let speechActive = false;
 let pendingProsody = null;
 let pendingChats = 0;
 let activeChatRequest = null;
+const listeningKey = 'zoespeech.listening.v1';
+let listeningSettings = {timing:'balanced',sensitivity:'normal'};
+try {
+  listeningSettings = window.ZoeSpeechEndpoint.listeningProfile(JSON.parse(localStorage.getItem(listeningKey)));
+} catch (_) {}
+
+function listeningCommand(clean) {
+  const parts = clean.toLowerCase().split(/\s+/);
+  let next = {...listeningSettings};
+  if (parts.length === 1 || (parts.length === 2 && parts[1] === 'show')) {
+    return 'Listening: ' + next.timing + ' timing, ' + next.sensitivity + ' sensitivity. Use /listen timing quick|balanced|patient or /listen sensitivity sensitive|normal|noisy|adaptive.';
+  }
+  if (parts.length === 2 && parts[1] === 'reset') next = {timing:'balanced',sensitivity:'normal'};
+  else if (parts.length === 3 && parts[1] === 'timing' && ['quick','balanced','patient'].includes(parts[2])) next.timing = parts[2];
+  else if (parts.length === 3 && parts[1] === 'sensitivity' && ['sensitive','normal','noisy','adaptive'].includes(parts[2])) next.sensitivity = parts[2];
+  else return 'Use /listen show, /listen timing quick|balanced|patient, /listen sensitivity sensitive|normal|noisy|adaptive, or /listen reset.';
+  listeningSettings = next;
+  let saved = true;
+  try { localStorage.setItem(listeningKey,JSON.stringify(next)); } catch (_) { saved = false; }
+  return 'Listening: ' + next.timing + ' timing, ' + next.sensitivity + ' sensitivity. Applies to the next automatic endpoint capture.' + (saved ? ' Saved in this browser.' : ' Browser storage unavailable; session only.');
+}
 
 function holdAttention(source, value) {
   if (window.ZoeMotionRig) window.ZoeMotionRig.setFaceViewer(value, source);
@@ -328,6 +349,13 @@ async function sendMessage(text) {
   const clean = text.trim();
   const attachments = window.ZoeChatAttachments;
   if ((!clean && !attachments?.count()) || pendingChats) return;
+  if (/^\/listen(?:\s|$)/i.test(clean)) {
+    if (attachments?.count()) { showBubble('Remove attachments before changing listening settings.'); return; }
+    pendingProsody = null;
+    input.value = '';
+    showBubble(listeningCommand(clean), 12000);
+    return;
+  }
   const prosody = pendingProsody && pendingProsody.text === clean && Date.now()-pendingProsody.at <= 60000 && !attachments?.count() ? pendingProsody.value : null;
   pendingProsody = null;
   wakeListener?.stop('Wake listening stopped for chat.');
@@ -871,6 +899,7 @@ async function startMicrophone() {
       const session = await liveEngine.start({
         signal: startup.signal,
         autoEndpoint: !!conversation?.active,
+        profile: {...listeningSettings},
         onText(text, metadata) {
           if (generation !== liveGeneration) return;
           finalProsody = !config.cloud_live ? metadata?.prosody || null : null;
