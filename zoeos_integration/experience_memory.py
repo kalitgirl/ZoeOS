@@ -26,6 +26,8 @@ def timestamp(value):
 
 def status(row):
     state=row.get("status")
+    if not isinstance(state,str):
+        return None
     ready,started,success=(row.get(k) for k in ("preflight_ready","started","succeeded"))
     if any(type(v) is not bool for v in (ready,started,success)):
         return None
@@ -65,7 +67,7 @@ def summarize(records, allowed_skills, *, now=None):
         execution=row.get("execution_id")
         skill=row.get("skill_id")
         outcome=status(row)
-        if not isinstance(execution,str) or not ID.fullmatch(execution) or skill not in allowed or not outcome:
+        if not isinstance(execution,str) or not ID.fullmatch(execution) or not isinstance(skill,str) or skill not in allowed or not outcome:
             ignored+=1
             continue
         try:
