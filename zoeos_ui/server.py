@@ -419,7 +419,7 @@ class ZoeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/health":
             return _json(self, 200, {"ok": True, "service": "zoeos-ui", "version": VERSION})
         if parsed.path == "/api/voice/transcription/health":
-            return _json(self, 200, {**transcription.configuration(), "cloud_live": zoespeech_realtime.configured()})
+            return _json(self, 200, {**transcription.configuration(), "cloud_live": zoespeech_realtime.configured(), "cloud_live_requested": zoespeech_realtime.requested()})
         if parsed.path == "/api/voice/health":
             result = VOICEGEN.health()
             return _json(self, 200 if result.get("ok") else 503, result)
