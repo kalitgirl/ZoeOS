@@ -25,7 +25,7 @@ def main():
         for pattern in FILES:
             suite.addTests(loader.discover(str(ROOT / "tests"), pattern=pattern))
         result = unittest.TextTestRunner(verbosity=2).run(suite)
-    return 0 if result.wasSuccessful() and result.testsRun >= 19 else 1
+    return 0 if result.wasSuccessful() and result.testsRun >= 20 else 1
 
 
 if __name__ == "__main__":
