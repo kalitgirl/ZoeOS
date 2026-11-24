@@ -24,7 +24,7 @@ from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSessio
 from zoeos_integration.connectivity import ConnectivityState
 from zoeos_integration.conversation_memory import Memory
 from zoeos_integration.execution_learning import ExecutionLearningLedger
-from zoeos_integration import experience_memory
+from zoeos_integration import experience_memory, reflective_learning
 from zoeos_integration.chat_upload_store import ChatUploadStore
 from zoeos_integration.orchestrator import ZoeOrchestrator
 from zoeos_integration.skill_registry import SkillRegistry
@@ -425,6 +425,28 @@ class ZoeHandler(BaseHTTPRequestHandler):
             result["execution_learning"] = _learning_status()
             result["voice_output"] = VOICEGEN.health()
             return _json(self, 200, result)
+        if parsed.path in {"/api/cognitive/reflection", "/api/cognitive/reflection/compare"}:
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            if parsed.path.endswith("/compare"):
+                if set(query) != {"skill", "change_at"} or any(len(v)!=1 for v in query.values()):
+                    return _json(self, 400, {"ok": False, "error": "expected_skill_and_change_at"})
+                skill, change_at = query["skill"][0], query["change_at"][0]
+                if skill not in SKILL_IDS:
+                    return _json(self, 400, {"ok": False, "error": "unknown_skill"})
+                try:
+                    experience_memory.timestamp(change_at)
+                except (ValueError, OverflowError, OSError):
+                    return _json(self, 400, {"ok": False, "error": "invalid_change_timestamp"})
+                try:
+                    result = reflective_learning.compare(EXECUTION_LEDGER.read(), skill, change_at)
+                    return _json(self, 200, {"ok": True, **result, "change_timestamp_source": "owner_supplied_unverified"})
+                except Exception:
+                    return _json(self, 503, {"ok": False, "error": "reflection_unavailable"})
+            try:
+                return _json(self, 200, {"ok": True, **reflective_learning.reflection(_experience_status())})
+            except Exception:
+                return _json(self, 503, {"ok": False, "error": "reflection_unavailable"})
         if parsed.path == "/api/cognitive/experience":
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
