@@ -17,10 +17,14 @@ _LOCK = threading.Lock()
 _SESSION = None
 
 
-def configured():
+def requested():
     return (os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "cloud").lower() == "cloud"
             and os.environ.get("ZOEOS_CLOUD_TRANSCRIPTION", "").lower() in {"1", "true", "yes"}
-            and os.environ.get("ZOEOS_CLOUD_LIVE", "").lower() in {"1", "true", "yes"}
+            and os.environ.get("ZOEOS_CLOUD_LIVE", "").lower() in {"1", "true", "yes"})
+
+
+def configured():
+    return (requested()
             and bool(os.environ.get("OPENAI_API_KEY", "").strip())
             and importlib.util.find_spec("websocket") is not None)
 
