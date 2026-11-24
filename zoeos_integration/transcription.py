@@ -126,6 +126,9 @@ def transcribe_local_window(audio):
     except (wave.Error, EOFError, ValueError):
         raise TranscriptionError("invalid_live_pcm", 400) from None
     try:
+        from zoeos_integration import zoespeech_prosody
+        if zoespeech_prosody.enabled():
+            return zoespeech_local.transcribe(audio, include_prosody=True)
         return zoespeech_local.transcribe(audio)
     except RuntimeError as exc:
         raise _local_error(exc) from None
