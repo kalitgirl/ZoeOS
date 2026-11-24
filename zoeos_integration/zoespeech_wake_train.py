@@ -70,6 +70,7 @@ def features(rows, directory):
     import numpy as np
     model = frontend(directory)
     rng = np.random.default_rng(42)
+    np.random.seed(42)
     x, y = [], []
     for path, label, split, _group in rows:
         if split != "train":
@@ -89,10 +90,15 @@ def features(rows, directory):
                     padded *= rng.uniform(.65, 1.15)
                     padded += rng.normal(0, 80 if variant == 1 else 250, padded.size)
                 audio = np.clip(padded, -32768, 32767).astype(np.int16)
-                result = model.embed_clips(audio[None, :], batch_size=1, ncpu=1)
-                if result.ndim != 3 or result.shape[0] != 1 or result.shape[1] < 16 or result.shape[2] != 96:
+                # Use the identical streaming feature path as the live model.
+                model.reset()
+                context = np.concatenate([np.zeros(RATE*2,dtype=np.int16),audio])
+                for offset in range(0,len(context),FRAME):
+                    model(context[offset:offset+FRAME])
+                result = model.get_features(16)
+                if result.shape != (1,16,96):
                     raise ValueError("unexpected_frontend_shape")
-                vector = result[0, -16:, :].astype(np.float32)
+                vector = result[0].astype(np.float32)
                 if not np.isfinite(vector).all():
                     raise ValueError("invalid_features")
                 x.append(vector)
@@ -142,6 +148,7 @@ def evaluate(rows, directory, candidate, thresholds=(.5,.65,.8,.9)):
     model = Model(wakeword_models=[str(candidate)], inference_framework="onnx",
                   melspec_model_path=str(directory/"melspectrogram.onnx"),
                   embedding_model_path=str(directory/"embedding_model.onnx"))
+    np.random.seed(42)
     scores = {str(t): {"tp":0,"fn":0,"fp":0,"tn":0} for t in thresholds}
     seconds, inference = 0., 0.
     for path,label,split,_group in rows:
