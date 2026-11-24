@@ -97,5 +97,25 @@ class AudioLearningTests(unittest.TestCase):
             correlation=.99, user_activity=False, alignment_verified=True)
         self.assertTrue(decision.adapt)
 
+
+    def test_vad_adapts_noise_floor_without_false_activation(self):
+        from Zoeanimation.adapters.ltx2.voice_activity import VoiceActivity
+        vad = VoiceActivity()
+        import struct
+        noise = struct.pack("<320h", *([40, -40] * 160))
+        speech = struct.pack("<320h", *([700] * 320))
+        for _ in range(20):
+            self.assertFalse(vad.feed(noise)[0].active)
+        self.assertFalse(vad.feed(speech)[0].active)
+        self.assertTrue(vad.feed(speech)[0].active)
+
+    def test_vad_rejects_malformed_and_oversized_pcm(self):
+        from Zoeanimation.adapters.ltx2.voice_activity import VoiceActivity
+        vad = VoiceActivity()
+        with self.assertRaises(ValueError):
+            vad.feed(b"\\x00")
+        with self.assertRaises(ValueError):
+            vad.feed(bytes(32001 * 2))
+
 if __name__=="__main__":
     unittest.main()
