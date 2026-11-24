@@ -22,13 +22,8 @@ class JobStore:
                        (job.id, json.dumps(asdict(job.request), allow_nan=False), job.state))
 
     def recover(self, controller: JobController) -> tuple[Job, ...]:
-        """Explicitly requeue unfinished snapshots with fresh IDs for validation.
-
-        Cancelled and failed snapshots are retained but not requeued.
-        Repeated recovery creates new planning jobs; caller must invoke once
-        per session. Original snapshots are not modified.
-        """
+        """Restore unfinished snapshots with stable IDs for fresh validation."""
         with sqlite3.connect(self.path) as db:
-            rows = db.execute("SELECT request FROM jobs WHERE state IN ('queued', 'blocked') ORDER BY id").fetchall()
-        requests = [AnimationRequest(**json.loads(row[0])) for row in rows]
-        return tuple(controller.submit(request) for request in requests)
+            rows = db.execute("SELECT id, request FROM jobs WHERE state IN ('queued', 'blocked') ORDER BY id").fetchall()
+        requests = [(row[0], AnimationRequest(**json.loads(row[1]))) for row in rows]
+        return tuple(controller.restore(job_id, request) for job_id, request in requests)
