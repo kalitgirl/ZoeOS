@@ -337,6 +337,14 @@ async function sendMessage(text) {
     });
     const data = await response.json();
     const message = data.message || data.error || 'I’m here.';
+    if (data.discarded_reply === true) {
+      // The server may have completed an external action before invalidation.
+      // Never restore the prompt for an accidental duplicate submission.
+      attachments?.consume(uploaded);
+      quote.textContent = message;
+      showBubble(message, 12000);
+      return;
+    }
     const animationPending = data.skill_id === 'animation' && data.execution_receipt?.status === 'pending'
       && typeof data.execution_receipt?.result_summary?.prompt_id === 'string';
     if (response.ok && (data.ok !== false || animationPending)) {
