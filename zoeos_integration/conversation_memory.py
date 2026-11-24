@@ -1,6 +1,8 @@
 """Owner-only, local, bounded dialogue and reinforced preference memory."""
 from __future__ import annotations
 import json
+import math
+import stat
 from copy import deepcopy
 import os
 from pathlib import Path
@@ -20,6 +22,7 @@ LONG_TTL = 180 * DAY
 MAX_TURNS = 96
 MAX_FACTS = 256
 MAX_TEXT = 4000
+MAX_FILE_BYTES = 8_000_000
 SECRET = re.compile(r"(?i)\b(?:password|passcode|api[ _-]?key|access[ _-]?token|private[ _-]?key|seed phrase|recovery code|credit card|bank account|social security)\b|sk-[A-Za-z0-9_-]{12,}|-----BEGIN ")
 STOP = {"the","a","an","to","i","you","we","my","is","it","of","and","in","what","did","do","about","me","that","for","remember","said","previous","conversation"}
 PREFERENCE = re.compile(r"^(?:i (?:prefer|like|love|dislike|usually|always|never)\b|my (?:favourite|favorite|preferred)\b)",re.I)
@@ -90,6 +93,68 @@ def proposal(text):
     return None
 
 
+def _unique_keys(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:
+            raise ValueError("duplicate_memory_key")
+        result[key]=value
+    return result
+
+
+def _reject_constant(value):
+    raise ValueError("nonfinite_memory_number")
+
+
+def _finite(value):
+    return type(value) in (int,float) and math.isfinite(value)
+
+
+def _stored_text(value,limit=MAX_TEXT):
+    return isinstance(value,str) and 0<len(value.strip())<=limit
+
+
+def _validate_state(state):
+    """Reject malformed core records before pruning or rewriting a saved file."""
+    if (not isinstance(state,dict) or type(state.get("version")) is not int
+            or state["version"]!=1 or not isinstance(state.get("turns"),list)
+            or not isinstance(state.get("facts"),list)
+            or len(state["turns"])>MAX_TURNS or len(state["facts"])>MAX_FACTS):
+        raise ValueError("invalid_memory_schema")
+    ids=set()
+    for row in state["turns"]+state["facts"]:
+        if not isinstance(row,dict):
+            raise ValueError("invalid_memory_record")
+        key=row.get("id")
+        if not isinstance(key,str) or not re.fullmatch(r"[0-9a-f]{32}",key) or key in ids:
+            raise ValueError("invalid_or_duplicate_memory_id")
+        ids.add(key)
+    for row in state["turns"]:
+        if (not _stored_text(row.get("user")) or not _stored_text(row.get("assistant"))
+                or not _finite(row.get("at")) or not _finite(row.get("expires"))
+                or row["expires"]<row["at"]):
+            raise ValueError("invalid_memory_turn")
+    for row in state["facts"]:
+        tier=row.get("tier")
+        expires=row.get("expires")
+        if (not _stored_text(row.get("text"),500) or not isinstance(row.get("key"),str)
+                or len(row["key"])>1000 or tier not in ("candidate","long","permanent")
+                or type(row.get("importance")) is not int or row["importance"] not in (2,3)
+                or type(row.get("count")) is not int or row["count"]<1
+                or not _finite(row.get("last"))
+                or not _finite(row.get("last_counted",row["last"]))
+                or "expires" not in row or (tier=="permanent" and expires is not None)
+                or (tier!="permanent" and (not _finite(expires) or expires<row["last"]))
+                or not isinstance(row.get("days"),list) or not 1<=len(row["days"])<=30
+                or any(type(day) is not int for day in row["days"])):
+            raise ValueError("invalid_memory_fact")
+        if "salience" in row:
+            score=row["salience"].get("score") if isinstance(row["salience"],dict) else None
+            if not _finite(score) or not 0<=score<=100:
+                raise ValueError("invalid_memory_salience")
+    goal_memory.validate(state.get("goals",{}))
+
+
 class Memory:
     def __init__(self, root, *, clock=time.time, auto_permanent=False):
         self.root=Path(root).expanduser().resolve()
@@ -106,19 +171,26 @@ class Memory:
             raise ValueError("invalid_memory_path")
         self.state={"version":1,"turns":[],"facts":[]}
         if self.path.exists():
-            if self.path.stat().st_mode & 0o077 or self.path.stat().st_size>8_000_000:
+            meta=self.path.stat()
+            if not stat.S_ISREG(meta.st_mode) or meta.st_mode & 0o077 or meta.st_size>MAX_FILE_BYTES:
                 raise ValueError("invalid_memory_file")
-            state=json.loads(self.path.read_text(encoding="utf-8"))
-            if state.get("version")!=1 or not isinstance(state.get("turns"),list) or not isinstance(state.get("facts"),list):
-                raise ValueError("invalid_memory_schema")
+            with self.path.open("rb") as handle:
+                raw=handle.read(MAX_FILE_BYTES+1)
+            if len(raw)>MAX_FILE_BYTES:
+                raise ValueError("invalid_memory_file")
+            state=json.loads(raw.decode("utf-8"),object_pairs_hook=_unique_keys,parse_constant=_reject_constant)
+            _validate_state(state)
             self.state=state
         self._prune()
 
     def _save(self):
+        data=json.dumps(self.state,ensure_ascii=False,allow_nan=False).encode("utf-8")
+        if len(data)>MAX_FILE_BYTES:
+            raise ValueError("memory_file_limit_exceeded")
         fd,name=tempfile.mkstemp(prefix=".memory-",dir=self.root)
         try:
-            with os.fdopen(fd,"w",encoding="utf-8") as out:
-                json.dump(self.state,out,ensure_ascii=False,allow_nan=False)
+            with os.fdopen(fd,"wb") as out:
+                out.write(data)
                 out.flush()
                 os.fsync(out.fileno())
             os.replace(name,self.path)
