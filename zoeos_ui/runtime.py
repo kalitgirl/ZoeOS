@@ -6,6 +6,7 @@ from threading import RLock
 from pathlib import Path
 import re
 from zoeos_integration.conversation_memory import RECENT_TTL
+from zoeos_integration import conversation_style
 
 from zoeos_integration.character_continuity_store import CharacterContinuityStore
 
@@ -91,6 +92,31 @@ class ZoeVisualRuntime:
             message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory pin ID, /memory forget ID, or /memory clear CONFIRM.'
         return {'ok': True, 'message':message[:12000], 'avatar':self.avatar.current.to_dict(), 'memory_command':True}
 
+    def _style_command(self, clean, feedback):
+        parts=clean.split()
+        try:
+            if feedback:
+                axis,value=feedback
+                self.memory.set_style(axis,value)
+                message=f"Communication preference saved: {axis} = {value}."
+            elif len(parts)==1 or parts[1:]==['list']:
+                rows=self.memory.style()
+                message='; '.join(f"{a} = {r['value']} ({r['count']} observations)" for a,r in rows.items()) or 'No active communication preferences.'
+            elif len(parts)==4 and parts[1]=='set':
+                axis,value=parts[2:]
+                self.memory.set_style(axis,value,explicit=True)
+                message=f"Communication preference saved for 180 days: {axis} = {value}."
+            elif len(parts)==3 and parts[1]=='reset':
+                self.memory.reset_style(None if parts[2]=='all' else parts[2])
+                message='Communication preference reset.'
+            else:
+                message='Use /style list, /style set AXIS VALUE, or /style reset AXIS (or all). Axes: length, tone, language, pace.'
+        except (OSError,ValueError):
+            return {'ok':False,'message':'Could not update communication preferences. Check the permitted values and memory storage.', 'memory_command':True}
+        if not self.memory_model_context:
+            message += ' Automatic application to the cognitive model is disabled in host settings.'
+        return {'ok':True,'message':message,'avatar':self.avatar.current.to_dict(),'memory_command':True}
+
     def has_attachment_context(self) -> bool:
         with self._lock:
             return self._attachment_context_used
@@ -138,6 +164,13 @@ class ZoeVisualRuntime:
             if (attachments or self._attachment_context_used or self.memory is not None) and not owner_authorized:
                 return {"ok": False, "error": "owner_session_required",
                         "message": "Open ZoeOS using its owner-session launch link to access this private conversation."}
+            if self.memory is not None:
+                feedback=conversation_style.recognise(clean)
+                style_command=bool(re.match(r'^/style(?:\s|$)',clean,re.I))
+                if style_command or (feedback and not attachments and not self._attachment_context_used):
+                    if attachments:
+                        return {'ok':False,'error':'style_command_no_attachments','message':'Remove attachments before managing communication preferences.'}
+                    return self._style_command(clean,feedback)
             if self.memory is not None and re.match(r'^/memory(?:\s|$)',clean,re.I):
                 if attachments:
                     return {'ok':False,'error':'memory_command_no_attachments','message':'Remove attachments before managing memory.'}
@@ -162,6 +195,7 @@ class ZoeVisualRuntime:
             self._messages.append(RuntimeMessage("user", clean, self._now(), references))
             history = [asdict(message) for message in self._messages[-24:]]
             recalled = None
+            style = None
             if self.memory is not None and self.memory_model_context and not self._attachment_context_used:
                 recent = self.memory.recent(8)
                 existing = {(m['role'],m['content']) for m in history}
@@ -172,6 +206,7 @@ class ZoeVisualRuntime:
                             prior.append({'role':role,'content':row[key]})
                 history = (prior+history)[-23:]
                 recalled = self.memory.recall(clean)
+                style = {axis:row['value'] for axis,row in self.memory.style().items()}
 
         if self.cognitive_session is not None:
             # Long model/video calls must not hold the avatar's state lock.
@@ -180,6 +215,8 @@ class ZoeVisualRuntime:
                 kwargs["attachments"] = attachments
             if recalled is not None:
                 kwargs['recalled_memory'] = recalled
+            if style:
+                kwargs['communication_style'] = style
             if owner_authorized and speech_prosody is not None and not attachments and not self._attachment_context_used:
                 kwargs['speech_prosody'] = speech_prosody
             turn = self.cognitive_session.respond(clean, **kwargs)
