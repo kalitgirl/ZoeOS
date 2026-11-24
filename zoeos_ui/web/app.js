@@ -353,7 +353,8 @@ async function sendMessage(text) {
       }
     }
     quote.textContent = `“${message}”`;
-    speak(message);
+    if (data.memory_command) showBubble(message, 12000);
+    else speak(message);
     if (/\bleft\b/i.test(clean)) walkTo('left');
     if (/\bright\b/i.test(clean)) walkTo('right');
   } catch (error) {
