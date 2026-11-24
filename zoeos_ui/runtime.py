@@ -94,6 +94,14 @@ class ZoeVisualRuntime:
     def cancel_voice_turn(self, *, owner_authorized=False):
         return self.conversation_activity.cancel(owner_authorized=owner_authorized)
 
+    def mark_voice_memory_importance(self, fact_id, *, important, owner_authorized=False):
+        if owner_authorized is not True or self.memory_controller is None:
+            return False
+        try:
+            return self.memory_controller.mark_importance(fact_id, important=important)
+        except (ValueError, TypeError):
+            return False
+
     def voice_turn_context(self, query, *, owner_authorized=False):
         """Build bounded recall and continuation context before a voice response."""
         if owner_authorized is not True or not isinstance(query, str) or not query.strip():
