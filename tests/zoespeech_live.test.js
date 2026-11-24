@@ -1,0 +1,35 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {Windows, wav} = require('../zoeos_ui/web/zoespeech-live.js');
+
+test('mono PCM WAV has correct little endian metadata and clipping', () => {
+  const bytes = wav(Float32Array.of(-2, 0, 2), 24000);
+  const view = new DataView(bytes);
+  assert.equal(Buffer.from(bytes).subarray(0,4).toString(), 'RIFF');
+  assert.equal(view.getUint32(24,true), 24000);
+  assert.equal(view.getUint16(22,true), 1);
+  assert.equal(view.getUint32(40,true), 6);
+  assert.equal(view.getInt16(44,true), -32768);
+  assert.equal(view.getInt16(48,true), 32767);
+});
+test('continuous speech emits bounded consecutive windows before stop', () => {
+  const out = [];
+  const window = new Windows(8000, bytes => out.push(bytes));
+  window.push(new Float32Array(8000 * 9).fill(.2));
+  assert.equal(out.length, 2);
+  assert.equal(out[0].byteLength, 44 + 64000);
+  window.flush();
+  assert.equal(out.length, 3);
+  assert.equal(out[2].byteLength, 44 + 16000);
+});
+test('silence is discarded and a speech pause commits a window', () => {
+  const out = [];
+  const window = new Windows(8000, bytes => out.push(bytes));
+  window.push(new Float32Array(32000));
+  assert.equal(out.length, 0);
+  window.push(new Float32Array(8000).fill(.1));
+  window.push(new Float32Array(5000));
+  assert.equal(out.length, 1);
+  window.flush();
+  assert.equal(out.length, 1);
+});
