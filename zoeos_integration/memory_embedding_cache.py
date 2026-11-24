@@ -33,6 +33,14 @@ class CachedEmbeddings:
                 self._cache.popitem(last=False)
             return list(vector)
 
+    def retain(self, texts):
+        """Drop vectors not associated with the supplied active text snapshot."""
+        keys = {hashlib.sha256(text.encode("utf-8")).digest() for text in texts}
+        with self._lock:
+            for key in list(self._cache):
+                if key not in keys:
+                    del self._cache[key]
+
     def clear(self):
         with self._lock:
             self._cache.clear()
