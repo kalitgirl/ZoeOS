@@ -76,6 +76,7 @@
           const result=await request('append',queue.shift());
           if(ended)return;
           if(result.next_sequence!==++seq)throw Error('wake_sequence_mismatch');
+          if(typeof result.wake!=='boolean')throw Error('wake_contract');
           if(result.wake===true){onText('Hey Zoe');finish(true);return;}
         }
       }catch(_){if(!ended)finish(false);}
@@ -88,7 +89,7 @@
       check();await ctx.audioWorklet.addModule('/web/zoespeech-capture.js');check();
       const first=await request('start');id=first.session_id;
       if(ended){remoteCancel();throw Error('cancelled');}
-      if(typeof id!=='string'||first.rate!==RATE||first.frame!==FRAME)throw Error('wake_contract');
+      if(typeof id!=='string'||!id||first.rate!==RATE||first.frame!==FRAME)throw Error('wake_contract');
       const encoder=new Encoder(ctx.sampleRate,packet=>{
         if(ended)return;
         if(queue.length>=4){finish(false);return;}
@@ -102,7 +103,7 @@
       source.connect(node);node.connect(mute);mute.connect(ctx.destination);
       timer=setTimeout(()=>finish(true),300000);
       return {cancel};
-    }catch(error){release();remoteCancel();signal?.removeEventListener('abort',cancel);throw error;}
+    }catch(error){ended=true;controller.abort();queue=[];release();remoteCancel();signal?.removeEventListener('abort',cancel);throw error;}
   }
   const api={Encoder,start};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
