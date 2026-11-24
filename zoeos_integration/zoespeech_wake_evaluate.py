@@ -118,8 +118,24 @@ def main():
     if not 0<=args.threshold<=1:
         p.error("invalid threshold")
     import csv
+    groups=set()
+    training_hashes=set()
     with args.training_manifest.open(newline="",encoding="utf-8") as handle:
-        groups={row["group"] for row in csv.DictReader(handle) if row["split"]=="train"}
+        for row in csv.DictReader(handle):
+            if row["split"]!="train":
+                continue
+            groups.add(row["group"])
+            path=(args.training_manifest.resolve().parent/row["path"]).resolve()
+            with wave.open(str(path),"rb") as source:
+                n=source.getnframes()
+                if (source.getframerate(),source.getnchannels(),source.getsampwidth())!=(RATE,1,2) or not 0<n<=RATE*300:
+                    raise ValueError("invalid_training_audio")
+                data=source.readframes(n)
+                if len(data)!=n*2:
+                    raise ValueError("truncated_training_audio")
+            training_hashes.add(hashlib.sha256(data).hexdigest())
+    if not groups:
+        p.error("training manifest has no training sources")
     root=args.manifest.resolve().parent
     rows=json.loads(args.manifest.read_text(encoding="utf-8"))
     if not isinstance(rows,list) or not rows:
@@ -132,6 +148,8 @@ def main():
         if row["group"] in groups:
             raise ValueError("source_group_leakage")
         audio,events,digest=read_stream(root,row)
+        if digest in training_hashes:
+            raise ValueError("training_audio_leakage")
         if digest in seen:
             raise ValueError("duplicate_stream")
         seen.add(digest)
