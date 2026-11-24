@@ -65,18 +65,18 @@
       if (mute) mute.disconnect();
       if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
     }
-    function finish(message) {
+    function finish(message, complete = false) {
       if (ended) return;
       ended = true; queue = [];
       signal?.removeEventListener('abort', cancel);
       if (controller) controller.abort();
-      release(); onEnd(message);
+      release(); onEnd(message, {complete});
     }
     function cancel() { finish('Live transcription cancelled.'); }
     async function pump() {
       if (busy || ended) return;
       if (!queue.length) {
-        if (captureDone) finish('Live transcription finished. Review your text before sending.');
+        if (captureDone) finish('Live transcription finished. Review your text before sending.', true);
         return;
       }
       busy = true; controller = new AbortController();
