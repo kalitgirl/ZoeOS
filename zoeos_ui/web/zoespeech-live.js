@@ -93,7 +93,7 @@
         }
         if (typeof result.text !== 'string') throw new Error('invalid_local_transcript');
         if (!ended) {
-          const metadata = {sequence: sequence++, final: false};
+          const metadata = {sequence: sequence++, final: false, prosody: result.prosody || null};
           if (result.text) onText(result.text, metadata);
         }
       } catch (error) {
