@@ -2,6 +2,7 @@
 from dataclasses import dataclass, replace
 from uuid import uuid4
 from typing import Callable
+from datetime import datetime, timezone
 from .request import AnimationRequest
 from .planning import plan, RenderPlan
 
@@ -15,21 +16,41 @@ class Job:
     error: str | None = None
 
 
+@dataclass(frozen=True)
+class JobEvent:
+    sequence: int
+    job_id: str
+    state: str
+    timestamp: str
+    planning_percent: int | None
+    rendering_percent: int | None = None
+    eta_seconds: float | None = None
+    schema_version: int = 1
+
+
 class JobController:
     """Single-threaded planning controller. Optional snapshot writer; no worker or inference."""
     def __init__(self, save: Callable[[Job], None] | None = None):
         self._jobs: dict[str, Job] = {}
         self._save = save
-        self._events: list[tuple[str, str]] = []
+        self._events: list[JobEvent] = []
+        self._sequence = 0
 
     def _commit(self, job: Job) -> Job:
         if self._save is not None:
             self._save(job)
         self._jobs[job.id] = job
-        self._events.append((job.id, job.state))
+        self._sequence += 1
+        self._events.append(JobEvent(
+            self._sequence, job.id, job.state,
+            datetime.now(timezone.utc).isoformat(),
+            {"queued": 0, "blocked": 100}.get(job.state)))
         return job
 
     def drain_events(self) -> tuple[tuple[str, str], ...]:
+        return tuple((event.job_id, event.state) for event in self.drain_structured_events())
+
+    def drain_structured_events(self) -> tuple[JobEvent, ...]:
         events = tuple(self._events)
         self._events.clear()
         return events
