@@ -14,7 +14,36 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from Zoeanimation.preflight import REGISTRY, PROFILES, inspect_environment
+from Zoeanimation.preflight import REGISTRY, PROFILES, inspect_environment, inspect_generation_host
+
+
+class GenerationHostTests(unittest.TestCase):
+    def test_host_eligibility_is_not_readiness(self):
+        cases = [
+            ("Darwin", "x86_64", "unsupported"),
+            ("Darwin", "AMD64", "unsupported"),
+            ("Darwin", "arm64", "candidate"),
+            ("Linux", "x86_64", "candidate"),
+            ("Windows", "AMD64", "candidate"),
+            ("Linux", "aarch64", "unverified"),
+            ("Unknown", "unknown", "unverified"),
+        ]
+        for system, machine, expected in cases:
+            with self.subTest(system=system, machine=machine):
+                host = inspect_generation_host(system, machine)
+                self.assertEqual(host["official_modern_torch_pip"], expected)
+                self.assertFalse(host["generation_ready"])
+                self.assertFalse(host["core_ui_requires_generation"])
+
+    def test_report_uses_current_host_and_preserves_exclusion(self):
+        with patch("Zoeanimation.preflight.platform.system", return_value="Darwin"), patch(
+            "Zoeanimation.preflight.platform.machine", return_value="x86_64"
+        ):
+            report = inspect_environment("hunyuanvideo").to_dict()
+        self.assertEqual(report["status"], "blocked")
+        self.assertEqual(report["generation_host"]["official_modern_torch_pip"], "unsupported")
+        self.assertFalse(report["generation_ready"])
+        self.assertFalse(report["state_modified"])
 
 
 class PreflightTests(unittest.TestCase):

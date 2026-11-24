@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import Iterable
 
 from Zoeanimation.model_presets import get_model_preset
+from Zoeanimation.preflight import inspect_generation_host
 
 from .upstream import EXCLUDED_ADAPTERS, UPSTREAMS
 
@@ -17,6 +18,8 @@ class HardwareProfile:
     fp16: bool = False
     installed_adapters: frozenset[str] = field(default_factory=frozenset)
     installed_inventory_known: bool = False
+    generation_host_system: str | None = None
+    generation_host_machine: str | None = None
 
 
 @dataclass(frozen=True)
@@ -100,6 +103,10 @@ class GeneratorRouter:
         candidates: list[RouteCandidate] = []
         inventory_known = hardware.installed_inventory_known or bool(hardware.installed_adapters)
 
+        host = None
+        if hardware.generation_host_system is not None and hardware.generation_host_machine is not None:
+            host = inspect_generation_host(hardware.generation_host_system, hardware.generation_host_machine)
+
         for adapter_id, task_score in base.items():
             if preset is not None and adapter_id not in preset.adapter_ids:
                 continue
@@ -109,6 +116,10 @@ class GeneratorRouter:
             if spec is None or not spec.local_personal_enabled:
                 continue
             if spec.requires_territory_confirmation and not request.territory_override_confirmed:
+                continue
+            # Only the modern Diffusers pip baseline is established as incompatible.
+            # Other adapters may use separate environments; do not infer their readiness.
+            if adapter_id == "diffusers" and host is not None and host["official_modern_torch_pip"] == "unsupported":
                 continue
             if inventory_known and adapter_id not in hardware.installed_adapters:
                 continue
@@ -168,6 +179,8 @@ def installed_profile(
     ram_gb: float = 0.0,
     bf16: bool = False,
     fp16: bool = False,
+    generation_host_system: str | None = None,
+    generation_host_machine: str | None = None,
 ) -> HardwareProfile:
     valid = frozenset(adapter for adapter in adapters if adapter in UPSTREAMS and adapter not in EXCLUDED_ADAPTERS)
     return HardwareProfile(
@@ -178,4 +191,27 @@ def installed_profile(
         fp16=fp16,
         installed_adapters=valid,
         installed_inventory_known=True,
+        generation_host_system=generation_host_system,
+        generation_host_machine=generation_host_machine,
+    )
+
+
+def local_installed_profile(
+    adapters: Iterable[str],
+    **kwargs: object,
+) -> HardwareProfile:
+    """Build a profile for the *executing* local machine, never a remote GPU.
+
+    Remote runtimes must supply their own explicit host inventory through
+    installed_profile(). This helper does not imply the backend is usable.
+    """
+    import platform
+
+    if "generation_host_system" in kwargs or "generation_host_machine" in kwargs:
+        raise ValueError("Use installed_profile for explicit or remote host information")
+    return installed_profile(
+        adapters,
+        generation_host_system=platform.system(),
+        generation_host_machine=platform.machine(),
+        **kwargs,
     )
