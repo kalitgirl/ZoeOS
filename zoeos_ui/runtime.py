@@ -126,7 +126,7 @@ class ZoeVisualRuntime:
             return {"ok": True, "avatar": state.to_dict(), "timestamp": self._now()}
 
     def chat(self, text: str, *, attachments: list[dict] | None = None,
-             owner_authorized: bool = True) -> dict:
+             owner_authorized: bool = True, speech_prosody: dict | None = None) -> dict:
         attachments = attachments or []
         clean = normalize_chat_text(text)
         if not clean and attachments:
@@ -180,6 +180,8 @@ class ZoeVisualRuntime:
                 kwargs["attachments"] = attachments
             if recalled is not None:
                 kwargs['recalled_memory'] = recalled
+            if owner_authorized and speech_prosody is not None and not attachments and not self._attachment_context_used:
+                kwargs['speech_prosody'] = speech_prosody
             turn = self.cognitive_session.respond(clean, **kwargs)
             with self._lock:
                 response = turn.message or "I’m here."
