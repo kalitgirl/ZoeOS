@@ -44,6 +44,10 @@ class ZoeVisualRuntime:
         self.memory_scheduler = None
         from zoeos_integration.activity_bus import ActivityBus
         self.activity_bus = ActivityBus()
+        from zoeos_integration.zoespeech_turn_state import TurnState
+        from zoeos_integration.zoespeech_activity import ConversationActivity
+        self.conversation_turn = TurnState()
+        self.conversation_activity = ConversationActivity(self.conversation_turn, self.activity_bus)
         self.memory_model_context = memory_model_context
         self._memory_revision = 0
         self._chat_gate = ChatGate()
@@ -71,6 +75,21 @@ class ZoeVisualRuntime:
 
     def has_private_context(self) -> bool:
         return self.memory is not None or self.has_attachment_context()
+
+    def begin_voice_turn(self, *, owner_authorized=False):
+        return self.conversation_activity.begin(owner_authorized=owner_authorized)
+
+    def advance_voice_turn(self, generation, target, *, owner_authorized=False):
+        from zoeos_integration.zoespeech_turn_state import State
+        if isinstance(target, str):
+            try:
+                target = State(target)
+            except ValueError:
+                return False
+        return self.conversation_activity.advance(generation, target, owner_authorized=owner_authorized)
+
+    def cancel_voice_turn(self, *, owner_authorized=False):
+        return self.conversation_activity.cancel(owner_authorized=owner_authorized)
 
     def report_activity(self, source, active, *, owner_authorized=False):
         return self.activity_bus.report(source, active, owner_authorized=owner_authorized)
