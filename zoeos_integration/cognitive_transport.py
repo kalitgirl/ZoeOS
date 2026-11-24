@@ -413,17 +413,25 @@ class LocalFallbackTransport(CognitiveTransport):
             return CognitiveReply(
                 False,
                 text=f"I received {names}. The Cognitive Core model is not configured on this machine, so I can’t analyze their contents yet. "
-                     "Set OPENAI_API_KEY on the ZoeOS server to enable attachment analysis, or use a ready, connected skill.",
+                     "Use a ready, connected local skill for attachment analysis.",
                 provider=self.name, model="local-fallback", error="attachment_analysis_provider_not_configured",
             )
         text = (
             "I’m Zoe, the AI agent in ZoeOS. I’m currently in local fallback mode: only ready, connected "
             "skills can execute, and the full Cognitive Core model is not configured on this machine yet. "
-            "Set OPENAI_API_KEY on the ZoeOS server to enable model-backed reasoning and conversation."
+            "Provision a compatible local language model to enable model-backed reasoning and conversation."
         )
         return CognitiveReply(True, text=text, provider=self.name, model="local-fallback")
 
 
 def default_transport() -> CognitiveTransport:
-    external = OpenAIResponsesTransport()
-    return external if external.configured else LocalFallbackTransport()
+    """Local-only default; host provisioning never implies cloud consent."""
+    from .local_llama_transport import LocalLlamaTransport
+
+    executable = os.getenv("ZOEOS_LOCAL_LLAMA_EXECUTABLE", "").strip()
+    model = os.getenv("ZOEOS_LOCAL_LLAMA_MODEL", "").strip()
+    if executable and model:
+        local = LocalLlamaTransport(executable, model)
+        if local.configured:
+            return local
+    return LocalFallbackTransport()
