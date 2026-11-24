@@ -30,7 +30,28 @@
     };
   }
 
-  async function start({onText, onStatus, onEnd}) {
+  // Conservative client endpoint detector; provider does not implement server VAD.
+  class EndpointDetector {
+    constructor(rate) {
+      if (!Number.isFinite(rate) || rate <= 0) throw new Error('invalid_sample_rate');
+      this.rate = rate; this.voiced = 0; this.silent = 0; this.seenVoice = false;
+    }
+    push(samples) {
+      if (!samples.length) return false;
+      let energy = 0;
+      for (const sample of samples) energy += Number.isFinite(sample) ? sample * sample : 0;
+      if (energy / samples.length >= 0.000064) {
+        this.voiced += samples.length; this.silent = 0;
+        if (this.voiced >= this.rate * 0.20) this.seenVoice = true;
+      } else {
+        this.silent += samples.length;
+        if (!this.seenVoice && this.silent >= this.rate * 0.25) this.voiced = 0;
+      }
+      return this.seenVoice && this.silent >= this.rate * 1.2;
+    }
+  }
+
+  async function start({onText, onStatus, onEnd, signal}) {
     const Audio = root.AudioContext || root.webkitAudioContext;
     if (!Audio || !root.AudioWorkletNode || !navigator.mediaDevices?.getUserMedia) {
       throw new Error('Cloud live microphone capture is unavailable.');
@@ -38,9 +59,11 @@
     let ctx, stream, node, source, mute, sid, timer, drainTimer, interval;
     let ended = false, stopping = false, captureDone = false, committed = false;
     let busy = false, seq = 0, queue = [], encoder, latestPartial = '';
-    let finalDeadline = 0;
+    let finalDeadline = 0, endpoint;
+    const requests = new Set();
     async function request(action, data = {}, keepalive = false) {
       const controller = new AbortController();
+      if (action !== 'cancel') requests.add(controller);
       const timeout = setTimeout(() => controller.abort(), 15000);
       try {
         const response = await fetch('/api/voice/live/cloud/' + action, {
@@ -51,7 +74,7 @@
         const value = await response.json();
         if (!response.ok || !value.ok) throw new Error(value.error || 'cloud_live_failed');
         return value;
-      } finally { clearTimeout(timeout); }
+      } finally { clearTimeout(timeout); requests.delete(controller); }
     }
     function release() {
       clearTimeout(timer); clearTimeout(drainTimer);
@@ -63,10 +86,14 @@
     }
     function finish(message, cancel = true) {
       if (ended) return;
-      ended = true; queue = []; clearInterval(interval); release();
+      ended = true; queue = []; clearInterval(interval);
+      signal?.removeEventListener('abort', cancel);
+      for (const request of requests) request.abort();
+      release();
       if (cancel && sid) request('cancel', {}, true).catch(() => {});
       onEnd(message);
     }
+    function cancel() { finish('Cloud live transcription cancelled.'); }
     function report(snapshot) {
       if (ended) return;
       if (snapshot.error) throw new Error(snapshot.error);
@@ -119,14 +146,20 @@
       }, 1000);
     }
     try {
+      if (signal?.aborted) throw new Error('cancelled');
+      signal?.addEventListener('abort', cancel, {once: true});
       ctx = new Audio();
       await ctx.resume();
+      if (ended) throw new Error('cancelled');
       stream = await navigator.mediaDevices.getUserMedia({audio: {
         channelCount: 1, echoCancellation: true, noiseSuppression: true
       }});
+      if (ended) { release(); throw new Error('cancelled'); }
       await ctx.audioWorklet.addModule('/web/zoespeech-capture.js');
+      if (ended) throw new Error('cancelled');
       const first = await request('start');
       sid = first.session_id;
+      if (ended) { request('cancel', {}, true).catch(() => {}); throw new Error('cancelled'); }
       let state = first;
       const until = Date.now() + 15000;
       while (!state.ready && !state.error && !state.closed && Date.now() < until) {
@@ -134,13 +167,18 @@
         state = await request('poll');
       }
       if (!state.ready || state.error || state.closed) throw new Error(state.error || 'cloud_live_session_not_ready');
+      if (ended) throw new Error('cancelled');
       encoder = pcmEncoder(ctx.sampleRate, enqueue);
+      endpoint = new EndpointDetector(ctx.sampleRate);
       source = ctx.createMediaStreamSource(stream);
       node = new AudioWorkletNode(ctx, 'zoespeech-capture');
       mute = ctx.createGain(); mute.gain.value = 0;
       node.port.onmessage = event => {
         if (ended || captureDone) return;
-        if (event.data.samples) encoder.push(event.data.samples);
+        if (event.data.samples) {
+          encoder.push(event.data.samples);
+          if (!ended && !stopping && endpoint.push(event.data.samples)) stop();
+        }
         if (event.data.done) {
           captureDone = true; encoder.flush(); release(); pump();
         }
@@ -152,14 +190,15 @@
       source.connect(node); node.connect(mute); mute.connect(ctx.destination);
       timer = setTimeout(stop, 58000);
       interval = setInterval(pump, 500);
-      onStatus('GPT-Live-Transcribe is listening. Audio is sent to OpenAI. Tap to stop.');
-      return {stop, cancel: () => finish('Cloud live transcription cancelled.')};
+      onStatus('GPT-Live-Transcribe is listening. Audio is sent to OpenAI. Pause speaking or tap to finish.');
+      return {stop, cancel};
     } catch (error) {
+      release();
       finish('Cloud live could not start: ' + error.message);
       throw error;
     }
   }
-  const api = {start, pcmEncoder};
+  const api = {start, pcmEncoder, EndpointDetector};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ZoeSpeechCloudLive = api;
 })(typeof window !== 'undefined' ? window : globalThis);
