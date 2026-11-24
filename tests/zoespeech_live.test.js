@@ -33,3 +33,15 @@ test('silence is discarded and a speech pause commits a window', () => {
   window.flush();
   assert.equal(out.length, 1);
 });
+
+test('cloud encoder produces ordered 24 kHz mono PCM packets from 48 kHz', () => {
+  const {pcmEncoder} = require('../zoeos_ui/web/zoespeech-cloud-live.js');
+  const packets = [];
+  const encoder = pcmEncoder(48000, data => packets.push(Buffer.from(data,'base64')));
+  encoder.push(new Float32Array(48000).fill(0.25));
+  assert.equal(packets.length, 2);
+  assert.equal(packets[0].length, 24000);
+  assert.equal(packets[0].readInt16LE(0), 8191);
+  encoder.flush();
+  assert.equal(packets.length, 2);
+});
