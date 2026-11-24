@@ -6,7 +6,7 @@ from threading import RLock
 from pathlib import Path
 import re
 from zoeos_integration.conversation_memory import RECENT_TTL
-from zoeos_integration import conversation_style
+from zoeos_integration import conversation_style, personality_profile
 
 from zoeos_integration.character_continuity_store import CharacterContinuityStore
 
@@ -87,7 +87,7 @@ class ZoeVisualRuntime:
                 message = 'Memory not found.'
         elif command == 'clear' and argument == 'CONFIRM':
             self.memory.clear(); self._memory_revision += 1; self._messages.clear()
-            message = 'Conversation memory, objectives, communication preferences and current dialogue cleared.'
+            message = 'Conversation memory, objectives, communication preferences, presentation mode and current dialogue cleared.'
         else:
             message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory pin ID, /memory forget ID, or /memory clear CONFIRM.'
         return {'ok': True, 'message':message[:12000], 'avatar':self.avatar.current.to_dict(), 'memory_command':True}
@@ -164,6 +164,26 @@ class ZoeVisualRuntime:
             if (attachments or self._attachment_context_used or self.memory is not None) and not owner_authorized:
                 return {"ok": False, "error": "owner_session_required",
                         "message": "Open ZoeOS using its owner-session launch link to access this private conversation."}
+            if re.match(r'^/personality(?:\s|$)',clean,re.I):
+                if not owner_authorized:
+                    return {'ok':False,'error':'owner_session_required','message':'Owner authorization is required.'}
+                if self.memory is None or attachments:
+                    return {'ok':False,'message':'Enable local memory and remove attachments to manage personality presentation.','memory_command':True}
+                parts=clean.split()
+                try:
+                    if len(parts)==3 and parts[1]=='set':
+                        self.memory.set_personality_mode(parts[2])
+                    elif parts not in [['/personality'],['/personality','show']]:
+                        return {'ok':False,'message':'Use /personality show or /personality set natural|creative|focused|calm.','memory_command':True}
+                    view=personality_profile.profile(self.memory.personality_mode(),self.avatar.personality_traits(),
+                        {a:r['value'] for a,r in self.memory.style().items()})
+                except (OSError,ValueError):
+                    return {'ok':False,'message':'Personality presentation could not be updated.','memory_command':True}
+                message='Presentation mode: '+view['mode']+'. Canonical identity unchanged.'
+                if not self.memory_model_context:
+                    message+=' Automatic model application is disabled in host settings.'
+                return {'ok':True,'message':message,'memory_command':True,'personality_profile':view,
+                        'avatar':self.avatar.current.to_dict()}
             if re.match(r'^/goal(?:\s|$)',clean,re.I):
                 if not owner_authorized:
                     return {'ok':False,'error':'owner_session_required','message':'Owner authorization is required.'}
@@ -211,6 +231,7 @@ class ZoeVisualRuntime:
             history = [asdict(message) for message in self._messages[-24:]]
             recalled = None
             style = None
+            personality = None
             if self.memory is not None and self.memory_model_context and not self._attachment_context_used:
                 recent = self.memory.recent(8)
                 existing = {(m['role'],m['content']) for m in history}
@@ -222,6 +243,8 @@ class ZoeVisualRuntime:
                 history = (prior+history)[-23:]
                 recalled = self.memory.recall(clean)
                 style = {axis:row['value'] for axis,row in self.memory.style().items()}
+                personality = personality_profile.profile(self.memory.personality_mode(),self.avatar.personality_traits(),style)
+                style = personality['style']
 
         if self.cognitive_session is not None:
             # Long model/video calls must not hold the avatar's state lock.
@@ -232,6 +255,8 @@ class ZoeVisualRuntime:
                 kwargs['recalled_memory'] = recalled
             if style:
                 kwargs['communication_style'] = style
+            if personality:
+                kwargs['personality_context'] = personality
             if owner_authorized and speech_prosody is not None and not attachments and not self._attachment_context_used:
                 kwargs['speech_prosody'] = speech_prosody
             if owner_authorized and experience_context and not attachments and not self._attachment_context_used:
