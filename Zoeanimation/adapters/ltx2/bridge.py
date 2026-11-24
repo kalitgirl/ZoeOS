@@ -1,5 +1,8 @@
 """Local stdin/stdout planning bridge. No network or model execution."""
+import argparse
 import json
+from pathlib import Path
+from .storage import JobStore
 import sys
 from dataclasses import asdict
 from .jobs import JobController
@@ -7,13 +10,25 @@ from .request import AnimationRequest
 
 
 class PlanningBridge:
-    def __init__(self, controller=None):
-        self.controller = controller if controller is not None else JobController()
+    def __init__(self, controller=None, store=None):
+        if controller is not None and store is not None:
+            raise ValueError("Supply a controller or a store, not both")
+        self.store = store
+        self.controller = controller if controller is not None else JobController(
+            save=store.save if store is not None else None)
+        if store is not None:
+            store.recover(self.controller)
 
     def handle(self, message):
         if not isinstance(message, dict) or message.get("version") != 1:
             raise ValueError("Expected version 1 command")
         command = message.get("command")
+        if command == "recover":
+            if self.store is None:
+                raise ValueError("Persistent storage not configured")
+            jobs = self.store.recover(self.controller)
+            return {"version": 1, "ok": True, "jobs": [asdict(j) for j in jobs],
+                    "events": []}
         if command == "submit":
             job = self.controller.submit(AnimationRequest(**message["request"]))
         elif command == "prepare":
@@ -34,13 +49,16 @@ class PlanningBridge:
             if len(line) > 65536:
                 raise ValueError("Command too large")
             response = self.handle(json.loads(line))
-        except (ValueError, TypeError, KeyError, OverflowError) as exc:
+        except (ValueError, TypeError, KeyError, OverflowError, OSError) as exc:
             response = {"version": 1, "ok": False, "error": str(exc)}
         return json.dumps(response, allow_nan=False)
 
 
 def main():
-    bridge = PlanningBridge()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--database", type=Path)
+    args = parser.parse_args()
+    bridge = PlanningBridge(store=JobStore(args.database) if args.database else None)
     for line in sys.stdin:
         print(bridge.process_line(line), flush=True)
 
