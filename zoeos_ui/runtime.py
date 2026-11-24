@@ -97,6 +97,28 @@ class ZoeVisualRuntime:
         return personality_profile.profile(self._personality_mode,
                                            preferences=self._personality_preferences)
 
+    def apply_personality_motion(self, *, activity="idle", context="everyday", owner_authorized=False):
+        """Apply deterministic, renderer-neutral personality cues to the existing avatar."""
+        if owner_authorized is not True:
+            return None
+        from zoeos_integration.personality import Personality
+        from zoeos_integration.motion_personality import direct_motion
+        personality = Personality()
+        profile = self.get_personality_presentation()
+        traits = personality.traits
+        # Presentation modes influence expression only; canonical traits remain intact.
+        if self._personality_mode == "focused":
+            traits["playfulness"] = 0.35
+        elif self._personality_mode == "creative":
+            traits["playfulness"] = 0.95
+        elif self._personality_mode == "calm":
+            traits["impulsiveness"] = 0.1
+        style = direct_motion(personality, activity=activity, context=context)
+        with self._lock:
+            self.avatar.set_gesture(style.gesture, detail=f"personality:{self._personality_mode};posture:{style.posture};gaze:{style.gaze};tempo:{style.tempo}")
+            self.avatar._replace(intensity=style.gesture_intensity)
+            return {"mode": profile["mode"], "motion": style.__dict__, "identity_changed": False}
+
     def begin_voice_turn(self, *, owner_authorized=False):
         return self.conversation_activity.begin(owner_authorized=owner_authorized)
 
