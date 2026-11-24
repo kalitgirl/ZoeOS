@@ -430,6 +430,22 @@ def default_transport() -> CognitiveTransport:
 
     executable = os.getenv("ZOEOS_LOCAL_LLAMA_EXECUTABLE", "").strip()
     model = os.getenv("ZOEOS_LOCAL_LLAMA_MODEL", "").strip()
+    registry = os.getenv("ZOEOS_LOCAL_MODEL_REGISTRY", "").strip()
+    if registry:
+        from .local_memory_probe import available_ram_mib
+        from .local_model_registry import load_model_registry
+        from .local_model_selection import select_model
+
+        try:
+            selected = select_model(
+                load_model_registry(registry),
+                task="conversation",
+                available_ram_mib=available_ram_mib(),
+            )
+        except (OSError, ValueError, KeyError, TypeError):
+            selected = None
+        # A configured registry is authoritative: never bypass its RAM budget.
+        model = str(selected.path) if selected is not None else ""
     if executable and model:
         local = LocalLlamaTransport(executable, model)
         if local.configured:
