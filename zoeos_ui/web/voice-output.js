@@ -3,228 +3,188 @@
 
   const synth = window.speechSynthesis;
   if (!synth || typeof synth.speak !== 'function') {
-    window.ZoeVoiceOutput = {
-      available: false,
-      mode: 'silent-no-browser-speech-api',
-      serverReady: false,
-    };
+    window.ZoeVoiceOutput = {available:false, mode:'silent-no-browser-speech-api', serverReady:false};
     return;
   }
 
   const originalSpeak = synth.speak.bind(synth);
   const originalCancel = synth.cancel.bind(synth);
-  const silentWav = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-  const zoeAudio = new Audio();
-  zoeAudio.preload = 'auto';
-  zoeAudio.playsInline = true;
-
-  let activeAudio = null;
-  let audioPrimed = false;
-  let primeInFlight = false;
-  let generation = 0;
-  let health = { checkedAt: 0, ready: false, payload: null };
+  const silentWav = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  const primer = new Audio();
+  primer.playsInline = true;
+  let active = null, audioPrimed = false, primeInFlight = false;
+  let health = {checkedAt:0, ready:false, payload:null};
+  let healthRevision = 0;
 
   function dispatch(name, detail = {}) {
-    window.dispatchEvent(new CustomEvent(name, { detail }));
+    window.dispatchEvent(new CustomEvent(name, {detail}));
   }
-
   function setMode(mode, detail = {}) {
     window.ZoeVoiceOutput.mode = mode;
     window.ZoeVoiceOutput.serverReady = mode === 'zoevoicegen';
-    dispatch('zoevoice:mode', { mode, ...detail });
+    dispatch('zoevoice:mode', {mode, ...detail});
   }
-
   function detachPrimeListeners() {
-    document.removeEventListener('pointerdown', primeAudio, true);
-    document.removeEventListener('keydown', primeAudio, true);
-    document.removeEventListener('touchend', primeAudio, true);
+    for (const event of ['pointerdown','keydown','touchend'])
+      document.removeEventListener(event,primeAudio,true);
   }
-
-  function primeAudio() {
-    if (audioPrimed || primeInFlight) return;
+  async function primeAudio() {
+    if (audioPrimed || primeInFlight || active) return;
     primeInFlight = true;
-    zoeAudio.onplay = null;
-    zoeAudio.onended = null;
-    zoeAudio.onerror = null;
-    zoeAudio.src = silentWav;
-    zoeAudio.volume = 0;
-    const attempt = zoeAudio.play();
-    if (!attempt || typeof attempt.then !== 'function') {
+    try {
+      primer.src = silentWav; primer.volume = 0;
+      await primer.play();
       audioPrimed = true;
-      primeInFlight = false;
-      zoeAudio.pause();
-      zoeAudio.currentTime = 0;
-      zoeAudio.volume = 1;
-      detachPrimeListeners();
-      return;
-    }
-    attempt.then(() => {
-      audioPrimed = true;
-      primeInFlight = false;
-      zoeAudio.pause();
-      zoeAudio.currentTime = 0;
-      zoeAudio.volume = 1;
       detachPrimeListeners();
       dispatch('zoevoice:audio-primed');
-    }).catch(() => {
+    } catch (_) { audioPrimed = false; }
+    finally {
+      primer.pause();
+      try { primer.currentTime = 0; } catch (_) {}
       primeInFlight = false;
-      audioPrimed = false;
-    });
+    }
   }
-
-  document.addEventListener('pointerdown', primeAudio, true);
-  document.addEventListener('touchend', primeAudio, true);
-  document.addEventListener('keydown', primeAudio, true);
+  for (const event of ['pointerdown','keydown','touchend'])
+    document.addEventListener(event,primeAudio,true);
 
   async function refreshHealth(force = false) {
     const now = Date.now();
     if (!force && now - health.checkedAt < 30000) return health;
+    const revision = ++healthRevision;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let result;
     try {
-      const response = await fetch('/api/voice/health', { cache: 'no-store' });
-      let payload = {};
-      try { payload = await response.json(); } catch (_error) {}
-      health = {
-        checkedAt: now,
-        ready: response.ok && payload.ok === true,
-        payload,
-      };
-    } catch (_error) {
-      health = { checkedAt: now, ready: false, payload: null };
+      const response = await fetch('/api/voice/health',{cache:'no-store',signal:controller.signal});
+      const payload = await response.json();
+      result = {checkedAt:now,ready:response.ok && payload.ok === true,payload};
+    } catch (_) { result = {checkedAt:now,ready:false,payload:null}; }
+    finally { clearTimeout(timeout); }
+    if (revision === healthRevision) {
+      health = result;
+      if (!active) setMode(health.ready?'zoevoicegen':'browser_tts',
+        {backend:health.payload?.backend||null,engine:health.payload?.engine||null});
     }
-    setMode(health.ready ? 'zoevoicegen' : 'browser_tts', {
-      backend: health.payload?.backend || null,
-      engine: health.payload?.engine || null,
-    });
-    return health;
+    return result;
   }
 
-  function browserFallback(utterance, token) {
-    if (token !== generation) return;
-    setMode('browser_tts', { reason: 'zoevoicegen_not_ready' });
-    originalSpeak(utterance);
+  const current = job => active === job && !job.done;
+  function detachAudio(job) {
+    if (!job.audio) return;
+    const audio = job.audio; job.audio = null;
+    audio.onplaying = audio.onended = audio.onerror = null;
+    audio.pause();
+    audio.removeAttribute('src');
+    try { audio.load(); } catch (_) {}
   }
-
-  async function serverSpeak(utterance, token) {
-    const status = await refreshHealth(false);
-    if (!status.ready || token !== generation) {
-      browserFallback(utterance, token);
-      return;
-    }
-
-    let response;
-    let payload = {};
-    try {
-      response = await fetch('/api/voice/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: utterance.text, mode: 'native_tts' }),
-      });
-      try { payload = await response.json(); } catch (_error) {}
-    } catch (_error) {
-      health.checkedAt = 0;
-      health.ready = false;
-      browserFallback(utterance, token);
-      return;
-    }
-
-    if (!response.ok || !payload.ok || !payload.audio_url || token !== generation) {
-      health.checkedAt = 0;
-      health.ready = false;
-      browserFallback(utterance, token);
-      return;
-    }
-
-    zoeAudio.pause();
-    zoeAudio.onplay = null;
-    zoeAudio.onended = null;
-    zoeAudio.onerror = null;
-    zoeAudio.src = payload.audio_url;
-    zoeAudio.preload = 'auto';
-    zoeAudio.volume = Number.isFinite(utterance.volume) ? utterance.volume : 1;
-    try { zoeAudio.load(); } catch (_error) {}
-    activeAudio = zoeAudio;
-
-    let started = false;
-    const finish = (kind) => {
-      if (activeAudio === zoeAudio) activeAudio = null;
-      if (token !== generation) return;
-      if (kind === 'end') {
-        if (typeof utterance.onend === 'function') utterance.onend();
-        dispatch('zoevoice:end', { artifact_id: payload.artifact_id });
-      } else if (typeof utterance.onerror === 'function') {
-        utterance.onerror();
-      }
-    };
-
-    zoeAudio.onplay = () => {
-      if (token !== generation || started) return;
-      started = true;
-      audioPrimed = true;
-      setMode('zoevoicegen', {
-        backend: payload.backend,
-        engine: payload.engine,
-        model: payload.model,
-      });
-      if (typeof utterance.onstart === 'function') utterance.onstart();
-      dispatch('zoevoice:start', {
-        artifact_id: payload.artifact_id,
-        backend: payload.backend,
-        engine: payload.engine,
-        model: payload.model,
-        provenance_url: payload.provenance_url,
-      });
-    };
-    zoeAudio.onended = () => finish('end');
-    zoeAudio.onerror = () => {
-      if (!started) {
-        activeAudio = null;
-        health.checkedAt = 0;
-        health.ready = false;
-        browserFallback(utterance, token);
-      } else {
-        finish('error');
-      }
-    };
-
-    try {
-      await zoeAudio.play();
-    } catch (_error) {
-      if (!started) {
-        activeAudio = null;
-        browserFallback(utterance, token);
-      }
+  function cleanup(job) {
+    clearTimeout(job.timer);
+    job.controller.abort();
+    detachAudio(job);
+    if (job.phase === 'browser') {
+      job.utterance.onstart = job.handlers.start;
+      job.utterance.onend = job.handlers.end;
+      job.utterance.onerror = job.handlers.error;
     }
   }
-
-  synth.cancel = () => {
-    generation += 1;
-    if (activeAudio) {
-      activeAudio.pause();
-      try { activeAudio.currentTime = 0; } catch (_error) {}
-      activeAudio = null;
-    }
+  function retire() {
+    const job = active;
+    active = null;
+    if (job) { job.done = true; cleanup(job); }
     originalCancel();
-    dispatch('zoevoice:cancel');
-  };
-
-  synth.speak = (utterance) => {
-    if (!utterance || typeof utterance.text !== 'string' || !utterance.text.trim()) {
-      originalSpeak(utterance);
-      return;
+  }
+  function finish(job, kind, event, stopNative = false) {
+    if (!current(job)) return;
+    job.done = true; active = null; cleanup(job);
+    if (stopNative) originalCancel();
+    if (kind === 'end' && job.phase === 'server')
+      dispatch('zoevoice:end',{artifact_id:job.payload.artifact_id});
+    if (kind === 'error')
+      dispatch('zoevoice:error',{reason:'playback_failed'});
+    const callback = job.handlers[kind];
+    if (typeof callback === 'function') callback.call(job.utterance,event);
+  }
+  function watchdog(job, ms, callback) {
+    clearTimeout(job.timer);
+    job.timer = setTimeout(() => { if (current(job)) callback(); },ms);
+  }
+  function playbackBudget(job) {
+    return Math.max(15000,Math.min(300000,job.utterance.text.length*130+15000));
+  }
+  function markStarted(job, event) {
+    if (!current(job) || job.started) return;
+    job.started = true;
+    watchdog(job,playbackBudget(job),() => finish(job,'error',undefined,job.phase==='browser'));
+    if (job.phase === 'server') {
+      const p = job.payload;
+      setMode('zoevoicegen',{backend:p.backend,engine:p.engine,model:p.model});
+      dispatch('zoevoice:start',{artifact_id:p.artifact_id,backend:p.backend,engine:p.engine,
+        model:p.model,provenance_url:p.provenance_url});
     }
-    const token = ++generation;
-    serverSpeak(utterance, token).catch(() => browserFallback(utterance, token));
+    if (current(job) && typeof job.handlers.start === 'function') job.handlers.start.call(job.utterance,event);
+  }
+  function browserFallback(job, reason) {
+    if (!current(job) || job.phase === 'browser' || job.started) return;
+    clearTimeout(job.timer); job.controller.abort(); detachAudio(job);
+    job.phase = 'browser';
+    setMode('browser_tts',{reason});
+    if (!current(job)) return;
+    const utterance = job.utterance;
+    utterance.onstart = event => markStarted(job,event);
+    utterance.onend = event => finish(job,'end',event);
+    utterance.onerror = event => finish(job,'error',event);
+    watchdog(job,15000,() => finish(job,'error',undefined,true));
+    try { originalSpeak(utterance); } catch (_) { finish(job,'error',undefined,true); }
+  }
+  async function serverSpeak(job) {
+    watchdog(job,45000,() => browserFallback(job,'server_timeout'));
+    const status = await refreshHealth(false);
+    if (!current(job) || job.phase !== 'pending') return;
+    if (!status.ready) { browserFallback(job,'zoevoicegen_not_ready'); return; }
+    const response = await fetch('/api/voice/tts',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text:job.utterance.text,mode:'native_tts'}),
+      signal:job.controller.signal
+    });
+    const payload = await response.json();
+    if (!current(job) || job.phase !== 'pending') return;
+    if (!response.ok || !payload.ok || typeof payload.audio_url !== 'string' ||
+        !/^\/api\/voice\/audio\?artifact_id=[a-zA-Z0-9_-]+$/.test(payload.audio_url)) {
+      health.checkedAt = 0;
+      browserFallback(job,'invalid_server_audio'); return;
+    }
+    job.phase = 'server'; job.payload = payload;
+    // Separate from the primer so a late autoplay promise cannot pause this reply.
+    const audio = new Audio(); job.audio = audio;
+    audio.playsInline = true; audio.preload = 'auto';
+    audio.volume = Number.isFinite(job.utterance.volume)?job.utterance.volume:1;
+    audio.onplaying = () => { if (current(job) && job.phase==='server') markStarted(job); };
+    audio.onended = () => { if (current(job) && job.phase==='server') finish(job,'end'); };
+    const failure = () => {
+      if (!current(job) || job.phase!=='server') return;
+      if (job.started) finish(job,'error');
+      else browserFallback(job,'audio_start_failed');
+    };
+    audio.onerror = failure;
+    watchdog(job,15000,failure);
+    audio.src = payload.audio_url;
+    try { await audio.play(); } catch (_) { failure(); }
+  }
+
+  synth.cancel = () => { retire(); dispatch('zoevoice:cancel'); };
+  synth.speak = utterance => {
+    if (!utterance || typeof utterance.text !== 'string' || !utterance.text.trim()) {
+      originalSpeak(utterance); return;
+    }
+    retire();
+    const job = {utterance,controller:new AbortController(),phase:'pending',done:false,
+      started:false,timer:null,audio:null,payload:null,
+      handlers:{start:utterance.onstart,end:utterance.onend,error:utterance.onerror}};
+    active = job;
+    serverSpeak(job).catch(() => browserFallback(job,'server_request_failed'));
   };
 
-  window.ZoeVoiceOutput = {
-    available: true,
-    mode: 'checking',
-    serverReady: false,
-    audioPrimed: () => audioPrimed,
-    primeAudio,
-    refreshHealth,
-    cancel: () => synth.cancel(),
-  };
-
-  refreshHealth(true).catch(() => setMode('browser_tts'));
+  window.ZoeVoiceOutput = {available:true,mode:'checking',serverReady:false,
+    audioPrimed:()=>audioPrimed,primeAudio,refreshHealth,cancel:()=>synth.cancel()};
+  refreshHealth(true).catch(() => {});
 })();
