@@ -48,6 +48,9 @@ class ZoeVisualRuntime:
         from zoeos_integration.zoespeech_activity import ConversationActivity
         self.conversation_turn = TurnState()
         self.conversation_activity = ConversationActivity(self.conversation_turn, self.activity_bus)
+        from zoeos_integration.zoespeech_memory_bridge import ConversationMemoryBridge
+        self.conversation_memory_bridge = (ConversationMemoryBridge(memory, self.conversation_turn)
+                                           if memory is not None else None)
         self.memory_model_context = memory_model_context
         self._memory_revision = 0
         self._chat_gate = ChatGate()
@@ -90,6 +93,22 @@ class ZoeVisualRuntime:
 
     def cancel_voice_turn(self, *, owner_authorized=False):
         return self.conversation_activity.cancel(owner_authorized=owner_authorized)
+
+    def complete_voice_turn(self, generation, user_text, assistant_text, *, owner_authorized=False):
+        """Record one generated voice dialogue while its turn is speaking; then close it."""
+        if owner_authorized is not True or self.conversation_memory_bridge is None:
+            return False
+        if not self._lock.acquire(blocking=False):
+            return False
+        try:
+            recorded = self.conversation_memory_bridge.record_completed(
+                generation, user_text, assistant_text)
+            from zoeos_integration.zoespeech_turn_state import State
+            if self.conversation_turn.state is State.SPEAKING:
+                self.conversation_activity.advance(generation, State.IDLE, owner_authorized=True)
+            return bool(recorded)
+        finally:
+            self._lock.release()
 
     def report_activity(self, source, active, *, owner_authorized=False):
         return self.activity_bus.report(source, active, owner_authorized=owner_authorized)
