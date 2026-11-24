@@ -97,6 +97,9 @@ class ZoeVisualRuntime:
 
     def snapshot(self) -> dict:
         with self._lock:
+            if self.memory is not None:
+                cutoff = self.memory.clock()-RECENT_TTL
+                self._messages = [m for m in self._messages if datetime.fromisoformat(m.at).timestamp()>cutoff]
             snapshot = {
                 "avatar": self.avatar.current.to_dict(),
                 "messages": [asdict(m) for m in self._messages[-24:]],
@@ -139,6 +142,13 @@ class ZoeVisualRuntime:
                 if attachments:
                     return {'ok':False,'error':'memory_command_no_attachments','message':'Remove attachments before managing memory.'}
                 return self._memory_command(clean)
+            if self.memory is not None and not attachments and not self._attachment_context_used:
+                if re.fullmatch(r'what did you (?:just )?say(?: earlier| before| last time)?[?.!]*',clean,re.I):
+                    rows = self.memory.recent(1)
+                    message = 'I previously replied: '+rows[-1]['assistant'] if rows else 'I have no unexpired saved reply to quote.'
+                    return {'ok':True,'message':message,'avatar':self.avatar.current.to_dict(),'memory_command':not self.memory_model_context}
+                if re.fullmatch(r'what did we (?:talk|speak) about(?: earlier| before| last time)?[?.!]*',clean,re.I):
+                    return self._memory_command('/memory recent')
             memory_revision = self._memory_revision
             if self.memory is not None:
                 cutoff = self.memory.clock()-RECENT_TTL
