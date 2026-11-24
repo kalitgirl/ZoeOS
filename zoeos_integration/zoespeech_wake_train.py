@@ -83,9 +83,12 @@ def features(rows, directory):
             pcm[i:i+RATE*2] for i in range(0, len(pcm), RATE*2) if len(pcm[i:i+RATE*2]) >= RATE//2]
         for chunk in chunks:
             for variant in range(3):
-                # Left-pad so the phrase ends near the classifier decision boundary.
-                padded = np.zeros(RATE*2, dtype=np.float32)
-                padded[-len(chunk):] = chunk
+                # Vary trailing context by 0/80/160 ms so successive frames
+                # can score positively rather than just one fixed endpoint.
+                trailing = variant * FRAME if label == "positive" else 0
+                padded = np.zeros(RATE*2 + 2*FRAME, dtype=np.float32)
+                end = len(padded) - trailing
+                padded[end-len(chunk):end] = chunk
                 if variant:
                     padded *= rng.uniform(.65, 1.15)
                     padded += rng.normal(0, 80 if variant == 1 else 250, padded.size)
