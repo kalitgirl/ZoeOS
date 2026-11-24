@@ -1,10 +1,11 @@
 import Foundation
+import Darwin
 
 /// Standalone macOS client; calls are serialized and blocking on this actor,
 /// not on the SwiftUI main actor. Integrate into the app target after review.
 actor PlanningBridgeClient {
     enum BridgeError: Error {
-        case stopped, invalidResponse, responseTooLarge
+        case stopped, invalidResponse, responseTooLarge, timeout, commandTooLarge, ioFailure
     }
 
     private let process = Process()
@@ -22,24 +23,50 @@ actor PlanningBridgeClient {
         try process.run()
     }
 
-    func send(_ command: Command) throws -> Response {
+    func isHealthy() -> Bool { process.isRunning }
+
+    // A timed-out request has an unknown outcome. Never replay it automatically.
+    func send(_ command: Command, timeout: TimeInterval = 10) throws -> Response {
+        guard timeout.isFinite, timeout > 0, timeout <= 300 else {
+            throw BridgeError.timeout
+        }
+        let deadline = ProcessInfo.processInfo.systemUptime + timeout
         guard process.isRunning else { throw BridgeError.stopped }
         var data = try JSONEncoder().encode(command)
+        guard data.count < 4096 else { throw BridgeError.commandTooLarge }
         data.append(10)
+        do {
         try input.fileHandleForWriting.write(contentsOf: data)
         while true {
             if let newline = pending.firstIndex(of: 10) {
+                guard pending.distance(from: pending.startIndex, to: newline) <= 1_048_576 else { throw BridgeError.responseTooLarge }
                 let line = Data(pending[..<newline])
                 pending.removeSubrange(...newline)
-                return try JSONDecoder().decode(Response.self, from: line)
+                let response = try JSONDecoder().decode(Response.self, from: line)
+                guard response.version == 1 else { throw BridgeError.invalidResponse }
+                return response
             }
             guard pending.count < 1_048_576 else {
                 process.terminate()
                 throw BridgeError.responseTooLarge
             }
+            let remaining = deadline - ProcessInfo.processInfo.systemUptime
+            guard remaining > 0 else { throw BridgeError.timeout }
+            var descriptor = pollfd(fd: output.fileHandleForReading.fileDescriptor,
+                                    events: Int16(POLLIN), revents: 0)
+            let ready = Darwin.poll(&descriptor, 1, Int32(ceil(remaining * 1000)))
+            if ready == 0 { throw BridgeError.timeout }
+            if ready < 0 {
+                if errno == EINTR { continue }
+                throw BridgeError.ioFailure
+            }
             let chunk = output.fileHandleForReading.availableData
             guard !chunk.isEmpty else { throw BridgeError.stopped }
             pending.append(chunk)
+        }
+        } catch {
+            stop()
+            throw error
         }
     }
 
