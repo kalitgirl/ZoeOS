@@ -10,6 +10,7 @@ import threading
 import time
 import uuid
 from .memory_salience import classify, salience
+from . import conversation_style
 
 DAY = 86400
 RECENT_TTL = DAY
@@ -111,9 +112,11 @@ class Memory:
     def _prune(self):
         now=self.clock()
         before=(len(self.state["turns"]),len(self.state["facts"]))
+        old_style=self.state.get('style',{})
+        self.state['style']=conversation_style.active(old_style,now)
         self.state["turns"]=[x for x in self.state["turns"] if x["expires"]>now][-MAX_TURNS:]
         self.state["facts"]=[x for x in self.state["facts"] if x["expires"] is None or x["expires"]>now]
-        if before!=(len(self.state["turns"]),len(self.state["facts"])):
+        if before!=(len(self.state["turns"]),len(self.state["facts"])) or old_style!=self.state['style']:
             self._save()
 
     def record(self,user,assistant):
@@ -174,6 +177,28 @@ class Memory:
                         fact["expires"]=None if fact["tier"]=="permanent" else now+(LONG_TTL if fact["tier"]=="long" else CONTEXT_TTL if context else CANDIDATE_TTL)
             self._save()
             return True
+
+    def style(self):
+        with self.lock:
+            self._prune()
+            return deepcopy(self.state.get('style',{}))
+
+    def set_style(self,axis,value,*,explicit=False):
+        with self.lock:
+            self._prune()
+            self.state['style']=conversation_style.observe(self.state.get('style',{}),axis,value,self.clock(),explicit=explicit)
+            self._save()
+
+    def reset_style(self,axis=None):
+        if axis is not None and axis not in conversation_style.VALUES:
+            raise ValueError('invalid_style_axis')
+        with self.lock:
+            self._prune()
+            if axis is None:
+                self.state['style']={}
+            else:
+                self.state['style'].pop(axis,None)
+            self._save()
 
     def recent(self,limit=10):
         with self.lock:
