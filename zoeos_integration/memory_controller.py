@@ -29,6 +29,11 @@ class MemoryController:
         with self.lock:
             return timeline(self.memory, query, **bounds)
 
+    def preview_correction(self, statement):
+        from .memory_corrections import preview
+        with self.lock:
+            return preview(self.memory, statement)
+
     def mark_importance(self, fact_id, *, important):
         with self.lock:
             return self.feedback.adjust(self.memory, fact_id, important=important)
