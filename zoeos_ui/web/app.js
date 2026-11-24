@@ -69,6 +69,7 @@ let speechRevision = 0;
 let speechActive = false;
 let pendingProsody = null;
 let pendingChats = 0;
+let activeChatRequest = null;
 
 function holdAttention(source, value) {
   if (window.ZoeMotionRig) window.ZoeMotionRig.setFaceViewer(value, source);
@@ -293,6 +294,36 @@ window.addEventListener('zoevoice:cancel', () => {
   conversation?.speechFinished();
 });
 
+async function cancelPendingReply() {
+  const request = activeChatRequest;
+  if (!request || !request.id) {
+    showBubble('This request is not cancellable yet. Check its result before retrying.');
+    return;
+  }
+  if (request.stopping) return;
+  request.stopping = true;
+  try {
+    const response = await fetch('/api/chat/cancel', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({request_id: request.id})
+    });
+    const data = await response.json();
+    if (activeChatRequest !== request) return;
+    if (response.ok && data.cancellation_requested === true) {
+      request.accepted = true;
+      showBubble('Reply cancellation requested. Waiting for the current operation to settle.', 12000);
+    } else {
+      request.stopping = false;
+      showBubble(data.message || 'Reply cancellation was not accepted.', 6000);
+    }
+  } catch (_) {
+    if (activeChatRequest === request) {
+      request.stopping = false;
+      showBubble('Cancellation status unavailable. Check the current result before retrying.', 6000);
+    }
+  }
+}
+
 async function sendMessage(text) {
   const clean = text.trim();
   const attachments = window.ZoeChatAttachments;
@@ -301,6 +332,7 @@ async function sendMessage(text) {
   pendingProsody = null;
   wakeListener?.stop('Wake listening stopped for chat.');
   conversation?.pauseForReply();
+  if (speechActive) interruptZoeSpeech();
   if (/^\/code(?:\s|$)/i.test(clean)) {
     if (conversation?.active) conversation.disable('Conversation paused for coding.');
     if (attachments?.count()) {
@@ -322,6 +354,10 @@ async function sendMessage(text) {
   input.value = '';
   input.placeholder = 'Zoe is thinking…';
   pendingChats += 1;
+  const request = {id:null,stopping:false,accepted:false};
+  activeChatRequest = request;
+  const previousMicTitle = micBtn.title;
+  micBtn.title = 'Stop pending reply';
   holdAttention('chat-request', true);
   gesture('thinking', 1100);
   const send = form.querySelector('.send');
@@ -330,10 +366,13 @@ async function sendMessage(text) {
 
   try {
     const uploaded = attachments ? await attachments.prepare() : [];
+    if (!/^\/(?:memory|style|personality|goal|preflight)(?:\s|$)/i.test(clean) && window.crypto?.getRandomValues) {
+      request.id = Array.from(window.crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('');
+    }
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: clean, attachment_ids: uploaded.map(item => item.attachment_id), ...(prosody && !uploaded.length ? {speech_prosody:prosody} : {}) }),
+      body: JSON.stringify({ message: clean, attachment_ids: uploaded.map(item => item.attachment_id), ...(request.id ? {request_id:request.id} : {}), ...(prosody && !uploaded.length ? {speech_prosody:prosody} : {}) }),
     });
     const data = await response.json();
     const message = data.message || data.error || 'I’m here.';
@@ -370,12 +409,14 @@ async function sendMessage(text) {
     if (/\bright\b/i.test(clean)) walkTo('right');
   } catch (error) {
     const message = error.message || 'The local chat bridge did not answer. Your attachments are still here to retry.';
-    if (!input.value) input.value = clean;
+    if (!request.accepted && !request.stopping && !input.value) input.value = clean;
     attachments?.fail(message);
     quote.textContent = `“${message}”`;
     showBubble(message);
     gesture('concerned');
   } finally {
+    if (activeChatRequest === request) activeChatRequest = null;
+    micBtn.title = previousMicTitle;
     pendingChats -= 1;
     holdAttention('chat-request', pendingChats > 0);
     if (!pendingChats) input.placeholder = 'Give Zoe a task or ask a question…';
@@ -973,6 +1014,11 @@ if (wakeButton && conversation && window.ZoeSpeechWake && window.ZoeSpeechLive) 
   });
 }
 micBtn.addEventListener('click', () => {
+  if (pendingChats) {
+    if (speechActive) interruptZoeSpeech();
+    cancelPendingReply();
+    return;
+  }
   if (speechActive) {
     // Button-based interruption remains available regardless of acoustic mode.
     interruptZoeSpeech();
@@ -982,6 +1028,7 @@ micBtn.addEventListener('click', () => {
 });
 window.addEventListener('pagehide', () => {
   wakeListener?.stop();
+  if (speechActive) interruptZoeSpeech();
   stopAcousticMonitor();
   if (conversation?.active) conversation.disable();
   ++liveGeneration;
