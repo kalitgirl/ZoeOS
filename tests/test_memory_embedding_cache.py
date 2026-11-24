@@ -41,3 +41,13 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(self.encoder.encode.call_count, 2)
         self.cache.encode("old")
         self.assertEqual(self.encoder.encode.call_count, 3)
+
+    def test_full_inventory_and_query(self):
+        cache = CachedEmbeddings(self.encoder)
+        texts = [str(i) for i in range(352)]
+        for query in ("query one", "query two"):
+            cache.retain(texts)
+            cache.encode(query)
+            for text in texts:
+                cache.encode(text)
+        self.assertEqual(self.encoder.encode.call_count, 354)
