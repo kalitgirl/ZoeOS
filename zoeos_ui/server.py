@@ -24,6 +24,7 @@ from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSessio
 from zoeos_integration.connectivity import ConnectivityState
 from zoeos_integration.conversation_memory import Memory
 from zoeos_integration.execution_learning import ExecutionLearningLedger
+from zoeos_integration import experience_memory
 from zoeos_integration.chat_upload_store import ChatUploadStore
 from zoeos_integration.orchestrator import ZoeOrchestrator
 from zoeos_integration.skill_registry import SkillRegistry
@@ -220,6 +221,10 @@ def _animation_execute(payload: dict) -> dict:
     artifact_id = result["artifact_id"]
     result["video_url"] = f"/api/animation/artifact?artifact_id={artifact_id}"
     return result
+
+
+def _experience_status() -> dict:
+    return experience_memory.summarize(EXECUTION_LEDGER.read(), SKILL_IDS)
 
 
 def _learning_status() -> dict:
@@ -420,6 +425,13 @@ class ZoeHandler(BaseHTTPRequestHandler):
             result["execution_learning"] = _learning_status()
             result["voice_output"] = VOICEGEN.health()
             return _json(self, 200, result)
+        if parsed.path == "/api/cognitive/experience":
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            try:
+                return _json(self, 200, {"ok": True, **_experience_status()})
+            except Exception:
+                return _json(self, 503, {"ok": False, "error": "experience_unavailable"})
         if parsed.path == "/api/cognitive/learning":
             result = _learning_status()
             return _json(self, 200 if result.get("ok") else 409, result)
@@ -638,6 +650,11 @@ class ZoeHandler(BaseHTTPRequestHandler):
                     descriptor = zoespeech_prosody.validated(body.get("speech_prosody"))
                     if descriptor is not None:
                         kwargs["speech_prosody"] = descriptor
+            if owner_authorized and not attachments and _env_true('ZOEOS_EXPERIENCE_MODEL_CONTEXT', False):
+                try:
+                    kwargs['experience_context'] = experience_memory.hints(_experience_status())
+                except Exception:
+                    pass  # Failed integrity/read must never create synthetic experience.
             result = RUNTIME.chat(message, **kwargs)
             if result.get("error") == "owner_session_required":
                 return _json(self, 401, result)
