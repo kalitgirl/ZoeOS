@@ -49,14 +49,14 @@
     }
   }
 
-  async function start({onText, onStatus, onEnd}) {
+  async function start({onText, onStatus, onEnd, signal, autoEndpoint = false}) {
     const Audio = root.AudioContext || root.webkitAudioContext;
     if (!Audio || !root.AudioWorkletNode || !navigator.mediaDevices?.getUserMedia) {
       throw new Error('Live microphone capture is unavailable in this browser.');
     }
     let ctx, stream, node, source, mute, timer, drainTimer;
     let stopping = false, ended = false, captureDone = false, busy = false;
-    let controller = null, queue = [];
+    let controller = null, queue = [], endpoint = null;
     function release() {
       clearTimeout(timer); clearTimeout(drainTimer);
       if (stream) stream.getTracks().forEach(track => track.stop());
@@ -68,9 +68,11 @@
     function finish(message) {
       if (ended) return;
       ended = true; queue = [];
+      signal?.removeEventListener('abort', cancel);
       if (controller) controller.abort();
       release(); onEnd(message);
     }
+    function cancel() { finish('Live transcription cancelled.'); }
     async function pump() {
       if (busy || ended) return;
       if (!queue.length) {
@@ -122,19 +124,28 @@
       }, 1000);
     }
     try {
+      if (signal?.aborted) throw new Error('cancelled');
+      signal?.addEventListener('abort', cancel, {once: true});
       ctx = new Audio();
       await ctx.resume();
+      if (ended) throw new Error('cancelled');
       stream = await navigator.mediaDevices.getUserMedia({audio: {
         channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true
       }});
+      if (ended) { release(); throw new Error('cancelled'); }
       await ctx.audioWorklet.addModule('/web/zoespeech-capture.js');
+      if (ended) throw new Error('cancelled');
+      if (autoEndpoint && root.ZoeSpeechCloudLive?.EndpointDetector) endpoint = new root.ZoeSpeechCloudLive.EndpointDetector(ctx.sampleRate);
       windows = new Windows(ctx.sampleRate, enqueue);
       source = ctx.createMediaStreamSource(stream);
       node = new AudioWorkletNode(ctx, 'zoespeech-capture');
       mute = ctx.createGain(); mute.gain.value = 0;
       node.port.onmessage = event => {
         if (ended || captureDone) return;
-        if (event.data.samples) windows.push(event.data.samples);
+        if (event.data.samples) {
+          windows.push(event.data.samples);
+          if (!ended && !stopping && endpoint?.push(event.data.samples)) stop();
+        }
         if (event.data.done) endCapture();
       };
       node.onprocessorerror = () => finish('Live microphone processor failed.');
@@ -144,9 +155,9 @@
       source.connect(node); node.connect(mute); mute.connect(ctx.destination);
       timer = setTimeout(stop, 60000);
       onStatus('ZoeSpeech Live is listening locally. Tap the microphone to stop.');
-      return {stop, cancel: () => finish('Live transcription cancelled.')};
+      return {stop, cancel};
     } catch (error) {
-      release(); throw error;
+      release(); signal?.removeEventListener('abort', cancel); throw error;
     }
   }
 
