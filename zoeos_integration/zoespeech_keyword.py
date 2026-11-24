@@ -11,6 +11,7 @@ FRAME = 1280
 MAX_FRAMES = 4
 TTL = 310
 _LOCK = threading.Lock()
+_INFERENCE = threading.Lock()
 _ACTIVE = None
 _CACHE = None
 
@@ -26,6 +27,8 @@ def configuration():
                  and zoespeech_local.configuration()["configured"])
         return {"requested": True, "configured": bool(ready), "backend": "mfcc_onnx",
                 "threshold": mfcc.THRESHOLD, "experimental": True, "local_confirmation": True}
+    if selected not in {"whisper", "keyword"}:
+        return {"requested": True, "configured": False, "backend": "invalid", "threshold": None}
     enabled = selected == "keyword"
     directory = Path(os.environ.get("ZOEOS_WAKE_MODELS", "~/.local/share/zoespeech/wake")).expanduser()
     try:
@@ -98,7 +101,7 @@ def start():
     if not config["configured"]:
         raise WakeError("wake_not_configured")
     with _LOCK:
-        if _ACTIVE and time.monotonic() < _ACTIVE["expires"]:
+        if _INFERENCE.locked() or (_ACTIVE and time.monotonic() < _ACTIVE["expires"]):
             raise WakeError("wake_busy")
         _clear()
         try:
@@ -128,7 +131,6 @@ def _session(sid):
 
 
 def append(sid, sequence, audio):
-    global _ACTIVE
     if not audio or len(audio) % (FRAME*2) or len(audio) > FRAME*2*MAX_FRAMES:
         raise WakeError("wake_invalid_pcm")
     with _LOCK:
@@ -139,9 +141,19 @@ def append(sid, sequence, audio):
         if not config["configured"] or config["backend"] != session["backend"]:
             _clear()
             raise WakeError("wake_not_configured")
+        if not _INFERENCE.acquire(blocking=False):
+            raise WakeError("wake_busy")
+    # Never hold the session lock while potentially slow local inference runs.
+    # Cancellation/expiry can invalidate the session immediately; the in-flight
+    # inference owns its local model reference until it returns.
+    try:
         try:
             import numpy as np
+            detected = False
             for offset in range(0, len(audio), FRAME*2):
+                with _LOCK:
+                    if _session(sid) is not session:
+                        raise WakeError("wake_session_not_found")
                 frame = np.frombuffer(audio[offset:offset+FRAME*2], dtype="<i2").astype(np.int16, copy=False)
                 if session["backend"] == "mfcc_onnx":
                     detected = session["model"].push(frame)
@@ -149,13 +161,26 @@ def append(sid, sequence, audio):
                     prediction = session["model"].predict(frame)
                     detected = session["gate"].push(float(prediction["hey_zoe"]))
                 if detected:
-                    _clear()
-                    return {"ok": True, "wake": True, "next_sequence": sequence+1}
+                    break
         except Exception:
-            _clear()
+            with _LOCK:
+                if _ACTIVE is session:
+                    _clear()
             raise WakeError("wake_inference_failed") from None
-        session["sequence"] += 1
-        return {"ok": True, "wake": False, "next_sequence": session["sequence"]}
+        with _LOCK:
+            if _session(sid) is not session:
+                raise WakeError("wake_session_not_found")
+            config = configuration()
+            if not config["configured"] or config["backend"] != session["backend"]:
+                _clear()
+                raise WakeError("wake_not_configured")
+            if detected:
+                _clear()
+                return {"ok": True, "wake": True, "next_sequence": sequence+1}
+            session["sequence"] += 1
+            return {"ok": True, "wake": False, "next_sequence": session["sequence"]}
+    finally:
+        _INFERENCE.release()
 
 
 def cancel(sid):
