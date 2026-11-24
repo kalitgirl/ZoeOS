@@ -53,5 +53,49 @@ class AudioLearningTests(unittest.TestCase):
         f.process(mic,ref,adapt=False)
         np.testing.assert_array_equal(weights,f.weights)
 
+
+    def test_vad_chunk_boundaries_preserve_frame_alignment(self):
+        from Zoeanimation.adapters.ltx2.voice_activity import VoiceActivity
+        import struct
+        frame = struct.pack("<320h", *([6000] * 320))
+        vad = VoiceActivity()
+        self.assertEqual(vad.feed(frame[:200]), ())
+        first = vad.feed(frame[200:])
+        self.assertEqual(len(first), 1)
+        self.assertEqual(first[0].start_sample, 0)
+        self.assertEqual(first[0].pcm, frame)
+        second = vad.feed(frame)
+        self.assertEqual(len(second), 1)
+        self.assertEqual(second[0].start_sample, 320)
+        self.assertTrue(second[0].active)
+
+    def test_vad_releases_after_sustained_quiet_and_resets(self):
+        from Zoeanimation.adapters.ltx2.voice_activity import VoiceActivity
+        import struct
+        vad = VoiceActivity()
+        loud = struct.pack("<320h", *([6000] * 320))
+        quiet = bytes(640)
+        vad.feed(loud)
+        self.assertTrue(vad.feed(loud)[0].active)
+        states = [vad.feed(quiet)[0].active for _ in range(10)]
+        self.assertFalse(states[-1])
+        vad.reset()
+        self.assertEqual(vad.position, 0)
+        self.assertFalse(vad.active)
+
+    def test_double_talk_hold_prevents_immediate_readaptation(self):
+        from Zoeanimation.adapters.ltx2.double_talk import DoubleTalkGate
+        gate = DoubleTalkGate(hold_seconds=.25)
+        frozen = gate.observe(dt=.02, reference_rms=.1, microphone_rms=.1,
+            correlation=.99, user_activity=True, alignment_verified=True)
+        self.assertFalse(frozen.adapt)
+        for _ in range(12):
+            decision = gate.observe(dt=.02, reference_rms=.1, microphone_rms=.1,
+                correlation=.99, user_activity=False, alignment_verified=True)
+            self.assertFalse(decision.adapt)
+        decision = gate.observe(dt=.02, reference_rms=.1, microphone_rms=.1,
+            correlation=.99, user_activity=False, alignment_verified=True)
+        self.assertTrue(decision.adapt)
+
 if __name__=="__main__":
     unittest.main()
