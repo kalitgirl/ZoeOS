@@ -94,6 +94,11 @@ class ZoeVisualRuntime:
     def cancel_voice_turn(self, *, owner_authorized=False):
         return self.conversation_activity.cancel(owner_authorized=owner_authorized)
 
+    def preview_voice_memory_correction(self, statement, *, owner_authorized=False):
+        if owner_authorized is not True or self.memory_controller is None:
+            return None
+        return self.memory_controller.preview_correction(statement)
+
     def mark_voice_memory_importance(self, fact_id, *, important, owner_authorized=False):
         if owner_authorized is not True or self.memory_controller is None:
             return False
