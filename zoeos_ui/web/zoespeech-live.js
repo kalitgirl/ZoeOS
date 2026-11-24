@@ -49,7 +49,7 @@
     }
   }
 
-  async function start({onText, onStatus, onEnd, signal, autoEndpoint = false}) {
+  async function start({onText, onStatus, onEnd, signal, autoEndpoint = false, profile = null}) {
     const Audio = root.AudioContext || root.webkitAudioContext;
     if (!Audio || !root.AudioWorkletNode || !navigator.mediaDevices?.getUserMedia) {
       throw new Error('Live microphone capture is unavailable in this browser.');
@@ -140,7 +140,7 @@
       if (ended) { release(); throw new Error('cancelled'); }
       await ctx.audioWorklet.addModule('/web/zoespeech-capture.js');
       if (ended) throw new Error('cancelled');
-      if (autoEndpoint && root.ZoeSpeechEndpoint?.EndpointDetector) endpoint = new root.ZoeSpeechEndpoint.EndpointDetector(ctx.sampleRate, {adaptive:true});
+      if (autoEndpoint && root.ZoeSpeechEndpoint?.EndpointDetector) endpoint = new root.ZoeSpeechEndpoint.EndpointDetector(ctx.sampleRate, {adaptive:true, profile});
       windows = new Windows(ctx.sampleRate, enqueue);
       source = ctx.createMediaStreamSource(stream);
       node = new AudioWorkletNode(ctx, 'zoespeech-capture');
