@@ -15,6 +15,7 @@ const quote = $('#zoeQuote');
 const activity = $('#zoeActivity');
 const micBtn = $('#micBtn');
 let conversation = null;
+let voiceConfirmEnabled = false;
 const zoeforgeGenerateBtn = $('#zoeforgeGenerateBtn');
 const zoeforgeStatus = $('#zoeforgeStatus');
 const zoeforgeDownloads = $('#zoeforgeDownloads');
@@ -720,10 +721,12 @@ async function startMicrophone() {
   }
   if (micBusy) return;
   micBusy = true;
+  const requestGeneration = liveGeneration;
   try {
     const response = await fetch('/api/voice/transcription/health', {cache: 'no-store'});
     if (!response.ok) throw new Error('transcription_health_failed');
     const config = await response.json();
+    if (requestGeneration !== liveGeneration || document.hidden || speechActive || pendingChats) return;
     if (conversation?.active && (!config.configured || !(config.cloud_live || (config.provider === 'zoespeech_local' && config.live)))) {
       conversation.disable('Conversation mode requires a configured live speech engine.');
       return;
@@ -741,19 +744,30 @@ async function startMicrophone() {
       const generation = ++liveGeneration;
       const startup = new AbortController();
       liveStartup = startup;
+      const cleanStart = !input.value.trim();
+      let turnText = '', untouched = cleanStart;
       const session = await liveEngine.start({
         signal: startup.signal,
         autoEndpoint: !!conversation?.active,
         onText(text) {
           if (generation !== liveGeneration) return;
+          if (input.value !== turnText) untouched = false;
+          turnText = turnText ? turnText + ' ' + text : text;
           input.value = input.value ? input.value + ' ' + text : text;
           input.dispatchEvent(new Event('input', {bubbles: true}));
         },
         onStatus(message) { if (generation === liveGeneration) showBubble(message); },
-        onEnd(message) {
+        onEnd(message, outcome) {
           if (generation !== liveGeneration) return;
           ++liveGeneration; liveSession = null; finishListening();
-          micBtn.title = 'Start live transcription'; showBubble(message);
+          micBtn.title = 'Start live transcription';
+          const confirmed = window.ZoeSpeechConversation?.confirmedTurn({
+            text: turnText, draft: input.value, complete: outcome?.complete === true,
+            enabled: voiceConfirmEnabled && !!conversation?.active && !pendingChats && !speechActive && !document.hidden,
+            cleanStart: cleanStart && untouched, hasAttachments: !!window.ZoeChatAttachments?.count()
+          });
+          if (confirmed) { input.value = confirmed; sendMessage(confirmed); }
+          else showBubble(message);
         }
       });
       if (startup.signal.aborted || generation !== liveGeneration) { session.cancel(); return; }
@@ -780,6 +794,7 @@ function cancelLiveCapture() {
   finishListening();
 }
 const conversationButton = $('#conversationBtn');
+const voiceConfirmButton = $('#voiceConfirmBtn');
 if (conversationButton && window.ZoeSpeechConversation) {
   conversation = new window.ZoeSpeechConversation.Conversation({
     canListen: () => !document.hidden && !speechActive && !pendingChats && !micBusy && !liveSession && !liveStartup && !cloudRecorder && !input.value.trim() && !window.ZoeChatAttachments?.count(),
@@ -787,6 +802,11 @@ if (conversationButton && window.ZoeSpeechConversation) {
     stop: cancelLiveCapture,
     status(message) {
       conversationButton.setAttribute('aria-pressed', String(conversation.active));
+      if (!conversation.active) voiceConfirmEnabled = false;
+      if (voiceConfirmButton) {
+        voiceConfirmButton.disabled = !conversation.active;
+        voiceConfirmButton.setAttribute('aria-pressed', String(voiceConfirmEnabled));
+      }
       showBubble(message);
     }
   });
@@ -794,6 +814,12 @@ if (conversationButton && window.ZoeSpeechConversation) {
     if (conversation.active) conversation.disable();
     else if (micBusy || liveSession || cloudRecorder || speechActive || pendingChats || input.value.trim() || window.ZoeChatAttachments?.count()) showBubble('Finish the current turn or clear the draft before enabling conversation mode.');
     else conversation.enable();
+  });
+  voiceConfirmButton?.addEventListener('click', () => {
+    if (!conversation.active) return;
+    voiceConfirmEnabled = !voiceConfirmEnabled;
+    voiceConfirmButton.setAttribute('aria-pressed', String(voiceConfirmEnabled));
+    showBubble(voiceConfirmEnabled ? 'Voice send enabled. End a complete request with “Zoe send”.' : 'Voice send off. Review and send manually.');
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && conversation.active) conversation.disable('Conversation stopped when ZoeOS was hidden.');
