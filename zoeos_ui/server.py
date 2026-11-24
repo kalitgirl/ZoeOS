@@ -15,7 +15,7 @@ from Zoeanimation.runner import AnimationRunner
 from Zoeanimation.backend_manager import BackendManager
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.voicegen.studio import create_voice_studio_handler
-from zoeos_integration import transcription, zoespeech_realtime
+from zoeos_integration import transcription, zoespeech_realtime, zoespeech_keyword
 from skills.zoeforge.runner import ZoeForgeRunner
 from skills.evolution.service import EvolutionRunner, PERMISSIONS as EVOLUTION_PERMISSIONS, chat_payload as evolution_payload
 from skills.evolution.ci_learning import CILearningSync
@@ -418,6 +418,8 @@ class ZoeHandler(BaseHTTPRequestHandler):
             return _json(self, 200 if result.get("ok") else 409, result)
         if parsed.path == "/api/health":
             return _json(self, 200, {"ok": True, "service": "zoeos-ui", "version": VERSION})
+        if parsed.path == "/api/voice/wake/health":
+            return _json(self, 200, zoespeech_keyword.configuration())
         if parsed.path == "/api/voice/transcription/health":
             return _json(self, 200, {**transcription.configuration(), "cloud_live": zoespeech_realtime.configured(), "cloud_live_requested": zoespeech_realtime.requested()})
         if parsed.path == "/api/voice/health":
@@ -451,6 +453,35 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path.startswith("/api/voice/wake/"):
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            action = parsed.path.rsplit("/", 1)[-1]
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if self.headers.get("Transfer-Encoding") or parsed.query or length < 0 or length > 10240:
+                    return _json(self, 400, {"ok": False, "error": "invalid_wake_request"})
+                if action != "append" and length:
+                    return _json(self, 400, {"ok": False, "error": "unexpected_wake_body"})
+                sid = self.headers.get("X-ZoeSpeech-Wake", "")
+                if action == "start":
+                    result = zoespeech_keyword.start()
+                elif action == "append":
+                    if self.headers.get("Content-Type") != "application/octet-stream":
+                        return _json(self, 415, {"ok": False, "error": "wake_pcm_required"})
+                    audio = self.rfile.read(length)
+                    if len(audio) != length:
+                        return _json(self, 400, {"ok": False, "error": "incomplete_audio"})
+                    result = zoespeech_keyword.append(sid, int(self.headers.get("X-ZoeSpeech-Sequence", "-1")), audio)
+                elif action == "cancel":
+                    result = zoespeech_keyword.cancel(sid)
+                else:
+                    return _json(self, 404, {"ok": False, "error": "unknown_wake_action"})
+                return _json(self, 200, result)
+            except ValueError:
+                return _json(self, 400, {"ok": False, "error": "invalid_wake_request"})
+            except zoespeech_keyword.WakeError as exc:
+                return _json(self, 409, {"ok": False, "error": str(exc)})
         if parsed.path.startswith("/api/voice/live/cloud/"):
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
