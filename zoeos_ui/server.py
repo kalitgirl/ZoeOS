@@ -580,6 +580,11 @@ class ZoeHandler(BaseHTTPRequestHandler):
             if len(audio) != length:
                 return _json(self, 400, {"ok": False, "error": "incomplete_audio"})
             try:
+                context = self.headers.get("X-ZoeSpeech-Context", "")
+                if context not in ("", "vocabulary"):
+                    return _json(self, 400, {"ok": False, "error": "invalid_speech_context"})
+                if context == "vocabulary":
+                    return _json(self, 200, transcription.transcribe_local_window(audio, vocabulary_context=True))
                 return _json(self, 200, transcription.transcribe_local_window(audio))
             except transcription.TranscriptionError as exc:
                 return _json(self, exc.status, {"ok": False, "error": exc.code})
