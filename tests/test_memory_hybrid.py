@@ -28,3 +28,8 @@ class HybridTests(unittest.TestCase):
     def test_deleted(self):
         self.memory.inventory.return_value = {"facts":[],"turns":[]}
         self.assertEqual(hybrid_recall(self.memory,"song")["results"],[])
+
+    def test_changed_record_excluded(self):
+        self.memory.inventory.return_value = {"facts":[{"id":"a","text":"weather"},self.b],"turns":[]}
+        result = hybrid_recall(self.memory,"song")
+        self.assertEqual([x["record"]["id"] for x in result["results"]],["b"])
