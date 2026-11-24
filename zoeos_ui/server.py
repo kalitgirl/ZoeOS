@@ -584,7 +584,14 @@ class ZoeHandler(BaseHTTPRequestHandler):
                 if context not in ("", "vocabulary"):
                     return _json(self, 400, {"ok": False, "error": "invalid_speech_context"})
                 if context == "vocabulary":
-                    return _json(self, 200, transcription.transcribe_local_window(audio, vocabulary_context=True))
+                    terms = ()
+                    if (RUNTIME.memory is not None and _env_true("ZOEOS_SPEECH_LEARNED_VOCABULARY", False)
+                            and config.get("vocabulary_context_available") is True):
+                        try:
+                            terms = RUNTIME.memory.speech_vocabulary()
+                        except (OSError,ValueError):
+                            terms = ()  # Never use unverifiable or unavailable vocabulary.
+                    return _json(self, 200, transcription.transcribe_local_window(audio, vocabulary_context=True, learned_terms=terms))
                 return _json(self, 200, transcription.transcribe_local_window(audio))
             except transcription.TranscriptionError as exc:
                 return _json(self, exc.status, {"ok": False, "error": exc.code})
