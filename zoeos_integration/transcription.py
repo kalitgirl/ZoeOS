@@ -7,7 +7,7 @@ import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-from zoeos_integration import zoespeech_local
+from zoeos_integration import zoespeech_local, zoespeech_realtime
 
 MAX_AUDIO_BYTES = 24_000_000
 ENDPOINT = "https://api.openai.com/v1/audio/transcriptions"
@@ -37,6 +37,9 @@ class _NoRedirect(HTTPRedirectHandler):
 
 def configuration():
     provider = os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "cloud").lower()
+    if provider == "cloud_live":
+        return {"enabled": True, "configured": zoespeech_realtime.configured(), "provider": "openai_live",
+                "model": "gpt-live-transcribe", "language": "en", "live": True, "max_bytes": MAX_AUDIO_BYTES}
     if provider == "local":
         local = zoespeech_local.configuration()
         return {**{k: v for k, v in local.items() if k != "checkpoint"}, "max_bytes": MAX_AUDIO_BYTES, "live": os.environ.get("ZOEOS_LOCAL_LIVE", "1") != "0"}
@@ -55,6 +58,8 @@ def transcribe(audio, content_type, *, opener=None):
     config = configuration()
     if not config["configured"]:
         raise TranscriptionError("transcription_not_configured", 503)
+    if config["provider"] == "openai_live":
+        raise TranscriptionError("use_live_transcription_endpoint", 400)
     if not audio:
         raise TranscriptionError("empty_audio", 400)
     if len(audio) > MAX_AUDIO_BYTES:
