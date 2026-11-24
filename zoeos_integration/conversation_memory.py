@@ -12,7 +12,7 @@ import threading
 import time
 import uuid
 from .memory_salience import classify, salience
-from . import conversation_style, goal_memory, personality_profile, vocabulary_memory
+from . import conversation_style, goal_memory, personality_profile, vocabulary_memory, memory_links
 
 DAY = 86400
 RECENT_TTL = DAY
@@ -154,6 +154,7 @@ def _validate_state(state):
                 raise ValueError("invalid_memory_salience")
     goal_memory.validate(state.get("goals",{}))
     vocabulary_memory.validate(state.get("vocabulary",{}))
+    memory_links.validate(state.get("links",[]))
 
 
 class Memory:
@@ -218,7 +219,9 @@ class Memory:
         self.state['style']=conversation_style.active(old_style,now)
         self.state["turns"]=[x for x in self.state["turns"] if x["expires"]>now][-MAX_TURNS:]
         self.state["facts"]=[x for x in self.state["facts"] if x["expires"] is None or x["expires"]>now]
-        if before!=(len(self.state["turns"]),len(self.state["facts"])) or old_style!=self.state['style'] or old_vocabulary!=self.state['vocabulary']:
+        old_links=self.state.get('links',[])
+        self.state['links']=memory_links.active(old_links,self.state['facts'])
+        if before!=(len(self.state["turns"]),len(self.state["facts"])) or old_style!=self.state['style'] or old_vocabulary!=self.state['vocabulary'] or old_links!=self.state['links']:
             self._save_or_restore(previous)
 
     def record(self,user,assistant):
@@ -278,8 +281,25 @@ class Memory:
                                 and len(fact["days"])>=3 and PREFERENCE.match(text)):
                             fact["tier"]="permanent"
                         fact["expires"]=None if fact["tier"]=="permanent" else now+(LONG_TTL if fact["tier"]=="long" else CONTEXT_TTL if context else CANDIDATE_TTL)
+            self.state['links']=memory_links.active(self.state.get('links',[]),self.state['facts'])
             self._save_or_restore(previous)
             return True
+
+    def link_command(self, action, argument):
+        with self.lock:
+            self._prune()
+            old=self.state.get('links',[])
+            new,message=memory_links.command(old,self.state['facts'],action,argument)
+            if new!=old:
+                previous=self.state.copy()
+                self.state['links']=new
+                self._save_or_restore(previous)
+            return message
+
+    def expand_recall(self, facts, *, limit=6):
+        with self.lock:
+            self._prune()
+            return memory_links.expand(self.state.get('links',[]),self.state['facts'],facts,limit=limit)
 
     def vocabulary_command(self, text):
         with self.lock:
@@ -417,6 +437,7 @@ class Memory:
                 return bool((literal and literal in norm(text)) or (p and fact_key(p[0])==key))
             self.state["facts"]=[x for x in self.state["facts"] if x["id"]!=memory_id and fact_key(x["text"])!=key and not related(x["text"])]
             self.state["turns"]=[x for x in self.state["turns"] if x["id"]!=memory_id and not related(x["user"]) and not related(x["assistant"])]
+            self.state['links']=memory_links.active(self.state.get('links',[]),self.state['facts'])
             self._save_or_restore(previous)
             return True
 
