@@ -37,7 +37,7 @@ def configuration():
             "vocabulary_context_available": zoespeech_vocabulary.available(backend)}
 
 
-def transcribe(audio, *, include_prosody=False, vocabulary_context=False):
+def transcribe(audio, *, include_prosody=False, vocabulary_context=False, learned_terms=()):
     global _MODEL, _MODEL_KEY
     config = configuration()
     if not config["configured"]:
@@ -71,7 +71,7 @@ def transcribe(audio, *, include_prosody=False, vocabulary_context=False):
                 _MODEL = whisper.load_model(key[1], device="cpu")
             _MODEL_KEY = key
         pcm = np.frombuffer(decoded, dtype="<i2").astype(np.float32) / 32768.0
-        options = zoespeech_vocabulary.decoder_options(backend, vocabulary_context)
+        options = zoespeech_vocabulary.decoder_options(backend, vocabulary_context, learned_terms=learned_terms)
         result = _MODEL.transcribe(pcm, **options)
         if not isinstance(result, dict) or not isinstance(result.get("text"), str):
             raise RuntimeError("local_whisper_invalid_response")
