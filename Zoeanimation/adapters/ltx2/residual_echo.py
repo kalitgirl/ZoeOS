@@ -22,7 +22,7 @@ def suppress(pcm: bytes, *, echo_correlation: float, reference_rms: float,
         raise ValueError("Invalid minimum gain")
     if user_activity or not alignment_verified or reference_rms < .003 or echo_correlation < .9:
         return ResidualResult(pcm,1.,"protective_bypass")
-    gain = 1-(1-minimum_gain)*min(1.,max(0.,(echo_correlation-.9)/.1))
+    gain = 1-(1-minimum_gain)*min(1.,max(0.,(echo_correlation-.9)/(1.-.9)))
     output = bytearray()
     for (sample,) in struct.iter_unpack("<h",pcm):
         output.extend(struct.pack("<h",round(sample*gain)))
