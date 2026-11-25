@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {normalize,select,afterLayout}=require('../../zoeos_ui/web/route-gait-policy');
+const a={x:.15,depth:.1},b={x:.8,depth:.1},c={x:.4,depth:.7};
+const modes=['walk','tiptoe','run','skip'];
+test('default is walking even under urgency',()=>assert.equal(select([a,b],{urgency:1}),'walk'));
+test('certified direct urgent route runs',()=>assert.equal(select([a,b],{urgency:1,certifiedModes:modes}),'run'));
+test('playful direct route skips',()=>assert.equal(select([a,b],{playful:true,certifiedModes:modes}),'skip'));
+test('detours disallow airborne styles',()=>assert.equal(select([a,c,b],{urgency:1,playful:true,certifiedModes:modes}),'walk'));
+test('quiet and short travel use tiptoe',()=>{assert.equal(select([a,b],{quiet:true,certifiedModes:modes}),'tiptoe');assert.equal(select([a,{x:.2,depth:.1}],{certifiedModes:modes}),'tiptoe');});
+test('no appropriate certification abstains',()=>assert.equal(select([a,c,b],{certifiedModes:['run']}),null));
+test('layout invalidates airborne certification without mutating original',()=>{const ctx={urgency:1,certifiedModes:modes};assert.equal(select([a,b],afterLayout(ctx)),'walk');assert.deepEqual(ctx.certifiedModes,modes);assert.equal(select([a,b],afterLayout({certifiedModes:['run']})),null);});
+test('bad input rejected',()=>{assert.equal(normalize({urgency:NaN}),null);assert.equal(normalize({certifiedModes:['fly']}),null);assert.equal(select([a,{x:NaN,depth:0}],{}),null);});

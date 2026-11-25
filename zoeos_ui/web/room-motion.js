@@ -1,8 +1,8 @@
 /* Room-position control. This does not generate body animation or foot poses. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(() => require('./room-navigation.js'));
-  else root.ZoeRoomMotion = factory(() => root.ZoeRoomNavigation);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (getNavigation) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(() => require('./room-navigation.js'), () => require('./route-gait-policy.js'));
+  else root.ZoeRoomMotion = factory(() => root.ZoeRoomNavigation, () => root.ZoeRouteGaitPolicy);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (getNavigation, getGaitPolicy) {
   'use strict';
   const STEP = 1 / 120;
   const SPEEDS = Object.freeze({stroll:.075,walk:.12,brisk:.17,tiptoe:.06,run:.24,skip:.16});
@@ -27,7 +27,7 @@
     let position = validPoint(options.position || {x:.5,depth:.08});
     let obstacles = [];
     let obstacleKey = '';
-    let path = [], next = 0, target = null, id = null;
+    let path = [], next = 0, target = null, id = null, movementContext = null;
     let speed = 0, yaw = 0, velocity = {x:0,depth:0};
     let status = 'idle', reason = 'Ready', gait = 'walk', pace = 1;
     let accumulator = 0, clock = 0, events = [];
@@ -79,11 +79,13 @@
     function block(message, blockedId = id) {
       if (blockedId !== null) events.push({id:blockedId,outcome:'blocked'});
       path=[];next=0;target=null;id=null;speed=0;velocity={x:0,depth:0};
+      movementContext=null;
       status='blocked';reason=message;
     }
     function finish() {
       const arrivedId=id;
       path=[];next=0;target=null;id=null;speed=0;velocity={x:0,depth:0};
+      movementContext=null;
       status='idle';reason='Arrived and settled';
       if (arrivedId !== null) events.push({id:arrivedId,outcome:'arrived'});
     }
@@ -102,19 +104,27 @@
       if (!command || !Number.isSafeInteger(command.id) || command.id < 0) throw new TypeError('Move requires an integer intention ID');
       const dest=command.destination || {};
       const goal=validPoint(dest);
-      const nextGait=dest.gait === undefined || dest.gait === 'auto' ? 'walk' : dest.gait;
+      let nextGait=dest.gait === undefined || dest.gait === 'auto' ? 'walk' : dest.gait;
+      const policy=getGaitPolicy();
+      const context=dest.movementContext === undefined ? null : policy?.normalize(dest.movementContext);
+      if (dest.movementContext !== undefined && !context) return false;
       if (!Object.hasOwn(SPEEDS,nextGait)) throw new TypeError('Unknown travel gait');
       const nextPace=dest.pace === undefined ? 1 : dest.pace;
       if (!Number.isFinite(nextPace)) throw new TypeError('Pace must be finite');
       const planned=routeTo(goal);
       events=[];
-      id=command.id;target=goal;gait=nextGait;pace=clamp(nextPace,.65,1.35);
+      id=command.id;target=goal;movementContext=context;
       if (planned.status !== 'ready') { block(planned.reason);return false; }
+      if (context) {
+        nextGait=policy.select(planned.path,context);
+        if (!nextGait) { block('No certified gait for this room route');return false; }
+      }
+      gait=nextGait;pace=clamp(nextPace,.65,1.35);
       installRoute(planned,status === 'traveling' || status === 'stopping');
       return true;
     }
     function stop({immediate=false} = {}) {
-      events=[];id=null;target=null;
+      events=[];id=null;target=null;movementContext=null;
       if (immediate || speed<EPS || next>=path.length) {
         path=[];next=0;speed=0;velocity={x:0,depth:0};status='idle';reason='Holding position';
       } else { status='stopping';reason='Finishing a controlled stop'; }
@@ -128,7 +138,15 @@
       if (target && id !== null) {
         const planned=routeTo(target);
         if (planned.status !== 'ready') { block(planned.reason);return false; }
-        installRoute(planned,true);
+        let preserveSpeed=true;
+        if (movementContext) {
+          const policy=getGaitPolicy();
+          movementContext=policy?.afterLayout(movementContext);
+          const nextGait=movementContext && policy.select(planned.path,movementContext);
+          if (!nextGait) { block('Layout changed; no certified grounded gait');return false; }
+          if (nextGait!==gait) { gait=nextGait;speed=0;velocity={x:0,depth:0};preserveSpeed=false; }
+        }
+        installRoute(planned,preserveSpeed);
       } else if (status === 'stopping') {
         const remaining=[position,...path.slice(next)];
         if (!remaining.slice(1).every((p,i) => nav.segmentClear(remaining[i],p,obstacles,radius))) stop({immediate:true});
@@ -219,7 +237,7 @@
       const result={...snapshot(),events:copy(events)};events=[];
       return result;
     }
-    return Object.freeze({moveTo,update,stop,setObstacles,snapshot});
+    return Object.freeze({moveTo,update,stop,setObstacles,snapshot,previewRoute(goal){return copy(routeTo(validPoint(goal)));}});
   }
   return Object.freeze({createMotion,SPEEDS});
 });

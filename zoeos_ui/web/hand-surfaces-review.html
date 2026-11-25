@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zoe — digit surface authoring</title>
+<style>body{font:16px system-ui;background:#191421;color:#f2eaf8;max-width:960px;margin:24px auto;padding:0 16px}main{display:flex;flex-wrap:wrap;gap:24px}canvas{width:min(100%,352px);height:auto;background:#312938;image-rendering:pixelated;touch-action:none;border:1px solid #9985ae}section{flex:1;min-width:240px}label{display:block;margin:12px 0}button,select,input{font:inherit}pre{white-space:pre-wrap}a{color:#c5b3ff}</style></head>
+<body><h1>Finger surface authoring</h1><p>Assign visible source pixels to the palm or one finger. This does not recover occluded skin or create a production rig.</p><p id="loading" role="status">Verifying source…</p>
+<main><canvas id="sprite" width="352" height="704" aria-label="Hand surface ownership editor"></canvas><section><fieldset id="controls" disabled><legend>Surface assignment</legend>
+<label>Screen side <select id="side"><option>left</option><option>right</option></select></label>
+<label>Surface <select id="part"></select></label><label>Brush radius <input id="radius" type="range" min="1" max="10" value="2"></label>
+<label><input id="overlay" type="checkbox" checked> Show ownership colours</label>
+<label>Import draft <input id="file" type="file" accept=".json,application/json"></label>
+<button id="save" type="button">Save ownership draft</button> <button id="export" type="button" disabled>Export visible surfaces</button>
+</fieldset><pre id="status" role="status"></pre><p>Amber indicates unresolved pixels. Red indicates overlapping assignments. Transparent pixels are never painted.</p></section></main>
+<p><a href="/web/hand-mesh-author.html">Mesh weight editor</a> · <a href="/web/hand-calibration-review.html">Landmark editor</a></p>
+<script src="/web/hand-calibration.js"></script><script src="/web/hand-surfaces.js"></script><script src="/web/hand-surfaces-review.js"></script></body></html>

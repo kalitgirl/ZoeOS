@@ -1,0 +1,96 @@
+name: Zoe duplex audio tests
+on:
+  push:
+    paths:
+      - 'Zoeanimation/adapters/ltx2/**'
+      - 'Zoeanimation/tests/test_*.py'
+      - 'Zoeanimation/diagnostics/**'
+      - 'zoeos_ui/web/zoe-v510-primary.js'
+      - 'zoeos_ui/web/zoe-v510-knee-audit.js'
+      - 'zoeos_ui/web/zoe-v510-knee-guard.js'
+      - 'zoeos_ui/web/route-gait-policy.js'
+      - 'zoeos_ui/web/interface-approach.js'
+      - 'zoeos_ui/web/pointing-ik.js'
+      - 'zoeos_ui/web/hand-articulation.js'
+      - 'zoeos_ui/web/hand-calibration*.js'
+      - 'zoeos_ui/web/hand-mesh.js'
+      - 'zoeos_ui/web/hand-mesh-*.js'
+      - 'zoeos_ui/web/hand-mesh-review.html'
+      - 'zoeos_ui/web/hand-mesh-author.html'
+      - 'zoeos_ui/web/hand-surfaces*.js'
+      - 'zoeos_ui/web/hand-surface-rig.js'
+      - 'zoeos_ui/web/hand-contact.js'
+      - 'zoeos_ui/web/finger-ik.js'
+      - 'zoeos_ui/web/pinch-ik.js'
+      - 'zoeos_ui/web/arm-finger-ik.js'
+      - 'zoeos_ui/web/reach-motion.js'
+      - 'zoeos_ui/web/hand-surfaces-review.html'
+      - 'zoeos_ui/web/hand-calibration-review.html'
+      - 'zoeos_ui/web/zoe-v5-motion-bridge.js'
+      - 'zoeos_ui/web/room-motion.js'
+      - 'zoeos_ui/web/integrated-rig.js'
+      - 'zoeos_ui/web/index.html'
+      - 'Zoeanimation/run_audio_tests.py'
+      - '.github/workflows/zoe-audio-tests.yml'
+  pull_request:
+    paths:
+      - 'Zoeanimation/adapters/ltx2/**'
+      - 'Zoeanimation/tests/test_*.py'
+      - 'Zoeanimation/diagnostics/**'
+      - 'zoeos_ui/web/zoe-v510-primary.js'
+      - 'zoeos_ui/web/zoe-v510-knee-audit.js'
+      - 'zoeos_ui/web/zoe-v510-knee-guard.js'
+      - 'zoeos_ui/web/route-gait-policy.js'
+      - 'zoeos_ui/web/interface-approach.js'
+      - 'zoeos_ui/web/pointing-ik.js'
+      - 'zoeos_ui/web/hand-articulation.js'
+      - 'zoeos_ui/web/hand-calibration*.js'
+      - 'zoeos_ui/web/hand-mesh.js'
+      - 'zoeos_ui/web/hand-mesh-*.js'
+      - 'zoeos_ui/web/hand-mesh-review.html'
+      - 'zoeos_ui/web/hand-mesh-author.html'
+      - 'zoeos_ui/web/hand-surfaces*.js'
+      - 'zoeos_ui/web/hand-surface-rig.js'
+      - 'zoeos_ui/web/hand-contact.js'
+      - 'zoeos_ui/web/finger-ik.js'
+      - 'zoeos_ui/web/pinch-ik.js'
+      - 'zoeos_ui/web/arm-finger-ik.js'
+      - 'zoeos_ui/web/reach-motion.js'
+      - 'zoeos_ui/web/hand-surfaces-review.html'
+      - 'zoeos_ui/web/hand-calibration-review.html'
+      - 'zoeos_ui/web/zoe-v5-motion-bridge.js'
+      - 'zoeos_ui/web/room-motion.js'
+      - 'zoeos_ui/web/integrated-rig.js'
+      - 'zoeos_ui/web/index.html'
+      - 'Zoeanimation/run_audio_tests.py'
+      - '.github/workflows/zoe-audio-tests.yml'
+  workflow_dispatch:
+jobs:
+  duplex-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run knee audit regressions
+        run: node --test Zoeanimation/diagnostics/test_knee_audit.js Zoeanimation/diagnostics/test_live_knee_audit.js Zoeanimation/diagnostics/test_knee_guard.js Zoeanimation/diagnostics/test_route_gait_policy.js Zoeanimation/diagnostics/test_native_route_gait.js Zoeanimation/diagnostics/test_interface_approach.js Zoeanimation/diagnostics/test_native_interface_approach.js Zoeanimation/diagnostics/test_pointing_ik.js Zoeanimation/diagnostics/test_hand_articulation.js Zoeanimation/diagnostics/test_hand_calibration.js Zoeanimation/diagnostics/test_hand_mesh.js Zoeanimation/diagnostics/test_hand_mesh_preview.js Zoeanimation/diagnostics/test_hand_mesh_author.js Zoeanimation/diagnostics/test_hand_surfaces.js Zoeanimation/diagnostics/test_hand_surface_rig.js Zoeanimation/diagnostics/test_hand_contact.js Zoeanimation/diagnostics/test_finger_ik.js Zoeanimation/diagnostics/test_pinch_ik.js Zoeanimation/diagnostics/test_arm_finger_ik.js Zoeanimation/diagnostics/test_reach_motion.js
+      - name: Install isolated DSP test dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2'
+      - name: Compile modules
+        run: python -m compileall -q Zoeanimation/adapters/ltx2
+      - name: Run synthetic duplex regressions
+        run: python -m Zoeanimation.run_audio_tests --report audio-test-results.json
+      - name: Upload test report even on failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zoe-audio-test-results
+          path: audio-test-results.json
+          if-no-files-found: warn

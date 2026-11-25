@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {stableKneeBranch}=require('../../zoeos_ui/web/zoe-v510-knee-guard');
+const base={preference:'nearest',side:'L',hip:{x:300,y:490},restKnee:{x:300,y:690},restAnkle:{x:300,y:890},flex:30,prior:0,legacy:0};
+test('positive flex selects branch 1 on both sides',()=>{for(const side of ['L','R'])for(const flex of [2,10,30,51])assert.equal(stableKneeBranch({...base,side,flex}),1);});
+test('explicit negative flex selects opposite branch',()=>assert.equal(stableKneeBranch({...base,flex:-20,prior:1,legacy:1}),0));
+test('near extension retains prior',()=>{for(const prior of [0,1])for(const flex of [-.5,0,.5])assert.equal(stableKneeBranch({...base,prior,flex}),prior);});
+test('neutral without history preserves original selection',()=>assert.equal(stableKneeBranch({...base,flex:0,prior:null,legacy:1}),1));
+test('manual branch overrides untouched',()=>{for(const preference of ['outward','inward'])assert.equal(stableKneeBranch({...base,preference}),0);});
+test('invalid geometry and flex fall back',()=>{assert.equal(stableKneeBranch({...base,flex:NaN}),0);assert.equal(stableKneeBranch({...base,restKnee:base.hip}),0);});

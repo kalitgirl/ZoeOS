@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zoe — hand mesh authoring</title><style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#181420;color:#f2eaf8}body{max-width:1050px;margin:24px auto;padding:0 16px}h1{font-size:1.5rem}main{display:flex;gap:24px;flex-wrap:wrap}canvas{width:min(100%,352px);height:auto;background:#30283a;border:1px solid #9b83ad;image-rendering:pixelated;touch-action:none;cursor:crosshair}.controls{flex:1;min-width:250px}label{display:block;margin:12px 0 4px}select,input,button{font:inherit;margin:3px}#status{white-space:pre-wrap;line-height:1.5}small{color:#c9bcd5}
+</style></head><body><h1>Hand mesh weight authoring</h1><p>Source-alpha topology; explicit bone weights. Nothing is applied to the live avatar.</p><p id="loading" role="status">Verifying canonical source…</p>
+<main><canvas id="mesh" width="352" height="704" aria-label="Original hand with mesh vertices"></canvas><section class="controls">
+<fieldset id="controls" disabled><legend>Authoring controls</legend>
+<label for="side">Screen side</label><select id="side"><option value="left">Left</option><option value="right">Right</option></select>
+<label for="import">Import landmark pair, single hand draft or saved weight draft</label><input id="import" type="file" accept=".json,application/json">
+<label for="primary">Primary bone</label><select id="primary"></select>
+<label for="secondary">Optional second influence</label><select id="secondary"><option value="">None</option></select>
+<label for="mix">Second influence fraction</label><input id="mix" type="range" min="0" max="1" step=".05" value="0"><output id="mixValue">0</output>
+<label for="radius">Brush radius (source px)</label><input id="radius" type="range" min="1" max="12" step="1" value="3">
+<label><input id="erase" type="checkbox">Erase weights instead of assigning</label>
+<p><small>Click or drag over vertices. Amber = unassigned; cyan = one influence; green = two influences. A selected bone is highlighted in pink. Choose bend directions from calibrated views, not from assumed handedness.</small></p>
+<div id="signs"></div>
+<button id="save" type="button">Save incomplete draft</button><button id="package" type="button" disabled>Export mesh for review</button>
+</fieldset><p id="status" role="status"></p></section></main>
+<p><a href="/web/hand-calibration-review.html">Landmark review</a> · <a href="/web/hand-mesh-review.html">Deformation preview</a></p>
+<script src="/web/hand-calibration.js"></script><script src="/web/hand-articulation.js"></script><script src="/web/hand-mesh.js"></script><script src="/web/hand-mesh-author.js"></script><script src="/web/hand-mesh-author-review.js"></script><p><a href="/web/hand-surfaces-review.html">Finger surface mask editor</a></p></body></html>
