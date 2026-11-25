@@ -79,3 +79,11 @@ The isolated mesh review now supports choosing index, middle, ring or little and
 Six synthetic regression callbacks passed against committed JavaScript modules with an assertion harness, including forward-kinematics agreement with the skinning engine, both bend signs, target reach and fixed segment lengths. Hosted Node CI and live browser interaction remain unverified. No thumb IK, collision-aware solving, physical contact, real finger calibration, or production activation is claimed. The projected target and preview status do not certify physical contact.
 
 Run: `node --test Zoeanimation/diagnostics/test_finger_ik.js`.
+
+## Coordinated planar pinch targeting
+
+The review-only pinch solver derives the thumb CMC/MCP/IP chain from the calibrated mesh and matches the existing deformation convention. It uses deterministic bounded coordinate descent and local refinement for the thumb, and the existing finger IK for the index. Each independently targets the same selected source-space point. A successful numerical status requires both residuals and their mutual tip separation to be within the selected tolerance (default 0.5 source pixels). The thumb sweep is limited to ±30 degrees, MCP to 55 and IP to 80. The fixed target is not a solved object grasp or collision-aware optimisation. Failure within the length bound means not converged, not necessarily unreachable.
+
+Select Thumb + index pinch in the mesh review and click a target. The preview reports both residuals and tip separation, and the existing mesh collapse gate still applies. The manual thumb sweep becomes an initial guess in pinch mode. No production renderer changes were made. Six committed synthetic regression callbacks passed using a JavaScript assertion harness; Node CI and browser interaction remain unverified. The coincident-tip fixture is synthetic, not calibrated anatomy. Actual masks, hidden geometry, three-dimensional opposition and physical contact remain outstanding.
+
+Run: `node --test Zoeanimation/diagnostics/test_pinch_ik.js`.
