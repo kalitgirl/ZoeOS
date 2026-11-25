@@ -13,6 +13,28 @@
     return message;
   }
 
+  function startupDeadline(controller, onTimeout, ms, schedule = setTimeout, unschedule = clearTimeout) {
+    if (!Number.isInteger(ms) || ms < 1 || ms > 60000) throw Error('invalid_startup_deadline');
+    const signal = controller.signal;
+    let active = !signal.aborted, timer = null;
+    function clear() {
+      if (!active) return false;
+      active = false;
+      if (timer !== null) unschedule(timer);
+      timer = null;
+      signal.removeEventListener('abort', clear);
+      return true;
+    }
+    if (active) {
+      signal.addEventListener('abort', clear, {once:true});
+      timer = schedule(() => {
+        if (!clear()) return;
+        try { onTimeout(); } finally { controller.abort(); }
+      }, ms);
+    }
+    return clear;
+  }
+
   class Conversation {
     constructor({canListen, listen, stop, status, delay = 350, schedule = setTimeout, unschedule = clearTimeout}) {
       Object.assign(this, {canListen, listen, stop, status, delay, schedule, unschedule});
@@ -65,6 +87,6 @@
       }, this.delay);
     }
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = {Conversation, confirmedTurn};
-  else root.ZoeSpeechConversation = {Conversation, confirmedTurn};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {Conversation, confirmedTurn, startupDeadline};
+  else root.ZoeSpeechConversation = {Conversation, confirmedTurn, startupDeadline};
 })(typeof window !== 'undefined' ? window : globalThis);
