@@ -18,6 +18,7 @@ class ChatGate:
         self._id = None
         self._accepting = False
         self._cancelled = False
+        self._voice = False
 
     def enter(self, request_id=None):
         with self._state:
@@ -26,6 +27,26 @@ class ChatGate:
             self._id = request_id if valid_request_id(request_id) else None
             self._accepting = self._id is not None
             self._cancelled = False
+            return True
+
+    def enter_voice(self):
+        """Reserve the same admission slot for a host-managed voice turn."""
+        with self._state:
+            if not self._lock.acquire(blocking=False):
+                return False
+            self._voice = True
+            self._id = None
+            self._accepting = False
+            self._cancelled = False
+            return True
+
+    def leave_voice(self):
+        """Never release a text-chat reservation from a voice callback."""
+        with self._state:
+            if not self._voice:
+                return False
+            self._voice = False
+            self._lock.release()
             return True
 
     def cancel(self, request_id):
@@ -47,6 +68,8 @@ class ChatGate:
 
     def leave(self):
         with self._state:
+            if self._voice:
+                raise RuntimeError('voice_reservation_requires_voice_release')
             self._id = None
             self._accepting = False
             self._cancelled = False
@@ -61,7 +84,7 @@ def single_chat(method):
         request_id = kwargs.get('request_id') if kwargs.get('owner_authorized') is True else None
         if not self._chat_gate.enter(request_id):
             return {"ok":False,"error":"chat_busy","memory_command":True,
-                    "message":"Another chat request is still running. Wait for its result before sending another."}
+                    "message":"Another conversation or background request is active. Finish or cancel it before sending another."}
         try:
             return method(self,text,*args,**kwargs)
         finally:
