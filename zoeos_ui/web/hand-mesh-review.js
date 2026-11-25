@@ -1,7 +1,7 @@
 /* Read-only preview of an explicitly authored hand mesh package. */
 (async function(){
  'use strict';
- const C=window.ZoeHandCalibration,M=window.ZoeHandMesh,P=window.ZoeHandMeshPreview,R=window.ZoeHandSurfaceRig,D=window.ZoeHandContact,I=window.ZoeFingerIK;
+ const C=window.ZoeHandCalibration,M=window.ZoeHandMesh,P=window.ZoeHandMeshPreview,R=window.ZoeHandSurfaceRig,D=window.ZoeHandContact,I=window.ZoeFingerIK,K=window.ZoePinchIK;
  const by=id=>document.getElementById(id),file=by('file'),pose=by('pose'),from=by('from'),progress=by('progress'),status=by('status'),loading=by('loading');
  const rest=by('rest'),preview=by('preview'),images={};
  let rig=null,report=null,generation=0,layerImages=null,aim=null,projection=null;
@@ -14,8 +14,11 @@
   const angles=R.blend(R.pose(from.value),R.pose(pose.value),Number(progress.value)/100);
   const options={thumbSweep:Number(by('thumbSweep').value)};
   const digit=by('aimDigit').value;
-  const solution=aim?I.solve(layerImages?rig.parts.palm.rig:rig,digit,aim,{initial:angles[digit]}):null;
-  if(solution)angles[digit]=solution.angles;
+  const skeleton=layerImages?rig.parts.palm.rig:rig;
+  const pinch=aim&&digit==='pinch'?K.solve(skeleton,aim,{indexInitial:angles.index,thumbInitial:[options.thumbSweep,...angles.thumb]}):null;
+  const solution=aim&&!pinch?I.solve(skeleton,digit,aim,{initial:angles[digit]}):null;
+  if(pinch){angles.index=pinch.index.angles;angles.thumb=pinch.thumbFlex;options.thumbSweep=pinch.thumbSweep;}
+  else if(solution)angles[digit]=solution.angles;
   const result=layerImages?R.sample(rig,angles,options):M.deform(rig,angles,options);
   const chains=layerImages?result.parts.palm.chains:result.chains;
   const diagnostic=D.audit(chains);
@@ -25,6 +28,7 @@
    '\nSource pixels covered: '+report.coveredFraction.toFixed(3)+' | Missing: '+report.missing+' | Interior overlap: '+report.overlap+
    '\nTransition: '+from.value+' → '+pose.value+' ('+progress.value+'%) | Rejected '+(layerImages?'surfaces: ':'triangles: ')+result.rejected.length+' | Production ready: No';
   status.textContent+='\nPinch tip separation: '+diagnostic.pinchDistance.toFixed(2)+' source px | Distal proximity pairs: '+diagnostic.nearPairs.length+' | Physical contact: unverified';
+  if(pinch)status.textContent+='\nCoordinated pinch: '+pinch.status+' | Index error: '+pinch.index.error.toFixed(2)+' | Thumb error: '+pinch.thumb.error.toFixed(2)+' | Tip separation: '+pinch.separation.toFixed(2)+' source px | Mesh validation: '+(result.valid?'passed':'failed');
   if(solution)status.textContent+='\nTarget '+digit+': '+solution.status+' | Error: '+solution.error.toFixed(2)+' source px | Mesh validation: '+(result.valid?'passed':'failed');
   if(!result.valid){status.textContent+='\nPose rejected — collapsed or inverted triangles.';return;}
   const points=[...entries.flatMap(e=>e.pose.vertices),...Object.values(diagnostic.tips),...(aim?[aim]:[])];
@@ -37,7 +41,7 @@
    pc.strokeStyle='#50d9ee';pc.lineWidth=.25;pc.beginPath();pc.moveTo(...diagnostic.tips.thumb);pc.lineTo(...diagnostic.tips.index);pc.stroke();
    for(const p of Object.values(diagnostic.tips)){pc.fillStyle='#50d9ee';pc.beginPath();pc.arc(p[0],p[1],.65,0,Math.PI*2);pc.fill();}
   }
-  if(solution){const tip=diagnostic.tips[digit];pc.strokeStyle='#ffca72';pc.lineWidth=.3;pc.beginPath();pc.moveTo(...tip);pc.lineTo(...aim);pc.stroke();pc.beginPath();pc.arc(aim[0],aim[1],.8,0,Math.PI*2);pc.stroke();}
+  if(solution||pinch){pc.strokeStyle='#ffca72';pc.lineWidth=.3;for(const d of pinch?['thumb','index']:[digit]){pc.beginPath();pc.moveTo(...diagnostic.tips[d]);pc.lineTo(...aim);pc.stroke();}pc.beginPath();pc.arc(aim[0],aim[1],.8,0,Math.PI*2);pc.stroke();}
   pc.setTransform(1,0,0,1,0,0);projection={left,top,z};
  }
  function safeRefresh(){try{refresh();}catch(e){projection=null;clear(preview);status.textContent='Preview unavailable: '+e.message;}}
