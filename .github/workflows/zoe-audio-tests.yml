@@ -3,15 +3,19 @@ on:
   push:
     paths:
       - 'Zoeanimation/adapters/ltx2/**'
-      - 'Zoeanimation/tests/test_*audio*.py'
-      - 'Zoeanimation/tests/test_audio_learning.py'
+      - 'Zoeanimation/tests/test_*.py'
+      - 'Zoeanimation/diagnostics/**'
+      - 'zoeos_ui/web/zoe-v510-primary.js'
+      - 'zoeos_ui/web/zoe-v510-knee-audit.js'
       - 'Zoeanimation/run_audio_tests.py'
       - '.github/workflows/zoe-audio-tests.yml'
   pull_request:
     paths:
       - 'Zoeanimation/adapters/ltx2/**'
-      - 'Zoeanimation/tests/test_*audio*.py'
-      - 'Zoeanimation/tests/test_audio_learning.py'
+      - 'Zoeanimation/tests/test_*.py'
+      - 'Zoeanimation/diagnostics/**'
+      - 'zoeos_ui/web/zoe-v510-primary.js'
+      - 'zoeos_ui/web/zoe-v510-knee-audit.js'
       - 'Zoeanimation/run_audio_tests.py'
       - '.github/workflows/zoe-audio-tests.yml'
   workflow_dispatch:
@@ -26,6 +30,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run knee audit regressions
+        run: node --test Zoeanimation/diagnostics/test_knee_audit.js Zoeanimation/diagnostics/test_live_knee_audit.js
       - name: Install isolated DSP test dependencies
         run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2'
       - name: Compile modules
