@@ -15,17 +15,19 @@
  }
  function refresh(message=''){
   if(!ready)return;
-  const k=side.value,s=C.SPRITES[k],m=meshes[k],d=drafts[k],r=A.report(m),cal=C.validate(d);
+  const k=side.value,s=C.SPRITES[k],m=meshes[k],d=drafts[k],r=A.report(m),cal=C.validate(d),topo=A.topology(m);
   canvas.width=s.width*z;canvas.height=s.height*z;ctx.imageSmoothingEnabled=false;ctx.drawImage(images[k],0,0,canvas.width,canvas.height);
   ctx.strokeStyle='#b6a3d470';ctx.lineWidth=.65;ctx.beginPath();
   for(const t of m.triangles){const [a,b,c]=t.map(i=>m.vertices[i].position);ctx.moveTo(a[0]*z,a[1]*z);ctx.lineTo(b[0]*z,b[1]*z);ctx.lineTo(c[0]*z,c[1]*z);ctx.closePath();}ctx.stroke();
   for(const v of m.vertices){ctx.fillStyle=v.weights.some(w=>w.bone===by('primary').value)?'#f8a8ef':!v.weights.length?'#ffc16d':v.weights.length===1?'#66dfff':'#78ed9b';ctx.fillRect(v.position[0]*z-1.5,v.position[1]*z-1.5,3,3);}
   for(const [digit,control] of Object.entries(signControls))control.value=m.signs[digit]===null?'':String(m.signs[digit]);
   let exportable=false;
-  if(cal.landmarksComplete&&!r.unassigned&&!r.missingSigns.length){try{M.build(d,m);exportable=true;}catch(e){message=e.message;}}
+  if(cal.landmarksComplete&&!r.unassigned&&!r.missingSigns.length&&topo.manifold){try{M.build(d,m);exportable=true;}catch(e){message=e.message;}}else if(!topo.manifold)message='Topology audit failed; repair edge winding, non-manifold or unused vertices.';
   by('package').disabled=!exportable;
   status.textContent='Vertices: '+r.vertices+' | Triangles: '+r.triangles+'\nUnassigned: '+r.unassigned+' | Missing bend signs: '+r.missingSigns.length+
    '\nUnresolved/hidden landmarks: '+(cal.unresolved.length+cal.hidden.length)+' | Degenerate joints: '+cal.degenerate.length+
+   '\nTopology: '+(topo.manifold?'manifold':'REVIEW')+' | Components: '+topo.components+' | Boundary edges: '+topo.boundaryEdges+
+   '\nNon-manifold: '+topo.nonManifoldEdges+' | Winding conflicts: '+topo.orientationConflicts+' | Unused vertices: '+topo.unreferencedVertices+
    '\nPreview package: '+(exportable?'exportable (draft only)':'incomplete')+' | Production ready: No'+(message?'\n'+message:'');
  }
  function paint(e){
@@ -75,7 +77,7 @@
  });
  function save(complete){
   const k=side.value,d=drafts[k],m=meshes[k];
-  try{if(complete)M.build(d,m);
+  try{if(complete){if(!A.topology(m).manifold)throw Error('Topology audit failed');M.build(d,m);}
    const data={schema:complete?'zoe-hand-mesh-package-v1':'zoe-hand-weight-draft-v1',draft:d,mesh:m,renderReady:false};
    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
    const a=document.createElement('a');a.href=url;a.download='zoe-'+k+'-'+(complete?'mesh-package':'weight-draft')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
