@@ -18,9 +18,20 @@ class InterfaceInteractionTests(unittest.TestCase):
 
     def test_approach_stays_outside_element_plane(self):
         p=self.planner.plan("button",Rect(800,700,100,80),
-                            sequence=1,avatar_xy=(.2,.4),safe_margin=.12)
-        self.assertEqual(p.approach_xy,(.32,.4))
+                            sequence=1,avatar_xy=(500,740),footprint_px=(80,80))
+        self.assertEqual(p.approach_xy,(747,740))
         self.assertEqual(p.dwell_seconds,.45)
+
+    def test_no_measured_footprint_means_no_move(self):
+        p=self.planner.plan("button",Rect(800,700,100,80),
+                            sequence=1,avatar_xy=(500,740))
+        self.assertIsNone(p.approach_xy)
+
+    def test_obstacle_blocks_approach(self):
+        p=self.planner.plan("button",Rect(800,700,100,80),
+                            sequence=1,avatar_xy=(500,740),footprint_px=(80,80),
+                            obstacles=((600,0,50,800),))
+        self.assertIsNone(p.approach_xy)
 
     def test_rejects_out_of_viewport_rectangles(self):
         for r in (Rect(-1,0,10,10),Rect(990,0,20,10),
