@@ -141,7 +141,9 @@
       '<script src="/web/zoe-v510-foot-lock.js"></'+'script>'+
       '<script src="/web/zoe-v510-rendered-sole-probe.js"></'+'script>'+
       '<script src="/web/zoe-v510-anatomical-joints.js"></'+'script>'+ 
-      '<script src="/web/zoe-v510-leg-texture-extensions.js"></'+'script></body></html>');
+      '<script src="/web/zoe-v510-leg-texture-extensions.js"></'+'script>'+
+      '<script src="/web/zoe-v510-knee-audit.js"></'+'script>'+
+      '<script>window.ZoeV510KneeAudit?.attach(window,()=>({anchors,pose:vals,rendered:window.ZoeV510LegRenderPose}));</'+'script></body></html>');
   }
   function start(win,doc) {
     const host=doc.getElementById('zoePresence');
