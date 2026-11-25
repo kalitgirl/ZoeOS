@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const A=require('../../zoeos_ui/web/hand-mesh-author');
+const opaque=(w,h)=>new Uint8Array(w*h*4).fill(255);
+test('fully opaque canonical dimensions remain within preview budget',()=>{const m=A.seed(44,88,opaque(44,88));assert.equal(m.triangles.length,1936);assert.equal(m.vertices.length,1035);assert.equal(A.report(m).unassigned,1035);});
+test('transparent cells omitted, partial cells preserved',()=>{const p=new Uint8Array(3*3*4);p[(2*3+2)*4+3]=1;const m=A.seed(3,3,p);assert.equal(m.triangles.length,2);assert.deepEqual(m.vertices.map(v=>v.position),[[2,2],[3,2],[3,3],[2,3]]);});
+test('shared edges share vertex indices',()=>{const m=A.seed(4,2,opaque(4,2));assert.equal(m.vertices.length,6);assert.equal(m.triangles.length,4);});
+test('every source alpha pixel is in a retained cell',()=>{const w=39,h=86,p=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++)if(i%7===0)p[i*4+3]=127;const m=A.seed(w,h,p);const cells=new Set(m.triangles.filter((_,i)=>i%2===0).map(t=>m.vertices[t[0]].position.join(',')));for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[(y*w+x)*4+3])assert.ok(cells.has([x-x%2,y-y%2].join(',')));});
+test('explicit blend is normalized, no arbitrary bone accepted',()=>{assert.deepEqual(A.weights('palm','index.MCP',.25),[{bone:'palm',weight:.75},{bone:'index.MCP',weight:.25}]);assert.throws(()=>A.weights('unknown'));assert.throws(()=>A.weights('palm','palm',.5));});
+test('brush changes only nearby vertices and supports erasing',()=>{const m=A.seed(4,2,opaque(4,2)),w=A.weights('index.MCP');const r=A.paint(m,0,0,.5,w);assert.equal(r.changed,1);assert.equal(A.report(r.mesh).unassigned,5);assert.equal(A.report(m).unassigned,6);assert.equal(A.report(A.paint(r.mesh,0,0,.5,[]).mesh).unassigned,6);});
+test('invalid alpha geometry and brush rejected',()=>{assert.throws(()=>A.seed(2,2,new Uint8Array(16)));assert.throws(()=>A.seed(45,88,opaque(45,88)));const m=A.seed(2,2,opaque(2,2));assert.throws(()=>A.paint(m,0,0,1,[{bone:'palm',weight:0.5}]));assert.throws(()=>A.paint(m,0,0,NaN,[]));});
