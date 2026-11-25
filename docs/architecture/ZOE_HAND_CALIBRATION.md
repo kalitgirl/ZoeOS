@@ -71,3 +71,11 @@ The mesh deformation result now includes all five calibrated joint chains, inclu
 The contact audit reports thumb/index tip separation, optional index target error and pairwise distal centreline proximity (last two segments per digit). Defaults are two source pixels for fingertip proximity and one pixel for distal segment proximity. Projected crossings can be ordinary depth occlusion; no physical collision, force, grasp or contact is certified. The review slider and optional fingertip overlay expose these quantities without activating the production character. Actual finger masks, landmarks, hidden textures and underlap remain unresolved.
 
 Seven new regression callbacks passed against the committed modules using a JavaScript assertion harness. The Node suite is registered in CI; hosted CI and live browser review remain unverified. Run: `node --test Zoeanimation/diagnostics/test_hand_contact.js`.
+
+## Bounded fingertip IK
+
+The isolated mesh review now supports choosing index, middle, ring or little and clicking a target on the deformed canvas. The solver derives planar rest vectors and calibrated bend signs from the built mesh, uses multiple deterministic cyclic-coordinate-descent starts plus bounded local refinement, and modifies only the selected digit's angle targets. Limits are 90/110/90 degrees at MCP/PIP/DIP. It reports the projected residual in source pixels; the default acceptance tolerance is 0.5 pixels. A target beyond the sum of segment lengths is provably outside the length bound; other failures are reported as not converged, not a proof of impossibility. The preview applies the existing mesh validity gate before drawing, and allows the target to be cleared.
+
+Six synthetic regression callbacks passed against committed JavaScript modules with an assertion harness, including forward-kinematics agreement with the skinning engine, both bend signs, target reach and fixed segment lengths. Hosted Node CI and live browser interaction remain unverified. No thumb IK, collision-aware solving, physical contact, real finger calibration, or production activation is claimed. The projected target and preview status do not certify physical contact.
+
+Run: `node --test Zoeanimation/diagnostics/test_finger_ik.js`.
