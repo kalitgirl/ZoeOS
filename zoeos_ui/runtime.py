@@ -143,19 +143,16 @@ class ZoeVisualRuntime:
             return {"mode": profile["mode"], "motion": style.__dict__, "identity_changed": False}
 
     def begin_voice_turn(self, *, owner_authorized=False):
-        return self.conversation_activity.begin(owner_authorized=owner_authorized)
+        from zoeos_integration.voice_turn_lifecycle import begin
+        return begin(self, owner_authorized=owner_authorized)
 
     def advance_voice_turn(self, generation, target, *, owner_authorized=False):
-        from zoeos_integration.zoespeech_turn_state import State
-        if isinstance(target, str):
-            try:
-                target = State(target)
-            except ValueError:
-                return False
-        return self.conversation_activity.advance(generation, target, owner_authorized=owner_authorized)
+        from zoeos_integration.voice_turn_lifecycle import advance
+        return advance(self, generation, target, owner_authorized=owner_authorized)
 
     def cancel_voice_turn(self, *, owner_authorized=False):
-        return self.conversation_activity.cancel(owner_authorized=owner_authorized)
+        from zoeos_integration.voice_turn_lifecycle import cancel
+        return cancel(self, owner_authorized=owner_authorized)
 
     def preview_voice_memory_correction(self, statement, *, owner_authorized=False):
         if owner_authorized is not True or self.memory_controller is None:
@@ -176,20 +173,9 @@ class ZoeVisualRuntime:
         return build_voice_context(self, query, owner_authorized=owner_authorized)
 
     def complete_voice_turn(self, generation, user_text, assistant_text, *, owner_authorized=False):
-        """Record one generated voice dialogue while its turn is speaking; then close it."""
-        if owner_authorized is not True or self.conversation_memory_bridge is None:
-            return False
-        if not self._lock.acquire(blocking=False):
-            return False
-        try:
-            recorded = self.conversation_memory_bridge.record_completed(
-                generation, user_text, assistant_text)
-            from zoeos_integration.zoespeech_turn_state import State
-            if self.conversation_turn.state is State.SPEAKING:
-                self.conversation_activity.advance(generation, State.IDLE, owner_authorized=True)
-            return bool(recorded)
-        finally:
-            self._lock.release()
+        """Close a current voice turn and record only eligible dialogue."""
+        from zoeos_integration.voice_turn_lifecycle import complete
+        return complete(self, generation, user_text, assistant_text, owner_authorized=owner_authorized)
 
     def report_activity(self, source, active, *, owner_authorized=False):
         return self.activity_bus.report(source, active, owner_authorized=owner_authorized)
@@ -275,11 +261,15 @@ class ZoeVisualRuntime:
                 self._memory_revision += 1
                 self._messages.clear()
                 self._working_memory.clear()
+                from zoeos_integration.voice_turn_lifecycle import invalidate
+                invalidate(self)
                 message = 'Matching stored memory removed and current dialogue cleared.'
             else:
                 message = 'Memory not found.'
         elif command == 'clear' and argument == 'CONFIRM':
             (self.memory_controller or self.memory).clear(); self._memory_revision += 1; self._messages.clear(); self._working_memory.clear()
+            from zoeos_integration.voice_turn_lifecycle import invalidate
+            invalidate(self)
             message = 'Conversation memory, working-memory bookmarks, retrieval links, objectives, research observations, communication preferences, vocabulary, presentation mode and current dialogue cleared.'
         else:
             message = 'Use /memory recent, /memory list, /memory recall TOPIC, /memory timeline DAYS [TOPIC], /memory focus, /memory research, /memory pin ID, /memory forget ID, /memory links, /memory link ID ID CONFIRM, /memory unlink ID ID CONFIRM, or /memory clear CONFIRM.'
