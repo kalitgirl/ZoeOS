@@ -18,6 +18,7 @@ on:
       - 'zoeos_ui/web/hand-mesh-review.html'
       - 'zoeos_ui/web/hand-mesh-author.html'
       - 'zoeos_ui/web/hand-surfaces*.js'
+      - 'zoeos_ui/web/hand-surface-rig.js'
       - 'zoeos_ui/web/hand-surfaces-review.html'
       - 'zoeos_ui/web/hand-calibration-review.html'
       - 'zoeos_ui/web/zoe-v5-motion-bridge.js'
@@ -44,6 +45,7 @@ on:
       - 'zoeos_ui/web/hand-mesh-review.html'
       - 'zoeos_ui/web/hand-mesh-author.html'
       - 'zoeos_ui/web/hand-surfaces*.js'
+      - 'zoeos_ui/web/hand-surface-rig.js'
       - 'zoeos_ui/web/hand-surfaces-review.html'
       - 'zoeos_ui/web/hand-calibration-review.html'
       - 'zoeos_ui/web/zoe-v5-motion-bridge.js'
@@ -68,7 +70,7 @@ jobs:
         with:
           node-version: '22'
       - name: Run knee audit regressions
-        run: node --test Zoeanimation/diagnostics/test_knee_audit.js Zoeanimation/diagnostics/test_live_knee_audit.js Zoeanimation/diagnostics/test_knee_guard.js Zoeanimation/diagnostics/test_route_gait_policy.js Zoeanimation/diagnostics/test_native_route_gait.js Zoeanimation/diagnostics/test_interface_approach.js Zoeanimation/diagnostics/test_native_interface_approach.js Zoeanimation/diagnostics/test_pointing_ik.js Zoeanimation/diagnostics/test_hand_articulation.js Zoeanimation/diagnostics/test_hand_calibration.js Zoeanimation/diagnostics/test_hand_mesh.js Zoeanimation/diagnostics/test_hand_mesh_preview.js Zoeanimation/diagnostics/test_hand_mesh_author.js Zoeanimation/diagnostics/test_hand_surfaces.js
+        run: node --test Zoeanimation/diagnostics/test_knee_audit.js Zoeanimation/diagnostics/test_live_knee_audit.js Zoeanimation/diagnostics/test_knee_guard.js Zoeanimation/diagnostics/test_route_gait_policy.js Zoeanimation/diagnostics/test_native_route_gait.js Zoeanimation/diagnostics/test_interface_approach.js Zoeanimation/diagnostics/test_native_interface_approach.js Zoeanimation/diagnostics/test_pointing_ik.js Zoeanimation/diagnostics/test_hand_articulation.js Zoeanimation/diagnostics/test_hand_calibration.js Zoeanimation/diagnostics/test_hand_mesh.js Zoeanimation/diagnostics/test_hand_mesh_preview.js Zoeanimation/diagnostics/test_hand_mesh_author.js Zoeanimation/diagnostics/test_hand_surfaces.js Zoeanimation/diagnostics/test_hand_surface_rig.js
       - name: Install isolated DSP test dependencies
         run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2'
       - name: Compile modules
