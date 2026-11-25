@@ -68,3 +68,28 @@ def complete(runtime, generation, user_text, assistant_text, *, owner_authorized
         return recorded
     finally:
         runtime._lock.release()
+
+
+def recovery_due(runtime, generation, *, owner_authorized=False):
+    """Inspect the exact turn's deadline without cancelling or releasing anything."""
+    if owner_authorized is not True:
+        return False
+    with runtime._lock:
+        return runtime.conversation_turn.recovery_due(generation)
+
+
+def interrupt(runtime, generation, *, resources_stopped=False, owner_authorized=False, expired_only=False):
+    """Trusted host confirms capture, playback and provider work have stopped.
+
+    A deadline or caller's claim is not independent evidence of that condition.
+    Never release another generation or start a new turn implicitly.
+    """
+    if owner_authorized is not True or resources_stopped is not True:
+        return False
+    with runtime._lock:
+        turn = runtime.conversation_turn
+        if type(generation) is not int or generation != turn.generation or turn.state is State.IDLE:
+            return False
+        if expired_only and not turn.recovery_due(generation):
+            return False
+        return cancel(runtime, owner_authorized=True)
