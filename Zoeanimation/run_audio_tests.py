@@ -23,6 +23,7 @@ TEST_MODULES = (
     "Zoeanimation.tests.test_zoe_behaviour",
     "Zoeanimation.tests.test_interface_interaction",
     "Zoeanimation.tests.test_staging",
+    "Zoeanimation.tests.test_staging_route",
 )
 
 
