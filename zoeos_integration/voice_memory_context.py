@@ -1,5 +1,5 @@
 """Owner-opted-in voice recall using the same records as text chat."""
-from datetime import datetime
+from .conversation_history import merge_history
 from .conversation_memory import RECENT_TTL
 
 
@@ -12,18 +12,8 @@ def build_voice_context(runtime, query, *, owner_authorized=False):
         if runtime.memory is None or runtime.memory_model_context is not True or runtime._attachment_context_used:
             return None
         now = runtime.memory.clock()
-        history = []
-        for message in runtime._messages[-96:]:
-            if message.attachments:
-                return None
-            try:
-                at = datetime.fromisoformat(message.at)
-                if at.tzinfo is None or not now-RECENT_TTL < at.timestamp() <= now:
-                    continue
-            except (ValueError, TypeError, OverflowError, OSError):
-                continue
-            if message.role in ('user', 'zoe', 'assistant'):
-                history.append({'role': 'user' if message.role=='user' else 'assistant', 'content': message.content})
+        history = merge_history(runtime._messages, runtime.memory.recent(8),
+                                now=now, ttl=RECENT_TTL, limit=12)
         focus = runtime._working_memory.context(query)
         recalled = runtime._recall_memory(focus['title'] if focus else query)
         return {'history': history[-12:], 'recalled_memory': recalled, 'working_context': focus}
