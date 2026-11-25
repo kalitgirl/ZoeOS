@@ -1,4 +1,4 @@
-"""Serialize voice lifecycle and prevent stale dialogue writes after memory removal."""
+"""Serialize voice lifecycle and share admission with ordinary text chat."""
 from .zoespeech_turn_state import State
 
 
@@ -6,9 +6,13 @@ def begin(runtime, *, owner_authorized=False):
     if owner_authorized is not True:
         return False
     with runtime._lock:
-        if runtime.conversation_turn.state is not State.IDLE:
+        if runtime.conversation_turn.state is not State.IDLE or not runtime._chat_gate.enter_voice():
             return False
-        return runtime.conversation_activity.begin(owner_authorized=True)
+        try:
+            return runtime.conversation_activity.begin(owner_authorized=True)
+        finally:
+            if runtime.conversation_turn.state is State.IDLE:
+                runtime._chat_gate.leave_voice()
 
 
 def advance(runtime, generation, target, *, owner_authorized=False):
@@ -20,21 +24,29 @@ def advance(runtime, generation, target, *, owner_authorized=False):
         except ValueError:
             return False
     with runtime._lock:
-        return runtime.conversation_activity.advance(generation, target, owner_authorized=True)
+        try:
+            return runtime.conversation_activity.advance(generation, target, owner_authorized=True)
+        finally:
+            if runtime.conversation_turn.state is State.IDLE:
+                runtime._chat_gate.leave_voice()
 
 
 def cancel(runtime, *, owner_authorized=False):
     if owner_authorized is not True:
         return False
     with runtime._lock:
-        return runtime.conversation_activity.cancel(owner_authorized=True)
+        try:
+            return runtime.conversation_activity.cancel(owner_authorized=True)
+        finally:
+            if runtime.conversation_turn.state is State.IDLE:
+                runtime._chat_gate.leave_voice()
 
 
 def invalidate(runtime):
     """Trusted host only, after successful memory removal under runtime lock."""
     with runtime._lock:
         if runtime.conversation_turn.state is not State.IDLE:
-            runtime.conversation_activity.cancel(owner_authorized=True)
+            cancel(runtime, owner_authorized=True)
 
 
 def complete(runtime, generation, user_text, assistant_text, *, owner_authorized=False):
@@ -52,7 +64,7 @@ def complete(runtime, generation, user_text, assistant_text, *, owner_authorized
         except (OSError, ValueError):
             recorded = False
         finally:
-            runtime.conversation_activity.advance(generation, State.IDLE, owner_authorized=True)
+            advance(runtime, generation, State.IDLE, owner_authorized=True)
         return recorded
     finally:
         runtime._lock.release()
