@@ -16,16 +16,25 @@ def configuration():
     enabled = os.environ.get("ZOEOS_SPEAKER_FILTER", "").lower() in {"1", "true", "yes"}
     reference = os.environ.get("ZOEOS_SPEAKER_REFERENCE", "").strip()
     weights = os.environ.get("ZOEOS_SPEAKER_WEIGHTS", "").strip()
+    exclusion = os.environ.get("ZOEOS_SPEAKER_EXCLUSION_REFERENCE", "").strip()
     try:
         threshold = float(os.environ.get("ZOEOS_SPEAKER_THRESHOLD", "0.80"))
     except ValueError:
         threshold = math.nan
+    try:
+        margin = float(os.environ.get("ZOEOS_SPEAKER_EXCLUSION_MARGIN", "0.10"))
+    except ValueError:
+        margin = math.nan
     ready = enabled and bool(reference and weights) and 0.5 <= threshold <= 1.0
     if ready:
         ready = (Path(reference).expanduser().is_file() and Path(weights).expanduser().is_file()
                  and importlib.util.find_spec("resemblyzer") is not None)
+    if ready and exclusion:
+        ready = 0.05 <= margin <= 0.5 and Path(exclusion).expanduser().is_file()
     return {"enabled": enabled, "configured": bool(ready), "threshold": threshold if math.isfinite(threshold) else None,
-            "provider": "resemblyzer", "authentication": False}
+            "provider": "resemblyzer", "authentication": False,
+            "exclusion_requested": bool(enabled and exclusion),
+            "exclusion_margin": margin if enabled and exclusion and math.isfinite(margin) else None}
 
 
 def cosine(a, b):
@@ -67,25 +76,37 @@ def match(pcm16):
     try:
         import numpy as np
         from resemblyzer import VoiceEncoder, preprocess_wav
-        ref = Path(os.environ["ZOEOS_SPEAKER_REFERENCE"]).expanduser().resolve()
-        weights = Path(os.environ["ZOEOS_SPEAKER_WEIGHTS"]).expanduser().resolve()
+        ref = Path(os.environ["ZOEOS_SPEAKER_REFERENCE"].strip()).expanduser().resolve()
+        weights = Path(os.environ["ZOEOS_SPEAKER_WEIGHTS"].strip()).expanduser().resolve()
         raw = _reference(ref)
+        excluded = None
+        if config["exclusion_requested"]:
+            excluded = _reference(Path(os.environ["ZOEOS_SPEAKER_EXCLUSION_REFERENCE"].strip()).expanduser().resolve())
+            if excluded == raw:
+                raise ValueError("identical_speaker_references")
         st = weights.stat()
-        key = (str(weights), st.st_size, st.st_mtime_ns, hashlib.sha256(raw).digest())
+        key = (str(weights), st.st_size, st.st_mtime_ns, hashlib.sha256(raw).digest(),
+               hashlib.sha256(excluded).digest() if excluded is not None else None)
         def processed(data):
             pcm = np.frombuffer(data, dtype="<i2").astype(np.float32) / 32768.
             return preprocess_wav(pcm, source_sr=RATE)
         if _CACHE is None or _CACHE[0] != key:
             encoder = VoiceEncoder(device="cpu", verbose=False, weights_fpath=weights)
-            enrolled = processed(raw)
-            if enrolled.size < RATE * 3:
-                raise ValueError("reference_has_insufficient_speech")
-            _CACHE = (key, encoder, encoder.embed_utterance(enrolled))
-        _, encoder, reference = _CACHE
+            def enroll(data):
+                speech = processed(data)
+                if speech.size < RATE * 3:
+                    raise ValueError("reference_has_insufficient_speech")
+                embedding = encoder.embed_utterance(speech)
+                cosine(embedding, embedding)  # Validate before caching.
+                return embedding
+            _CACHE = (key, encoder, enroll(raw), enroll(excluded) if excluded is not None else None)
+        _, encoder, reference, exclusion = _CACHE
         candidate = processed(pcm16)
         if candidate.size < RATE:
             raise RuntimeError("speaker_audio_too_short")
-        score = cosine(reference, encoder.embed_utterance(candidate))
+        embedding = encoder.embed_utterance(candidate)
+        score = cosine(reference, embedding)
+        excluded_score = cosine(exclusion, embedding) if exclusion is not None else None
     except RuntimeError as exc:
         if str(exc) == "speaker_audio_too_short":
             raise
@@ -94,5 +115,6 @@ def match(pcm16):
         raise RuntimeError("speaker_filter_failed") from None
     finally:
         _LOCK.release()
-    if score < config["threshold"]:
+    if score < config["threshold"] or (excluded_score is not None and
+            score - excluded_score < config["exclusion_margin"]):
         raise RuntimeError("speaker_not_matched")
