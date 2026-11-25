@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoe — hand landmark review</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#181420;color:#f2eaf8}
+body{max-width:1000px;margin:24px auto;padding:0 16px}h1{font-size:1.5rem}
+main{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+canvas{width:min(100%,352px);height:auto;background:#30283a;border:1px solid #9b83ad;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+.controls{flex:1;min-width:230px}label{display:block;margin:12px 0 5px}
+select,button{font:inherit;color:inherit;background:#443555;border:1px solid #9276ae;padding:9px;border-radius:6px;margin:4px 4px 4px 0}
+button:disabled,select:disabled{opacity:.5}small{color:#c9bcd5}#status{white-space:pre-wrap;line-height:1.5}
+</style></head>
+<body><h1>Hand landmark review</h1>
+<p>Original, checksum-verified sprites. Screen-side labels match the renderer. Mark only visible joints; use Hidden for occluded landmarks. Export is a draft, not a skinned rig.</p>
+<p id="loading" role="status">Verifying canonical source…</p>
+<main><canvas id="hand" width="352" height="704" aria-label="Magnified hand sprite and landmark overlay"></canvas>
+<section class="controls"><label for="side">Screen side</label><select id="side"><option value="left">Left</option><option value="right">Right</option></select>
+<label for="joint">Landmark to edit</label><select id="joint"></select>
+<p><button id="hidden" disabled>Mark hidden</button><button id="clear" disabled>Clear landmark</button><button id="next" disabled>Next joint</button></p>
+<p id="status" role="status"></p><button id="export" disabled>Export both hand drafts</button>
+<p><small>Click the image to place the selected landmark. The cyan wrist is the existing authoring pivot, not a newly estimated joint. Green lines join marked points within each digit. No production artwork or runtime settings are edited.</small></p>
+</section></main><script src="/web/hand-calibration.js"></script><script src="/web/hand-calibration-review.js"></script></body></html>
