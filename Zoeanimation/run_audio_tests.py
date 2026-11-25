@@ -17,6 +17,7 @@ TEST_MODULES = (
     "Zoeanimation.tests.test_rig_face_targets",
     "Zoeanimation.tests.test_face_receiver",
     "Zoeanimation.tests.test_face_smoothing",
+    "Zoeanimation.tests.test_autonomous_blink",
 )
 
 
