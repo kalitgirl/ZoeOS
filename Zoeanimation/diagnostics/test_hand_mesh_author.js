@@ -9,3 +9,26 @@ test('every source alpha pixel is in a retained cell',()=>{const w=39,h=86,p=new
 test('explicit blend is normalized, no arbitrary bone accepted',()=>{assert.deepEqual(A.weights('palm','index.MCP',.25),[{bone:'palm',weight:.75},{bone:'index.MCP',weight:.25}]);assert.throws(()=>A.weights('unknown'));assert.throws(()=>A.weights('palm','palm',.5));});
 test('brush changes only nearby vertices and supports erasing',()=>{const m=A.seed(4,2,opaque(4,2)),w=A.weights('index.MCP');const r=A.paint(m,0,0,.5,w);assert.equal(r.changed,1);assert.equal(A.report(r.mesh).unassigned,5);assert.equal(A.report(m).unassigned,6);assert.equal(A.report(A.paint(r.mesh,0,0,.5,[]).mesh).unassigned,6);});
 test('invalid alpha geometry and brush rejected',()=>{assert.throws(()=>A.seed(2,2,new Uint8Array(16)));assert.throws(()=>A.seed(45,88,opaque(45,88)));const m=A.seed(2,2,opaque(2,2));assert.throws(()=>A.paint(m,0,0,1,[{bone:'palm',weight:0.5}]));assert.throws(()=>A.paint(m,0,0,NaN,[]));});
+
+test('topology audit accepts a two-triangle quad with a shared edge',()=>{
+ const m={vertices:[[0,0],[2,0],[2,2],[0,2]].map(position=>({position,weights:[]})),triangles:[[0,1,2],[0,2,3]]};
+ const r=A.topology(m);assert.equal(r.manifold,true);assert.equal(r.components,1);assert.equal(r.boundaryEdges,4);assert.equal(r.nonManifoldEdges,0);assert.equal(r.orientationConflicts,0);
+});
+test('topology audit flags shared edges with equal winding',()=>{
+ const m={vertices:[[0,0],[2,0],[2,2],[0,2]].map(position=>({position,weights:[]})),triangles:[[0,1,2],[0,3,2]]};
+ const r=A.topology(m);assert.equal(r.orientationConflicts,1);assert.equal(r.manifold,false);
+});
+test('topology audit flags non-manifold edges and duplicate faces',()=>{
+ const vertices=[[0,0],[2,0],[0,2],[0,-2],[1,1]].map(position=>({position,weights:[]}));
+ const r=A.topology({vertices,triangles:[[0,1,2],[1,0,3],[0,1,4],[0,1,2]]});
+ assert.equal(r.nonManifoldEdges,1);assert.equal(r.duplicates,1);assert.equal(r.manifold,false);
+});
+test('topology audit reports disconnected islands and unreferenced vertices',()=>{
+ const vertices=[[0,0],[1,0],[0,1],[4,0],[5,0],[4,1],[8,8]].map(position=>({position,weights:[]}));
+ const r=A.topology({vertices,triangles:[[0,1,2],[3,4,5]]});assert.equal(r.components,2);assert.equal(r.unreferencedVertices,1);assert.equal(r.manifold,false);
+});
+test('topology audit rejects invalid indices and reports degenerate faces',()=>{
+ const vertices=[[0,0],[1,1],[2,2]].map(position=>({position,weights:[]}));
+ assert.throws(()=>A.topology({vertices,triangles:[[0,1,3]]}));
+ const r=A.topology({vertices,triangles:[[0,1,2]]});assert.equal(r.degenerate,1);assert.equal(r.manifold,false);
+});
