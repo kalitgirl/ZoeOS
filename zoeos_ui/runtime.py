@@ -447,14 +447,10 @@ class ZoeVisualRuntime:
             working_context = None
             objective_context = None
             if self.memory is not None and self.memory_model_context and not self._attachment_context_used:
-                recent = self.memory.recent(8)
-                existing = {(m['role'],m['content']) for m in history}
-                prior = []
-                for row in recent:
-                    for role,key in [('user','user'),('zoe','assistant')]:
-                        if (role,row[key]) not in existing:
-                            prior.append({'role':role,'content':row[key]})
-                history = (prior+history)[-23:]
+                from zoeos_integration.conversation_history import merge_history
+                history = merge_history(self._messages[:-1], self.memory.recent(8),
+                                        now=self.memory.clock(), ttl=RECENT_TTL, limit=22)
+                history.append(asdict(pending_message))
                 working_context = self._working_memory.context(clean) if owner_authorized else None
                 recalled = self._recall_memory(working_context['title'] if working_context else clean)
                 if owner_authorized:
