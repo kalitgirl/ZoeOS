@@ -5,7 +5,7 @@ must provide visible element bounds and a calibrated screen-to-avatar transform.
 """
 from dataclasses import dataclass
 import math
-from .staging import plan_staging
+from .staging_route import plan_route
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,7 @@ class InteractionTarget:
     point_xyz: tuple[float, float, float]
     approach_xy: tuple[float, float] | None
     dwell_seconds: float
+    route_xy: tuple[tuple[float, float], ...] = ()
 
 
 def _finite_vector(v, n):
@@ -60,6 +61,7 @@ class InterfaceInteractionPlanner:
 
         Without measured footprint geometry, return gaze/point targets only.
         Obstacles are supplied as (x, y, width, height) CSS-pixel rectangles.
+        Follow route_xy in order; approach_xy alone is not a safe movement command.
         """
         if not isinstance(element_id, str) or not element_id.strip():
             raise ValueError("Missing interface element id")
@@ -87,13 +89,14 @@ class InterfaceInteractionPlanner:
         # Pointing target is kept separate from gaze; host rig maps this to the arm.
         point = gaze
         # Fail closed without measured footprint; never invent a staging position.
-        staging = None if footprint_px is None else plan_staging(
+        staging = None if footprint_px is None else plan_route(
             self.viewport, avatar_xy, footprint_px, vals,
             obstacles=obstacles, gap=gap_px)
         approach = None if staging is None else staging.center
         self.sequence = sequence
         self.active = element_id
-        return InteractionTarget(element_id, gaze, point, approach, dwell_seconds)
+        return InteractionTarget(element_id, gaze, point, approach, dwell_seconds,
+                                 () if staging is None else staging.waypoints)
 
     def clear(self, sequence: int):
         if type(sequence) is not int or sequence <= self.sequence:
