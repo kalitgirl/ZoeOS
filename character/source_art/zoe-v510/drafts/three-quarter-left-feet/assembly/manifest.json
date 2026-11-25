@@ -1,0 +1,127 @@
+{
+  "schema": "zoe-directional-foot-assembly-review-v1",
+  "sourceCommit": "86d94063202fc57f5604e0e80556374d7efc0675",
+  "liveActivation": false,
+  "anatomicalSideVerified": false,
+  "method": "Premultiplied bilinear resampling around draft ankle pivot; composite over original calf with checkerboard backdrop. Preview poses use continuous scale; independent neutral layer dimensions rounded to integer pixels.",
+  "anglesDegrees": [
+    -20,
+    0,
+    20
+  ],
+  "previewPanelSize": [
+    120,
+    135
+  ],
+  "alphaThreshold": 128,
+  "feet": [
+    {
+      "label": "screen_left",
+      "sourceBlob": "b4f0f87f7222836728e47dc0d5454e9cf7178c6c",
+      "calfBlob": "edd875636d633caf4e7d4ba7cf7a5eb9fdd9904f",
+      "alignedBlob": "7f22aaa45739b93612a0f96a5a58366013157e32",
+      "previewBlob": "405797d4b35523ede296852666eea83b3502f4a6",
+      "scale": 0.5,
+      "size": [
+        75,
+        63
+      ],
+      "ankleLocal": [
+        52.25,
+        12.856
+      ],
+      "canvasOffset": [
+        248,
+        877
+      ],
+      "targetAnkle": [
+        300,
+        890
+      ],
+      "ankleErrorPx": 0.2885064990602492,
+      "poses": [
+        {
+          "angle": -20,
+          "overlap": 461,
+          "connectedFootPixels": 1784,
+          "totalVisibleFootPixels": 1784,
+          "previewClipped": true
+        },
+        {
+          "angle": 0,
+          "overlap": 473,
+          "connectedFootPixels": 1808,
+          "totalVisibleFootPixels": 1808,
+          "previewClipped": false
+        },
+        {
+          "angle": 20,
+          "overlap": 463,
+          "connectedFootPixels": 1808,
+          "totalVisibleFootPixels": 1808,
+          "previewClipped": false
+        }
+      ]
+    },
+    {
+      "label": "screen_right",
+      "sourceBlob": "0da4e33ff47a0b095332082c34db54a49e1c188a",
+      "calfBlob": "db96a5e02e2643d55051c1eafe986864784d9503",
+      "alignedBlob": "6908713ad046ab5889346ed5f5119c3d546bf70e",
+      "previewBlob": "e1a059f2ffe50995f4f31492286120329f82506e",
+      "scale": 0.48,
+      "size": [
+        67,
+        55
+      ],
+      "ankleLocal": [
+        42.81071428571428,
+        11.695652173913043
+      ],
+      "canvasOffset": [
+        357,
+        878
+      ],
+      "targetAnkle": [
+        400,
+        890
+      ],
+      "ankleErrorPx": 0.3584085390675334,
+      "poses": [
+        {
+          "angle": -20,
+          "overlap": 427,
+          "connectedFootPixels": 1522,
+          "totalVisibleFootPixels": 1522,
+          "previewClipped": false
+        },
+        {
+          "angle": 0,
+          "overlap": 444,
+          "connectedFootPixels": 1530,
+          "totalVisibleFootPixels": 1530,
+          "previewClipped": false
+        },
+        {
+          "angle": 20,
+          "overlap": 433,
+          "connectedFootPixels": 1526,
+          "totalVisibleFootPixels": 1526,
+          "previewClipped": false
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "pngPixelRoundTrip": true,
+    "visibleFootConnectivity": "6/6",
+    "seamVisuallyAccepted": false,
+    "fullFootUnclipped": "5/6"
+  },
+  "limitations": [
+    "Visible colour discontinuity and straight proximal crop line; no seamless blend achieved.",
+    "Left -20 degree toe clips at preview edge; connectivity is measured only within the crop.",
+    "Front-facing calf paired with three-quarter foot; perspective consistency and anatomical side still require review.",
+    "No live renderer or ground-contact validation."
+  ]
+}
