@@ -26,6 +26,7 @@ TEST_MODULES = (
     "Zoeanimation.tests.test_staging_route",
     "Zoeanimation.tests.test_locomotion",
     "Zoeanimation.tests.test_gait_targets",
+    "Zoeanimation.tests.test_gait_styles",
 )
 
 
