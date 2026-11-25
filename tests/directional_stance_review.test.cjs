@@ -1,0 +1,11 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {plan,cycle}=require('../zoeos_ui/web/directional-stance-review.js');
+const feet={L:{ankle:{x:105,y:26},contact:{x:18,y:97},scale:.5},R:{ankle:{x:90,y:25},contact:{x:19,y:94},scale:.48}};
+const base={hip:{x:300,y:535},anchor:{x:255,y:935},foot:feet.L,pitch:0,bendSign:1};
+test('fixed landmark remains locked across hip movement and pitch',()=>{for(const pitch of [-20,0,20])for(const x of [270,300,330]){let p=plan({...base,hip:{x,y:535},pitch});assert.equal(p.status,'ready');assert.ok(p.contactError<1e-9);assert.equal(p.executionAuthorized,false);}});
+test('two full cycles per foot hold one world anchor per stance',()=>{let checked=0;for(const side of ['L','R']){const anchors=new Map();for(let i=0;i<=240;i++){let r=cycle({time:i/120,side,foot:feet[side]});assert.equal(r.pose.status,'ready');if(r.contact){let old=anchors.get(r.step);if(old)assert.deepEqual(r.anchor,old);else anchors.set(r.step,r.anchor);assert.ok(r.pose.contactError<1e-9);checked++;}}}assert.ok(checked>250);});
+test('both legs keep bone lengths and explicit bend direction',()=>{for(const side of ['L','R'])for(let i=0;i<120;i++){let p=cycle({time:i/120,side,foot:feet[side]}).pose;assert.ok(Math.abs(Math.hypot(p.knee.x-p.hip.x,p.knee.y-p.hip.y)-200)<1e-8);assert.ok(Math.abs(Math.hypot(p.ankle.x-p.knee.x,p.ankle.y-p.knee.y)-200)<1e-8);assert.ok((p.ankle.x-p.hip.x)*(p.knee.y-p.hip.y)-(p.ankle.y-p.hip.y)*(p.knee.x-p.hip.x)>0);}});
+test('swing leaves ground and advances towards next anchor',()=>{let a=cycle({time:.625,side:'L',foot:feet.L}),b=cycle({time:.8125,side:'L',foot:feet.L}),c=cycle({time:1,side:'L',foot:feet.L});assert.equal(a.contact,false);assert.equal(b.anchor.y,900);assert.ok(c.anchor.x<b.anchor.x&&b.anchor.x<a.anchor.x);assert.equal(c.contact,true);});
+test('unreachable target is blocked rather than silently sliding',()=>assert.equal(plan({...base,anchor:{x:900,y:935}}).status,'blocked'));
+test('invalid data rejected',()=>{assert.throws(()=>plan({...base,pitch:90}));assert.throws(()=>plan({...base,bendSign:0}));assert.throws(()=>cycle({time:NaN,side:'L',foot:feet.L}));});
