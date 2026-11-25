@@ -213,7 +213,7 @@
       if (!snap || !snap.ready) {stop('motion_controller_not_ready');return;}
       const state=win.ZoeV5MotionBridge.selectState(snap);
       if (!state) return;
-      const pose=win.ZoeV5MotionBridge.poseFromState(state);
+      let pose=win.ZoeV5MotionBridge.poseFromState(state);
       // The main ZoeOS gait generator owns foot contact and timing. Send only
       // the two grounded contact booleans, never private world positions.
       const contacts=state.feet ? {
@@ -222,6 +222,12 @@
       } : {left:false,right:false};
       const frameRect=fitRect(avatar.getBoundingClientRect(),
         Math.max(1,win.innerWidth),Math.max(1,win.innerHeight));
+      // Optional bounded wrist retargeting; generic point remains the fallback.
+      if(state.gesture==='point' && !state.moving && !snap.paused && !snap.suspended && snap.presence?.mode==='room' && frameRect && win.ZoePointingIK && snap.pointTarget) {
+        const target=win.ZoePointingIK.targetFromScreen(snap.pointTarget,frameRect,state.pointSide);
+        const adjusted=win.ZoePointingIK.apply(pose,state.pointSide,target);
+        if(adjusted)pose=adjusted;
+      }
       const worldTargets=snap.presence?.mode==='room' && frameRect
         && win.ZoeV510FootTargets && win.ZoeCharacter?.project
         ? win.ZoeV510FootTargets.targets(snap,frameRect,win.ZoeCharacter.project)
