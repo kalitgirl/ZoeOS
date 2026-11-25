@@ -6,6 +6,7 @@ from zoeos_integration.zoespeech_turn_state import State, TurnState
 from zoeos_integration.zoespeech_activity import ConversationActivity
 from zoeos_integration.zoespeech_memory_bridge import ConversationMemoryBridge
 from zoeos_integration.activity_bus import ActivityBus
+from zoeos_integration.chat_lifecycle import ChatGate
 from zoeos_integration.voice_turn_lifecycle import begin, advance, cancel, invalidate, complete
 
 
@@ -18,7 +19,7 @@ class VoiceLifecycleTests(unittest.TestCase):
         self.r = SimpleNamespace(_lock=RLock(), conversation_turn=turn,
             conversation_activity=ConversationActivity(turn, bus), activity_bus=bus,
             conversation_memory_bridge=ConversationMemoryBridge(self.memory, turn),
-            _attachment_context_used=False)
+            _attachment_context_used=False, _chat_gate=ChatGate())
 
     def speaking(self):
         g = begin(self.r, owner_authorized=True)
