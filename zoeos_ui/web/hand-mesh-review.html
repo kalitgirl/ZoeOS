@@ -6,9 +6,11 @@
 <p>Import an authored landmark-and-mesh JSON package. This workspace verifies the canonical artwork and compares the original texture with the weighted mesh. It never changes the production rig.</p>
 <p id="loading" role="status">Verifying source…</p>
 <label for="file">Mesh package (.json)</label><input id="file" type="file" accept=".json,application/json" disabled>
-<label for="pose">Preview pose</label><select id="pose" disabled><option value="neutral">Neutral</option><option value="point">Point</option><option value="wave">Wave</option><option value="relaxed">Relaxed</option></select>
+<label for="from">Starting pose</label><select id="from" disabled><option value="neutral">Neutral</option><option value="relaxed">Relaxed</option><option value="point">Point</option><option value="wave">Wave</option><option value="grip">Grip</option><option value="pinch">Pinch</option></select>
+<label for="pose">Ending pose</label><select id="pose" disabled><option value="neutral">Neutral</option><option value="relaxed">Relaxed</option><option value="point">Point</option><option value="wave">Wave</option><option value="grip">Grip</option><option value="pinch">Pinch</option></select>
+<label for="progress">Transition progress</label><input id="progress" type="range" min="0" max="100" value="100" disabled>
 <p id="status" role="status">No mesh imported.</p>
 <main><figure><h2>Original hand</h2><canvas id="rest" width="352" height="704"></canvas></figure><figure><h2>Deformed draft</h2><canvas id="preview" width="384" height="704"></canvas></figure></main>
 <p><small>Invalid poses are not drawn. Coverage uses native sprite pixel centres, not visual certification; clipping may produce antialiasing seams. Exported landmarks alone are insufficient: authored triangles, skin weights and bend signs are required.</small></p>
 <p><a href="/web/hand-calibration-review.html">Landmark calibration workspace</a> · <a href="/web/hand-mesh-author.html">Mesh weight authoring</a></p>
-<script src="/web/hand-calibration.js"></script><script src="/web/hand-articulation.js"></script><script src="/web/hand-mesh.js"></script><script src="/web/hand-mesh-preview.js"></script><script src="/web/hand-mesh-review.js"></script></body></html>
+<script src="/web/hand-calibration.js"></script><script src="/web/hand-articulation.js"></script><script src="/web/hand-mesh.js"></script><script src="/web/hand-mesh-preview.js"></script><script src="/web/hand-surfaces.js"></script><script src="/web/hand-mesh-author.js"></script><script src="/web/hand-surface-rig.js"></script><script src="/web/hand-mesh-review.js"></script></body></html>
