@@ -868,12 +868,23 @@ async function startMicrophone() {
   pendingProsody = null;
   const requestGeneration = liveGeneration;
   let ownedGeneration = requestGeneration;
-  let ownedStartup = null;
+  const ownedStartup = new AbortController();
+  liveStartup = ownedStartup;
+  let clearDeadline = () => {};
+  const startupTimedOut = message => {
+    if (liveStartup !== ownedStartup) return;
+    // Invalidate before abort: engine cancellation can synchronously emit onEnd.
+    if (conversation?.active) conversation.disable(message);
+    else { cancelLiveCapture(); showBubble(message); }
+  };
   try {
-    const response = await fetch('/api/voice/transcription/health', {cache: 'no-store'});
+    clearDeadline = window.ZoeSpeechConversation.startupDeadline(ownedStartup,
+      () => startupTimedOut('Microphone setup timed out checking the speech engine. Try again when ready.'), 8000);
+    const response = await fetch('/api/voice/transcription/health', {cache: 'no-store', signal: ownedStartup.signal});
     if (!response.ok) throw new Error('transcription_health_failed');
     const config = await response.json();
-    if (requestGeneration !== liveGeneration || document.hidden || speechActive || pendingChats) return;
+    clearDeadline();
+    if (ownedStartup.signal.aborted || requestGeneration !== liveGeneration || document.hidden || speechActive || pendingChats) return;
     if (conversation?.active && (!config.configured || !(config.cloud_live || (config.provider === 'zoespeech_local' && config.live)))) {
       conversation.disable('Conversation mode requires a configured live speech engine.');
       return;
@@ -892,9 +903,10 @@ async function startMicrophone() {
       if (!liveEngine) throw new Error('live_engine_missing');
       const generation = ++liveGeneration;
       ownedGeneration = generation;
-      const startup = new AbortController();
-      ownedStartup = startup;
-      liveStartup = startup;
+      const startup = ownedStartup;
+      clearDeadline = window.ZoeSpeechConversation.startupDeadline(startup,
+        () => startupTimedOut('Live microphone setup timed out. Finish any pending permission prompt before trying again.'),
+        config.cloud_live ? 30000 : 15000);
       const transcript = new window.ZoeSpeechTranscript.Transcript(input.value);
       const initialDraftRevision = liveDraftRevision;
       let vocabularyReview = !config.cloud_live && config.vocabulary_context_available === true;
@@ -935,9 +947,12 @@ async function startMicrophone() {
           else showBubble(vocabularyReview ? 'Vocabulary hints enabled. Check the recognised draft and send manually.' : assembled.review ? 'Some recognition windows need review. Check the draft before sending.' : message);
         }
       });
+      clearDeadline();
       if (startup.signal.aborted || generation !== liveGeneration) { session.cancel(); return; }
       liveSession = session; startListening(); micBtn.title = 'Stop live transcription';
     } else {
+      // Legacy recording has its own lifecycle; do not apply the live deadline.
+      if (liveStartup === ownedStartup) liveStartup = null;
       await beginCloudRecording(config);
     }
   } catch (error) {
@@ -948,6 +963,7 @@ async function startMicrophone() {
     if (conversation?.active) conversation.disable('Conversation paused: microphone could not start.');
     else showBubble('Speech recognition could not start. Check microphone access and ZoeOS configuration.');
   } finally {
+    clearDeadline();
     if (liveStartup === ownedStartup) liveStartup = null;
     micBusy = false;
     // A reply may have finished while a cancelled microphone startup unwound.
