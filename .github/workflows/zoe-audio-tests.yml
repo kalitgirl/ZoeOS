@@ -9,6 +9,8 @@ on:
       - 'zoeos_ui/web/zoe-v510-knee-audit.js'
       - 'zoeos_ui/web/zoe-v510-knee-guard.js'
       - 'zoeos_ui/web/route-gait-policy.js'
+      - 'zoeos_ui/web/interface-approach.js'
+      - 'zoeos_ui/web/zoe-v5-motion-bridge.js'
       - 'zoeos_ui/web/room-motion.js'
       - 'zoeos_ui/web/integrated-rig.js'
       - 'zoeos_ui/web/index.html'
@@ -23,6 +25,8 @@ on:
       - 'zoeos_ui/web/zoe-v510-knee-audit.js'
       - 'zoeos_ui/web/zoe-v510-knee-guard.js'
       - 'zoeos_ui/web/route-gait-policy.js'
+      - 'zoeos_ui/web/interface-approach.js'
+      - 'zoeos_ui/web/zoe-v5-motion-bridge.js'
       - 'zoeos_ui/web/room-motion.js'
       - 'zoeos_ui/web/integrated-rig.js'
       - 'zoeos_ui/web/index.html'
@@ -44,7 +48,7 @@ jobs:
         with:
           node-version: '22'
       - name: Run knee audit regressions
-        run: node --test Zoeanimation/diagnostics/test_knee_audit.js Zoeanimation/diagnostics/test_live_knee_audit.js Zoeanimation/diagnostics/test_knee_guard.js Zoeanimation/diagnostics/test_route_gait_policy.js Zoeanimation/diagnostics/test_native_route_gait.js
+        run: node --test Zoeanimation/diagnostics/test_knee_audit.js Zoeanimation/diagnostics/test_live_knee_audit.js Zoeanimation/diagnostics/test_knee_guard.js Zoeanimation/diagnostics/test_route_gait_policy.js Zoeanimation/diagnostics/test_native_route_gait.js Zoeanimation/diagnostics/test_interface_approach.js
       - name: Install isolated DSP test dependencies
         run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2'
       - name: Compile modules
