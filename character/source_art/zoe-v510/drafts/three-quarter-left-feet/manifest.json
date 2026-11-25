@@ -1,0 +1,96 @@
+{
+  "schema": "zoe-directional-foot-cutouts-v1",
+  "source": {
+    "path": "zoeos_ui/assets/approved/zoeos-character-full-body-three-quarter-white-background.jpg",
+    "gitBlob": "af43f27730598ee005190337ab0634d6e2b00c41",
+    "dimensions": [
+      960,
+      1280
+    ]
+  },
+  "method": "Baseline JPEG decoding of repository bytes; nearest chroma upsampling; crop; estimated white matte and colour unmatting. Draft visual review only.",
+  "view": "three_quarter_left",
+  "liveActivation": false,
+  "anatomicalSideVerified": false,
+  "feet": [
+    {
+      "label": "screen_left",
+      "file": "screen_left.png",
+      "gitBlob": "582fb8b0395ce96f5fdf2e3c230dbb6a896927a0",
+      "size": [
+        150,
+        125
+      ],
+      "crop": [
+        295,
+        1120,
+        445,
+        1245
+      ],
+      "alphaBounds128": [
+        14,
+        0,
+        135,
+        108
+      ],
+      "opaqueAtLeast128": 7209,
+      "transparent": 11224,
+      "ankle": [
+        105,
+        26
+      ],
+      "heel": [
+        130,
+        74
+      ],
+      "toe": [
+        18,
+        97
+      ]
+    },
+    {
+      "label": "screen_right",
+      "file": "screen_right.png",
+      "gitBlob": "43a76a21102c62f9f008764c57e9952a1f959198",
+      "size": [
+        140,
+        115
+      ],
+      "crop": [
+        450,
+        1130,
+        590,
+        1245
+      ],
+      "alphaBounds128": [
+        17,
+        0,
+        125,
+        99
+      ],
+      "opaqueAtLeast128": 6630,
+      "transparent": 9193,
+      "ankle": [
+        90,
+        25
+      ],
+      "heel": [
+        120,
+        68
+      ],
+      "toe": [
+        19,
+        94
+      ]
+    }
+  ],
+  "limitations": [
+    "Draft estimated landmarks",
+    "Pale edge fringing visible",
+    "Straight proximal crop edge requires calf overlap and seam blending",
+    "Not yet aligned to runtime pivots or colour matched",
+    "Decoder not independently compared with Pillow",
+    "No right-facing or isolated profile layers",
+    "No automatic mirroring"
+  ]
+}
