@@ -1,0 +1,71 @@
+{
+  "schema": "zoe-shared-pelvis-review-v1",
+  "sourceCommit": "2b707e38cbc34ac44960e52ba2cc0072e46e7c26",
+  "liveActivation": false,
+  "calibration": [
+    {
+      "label": "screen_left",
+      "sourceSize": [
+        150,
+        125
+      ],
+      "opaquePixels": 7209,
+      "contact": [
+        45.5,
+        108
+      ],
+      "bottomRowCount": 12,
+      "oldToePenetrationPx": 5.5
+    },
+    {
+      "label": "screen_right",
+      "sourceSize": [
+        140,
+        115
+      ],
+      "opaquePixels": 6630,
+      "contact": [
+        51,
+        99
+      ],
+      "bottomRowCount": 37,
+      "oldToePenetrationPx": 2.4
+    }
+  ],
+  "checks": {
+    "legPoses": 962,
+    "stancePoses": 602,
+    "blocked": 0,
+    "kneeReversals": 0,
+    "maxBoneError": 1.4210854715202004e-13,
+    "maxStanceDrift": 0,
+    "maxFloorPenetration": 0,
+    "minSwingClearance": 0,
+    "maxFlexion": 71.84446323252823,
+    "unsupportedFrames": 0,
+    "maxPelvisMismatch": 5.684341886080802e-14
+  },
+  "sourceArt": [
+    {
+      "label": "screen_left",
+      "foot": "b4f0f87f7222836728e47dc0d5454e9cf7178c6c",
+      "calf": "edd875636d633caf4e7d4ba7cf7a5eb9fdd9904f",
+      "thigh": "95d90342db07dafe1ae67c9de5b02730e721d23a"
+    },
+    {
+      "label": "screen_right",
+      "foot": "0da4e33ff47a0b095332082c34db54a49e1c188a",
+      "calf": "db96a5e02e2643d55051c1eafe986864784d9503",
+      "thigh": "9d110f100c2cb5abd2892a3dc4e2c11fdca7fe09"
+    }
+  ],
+  "method": "240 samples per cycle, two cycles plus endpoint, common moving pelvis, 24px projected hip separation, 200px bone lengths, fixed bottom-row alpha >=128 contact in stance, swing uses transformed opaque pixel centres to derive clearance.",
+  "limitations": [
+    "Bottom-row opaque pixel centre proxy, not anatomical pressure contact or subpixel raster ground verification.",
+    "Shared pelvis is a marker; torso and full-body weight transfer not rendered.",
+    "24px hip separation is a provisional projected review choice, not a modification to canonical proportions.",
+    "No inter-leg collision or depth sorting validation; fixed layer order.",
+    "HTML assembled with embedded source artwork; browser playback and composited seam acceptance not independently tested.",
+    "No live runtime changes."
+  ]
+}
