@@ -1,18 +1,41 @@
 /* Read-only preview of an explicitly authored hand mesh package. */
 (async function(){
  'use strict';
- const C=window.ZoeHandCalibration,M=window.ZoeHandMesh,P=window.ZoeHandMeshPreview,R=window.ZoeHandSurfaceRig,D=window.ZoeHandContact,I=window.ZoeFingerIK,K=window.ZoePinchIK,F=window.ZoeArmFingerIK;
+ const C=window.ZoeHandCalibration,M=window.ZoeHandMesh,P=window.ZoeHandMeshPreview,R=window.ZoeHandSurfaceRig,D=window.ZoeHandContact,I=window.ZoeFingerIK,K=window.ZoePinchIK,F=window.ZoeArmFingerIK,Q=window.ZoeReachMotion;
  const by=id=>document.getElementById(id),file=by('file'),pose=by('pose'),from=by('from'),progress=by('progress'),status=by('status'),loading=by('loading');
  const rest=by('rest'),preview=by('preview'),images={};
  let rig=null,report=null,generation=0,layerImages=null,aim=null,projection=null,armAim=null;
  const armCanvas=by('armReach'),armStatus=by('armStatus');
+ let motion=null,armRAF=0,lastFrame=null;
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  const clear=canvas=>canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
  function enable(value){for(const e of [pose,from,progress,by('thumbSweep'),by('aimDigit'),by('clearAim'),by('clearArmAim')])e.disabled=!value;}
+ function stopArmLoop(){if(armRAF)cancelAnimationFrame(armRAF);armRAF=0;lastFrame=null;}
+ function meshGuard(a){
+  const angles=R.pose('neutral');angles.index=a.slice(3);
+  return (layerImages?R.sample(rig,angles):M.deform(rig,angles)).valid;
+ }
+ function armTick(now){
+  armRAF=0;if(!motion||!rig)return;
+  try{
+   if(lastFrame!==null)motion.update(Math.min(.05,Math.max(0,(now-lastFrame)/1000)));
+   lastFrame=now;refreshArm();
+   if(['reaching','holding','returning'].includes(motion.snapshot().phase)&&!document.hidden&&!reduced.matches)armRAF=requestAnimationFrame(armTick);
+   else lastFrame=null;
+  }catch(e){stopArmLoop();armStatus.textContent='Motion review unavailable: '+e.message;}
+ }
+ function playArm(){stopArmLoop();safeArm();if(motion&&!document.hidden&&!reduced.matches&&['reaching','holding','returning'].includes(motion.snapshot().phase))armRAF=requestAnimationFrame(armTick);}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopArmLoop();else playArm();});
+ reduced.addEventListener('change',()=>{stopArmLoop();motion=null;safeArm();});
  function refreshArm(){
   clear(armCanvas);
   if(!rig){armStatus.textContent='Import a calibrated mesh package first.';return;}
   const skeleton=layerImages?rig.parts.palm.rig:rig,g=F.geometry(skeleton),target=armAim||g.rest[6];
-  const solved=F.solve(skeleton,target);
+  if(!motion&&!reduced.matches)motion=Q.create(skeleton,{guard:meshGuard});
+  const state=motion?.snapshot();
+  const solved=state?{...state,shoulder:state.angles[0],elbow:state.angles[1],wrist:state.angles[2],finger:state.angles.slice(3),
+   handTransform:{origin:state.chain[2],rotation:(state.angles[0]+state.angles[1]+state.angles[2])*Math.PI/180,restOrigin:C.SPRITES[rig.side].wrist},
+   status:state.phase+(state.reason?' — '+state.reason:''),error:Math.hypot(state.chain[6][0]-target[0],state.chain[6][1]-target[1])}:F.solve(skeleton,target);
   const angles=R.pose('neutral');angles.index=solved.finger;
   const result=layerImages?R.sample(rig,angles):M.deform(rig,angles);
   const entries=layerImages?Object.entries(rig.parts).map(([part,data])=>({rig:data.rig,pose:result.parts[part],image:layerImages[part]})):[{rig,pose:result,image:images[rig.side]}];
@@ -23,16 +46,16 @@
   ctx.strokeStyle='#50d9ee';ctx.lineWidth=2;ctx.beginPath();chain.slice(2).forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();
   for(const p of chain){ctx.fillStyle='#50d9ee';ctx.beginPath();ctx.arc(p[0],p[1],3,0,Math.PI*2);ctx.fill();}
   ctx.strokeStyle='#ffca72';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(...chain[6]);ctx.lineTo(...target);ctx.stroke();ctx.beginPath();ctx.arc(target[0],target[1],5,0,Math.PI*2);ctx.stroke();
-  armStatus.textContent=solved.status+' | Tip error: '+solved.error.toFixed(2)+' canvas px | Mesh validation: '+(result.valid?'passed':'failed (texture withheld)')+
+  armStatus.textContent=(reduced.matches?'Static reduced-motion preview | ':'')+solved.status+' | Tip error: '+solved.error.toFixed(2)+' canvas px | Mesh validation: '+(result.valid?'passed':'failed (texture withheld)')+
    '\nShoulder: '+solved.shoulder.toFixed(1)+'° | Elbow: '+solved.elbow.toFixed(1)+'° | Wrist: '+solved.wrist.toFixed(1)+'° | Index: '+solved.finger.map(v=>v.toFixed(1)+'°').join(', ')+' | Physical contact: unverified';
  }
  function safeArm(){try{refreshArm();}catch(e){clear(armCanvas);armStatus.textContent='Arm review unavailable: '+e.message;}}
  armCanvas.addEventListener('click',e=>{
   if(!rig)return;const b=armCanvas.getBoundingClientRect();if(!b.width||!b.height)return;
   const p=[(e.clientX-b.left)*armCanvas.width/b.width,(e.clientY-b.top)*armCanvas.height/b.height];
-  if(p.every(Number.isFinite)&&p[0]>=0&&p[0]<=700&&p[1]>=0&&p[1]<=650){armAim=p;safeArm();}
+  if(p.every(Number.isFinite)&&p[0]>=0&&p[0]<=700&&p[1]>=0&&p[1]<=650){armAim=p;if(!reduced.matches){if(!motion)motion=Q.create(layerImages?rig.parts.palm.rig:rig,{guard:meshGuard});motion.retarget(p);playArm();}else safeArm();}
  });
- by('clearArmAim').addEventListener('click',()=>{armAim=null;safeArm();});
+ by('clearArmAim').addEventListener('click',()=>{armAim=null;if(motion){motion.release();playArm();}else safeArm();});
  function refresh(){
   projection=null;clear(preview);if(!rig)return;
   const im=images[rig.side],s=C.SPRITES[rig.side],z=8;
@@ -80,7 +103,7 @@
   if(p.every(v=>Number.isFinite(v)&&Math.abs(v)<200)){aim=p;safeRefresh();}
  });
  file.addEventListener('change',async()=>{
-  const n=++generation,chosen=file.files[0];rig=null;report=null;layerImages=null;aim=null;projection=null;armAim=null;enable(false);clear(rest);clear(preview);safeArm();
+  const n=++generation,chosen=file.files[0];rig=null;report=null;layerImages=null;aim=null;projection=null;armAim=null;stopArmLoop();motion=null;enable(false);clear(rest);clear(preview);safeArm();
   if(!chosen){status.textContent='No mesh imported.';return;}
   try{
    if(chosen.size>2*1024*1024)throw Error('Package exceeds 2 MiB');
