@@ -39,3 +39,9 @@ Reference review: the owner's Zoe Live2D Character Reference Sheet.png (1672×94
 Seven Node.js 22 tests passed locally for the topology/weight module, with committed module and test Git hashes matching the tested files. Browser script syntax was checked. Actual canonical mesh generation in a running browser, independent digit masks/occlusion painting, complete calibration and hosted CI remain unverified. The brush is an explicit authoring tool, not automatic anatomical weight fitting.
 
 Run: `node --test Zoeanimation/diagnostics/test_hand_mesh_author.js`.
+
+## Mesh topology quality gate
+
+The mesh author exposes `topology(mesh)`, which checks triangle indices, duplicate faces, zero-area faces, edge incidence, shared-edge winding, connected components and unreferenced vertices. The package export button and complete-package save now require a manifold, consistently wound mesh with no degenerate or duplicate faces and no unused vertices. Multiple disconnected components remain reportable and are not automatically rejected, because transparent sprite cutouts may legitimately form separate islands. Boundary edges are expected around the external silhouette and internal alpha holes; non-manifold edges and same-direction shared edges are not accepted.
+
+Six additional synthetic topology tests passed against the committed author module, for 12/12 authoring regressions total. This is a structural gate only: it does not certify anatomical plausibility, skin-weight smoothness, raster seams, self-intersection or the actual sprite's finger separation. Real source-alpha topology is not yet a calibrated finger surface. The browser export path is parsed but has not been visually exercised in a live browser.
