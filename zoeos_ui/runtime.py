@@ -154,6 +154,23 @@ class ZoeVisualRuntime:
         from zoeos_integration.voice_turn_lifecycle import cancel
         return cancel(self, owner_authorized=owner_authorized)
 
+    def voice_recovery_due(self, generation, *, owner_authorized=False):
+        """Inspect an abandoned-turn deadline; does not stop external work."""
+        from zoeos_integration.voice_turn_lifecycle import recovery_due
+        return recovery_due(self, generation, owner_authorized=owner_authorized)
+
+    def interrupt_voice_turn(self, generation, *, resources_stopped=False, owner_authorized=False):
+        """Trusted host must stop generation, microphone and playback first."""
+        from zoeos_integration.voice_turn_lifecycle import interrupt
+        return interrupt(self, generation, resources_stopped=resources_stopped,
+                         owner_authorized=owner_authorized)
+
+    def recover_voice_turn(self, generation, *, resources_stopped=False, owner_authorized=False):
+        """Release an expired generation only after trusted host confirmation."""
+        from zoeos_integration.voice_turn_lifecycle import interrupt
+        return interrupt(self, generation, resources_stopped=resources_stopped,
+                         owner_authorized=owner_authorized, expired_only=True)
+
     def preview_voice_memory_correction(self, statement, *, owner_authorized=False):
         if owner_authorized is not True or self.memory_controller is None:
             return None
