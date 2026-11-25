@@ -34,6 +34,35 @@
   const vertices=mesh.vertices.map(v=>{if(Math.hypot(v.position[0]-x,v.position[1]-y)>radius)return v;changed++;return {...v,weights:influences.map(w=>({...w}))};});
   return {mesh:{...mesh,vertices},changed};
  }
+ function topology(mesh){
+  if(!mesh||!Array.isArray(mesh.vertices)||!Array.isArray(mesh.triangles)||mesh.vertices.length>10000||mesh.triangles.length>20000)throw Error('Invalid topology');
+  const edges=new Map(),parents=mesh.vertices.map((_,i)=>i),used=new Set(),seen=new Set();
+  const find=x=>{while(parents[x]!==x){parents[x]=parents[parents[x]];x=parents[x];}return x;};
+  const join=(a,b)=>{a=find(a);b=find(b);if(a!==b)parents[b]=a;};
+  let degenerate=0,duplicates=0;
+  for(const t of mesh.triangles){
+   if(!Array.isArray(t)||t.length!==3||!t.every(i=>Number.isInteger(i)&&i>=0&&i<mesh.vertices.length)||new Set(t).size!==3)throw Error('Invalid triangle indices');
+   const key=[...t].sort((a,b)=>a-b).join(',');
+   if(seen.has(key)){duplicates++;continue;}seen.add(key);
+   const p=t.map(i=>mesh.vertices[i].position);
+   if(!p.every(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))||Math.abs((p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[1][1]-p[0][1])*(p[2][0]-p[0][0]))<1e-6){degenerate++;continue;}
+   t.forEach(i=>used.add(i));join(t[0],t[1]);join(t[1],t[2]);
+   for(let i=0;i<3;i++){
+    const a=t[i],b=t[(i+1)%3],key=a<b?a+','+b:b+','+a,dir=a<b?1:-1;
+    if(!edges.has(key))edges.set(key,[]);
+    edges.get(key).push(dir);
+   }
+  }
+  let nonManifoldEdges=0,orientationConflicts=0,boundaryEdges=0;
+  for(const dirs of edges.values()){
+   if(dirs.length===1)boundaryEdges++;
+   if(dirs.length>2)nonManifoldEdges++;
+   if(dirs.length===2&&dirs[0]===dirs[1])orientationConflicts++;
+  }
+  const roots=new Set([...used].map(find));
+  return {components:roots.size,boundaryEdges,nonManifoldEdges,orientationConflicts,degenerate,duplicates,unreferencedVertices:mesh.vertices.length-used.size,
+   manifold:nonManifoldEdges===0&&orientationConflicts===0&&degenerate===0&&duplicates===0&&used.size===mesh.vertices.length};
+ }
  function report(mesh){return {vertices:mesh.vertices.length,triangles:mesh.triangles.length,unassigned:mesh.vertices.filter(v=>!v.weights.length).length,missingSigns:digits.filter(d=>mesh.signs[d]!==1&&mesh.signs[d]!==-1)};}
- return Object.freeze({BONES,seed,weights,paint,report});
+ return Object.freeze({BONES,seed,weights,paint,report,topology});
 });
