@@ -7,12 +7,21 @@
       this.rate = rate; this.calibration = 0; this.noise = 0; this.run = 0; this.fired = false;
     }
     push(samples) {
-      if (this.fired || !samples.length) return false;
-      let sum = 0, squares = 0;
-      for (const raw of samples) {
-        const x = Number.isFinite(raw) ? raw : 0;
+      if (this.fired) return false;
+      // A malformed, missing or saturated block cannot contribute to a
+      // continuous interruption. Bound processing to 300 ms per packet.
+      const reject = () => { this.run = 0; return false; };
+      if (!samples || !Number.isInteger(samples.length) || samples.length < 1 ||
+          samples.length > Math.ceil(this.rate * .3)) return reject();
+      let sum = 0, squares = 0, clipped = 0;
+      for (let i = 0; i < samples.length; i++) {
+        const x = samples[i];
+        if (!Number.isFinite(x) || Math.abs(x) > 1) return reject();
+        if (Math.abs(x) >= .98) clipped++;
         sum += x; squares += x*x;
       }
+      // Do not calibrate against overload or count clipped noise as speech.
+      if (clipped * 20 >= samples.length) return reject();
       const mean = sum / samples.length;
       const rms = Math.sqrt(Math.max(0, squares / samples.length - mean*mean));
       // Ignore initial playback transients; calibrate against residual echo/noise.
@@ -91,8 +100,8 @@
       node = new AudioWorkletNode(ctx, 'zoespeech-capture');
       mute = ctx.createGain(); mute.gain.value = 0;
       node.port.onmessage = event => {
-        if (stopped || !event.data.samples) return;
-        if (detector.push(event.data.samples) && stop()) onInterrupt();
+        if (stopped) return;
+        if (detector.push(event.data?.samples) && stop()) onInterrupt();
       };
       node.onprocessorerror = failed;
       track.addEventListener('ended', failed);
