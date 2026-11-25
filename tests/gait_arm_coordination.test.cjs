@@ -1,0 +1,11 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const bridge=require('../zoeos_ui/web/zoe-v5-motion-bridge.js');
+const make=(armSwing,status='traveling',extra={})=>bridge.selectState({ready:true,motion:{status},pose:{phase:.25,armSwing},...extra});
+test('gait-specific swing amplitude reaches both shoulders',()=>{const slow=bridge.poseFromState(make(.12)),fast=bridge.poseFromState(make(.62));assert.ok(Math.abs(fast.sl)>Math.abs(slow.sl));assert.equal(fast.sl,-fast.sr);assert.equal(slow.sl,-6.88);});
+test('settling does not reverse shoulder motion',()=>{const a=bridge.poseFromState(make(.1,'stopping')),b=bridge.poseFromState(make(.1,'idle'));assert.deepEqual([a.sl,a.sr,a.el,a.er],[b.sl,b.sr,b.el,b.er]);});
+test('zero or missing swing does not invent motion from phase',()=>{for(const swing of [0,undefined,NaN]){const p=bridge.poseFromState(make(swing));assert.ok([p.sl,p.sr,p.el,p.er].every(v=>v===0));}});
+test('pause and suspend remove residual gait swing',()=>{for(const key of ['paused','suspended']){const p=bridge.poseFromState(make(.6,'traveling',{[key]:true}));assert.ok(Object.values(p).every(v=>v===0));}});
+test('point overrides the pointing arm while other arm follows gait',()=>{const p=bridge.poseFromState(make(.3,'traveling',{gesture:'point'}));assert.equal(p.sr,-26);assert.equal(p.er,6);assert.ok(p.sl<0);});
+test('extreme swing remains bounded and opposite',()=>{const p=bridge.poseFromState(make(100));assert.equal(p.sl,-40);assert.equal(p.sr,40);});
