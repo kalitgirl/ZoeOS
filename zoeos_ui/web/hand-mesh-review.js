@@ -1,18 +1,21 @@
 /* Read-only preview of an explicitly authored hand mesh package. */
 (async function(){
  'use strict';
- const C=window.ZoeHandCalibration,M=window.ZoeHandMesh,P=window.ZoeHandMeshPreview,R=window.ZoeHandSurfaceRig,D=window.ZoeHandContact;
+ const C=window.ZoeHandCalibration,M=window.ZoeHandMesh,P=window.ZoeHandMeshPreview,R=window.ZoeHandSurfaceRig,D=window.ZoeHandContact,I=window.ZoeFingerIK;
  const by=id=>document.getElementById(id),file=by('file'),pose=by('pose'),from=by('from'),progress=by('progress'),status=by('status'),loading=by('loading');
  const rest=by('rest'),preview=by('preview'),images={};
- let rig=null,report=null,generation=0,layerImages=null;
+ let rig=null,report=null,generation=0,layerImages=null,aim=null,projection=null;
  const clear=canvas=>canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
- function enable(value){for(const e of [pose,from,progress,by('thumbSweep')])e.disabled=!value;}
+ function enable(value){for(const e of [pose,from,progress,by('thumbSweep'),by('aimDigit'),by('clearAim')])e.disabled=!value;}
  function refresh(){
-  clear(preview);if(!rig)return;
+  projection=null;clear(preview);if(!rig)return;
   const im=images[rig.side],s=C.SPRITES[rig.side],z=8;
   const rc=rest.getContext('2d');rest.width=s.width*z;rest.height=s.height*z;rc.imageSmoothingEnabled=false;rc.drawImage(im,0,0,rest.width,rest.height);
   const angles=R.blend(R.pose(from.value),R.pose(pose.value),Number(progress.value)/100);
   const options={thumbSweep:Number(by('thumbSweep').value)};
+  const digit=by('aimDigit').value;
+  const solution=aim?I.solve(layerImages?rig.parts.palm.rig:rig,digit,aim,{initial:angles[digit]}):null;
+  if(solution)angles[digit]=solution.angles;
   const result=layerImages?R.sample(rig,angles,options):M.deform(rig,angles,options);
   const chains=layerImages?result.parts.palm.chains:result.chains;
   const diagnostic=D.audit(chains);
@@ -22,8 +25,9 @@
    '\nSource pixels covered: '+report.coveredFraction.toFixed(3)+' | Missing: '+report.missing+' | Interior overlap: '+report.overlap+
    '\nTransition: '+from.value+' → '+pose.value+' ('+progress.value+'%) | Rejected '+(layerImages?'surfaces: ':'triangles: ')+result.rejected.length+' | Production ready: No';
   status.textContent+='\nPinch tip separation: '+diagnostic.pinchDistance.toFixed(2)+' source px | Distal proximity pairs: '+diagnostic.nearPairs.length+' | Physical contact: unverified';
+  if(solution)status.textContent+='\nTarget '+digit+': '+solution.status+' | Error: '+solution.error.toFixed(2)+' source px | Mesh validation: '+(result.valid?'passed':'failed');
   if(!result.valid){status.textContent+='\nPose rejected — collapsed or inverted triangles.';return;}
-  const points=[...entries.flatMap(e=>e.pose.vertices),...Object.values(diagnostic.tips)];
+  const points=[...entries.flatMap(e=>e.pose.vertices),...Object.values(diagnostic.tips),...(aim?[aim]:[])];
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
   const left=Math.min(0,...xs)-3,top=Math.min(0,...ys)-3,right=Math.max(s.width,...xs)+3,bottom=Math.max(s.height,...ys)+3;
   const pc=preview.getContext('2d');preview.width=Math.ceil((right-left)*z);preview.height=Math.ceil((bottom-top)*z);
@@ -33,12 +37,20 @@
    pc.strokeStyle='#50d9ee';pc.lineWidth=.25;pc.beginPath();pc.moveTo(...diagnostic.tips.thumb);pc.lineTo(...diagnostic.tips.index);pc.stroke();
    for(const p of Object.values(diagnostic.tips)){pc.fillStyle='#50d9ee';pc.beginPath();pc.arc(p[0],p[1],.65,0,Math.PI*2);pc.fill();}
   }
-  pc.setTransform(1,0,0,1,0,0);
+  if(solution){const tip=diagnostic.tips[digit];pc.strokeStyle='#ffca72';pc.lineWidth=.3;pc.beginPath();pc.moveTo(...tip);pc.lineTo(...aim);pc.stroke();pc.beginPath();pc.arc(aim[0],aim[1],.8,0,Math.PI*2);pc.stroke();}
+  pc.setTransform(1,0,0,1,0,0);projection={left,top,z};
  }
- function safeRefresh(){try{refresh();}catch(e){clear(preview);status.textContent='Preview unavailable: '+e.message;}}
+ function safeRefresh(){try{refresh();}catch(e){projection=null;clear(preview);status.textContent='Preview unavailable: '+e.message;}}
  pose.addEventListener('change',safeRefresh);from.addEventListener('change',safeRefresh);progress.addEventListener('input',safeRefresh);by('thumbSweep').addEventListener('input',safeRefresh);by('showTips').addEventListener('change',safeRefresh);
+ by('aimDigit').addEventListener('change',safeRefresh);
+ by('clearAim').addEventListener('click',()=>{aim=null;safeRefresh();});
+ preview.addEventListener('click',e=>{
+  if(!rig||!projection)return;const b=preview.getBoundingClientRect();if(!b.width||!b.height)return;
+  const p=[projection.left+(e.clientX-b.left)*preview.width/b.width/projection.z,projection.top+(e.clientY-b.top)*preview.height/b.height/projection.z];
+  if(p.every(v=>Number.isFinite(v)&&Math.abs(v)<200)){aim=p;safeRefresh();}
+ });
  file.addEventListener('change',async()=>{
-  const n=++generation,chosen=file.files[0];rig=null;report=null;layerImages=null;enable(false);clear(rest);clear(preview);
+  const n=++generation,chosen=file.files[0];rig=null;report=null;layerImages=null;aim=null;projection=null;enable(false);clear(rest);clear(preview);
   if(!chosen){status.textContent='No mesh imported.';return;}
   try{
    if(chosen.size>2*1024*1024)throw Error('Package exceeds 2 MiB');
