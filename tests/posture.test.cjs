@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {calculate}=require('../zoeos_ui/web/posture.js');
+const gait={lean:.1,sway:.02,torsoTwist:.03,shoulderRoll:.01,headTilt:.02,bob:.005};
+test('gait drives bounded pelvis spine and shoulder posture',()=>{const p=calculate({gait});assert.ok(p.pelvisTilt>0);assert.ok(p.spineLean>0);assert.ok(p.spineTwist<0);assert.ok(p.shoulderCounter<0);});
+test('shoulders counter rotate against torso twist',()=>{const p=calculate({gait:{...gait,torsoTwist:.1,shoulderRoll:0}});assert.ok(p.spineTwist<0);assert.ok(p.shoulderCounter<0);});
+test('head stabilises against gait tilt',()=>assert.ok(calculate({gait}).headStabilise<0));
+test('balance correction contributes only while grounded',()=>{const b={support:'left',correction:{x:.02,depth:.03}};const p=calculate({gait,balance:b});assert.ok(p.pelvisTilt>calculate({gait}).pelvisTilt);const air=calculate({gait,balance:{support:'airborne',correction:{x:.02,depth:.03}}});assert.equal(air.pelvisTilt,calculate({gait}).pelvisTilt);});
+test('reduced motion suppresses dynamic posture',()=>{const p=calculate({gait,reducedMotion:true});for(const k of ['pelvisTilt','pelvisYaw','spineLean','spineTwist','shoulderCounter','headStabilise','verticalBob'])assert.equal(p[k],0);});
+test('gesture posture bias and invalid input handling',()=>{assert.notEqual(calculate({gait,gesture:'thinking'}).headStabilise,calculate({gait}).headStabilise);assert.throws(()=>calculate({gait:{...gait,lean:NaN}}));});
