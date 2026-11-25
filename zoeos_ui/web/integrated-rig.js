@@ -192,6 +192,84 @@
     window.ZoeMeshRig?.setPaused?.(paused);
     window.ZoeMeshRig?.setSuspended?.(suspended);
   }
+  // Explicit, read-only DOM target approach. The native motion owner still
+  // controls travel, attention, reduced motion and cancellation.
+  let interfaceTask = null, pointSide = null;
+  function targetBox(element) {
+    if (!element || element.ownerDocument !== document || !element.isConnected ||
+        element === host || host.contains(element) || element.contains(host) ||
+        typeof element.getBoundingClientRect !== 'function') return null;
+    const style = window.getComputedStyle(element);
+    if (style.visibility !== 'visible' || style.display === 'none' || Number(style.opacity) === 0) return null;
+    const r = element.getBoundingClientRect();
+    return {left:r.left,top:r.top,width:r.width,height:r.height};
+  }
+  function projectInterfaceBody(position) {
+    const candidate = window.ZoePresenceLayout.compute({...layoutInput,position,previousMode:'room',side:dockSide});
+    if (candidate.mode !== 'room') return null;
+    const l=candidate.layout, p=window.ZoeCharacter.project(position), h=l.bodyHeight*l.fit;
+    // Conservative presence envelope, not a measured fingertip/mesh extent.
+    return {x:l.ox+p.x*l.fit,y:l.oy+p.y*l.fit,width:h*.72,height:h*1.12};
+  }
+  function interfaceScene(element) {
+    const target=targetBox(element);
+    if (!target || !presence || presence.mode!=='room' || !layoutInput) return null;
+    const obstacles=[document.getElementById('chatForm'),document.querySelector('.sidebar')]
+      .filter(Boolean).map(n=>n.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+    return {target,safe:presence.safe,project:projectInterfaceBody,obstacles,gap:12};
+  }
+  function finishInterface(ok) {
+    const task=interfaceTask;
+    if (!task) return;
+    interfaceTask=null;
+    pointSide=null;
+    if (task.phase==='point' && gesture==='point') setGesture('idle',0);
+    task.resolve(ok);
+  }
+  function abortInterface() {
+    if (!interfaceTask) return;
+    finishInterface(false);
+    settlePending(false);
+    if (motion) motionState=motion.stop({immediate:true});
+    publishLocomotion();
+  }
+  function validateInterface() {
+    if (!interfaceTask) return;
+    const task=interfaceTask;
+    const scene=interfaceScene(task.element);
+    const unchanged=scene && ['left','top','width','height'].every(k=>Math.abs(scene.target[k]-task.target[k])<=1);
+    const route=motionState.route || [];
+    if (!active() || attending() || reducedMedia.matches || !unchanged || route.length>2 ||
+        !window.ZoeInterfaceApproach?.travelClear({...scene,start:motionState.position,destination:task.destination})) {
+      abortInterface();return;
+    }
+    if (task.phase==='point' && (gesture!=='point' || clock>=task.until)) finishInterface(gesture==='point');
+  }
+  function approachElement(element) {
+    if (!active() || reducedMedia.matches || attending() || pending || interfaceTask ||
+        motionState?.status!=='idle' || !window.ZoeInterfaceApproach) return Promise.resolve(false);
+    const scene=interfaceScene(element);
+    if (!scene) return Promise.resolve(false);
+    const plan=window.ZoeInterfaceApproach.plan({...scene,start:motionState.position,
+      unproject:(x,y)=>window.ZoeCharacter.unproject((x-metrics.ox)/metrics.fit,(y-metrics.oy)/metrics.fit)});
+    if (!plan) return Promise.resolve(false);
+    const route=motion.previewRoute(plan.destination);
+    if (route.status!=='ready' || route.path.length>2) return Promise.resolve(false);
+    return new Promise(resolve=>{
+      const task={element,target:scene.target,destination:plan.destination,side:plan.side,phase:'approach',resolve};
+      interfaceTask=task;
+      const arrival=route.path.length===1?Promise.resolve(true):
+        moveToPoint(plan.destination,{movementContext:{certifiedModes:['walk']},interfaceTask:task});
+      arrival.then(ok=>{
+        if (interfaceTask!==task) return;
+        if (!ok) {finishInterface(false);return;}
+        validateInterface();
+        if (interfaceTask!==task) return;
+        task.phase='point';task.until=clock+1.2;pointSide=task.side;
+        setGesture('point',1200);
+      },()=>{if(interfaceTask===task)abortInterface();});
+    });
+  }
   function chooseGait(destination, requested) {
     if (requested && Object.hasOwn(window.ZoeRoomMotion.SPEEDS, requested)) return requested;
     const here = motionState ? motionState.position : anchors.center;
@@ -223,6 +301,7 @@
     if (contextual && !context) return Promise.resolve(false);
     const selected = contextual ? 'auto' : chooseGait(point, options.gait);
     const pace = Number.isFinite(options.pace) ? Math.max(.65, Math.min(1.35, options.pace)) : .88 + affect().energy * .28;
+    if (interfaceTask && options.interfaceTask!==interfaceTask) abortInterface();
     settlePending(false);
     // During loading or attention, retain only the latest explicit destination.
     return new Promise(resolve => {
@@ -232,6 +311,7 @@
   }
   function moveTo(name, options) { return moveToPoint(Object.hasOwn(anchors, name) ? anchors[name] : anchors.center, options); }
   function stopWalking() {
+    finishInterface(false);
     settlePending(false);
     if (motion) motionState = motion.stop({immediate: reducedMedia.matches || !alive()});
     idleSeconds = 0;
@@ -260,7 +340,7 @@
   }
   function maybeWander(dt) {
     if (presence && presence.mode === 'compact') { idleSeconds = 0; return; }
-    if (attending() || pending || activity !== 'none' || motionState.status !== 'idle') { idleSeconds = 0; return; }
+    if (interfaceTask || attending() || pending || activity !== 'none' || motionState.status !== 'idle') { idleSeconds = 0; return; }
     idleSeconds += dt;
     if (idleSeconds < nextWander) return;
     const name = ambientAnchors[Math.floor((styleIndex * 1.7) % ambientAnchors.length)];
@@ -276,6 +356,7 @@
       lastFrame = now;
       clock += dt;
       place();
+      validateInterface();
       dispatchPending();
       maybeWander(dt);
       if (presence.mode === 'room') motionState = motion.update(dt, {faceViewer: attending()});
@@ -295,6 +376,7 @@
   }
   function syncLoop() {
     cancelFrame();
+    if (interfaceTask && !active()) abortInterface();
     if (phase === 'failed') syncFallbackMotion();
     if (active()) { dispatchPending(); scheduleFrame(); }
     publishLocomotion();
@@ -397,6 +479,7 @@
   window.ZoeMotionRig = {
     moveTo, moveToPoint, walkTo: moveToPoint, stopWalking,
     approachPoint(point, context = {}) { return moveToPoint(point, {movementContext: context}); },
+    approachElement, cancelInterfaceApproach: abortInterface,
     lookAtViewer() { setFaceViewer(true); }, setFaceViewer,
     setPaused(value) { if (alive() || phase === 'failed') { paused = value === true; syncLoop(); } },
     setActivity(value) { if (alive()) activity = value === 'phone' ? 'phone' : 'none'; },
@@ -436,7 +519,7 @@
     snapshot() {
       return JSON.parse(JSON.stringify({ready: phase === 'ready', phase, paused, suspended,
         motion: motionState, pose: poseState, presence, mood, activity, faceViewer: attending(),
-        attentionSources: [...attention], clock, gesture, gestureOffset,
+        attentionSources: [...attention], clock, gesture, gestureOffset, pointSide,
         pendingDestination: pending ? pending.destination : null}));
     },
     destroy,
