@@ -143,12 +143,19 @@
     const guardLine="   if(stabilise && window.ZoeV510KneeGuard)branch=window.ZoeV510KneeGuard.stableKneeBranch({preference:ikPreference,side,hip,restKnee,restAnkle,flex:vals[side==='L'?'kl':'kr'],prior:kneeContinuity[side],legacy:branch});\n"+guardAnchor;
     const guardedHTML=verifiedHTML.split(guardAnchor).length===2
       ?verifiedHTML.replace(guardAnchor,guardLine):verifiedHTML;
-    return guardedHTML.replace('</body></html>',
+    // Optional hand rotation is inserted only after the existing source checks.
+    const wristEdits=[[" jointPiece(8,anchors.wristL,wristLW,shoulderLA+rad('el')); jointPiece(7,anchors.wristR,wristRW,shoulderRA+rad('er'));"," jointPiece(8,anchors.wristL,wristLW,shoulderLA+rad('el')+(window.ZoeV510WristPose?.left||0)*Math.PI/180); jointPiece(7,anchors.wristR,wristRW,shoulderRA+rad('er')+(window.ZoeV510WristPose?.right||0)*Math.PI/180);"],["    for (const k of jointKeys) vals[k]=msg.pose[k];","    for (const k of jointKeys) vals[k]=msg.pose[k];\n    window.ZoeV510WristPose=window.ZoeHandArticulation?.normalizeWrist(msg.wrist)||{left:0,right:0};"]];
+    let handHTML=guardedHTML;
+    if(wristEdits.every(([before])=>guardedHTML.split(before).length===2)){
+      for(const [before,after] of wristEdits)handHTML=handHTML.replace(before,after);
+    }
+    return handHTML.replace('</body></html>',
       '<script src="/web/zoe-v510-foot-lock.js"></'+'script>'+
       '<script src="/web/zoe-v510-rendered-sole-probe.js"></'+'script>'+
       '<script src="/web/zoe-v510-anatomical-joints.js"></'+'script>'+ 
       '<script src="/web/zoe-v510-leg-texture-extensions.js"></'+'script>'+
       '<script src="/web/zoe-v510-knee-guard.js"></'+'script>'+ 
+      '<script src="/web/hand-articulation.js"></'+'script>'+
       '<script src="/web/zoe-v510-knee-audit.js"></'+'script>'+
       '<script>window.ZoeV510KneeAudit?.attach(window,()=>({anchors,pose:vals,rendered:window.ZoeV510LegRenderPose}));</'+'script></body></html>');
   }
@@ -236,8 +243,9 @@
         ? worldTargets : null;
       // The receiver treats targets as *sole* points, not ankle joints. If the
       // room projection is unavailable, use the existing contact-only fallback.
+      const wrist=win.ZoeHandArticulation?.targets({...state,paused:snap.paused,suspended:snap.suspended||snap.presence?.mode!=='room'}).wrist||{left:0,right:0};
       frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
-        token,pose,contacts,targets},'*');
+        token,pose,contacts,targets,wrist},'*');
       posted++;
     };
     const tick=()=>{
