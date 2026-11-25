@@ -49,6 +49,7 @@
     const moving = !!isMoving();
     avatar.classList.toggle('walking', moving);
     avatar.dataset.locomotion = moving ? 'moving' : 'idle';
+    if (motionState?.gait) avatar.dataset.gait = motionState.gait;
   }
 
   function settlePending(arrived) {
@@ -208,7 +209,7 @@
     if (!accepted) { settlePending(false); return; }
     pending.started = true;
     idleSeconds = 0;
-    avatar.dataset.gait = pending.destination.gait;
+    avatar.dataset.gait = motionState.gait;
     publishLocomotion();
     scheduleFrame();
   }
@@ -217,12 +218,15 @@
     if (!alive() || reducedMedia.matches || !destination || !Number.isFinite(destination.x) || !Number.isFinite(destination.depth)) return Promise.resolve(false);
     options = options || {};
     const point = {x: Math.max(.13, Math.min(.87, destination.x)), depth: Math.max(.07, Math.min(.84, destination.depth))};
-    const selected = chooseGait(point, options.gait);
+    const contextual = options.movementContext !== undefined;
+    const context = contextual ? window.ZoeRouteGaitPolicy?.normalize(options.movementContext) : null;
+    if (contextual && !context) return Promise.resolve(false);
+    const selected = contextual ? 'auto' : chooseGait(point, options.gait);
     const pace = Number.isFinite(options.pace) ? Math.max(.65, Math.min(1.35, options.pace)) : .88 + affect().energy * .28;
     settlePending(false);
     // During loading or attention, retain only the latest explicit destination.
     return new Promise(resolve => {
-      pending = {id: nextId++, destination: {...point, gait: selected, pace}, resolve, started: false};
+      pending = {id: nextId++, destination: {...point, gait: selected, pace, ...(context ? {movementContext: context} : {})}, resolve, started: false};
       dispatchPending();
     });
   }
@@ -392,6 +396,7 @@
   }
   window.ZoeMotionRig = {
     moveTo, moveToPoint, walkTo: moveToPoint, stopWalking,
+    approachPoint(point, context = {}) { return moveToPoint(point, {movementContext: context}); },
     lookAtViewer() { setFaceViewer(true); }, setFaceViewer,
     setPaused(value) { if (alive() || phase === 'failed') { paused = value === true; syncLoop(); } },
     setActivity(value) { if (alive()) activity = value === 'phone' ? 'phone' : 'none'; },
