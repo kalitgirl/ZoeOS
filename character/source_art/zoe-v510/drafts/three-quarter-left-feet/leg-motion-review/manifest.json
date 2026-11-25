@@ -1,0 +1,83 @@
+{
+  "schema": "zoe-directional-leg-motion-review-v1",
+  "sourceCommit": "ae4f8e8abe8e89b229d39d1d660ba66d061968ea",
+  "liveActivation": false,
+  "view": "three_quarter_left",
+  "anatomicalSideVerified": false,
+  "animation": {
+    "file": "leg_cycle.gif",
+    "gitBlob": "cf5f7c7bd7314c730071971e4c103a26ebdce392",
+    "dimensions": [
+      304,
+      264
+    ],
+    "frameCount": 32,
+    "delayMs": 80,
+    "loopSeconds": 2.56,
+    "layout": "Two independent leg panels, phase offset 0.5; not a composited full-body walk.",
+    "palette": "256-entry warm RGB/grey quantisation"
+  },
+  "method": {
+    "upperLength": 200,
+    "lowerLength": 200,
+    "kneeBendSign": 1,
+    "stanceFraction": 0.625,
+    "groundY": 935,
+    "hipY": "510+3*cos(4*pi*frame/32)",
+    "strideOffsets": [
+      -45,
+      45
+    ],
+    "swingLift": "42*sin(pi*swingProgress)^2",
+    "pitchDegrees": [
+      -15,
+      10
+    ],
+    "footScale": {
+      "screen_left": 0.5,
+      "screen_right": 0.48
+    },
+    "ankleTarget": "Ground minus transformed opaque foot extent during stance; swing clearance added.",
+    "raster": "Inverse transform and premultiplied bilinear sampling at half source resolution. Calf/foot colour feathering restricted to opaque overlap."
+  },
+  "sourceArt": {
+    "screen_left": {
+      "thigh": "95d90342db07dafe1ae67c9de5b02730e721d23a",
+      "calf": "edd875636d633caf4e7d4ba7cf7a5eb9fdd9904f",
+      "foot": "b4f0f87f7222836728e47dc0d5454e9cf7178c6c"
+    },
+    "screen_right": {
+      "thigh": "9d110f100c2cb5abd2892a3dc4e2c11fdca7fe09",
+      "calf": "db96a5e02e2643d55051c1eafe986864784d9503",
+      "foot": "0da4e33ff47a0b095332082c34db54a49e1c188a"
+    }
+  },
+  "validation": {
+    "totalLegPoses": 64,
+    "kneeSignCorrect": 64,
+    "toesForward": 64,
+    "footUnclipped": 64,
+    "ankleOverlap": 64,
+    "kneeOverlap": 64,
+    "fullyConnected": 64,
+    "footConnected": 64,
+    "maxBoneError": 1.4210854715202004e-13,
+    "flexRangeDegrees": [
+      20.915742309615712,
+      62.069052923133334
+    ],
+    "maxStanceRasterErrorSourcePixels": 1,
+    "stanceSamples": 40,
+    "gifIndexRoundtrip": true,
+    "independentPlaybackVerified": false
+  },
+  "limitations": [
+    "Independent fixed-camera panels, not a physically realistic walking cycle or world-space foot locking.",
+    "Knee bend sign chosen to match left-facing review; anatomical mapping remains provisional.",
+    "Stance target is a raster extent proxy, not a labelled heel/toe contact or pressure model.",
+    "Source frontal leg layers and directional feet have mismatched perspective.",
+    "Connectivity tests use alpha >=128 within visible panels; hip region intentionally cropped; no perceptual seam acceptance.",
+    "GIF palette indices independently round-tripped from encoded literal codes, not playback in a separate browser/decoder.",
+    "No continuous collision proof between sampled frames, no runtime change or canonical artwork replacement."
+  ]
+}
