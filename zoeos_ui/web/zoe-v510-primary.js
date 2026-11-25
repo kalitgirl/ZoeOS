@@ -137,11 +137,18 @@
     // Exact source HTML has already passed the canonical SHA-256 check.
     // Load the optional foot-contact adapter inside the same sandboxed frame;
     // never modify the committed canonical source bytes or the legacy fallback.
-    return verifiedHTML.replace('</body></html>',
+    // Guard only the already verified nearest-branch solver. If this optional
+    // script is unavailable or the anchor changes, preserve original behaviour.
+    const guardAnchor="   if(stabilise)kneeContinuity[side]=branch;else kneeContinuity[side]=null;";
+    const guardLine="   if(stabilise && window.ZoeV510KneeGuard)branch=window.ZoeV510KneeGuard.stableKneeBranch({preference:ikPreference,side,hip,restKnee,restAnkle,flex:vals[side==='L'?'kl':'kr'],prior:kneeContinuity[side],legacy:branch});\n"+guardAnchor;
+    const guardedHTML=verifiedHTML.split(guardAnchor).length===2
+      ?verifiedHTML.replace(guardAnchor,guardLine):verifiedHTML;
+    return guardedHTML.replace('</body></html>',
       '<script src="/web/zoe-v510-foot-lock.js"></'+'script>'+
       '<script src="/web/zoe-v510-rendered-sole-probe.js"></'+'script>'+
       '<script src="/web/zoe-v510-anatomical-joints.js"></'+'script>'+ 
       '<script src="/web/zoe-v510-leg-texture-extensions.js"></'+'script>'+
+      '<script src="/web/zoe-v510-knee-guard.js"></'+'script>'+ 
       '<script src="/web/zoe-v510-knee-audit.js"></'+'script>'+
       '<script>window.ZoeV510KneeAudit?.attach(window,()=>({anchors,pose:vals,rendered:window.ZoeV510LegRenderPose}));</'+'script></body></html>');
   }
