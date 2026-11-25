@@ -22,6 +22,7 @@ TEST_MODULES = (
     "Zoeanimation.tests.test_context_attention",
     "Zoeanimation.tests.test_zoe_behaviour",
     "Zoeanimation.tests.test_interface_interaction",
+    "Zoeanimation.tests.test_staging",
 )
 
 
