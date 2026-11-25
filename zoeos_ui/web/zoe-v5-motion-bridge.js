@@ -34,22 +34,22 @@
       feet: left && right ? {left, right} : null,
       gesture: ['wave', 'point', 'thinking', 'celebrate', 'nod', 'idle'].includes(snapshot.gesture)
         ? snapshot.gesture : 'idle',
-      armSwing: clamp(finite(pose.armSwing), -1, 1),
+      armSwing: snapshot.paused || snapshot.suspended ? 0 : clamp(finite(pose.armSwing), -1, 1),
     };
   }
   function poseFromState(state) {
     const out = Object.fromEntries(KEYS.map(k => [k, 0]));
     if (!state || typeof state !== 'object') return out;
     const moving = state.moving === true;
+    // GaitPose already computes a distance-driven arm swing in radians, with
+    // gait-specific amplitude, affect and stopping blend. Preserve that signal
+    // and its sign across travel and settling rather than inventing a new stride.
+    const swing = clamp(finite(state.armSwing) * 180 / Math.PI, -40, 40);
+    out.sl = -swing;
+    out.sr = swing;
+    out.el = Math.max(0, -swing) / 3;
+    out.er = Math.max(0, swing) / 3;
     if (moving) {
-      // Use the *already computed* distance-driven gait phase. Clock-derived
-      // sine cycles invented steps at stops and never respected foot contact.
-      const phase = clamp(finite(state.phase), 0, 1);
-      const stride = Math.sin(phase * Math.PI * 2);
-      out.sl = -stride * 21;
-      out.sr = stride * 21;
-      out.el = Math.max(0, -stride) * 7;
-      out.er = Math.max(0, stride) * 7;
       const feet = state.feet;
       if (feet && feet.left && feet.right) {
         for (const [side, foot] of [['l', feet.left], ['r', feet.right]]) {
@@ -72,8 +72,6 @@
     else if (gesture === 'point') { out.sr = -26; out.er = 6; }
     else if (gesture === 'celebrate') { out.sl = 35; out.sr = -35; }
     else if (gesture === 'thinking') { out.sr = -10; out.er = -35; }
-    const swing = clamp(finite(state.armSwing), -1, 1);
-    if (!moving && gesture === 'idle') { out.sl = swing * 14; out.sr = -swing * 14; }
     for (const key of KEYS) out[key] = Math.round(clamp(finite(out[key]), -65, 65) * 100) / 100;
     return out;
   }
