@@ -1,0 +1,98 @@
+{
+  "schema": "zoe-directional-foot-seam-review-v1",
+  "sourceCommit": "67f452614952bda8738b549e979e3844c9dd850c",
+  "liveActivation": false,
+  "method": "Premultiplied bilinear resampling; feather proximal foot alpha only over calf alpha >=240; pose-local RGB interpolation towards nearest opaque calf pixel within 12px in each axis, smooth fade from source y=8 to y=57. Original artwork unchanged.",
+  "panelSize": [
+    152,
+    160
+  ],
+  "layout": "Top row before; bottom row after. Columns -20, 0, +20 degrees.",
+  "metric": "Mean Euclidean RGB distance from underlying calf in overlap where both source alphas >=230 and source foot y is 0..35; not a perceptual seam metric.",
+  "feet": [
+    {
+      "label": "screen_left",
+      "sourceBlob": "b4f0f87f7222836728e47dc0d5454e9cf7178c6c",
+      "calfBlob": "edd875636d633caf4e7d4ba7cf7a5eb9fdd9904f",
+      "previewBlob": "73d6aa85a641ccb60c9db1a290c9a808b1ac0cba",
+      "poses": [
+        [
+          -20,
+          1810,
+          1810,
+          247,
+          40.46102237888636,
+          3.4788951198195446
+        ],
+        [
+          0,
+          1808,
+          1808,
+          276,
+          40.18367926503412,
+          3.079720602040039
+        ],
+        [
+          20,
+          1808,
+          1808,
+          253,
+          38.872855882446736,
+          4.711888245037154
+        ]
+      ]
+    },
+    {
+      "label": "screen_right",
+      "sourceBlob": "0da4e33ff47a0b095332082c34db54a49e1c188a",
+      "calfBlob": "db96a5e02e2643d55051c1eafe986864784d9503",
+      "previewBlob": "80c8dcda26e76ebf0f58adda2576cd02f467b003",
+      "poses": [
+        [
+          -20,
+          1522,
+          1522,
+          223,
+          38.595394525294886,
+          3.2057587105669443
+        ],
+        [
+          0,
+          1530,
+          1530,
+          252,
+          39.57850569220617,
+          2.795547124192957
+        ],
+        [
+          20,
+          1526,
+          1526,
+          230,
+          40.19527482544069,
+          3.95981996419071
+        ]
+      ]
+    }
+  ],
+  "poseColumns": [
+    "angle",
+    "footPixels128",
+    "connectedFootPixels",
+    "overlapSampleCount",
+    "meanRGBDistanceBefore",
+    "meanRGBDistanceAfter"
+  ],
+  "validation": {
+    "connectedPoses": 6,
+    "unclippedFootPoses": 6,
+    "pngPixelRoundTrip": true,
+    "visualReview": "Improved proximal seam; minor silhouette notches and residual colour differences remain."
+  },
+  "limitations": [
+    "Review composites only, not live rig assets or renderer code.",
+    "Metric explicitly measures overlap colour similarity, not complete anatomical or seam quality.",
+    "Frontal calves paired with directional feet; perspective and anatomical side still provisional.",
+    "Continuous gait and foot-ground contact unverified."
+  ]
+}
