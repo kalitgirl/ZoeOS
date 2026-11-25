@@ -7,6 +7,9 @@ import json
 from pathlib import Path
 import re
 import sys
+import time
+
+from .voxlock_asr_metrics import peak_rss_bytes
 
 from .voxlock_candidate import read_pcm
 from .voxlock_asr_benchmark import _unique
@@ -65,6 +68,7 @@ def verify(directory, manifest, digest):
 def transcribe(directory,manifest,digest,audio):
     root,versions=verify(directory,manifest,digest)
     pcm=read_pcm(audio,1,30)  # Silence must reach the recognizer.
+    start=time.perf_counter()
     from zoeos_integration.zoespeech_onnx import OnnxWhisper
     decoder=OnnxWhisper(str(root))
     for part in (decoder.model.encoder,decoder.model.decoder):
@@ -72,11 +76,15 @@ def transcribe(directory,manifest,digest,audio):
             raise ValueError('cpu_only_runtime_required')
     cfg=decoder.model.generation_config
     cfg.do_sample=False; cfg.num_beams=1; cfg.num_return_sequences=1
+    loaded=time.perf_counter()
     result=decoder.transcribe(pcm,language='en')
+    decoded=time.perf_counter()
     if not isinstance(result,dict) or not isinstance(result.get('text'),str) or len(result['text'])>16000:
         raise ValueError('invalid_whisper_output')
     return {'ok':True,'model':model_id(digest),'text':result['text'].strip(),
-            'manifest_sha256':digest,'packages':versions,'decoding_profile':'onnx_cpu_v1','research_only':True}
+            'manifest_sha256':digest,'packages':versions,'decoding_profile':'onnx_cpu_v1','research_only':True,
+            'performance':{'model_load_seconds':loaded-start,'decode_seconds':decoded-loaded,
+                           'peak_rss_bytes':peak_rss_bytes()}}
 
 
 def main(argv=None):
