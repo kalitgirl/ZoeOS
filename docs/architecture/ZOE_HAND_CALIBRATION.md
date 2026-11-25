@@ -63,3 +63,11 @@ The layered binder requires complete visible ownership, complete landmarks, cons
 Eight synthetic regression callbacks passed when run against the exact committed JavaScript modules using a small assertion harness. The Node test command is registered in CI; hosted CI and live browser rasterisation remain unverified. No complete real hand calibration exists yet. Hidden surfaces, shared-joint underlap, self-intersection, actual thumb opposition/CMC rotation and fingertip contact remain unresolved. The layered package is review-only and renderReady remains false. Production rendering and canonical artwork remain unchanged.
 
 Run: `node --test Zoeanimation/diagnostics/test_hand_surface_rig.js`.
+
+## Projected fingertip contact and experimental thumb sweep
+
+The mesh deformation result now includes all five calibrated joint chains, including each distal fingertip transformed by the same bone hierarchy. An optional signed thumb CMC screen-plane sweep is limited to ±30 degrees. Zero preserves the previous behavior; it is not three-dimensional anatomical thumb opposition. The layered review forwards the same sweep to all six surfaces.
+
+The contact audit reports thumb/index tip separation, optional index target error and pairwise distal centreline proximity (last two segments per digit). Defaults are two source pixels for fingertip proximity and one pixel for distal segment proximity. Projected crossings can be ordinary depth occlusion; no physical collision, force, grasp or contact is certified. The review slider and optional fingertip overlay expose these quantities without activating the production character. Actual finger masks, landmarks, hidden textures and underlap remain unresolved.
+
+Seven new regression callbacks passed against the committed modules using a JavaScript assertion harness. The Node suite is registered in CI; hosted CI and live browser review remain unverified. Run: `node --test Zoeanimation/diagnostics/test_hand_contact.js`.
