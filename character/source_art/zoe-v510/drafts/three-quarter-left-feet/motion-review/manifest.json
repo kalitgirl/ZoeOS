@@ -1,0 +1,39 @@
+{
+  "schema": "zoe-directional-foot-motion-review-v1",
+  "sourceCommit": "ea137451e4c7094b8052175d1f1f57f40be3c528",
+  "liveActivation": false,
+  "animation": {
+    "file": "ankle_sweep.gif",
+    "gitBlob": "26f1fffd87eacf69e89c5ec8b442bb344c9aff27",
+    "dimensions": [
+      304,
+      160
+    ],
+    "frameCount": 48,
+    "delayMs": 50,
+    "loopSeconds": 2.4,
+    "anglesDegrees": "20*sin(2*pi*frame/48)",
+    "palette": "256-entry warm RGB/grey quantisation"
+  },
+  "validation": {
+    "sampledFootPoses": 96,
+    "connectedFootPoses": 96,
+    "unclippedFootPoses": 96,
+    "overlapSamples": 23403,
+    "meanRGBDistanceBefore": 39.267619585486415,
+    "meanRGBDistanceAfter": 3.451194459532651,
+    "worstFrameMeanRGBDistanceAfter": 4.711888245037154,
+    "maxMeanAdjacentRGBChange": {
+      "screen_left": 0.7069901315789474,
+      "screen_right": 0.4311951754385965
+    }
+  },
+  "limitations": [
+    "Measured on unquantised raster composites before GIF encoding.",
+    "No independent GIF playback validation yet.",
+    "Fixed calf with rotating foot; not a whole gait or physical ankle model.",
+    "No proof of ground contact, correct anatomical side, or collision clearance between sampled frames.",
+    "Minor silhouette notches and palette artefacts possible.",
+    "No runtime code or canonical artwork changed."
+  ]
+}
