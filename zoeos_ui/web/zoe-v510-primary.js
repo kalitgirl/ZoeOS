@@ -221,8 +221,11 @@
         ? worldTargets : null;
       // The receiver treats targets as *sole* points, not ankle joints. If the
       // room projection is unavailable, use the existing contact-only fallback.
+      // Forward bounded gait roll for future calibrated ankle retargeting.
+      // The current sandbox receiver ignores this optional metadata.
+      const footRoll=win.ZoeGaitFootRoll?.fromSnapshot(snap)??null;
       frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
-        token,pose,contacts,targets},'*');
+        token,pose,contacts,targets,footRoll},'*');
       posted++;
     };
     const tick=()=>{
