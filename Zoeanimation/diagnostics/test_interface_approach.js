@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {plan,envelope}=require('../../zoeos_ui/web/interface-approach');
+const project=p=>({x:1000*p.x,y:800*p.depth,width:80,height:100});
+const unproject=(x,y)=>({x:x/1000,depth:y/800});
+const base={target:{left:450,top:300,width:100,height:40},safe:{left:0,top:0,width:1000,height:800},start:{x:.2,depth:.5},project,unproject};
+test('approach on same side and point toward target',()=>{const p=plan(base);assert.ok(p);assert.equal(p.side,'right');assert.ok(p.destination.x<.45);});
+test('opposite start selects left pointing',()=>{const p=plan({...base,start:{x:.8,depth:.5}});assert.ok(p);assert.equal(p.side,'left');});
+test('blocks overlapping protected panel',()=>assert.equal(plan({...base,obstacles:[{left:290,top:0,width:50,height:800}]}),null));
+test('rejects target outside viewport',()=>assert.equal(plan({...base,target:{left:-1,top:300,width:100,height:40}}),null));
+test('rejects clamped destinations remote from element',()=>assert.equal(plan({...base,unproject:()=>({x:.15,depth:.1})}),null));
+test('quadratic screen curve bounded by control point',()=>{const e=envelope({x:100,y:200,width:10,height:20},{x:100,y:200,width:10,height:20},{x:150,y:200,width:10,height:20});assert.ok(e.left+e.width>=205);});
