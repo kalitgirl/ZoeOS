@@ -6,6 +6,9 @@ import json
 from pathlib import Path
 import re
 import sys
+import time
+
+from .voxlock_asr_metrics import peak_rss_bytes
 
 from .voxlock_candidate import read_pcm
 
@@ -36,17 +39,22 @@ def transcribe(checkpoint, digest, version, audio):
             raise ValueError('checkpoint_digest_mismatch')
     # Strict PCM input, including silence: do not suppress target-absent cases.
     pcm = read_pcm(audio, 1, 30)
+    start = time.perf_counter()
     import whisper
     if getattr(whisper, '__version__', None) != version:
         raise ValueError('whisper_version_mismatch')
     # A filesystem path rather than a model name avoids upstream model downloads.
     model = whisper.load_model(str(path), device='cpu')
+    loaded = time.perf_counter()
     result = model.transcribe(pcm, **DECODING)
+    decoded = time.perf_counter()
     if not isinstance(result, dict) or not isinstance(result.get('text'), str) or len(result['text']) > 16000:
         raise ValueError('invalid_whisper_output')
     return {'ok': True, 'model': identity, 'text': result['text'].strip(),
             'checkpoint_sha256': digest, 'whisper_version': version,
-            'decoding_profile': 'native_cpu_v1', 'research_only': True}
+            'decoding_profile': 'native_cpu_v1', 'research_only': True,
+            'performance': {'model_load_seconds': loaded-start, 'decode_seconds': decoded-loaded,
+                            'peak_rss_bytes': peak_rss_bytes()}}
 
 
 def main(argv=None):
