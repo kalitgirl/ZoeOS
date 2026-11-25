@@ -1,12 +1,38 @@
 /* Read-only preview of an explicitly authored hand mesh package. */
 (async function(){
  'use strict';
- const C=window.ZoeHandCalibration,M=window.ZoeHandMesh,P=window.ZoeHandMeshPreview,R=window.ZoeHandSurfaceRig,D=window.ZoeHandContact,I=window.ZoeFingerIK,K=window.ZoePinchIK;
+ const C=window.ZoeHandCalibration,M=window.ZoeHandMesh,P=window.ZoeHandMeshPreview,R=window.ZoeHandSurfaceRig,D=window.ZoeHandContact,I=window.ZoeFingerIK,K=window.ZoePinchIK,F=window.ZoeArmFingerIK;
  const by=id=>document.getElementById(id),file=by('file'),pose=by('pose'),from=by('from'),progress=by('progress'),status=by('status'),loading=by('loading');
  const rest=by('rest'),preview=by('preview'),images={};
- let rig=null,report=null,generation=0,layerImages=null,aim=null,projection=null;
+ let rig=null,report=null,generation=0,layerImages=null,aim=null,projection=null,armAim=null;
+ const armCanvas=by('armReach'),armStatus=by('armStatus');
  const clear=canvas=>canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
- function enable(value){for(const e of [pose,from,progress,by('thumbSweep'),by('aimDigit'),by('clearAim')])e.disabled=!value;}
+ function enable(value){for(const e of [pose,from,progress,by('thumbSweep'),by('aimDigit'),by('clearAim'),by('clearArmAim')])e.disabled=!value;}
+ function refreshArm(){
+  clear(armCanvas);
+  if(!rig){armStatus.textContent='Import a calibrated mesh package first.';return;}
+  const skeleton=layerImages?rig.parts.palm.rig:rig,g=F.geometry(skeleton),target=armAim||g.rest[6];
+  const solved=F.solve(skeleton,target);
+  const angles=R.pose('neutral');angles.index=solved.finger;
+  const result=layerImages?R.sample(rig,angles):M.deform(rig,angles);
+  const entries=layerImages?Object.entries(rig.parts).map(([part,data])=>({rig:data.rig,pose:result.parts[part],image:layerImages[part]})):[{rig,pose:result,image:images[rig.side]}];
+  const ctx=armCanvas.getContext('2d'),chain=solved.chain,t=solved.handTransform;
+  ctx.strokeStyle='#83758f';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.beginPath();g.rest.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#c6a5f4';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();chain.slice(0,3).forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();
+  if(result.valid){ctx.save();try{ctx.translate(...t.origin);ctx.rotate(t.rotation);ctx.translate(-t.restOrigin[0],-t.restOrigin[1]);for(const e of entries)P.draw(ctx,e.image,e.rig,e.pose);}finally{ctx.restore();}}
+  ctx.strokeStyle='#50d9ee';ctx.lineWidth=2;ctx.beginPath();chain.slice(2).forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();
+  for(const p of chain){ctx.fillStyle='#50d9ee';ctx.beginPath();ctx.arc(p[0],p[1],3,0,Math.PI*2);ctx.fill();}
+  ctx.strokeStyle='#ffca72';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(...chain[6]);ctx.lineTo(...target);ctx.stroke();ctx.beginPath();ctx.arc(target[0],target[1],5,0,Math.PI*2);ctx.stroke();
+  armStatus.textContent=solved.status+' | Tip error: '+solved.error.toFixed(2)+' canvas px | Mesh validation: '+(result.valid?'passed':'failed (texture withheld)')+
+   '\nShoulder: '+solved.shoulder.toFixed(1)+'° | Elbow: '+solved.elbow.toFixed(1)+'° | Wrist: '+solved.wrist.toFixed(1)+'° | Index: '+solved.finger.map(v=>v.toFixed(1)+'°').join(', ')+' | Physical contact: unverified';
+ }
+ function safeArm(){try{refreshArm();}catch(e){clear(armCanvas);armStatus.textContent='Arm review unavailable: '+e.message;}}
+ armCanvas.addEventListener('click',e=>{
+  if(!rig)return;const b=armCanvas.getBoundingClientRect();if(!b.width||!b.height)return;
+  const p=[(e.clientX-b.left)*armCanvas.width/b.width,(e.clientY-b.top)*armCanvas.height/b.height];
+  if(p.every(Number.isFinite)&&p[0]>=0&&p[0]<=700&&p[1]>=0&&p[1]<=650){armAim=p;safeArm();}
+ });
+ by('clearArmAim').addEventListener('click',()=>{armAim=null;safeArm();});
  function refresh(){
   projection=null;clear(preview);if(!rig)return;
   const im=images[rig.side],s=C.SPRITES[rig.side],z=8;
@@ -54,7 +80,7 @@
   if(p.every(v=>Number.isFinite(v)&&Math.abs(v)<200)){aim=p;safeRefresh();}
  });
  file.addEventListener('change',async()=>{
-  const n=++generation,chosen=file.files[0];rig=null;report=null;layerImages=null;aim=null;projection=null;enable(false);clear(rest);clear(preview);
+  const n=++generation,chosen=file.files[0];rig=null;report=null;layerImages=null;aim=null;projection=null;armAim=null;enable(false);clear(rest);clear(preview);safeArm();
   if(!chosen){status.textContent='No mesh imported.';return;}
   try{
    if(chosen.size>2*1024*1024)throw Error('Package exceeds 2 MiB');
@@ -75,7 +101,7 @@
     if(built.triangles.length>2000)throw Error('Preview triangle limit exceeded');
     report=P.coverage(built,s.width,s.height,rgba);rig=built;
    }
-   from.value='neutral';pose.value='neutral';progress.value='100';by('thumbSweep').value='0';enable(true);safeRefresh();
+   from.value='neutral';pose.value='neutral';progress.value='100';by('thumbSweep').value='0';enable(true);safeRefresh();safeArm();
   }catch(e){if(n===generation){rig=null;report=null;layerImages=null;enable(false);status.textContent='Import rejected: '+e.message;}}
  });
  try{
