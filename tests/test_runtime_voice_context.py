@@ -33,3 +33,22 @@ class VoiceContextTests(unittest.TestCase):
     def test_memory_model_context_opt_in(self):
         self.runtime.memory_model_context = False
         self.assertIsNone(self.runtime.voice_turn_context("hello",owner_authorized=True))
+
+    def test_voice_context_recovers_recent_saved_dialogue_even_without_query_match(self):
+        self.memory.record("Earlier conversation","A previous answer")
+        result = self.runtime.voice_turn_context("unrelated topic",owner_authorized=True)
+        self.assertEqual(result["history"],[
+            {"role":"user","content":"Earlier conversation"},
+            {"role":"assistant","content":"A previous answer"}])
+
+    def test_text_context_preserves_current_request_and_prior_voice_turn(self):
+        from zoeos_integration.cognitive_session import CognitiveTurn
+        self.memory.record("A question","A prior spoken reply")
+        session = Mock()
+        session.respond.return_value = CognitiveTurn(True,"A new response","nod","calm")
+        self.runtime.attach_cognitive_session(session)
+        result = self.runtime.chat("A question",owner_authorized=True)
+        self.assertTrue(result["ok"])
+        history = session.respond.call_args.kwargs["history"]
+        self.assertEqual([r["content"] for r in history],
+                         ["A question","A prior spoken reply","A question"])
