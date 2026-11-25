@@ -237,7 +237,7 @@
       const result={...snapshot(),events:copy(events)};events=[];
       return result;
     }
-    return Object.freeze({moveTo,update,stop,setObstacles,snapshot});
+    return Object.freeze({moveTo,update,stop,setObstacles,snapshot,previewRoute(goal){return copy(routeTo(validPoint(goal)));}});
   }
   return Object.freeze({createMotion,SPEEDS});
 });
