@@ -1,0 +1,94 @@
+{
+  "schema": "zoe-directional-foot-refinement-v1",
+  "sourceCommit": "8c0fb328ef86d930e25cdbd6087630415a8d5b40",
+  "liveActivation": false,
+  "anatomicalSideVerified": false,
+  "method": "RGBA edge-colour decontamination using nearby opaque pixels; bounded RGB adjustment fading away from ankle. Alpha and dimensions unchanged. PNG round-trip verified with zlib Adler-32 and exact pixel comparison.",
+  "measurement": "Median opaque row extent (alpha >=230) and median centre 40% RGB over eleven rows at draft ankle and original calf y=880. Screen-side correspondence is provisional.",
+  "feet": [
+    {
+      "label": "screen_left",
+      "file": "screen_left.png",
+      "sourceBlob": "582fb8b0395ce96f5fdf2e3c230dbb6a896927a0",
+      "refinedBlob": "b4f0f87f7222836728e47dc0d5454e9cf7178c6c",
+      "calfBlob": "edd875636d633caf4e7d4ba7cf7a5eb9fdd9904f",
+      "size": [
+        150,
+        125
+      ],
+      "ankle": [
+        105,
+        26
+      ],
+      "targetAnkle": [
+        300,
+        890
+      ],
+      "draftWidth": 50,
+      "calfWidth": 25,
+      "sourceRGB": [
+        255,
+        204,
+        186
+      ],
+      "calfRGB": [
+        252,
+        185,
+        150
+      ],
+      "appliedDelta": [
+        -3,
+        -12,
+        -12
+      ],
+      "proposedScale": 0.5,
+      "changedPixels": 4307,
+      "edgePixelsConsidered": 1143
+    },
+    {
+      "label": "screen_right",
+      "file": "screen_right.png",
+      "sourceBlob": "43a76a21102c62f9f008764c57e9952a1f959198",
+      "refinedBlob": "0da4e33ff47a0b095332082c34db54a49e1c188a",
+      "calfBlob": "db96a5e02e2643d55051c1eafe986864784d9503",
+      "size": [
+        140,
+        115
+      ],
+      "ankle": [
+        90,
+        25
+      ],
+      "targetAnkle": [
+        400,
+        890
+      ],
+      "draftWidth": 50,
+      "calfWidth": 24,
+      "sourceRGB": [
+        255,
+        208,
+        193
+      ],
+      "calfRGB": [
+        252,
+        184,
+        150
+      ],
+      "appliedDelta": [
+        -3,
+        -12,
+        -12
+      ],
+      "proposedScale": 0.48,
+      "changedPixels": 4032,
+      "edgePixelsConsidered": 1009
+    }
+  ],
+  "limits": [
+    "Colour correction is intentionally capped at 12 levels per channel; residual colour mismatch expected.",
+    "Alpha preserved; pale silhouette fringe may remain.",
+    "Scale estimates not applied, actual view-dependent anatomy and calf seam not validated.",
+    "No mirroring or runtime changes."
+  ]
+}
