@@ -45,9 +45,12 @@
    used.add(key);return copy(t);
   });
   // Detach all author data; do not accept a caller-supplied renderReady flag.
-  return {schema:'zoe-hand-mesh-draft-v1',side:draft.side,bones,vertices,triangles,renderReady:false};
+  return {schema:'zoe-hand-mesh-draft-v1',side:draft.side,bones,vertices,triangles,
+   restTips:Object.fromEntries(Object.keys(C.CHAINS).map(d=>[d,copy(draft.joints[d+'.tip'])])),renderReady:false};
  }
- function deform(rig,angles){
+ function deform(rig,angles,{thumbSweep=0}={}){
+  // Explicit signed screen-plane CMC rotation; not anatomical 3D opposition.
+  if(!Number.isFinite(thumbSweep)||Math.abs(thumbSweep)>30)throw Error('Invalid thumb sweep');
   if(!angles||!Object.keys(C.CHAINS).every(d=>{
    const a=angles[d],limits=A.LIMITS[d==='thumb'?'thumb':'finger'];
    return Array.isArray(a)&&a.length===limits.length&&a.every((v,i)=>Number.isFinite(v)&&v>=0&&v<=limits[i]);
@@ -60,7 +63,7 @@
   for(const b of rig.bones){
    const parent=transforms.get(b.parent);
    const world=parent?apply(parent,b.pivot):copy(b.pivot);
-   const delta=b.index<0?0:b.sign*angles[b.digit][b.index]*Math.PI/180;
+   const delta=(b.id==='thumb.CMC'?thumbSweep:b.index<0?0:b.sign*angles[b.digit][b.index])*Math.PI/180;
    transforms.set(b.id,{rest:b.pivot,world,angle:(parent?.angle||0)+delta});
   }
   const vertices=rig.vertices.map(v=>{
@@ -73,7 +76,13 @@
    const before=area(...t.map(j=>rig.vertices[j].position)),after=area(...t.map(j=>vertices[j]));
    if(!Number.isFinite(after)||after/before<.05)rejected.push(i);
   }
-  return {vertices,rejected,valid:rejected.length===0,renderReady:false};
+  const chains={};
+  if(rig.restTips)for(const [digit,chain] of Object.entries(C.CHAINS)){
+   const ids=chain.slice(0,-1).map(k=>digit+'.'+k);
+   chains[digit]=ids.map(id=>copy(transforms.get(id).world));
+   chains[digit].push(apply(transforms.get(ids[ids.length-1]),rig.restTips[digit]));
+  }
+  return {vertices,chains,rejected,valid:rejected.length===0,renderReady:false};
  }
  return Object.freeze({build,deform});
 });
