@@ -33,10 +33,10 @@
   }
   return {schema:'zoe-layered-hand-draft-v1',side:draft.side,parts,renderReady:false};
  }
- function sample(rig,angles){
+ function sample(rig,angles,options={}){
   const parts={},rejected=[];
   for(const part of S.PARTS){
-   const result=M.deform(rig.parts[part].rig,angles);
+   const result=M.deform(rig.parts[part].rig,angles,options);
    parts[part]=result;
    if(!result.valid)rejected.push(part);
   }
