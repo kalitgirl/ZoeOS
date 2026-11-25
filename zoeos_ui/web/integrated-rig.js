@@ -520,6 +520,7 @@
       return JSON.parse(JSON.stringify({ready: phase === 'ready', phase, paused, suspended,
         motion: motionState, pose: poseState, presence, mood, activity, faceViewer: attending(),
         attentionSources: [...attention], clock, gesture, gestureOffset, pointSide,
+        pointTarget: interfaceTask?.phase==='point' && gesture==='point' ? interfaceTask.target : null,
         pendingDestination: pending ? pending.destination : null}));
     },
     destroy,
