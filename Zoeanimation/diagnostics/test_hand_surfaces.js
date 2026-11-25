@@ -1,0 +1,12 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const S=require('../../zoeos_ui/web/hand-surfaces');
+const rgba=new Uint8ClampedArray(7*4).fill(255);rgba[27]=0;
+const seed=()=>S.seed(7,1,rgba);
+test('visible pixels start unresolved',()=>{const a=S.audit(seed(),rgba);assert.equal(a.visible,6);assert.equal(a.unassigned,6);assert.equal(a.complete,false);});
+test('brush assigns exclusive ownership and skips transparency',()=>{const d=seed(),p=S.paint(d,rgba,3.5,.5,8,'index');assert.equal(p.labels[6],0);assert.equal(S.audit(p,rgba).counts.index,6);assert.equal(d.labels[0],0);const q=S.paint(p,rgba,.5,.5,.5,'palm');assert.equal(q.labels[0],1);assert.equal(S.audit(q,rgba).overlap,0);});
+test('eraser returns visible pixel to unresolved',()=>{const p=S.paint(seed(),rgba,.5,.5,.5,'thumb');const q=S.paint(p,rgba,.5,.5,.5,null);assert.equal(q.labels[0],0);});
+test('imported overlap and transparent ownership are detected',()=>{const d=seed();d.labels[0]=3;d.labels[6]=1;const a=S.audit(d,rgba);assert.equal(a.overlap,1);assert.equal(a.outside,1);assert.throws(()=>S.separate(d,rgba));});
+test('complete ownership preserves all visible RGBA exactly',()=>{const d=seed();for(let i=0;i<6;i++)d.labels[i]=1<<i;rgba[3]=127;const a=S.audit(d,rgba);assert.equal(a.complete,true);assert.equal(a.renderReady,false);const layers=S.separate(d,rgba);for(let i=0;i<6;i++){const p=layers[S.PARTS[i]];assert.deepEqual([...p.slice(i*4,i*4+4)],[...rgba.slice(i*4,i*4+4)]);assert.equal([...p].filter((v,j)=>j%4===3&&v>0).length,1);}});
+test('missing digit remains incomplete even with full coverage',()=>{const d=seed();d.labels.fill(1,0,6);assert.equal(S.audit(d,rgba).complete,false);assert.equal(S.audit(d,rgba).missingParts.length,5);});
+test('invalid dimensions, mask values and brush fail closed',()=>{assert.throws(()=>S.seed(45,1,rgba));const d=seed();d.labels[0]=64;assert.throws(()=>S.audit(d,rgba));assert.throws(()=>S.paint(seed(),rgba,1,1,1,'extra'));});
