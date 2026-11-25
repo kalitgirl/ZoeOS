@@ -57,10 +57,11 @@
     }
     const step=Math.min(remaining,segment.duration-segment.time,1/120);
     const time=segment.time+step,t=Math.min(1,time/segment.duration),e=smooth(t);
-    const next=t>=1?[...segment.to]:segment.from.map((v,i)=>v+(segment.to[i]-v)*e);
+    const complete=t>=1-1e-10;
+    const next=complete?[...segment.to]:segment.from.map((v,i)=>Math.max(g.lo[i],Math.min(g.hi[i],v+(segment.to[i]-v)*e)));
     if(!accepted(next)){block('pose_guard');break;}
     angles=next;segment.time=time;remaining-=step;
-    if(t>=1-1e-10){
+    if(complete){
      const nextPhase=phase;segment=null;
      if(nextPhase==='returning'){phase='idle';target=null;reason=null;}
      else if(distance(F.forward(g,angles)[6],target)<=tolerance){phase='holding';holdTime=0;}
