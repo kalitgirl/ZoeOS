@@ -8,4 +8,4 @@ test('final pose clear but transition path obstructed is rejected',()=>{const p=
 test('thin barrier is conservatively detected',()=>assert.equal(verify({...base,obstacles:[{left:130,top:110,width:.01,height:.01}]}).status,'blocked'));
 test('both hands and all pose transitions preserve collision checks',()=>{for(const side of ['L','R'])for(const from of ['relaxed','point','open','grasp'])for(const to of ['relaxed','point','open','grasp'])assert.ok(['ready','blocked'].includes(verify({...base,side,from,to}).status));});
 test('invalid geometry and policy rejected',()=>{assert.throws(()=>verify({...base,side:'X'}));assert.throws(()=>verify({...base,padding:-1}));assert.throws(()=>verify({...base,obstacles:[{left:0,top:0,width:NaN,height:1}]}));});
-test('uncertain clearance fails closed',()=>assert.equal(verify({...base,maxDepth:0,obstacles:[{left:130,top:110,width:1,height:1}]}).reason,'uncertain_clearance'));
+test('uncertain clearance fails closed',()=>assert.equal(verify({...base,maxDepth:0,obstacles:[{left:80,top:70,width:1,height:1}]}).reason,'uncertain_clearance'));
