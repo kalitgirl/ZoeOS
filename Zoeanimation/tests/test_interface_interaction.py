@@ -56,5 +56,13 @@ class InterfaceInteractionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.planner.plan("x",Rect(0,0,10,10),sequence=1,avatar_xy=(0,0),dwell_seconds=0)
 
+    def test_detour_exposes_complete_route(self):
+        p=self.planner.plan("button",Rect(700,350,100,100),
+                            sequence=1,avatar_xy=(100,400),footprint_px=(100,100),
+                            obstacles=((400,200,50,400),))
+        self.assertGreater(len(p.route_xy),2)
+        self.assertEqual(p.route_xy[0],(100,400))
+        self.assertEqual(p.route_xy[-1],p.approach_xy)
+
 if __name__ == '__main__':
     unittest.main()
