@@ -29,6 +29,7 @@ TEST_MODULES = (
     "Zoeanimation.tests.test_gait_styles",
     "Zoeanimation.tests.test_movement_policy",
     "Zoeanimation.tests.test_movement_playback",
+    "Zoeanimation.tests.test_leg_ik",
 )
 
 
