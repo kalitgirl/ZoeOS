@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import threading
 from zoeos_integration import zoespeech_speaker, zoespeech_onnx, zoespeech_prosody, zoespeech_vocabulary
+from zoeos_integration import zoespeech_isolation
 
 VERSION = "0.1.0"
 SAMPLE_RATE = 16000
@@ -31,7 +32,10 @@ def configuration():
         ready = False
     speaker = zoespeech_speaker.configuration()
     ready = ready and (not speaker["enabled"] or speaker["configured"])
-    return {"enabled": True, "configured": bool(ready), "speaker_filter": speaker, "model": model if model in allowed else None,
+    isolation = zoespeech_isolation.configuration(speaker)
+    ready = ready and (not isolation["enabled"] or isolation["configured"])
+    return {"enabled": True, "configured": bool(ready), "speaker_filter": speaker, "target_isolation": isolation,
+            "model": model if model in allowed else None,
             "provider": "zoespeech_local", "language": "en", "version": VERSION,
             "checkpoint": checkpoint, "backend": backend,
             "vocabulary_context_available": zoespeech_vocabulary.available(backend)}
@@ -55,6 +59,7 @@ def transcribe(audio, *, include_prosody=False, vocabulary_context=False, learne
         raise RuntimeError("local_audio_decode_failed") from None
     if not decoded or len(decoded) > MAX_SECONDS * SAMPLE_RATE * 2 or len(decoded) % 2:
         raise RuntimeError("local_audio_duration_invalid")
+    decoded = zoespeech_isolation.isolate(decoded)
     zoespeech_speaker.match(decoded)
     if not _LOCK.acquire(blocking=False):
         raise RuntimeError("local_whisper_busy")
