@@ -35,6 +35,7 @@
       gesture: ['wave', 'point', 'thinking', 'celebrate', 'nod', 'idle'].includes(snapshot.gesture)
         ? snapshot.gesture : 'idle',
       armSwing: clamp(finite(pose.armSwing), -1, 1),
+      ...(snapshot.pointSide==='left'||snapshot.pointSide==='right'?{pointSide:snapshot.pointSide}:{}),
     };
   }
   function poseFromState(state) {
@@ -69,7 +70,10 @@
     }
     const gesture = typeof state.gesture === 'string' ? state.gesture : 'idle';
     if (gesture === 'wave') { out.sr = -38; out.er = -42; }
-    else if (gesture === 'point') { out.sr = -26; out.er = 6; }
+    else if (gesture === 'point') {
+      if (state.pointSide === 'left') {out.sl=26;out.el=-6;}
+      else {out.sr=-26;out.er=6;}
+    }
     else if (gesture === 'celebrate') { out.sl = 35; out.sr = -35; }
     else if (gesture === 'thinking') { out.sr = -10; out.er = -35; }
     const swing = clamp(finite(state.armSwing), -1, 1);
