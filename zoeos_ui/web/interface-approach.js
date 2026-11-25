@@ -20,10 +20,17 @@
   const left=Math.min(...xs)-hw,top=Math.min(a.y,b.y)-h;
   return {left,top,width:Math.max(...xs)+hw-left,height:Math.max(a.y,b.y)+10-top};
  }
+ const good=b=>b&&[b.x,b.y,b.width,b.height].every(Number.isFinite)&&b.width>0&&b.height>0;
+ function travelClear({target,safe,start,destination,project,obstacles=[],gap=12}){
+  if(!valid(target)||!valid(safe)||!point(start)||!point(destination)||typeof project!=='function'||!Array.isArray(obstacles)||obstacles.length>32||!obstacles.every(valid)||!Number.isFinite(gap)||gap<0||!inside(target,safe))return false;
+  const a=project(start),b=project(destination),mid=project({x:(start.x+destination.x)/2,depth:(start.depth+destination.depth)/2});
+  if(![a,b,mid].every(good))return false;
+  const swept=envelope(a,b,mid);
+  return inside(swept,safe)&&![target,...obstacles].some(r=>overlap(swept,r,gap));
+ }
  function plan({target,safe,start,project,unproject,obstacles=[],gap=12}){
   if(!valid(target)||!valid(safe)||!point(start)||typeof project!=='function'||typeof unproject!=='function'||!Array.isArray(obstacles)||obstacles.length>32||!obstacles.every(valid)||!Number.isFinite(gap)||gap<0||!inside(target,safe))return null;
   const body=project(start);
-  const good=b=>b&&[b.x,b.y,b.width,b.height].every(Number.isFinite)&&b.width>0&&b.height>0;
   if(!good(body))return null;
   const cx=target.left+target.width/2,cy=target.top+target.height/2;
   const opts=[];
@@ -43,5 +50,5 @@
   }
   return opts.sort((a,b)=>a.distance-b.distance)[0]||null;
  }
- return Object.freeze({plan,envelope});
+ return Object.freeze({plan,envelope,travelClear});
 });
