@@ -7,6 +7,7 @@ on:
       - 'Zoeanimation/diagnostics/**'
       - 'zoeos_ui/web/zoe-v510-primary.js'
       - 'zoeos_ui/web/zoe-v510-knee-audit.js'
+      - 'zoeos_ui/web/zoe-v510-knee-guard.js'
       - 'Zoeanimation/run_audio_tests.py'
       - '.github/workflows/zoe-audio-tests.yml'
   pull_request:
@@ -16,6 +17,7 @@ on:
       - 'Zoeanimation/diagnostics/**'
       - 'zoeos_ui/web/zoe-v510-primary.js'
       - 'zoeos_ui/web/zoe-v510-knee-audit.js'
+      - 'zoeos_ui/web/zoe-v510-knee-guard.js'
       - 'Zoeanimation/run_audio_tests.py'
       - '.github/workflows/zoe-audio-tests.yml'
   workflow_dispatch:
@@ -34,7 +36,7 @@ jobs:
         with:
           node-version: '22'
       - name: Run knee audit regressions
-        run: node --test Zoeanimation/diagnostics/test_knee_audit.js Zoeanimation/diagnostics/test_live_knee_audit.js
+        run: node --test Zoeanimation/diagnostics/test_knee_audit.js Zoeanimation/diagnostics/test_live_knee_audit.js Zoeanimation/diagnostics/test_knee_guard.js
       - name: Install isolated DSP test dependencies
         run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.11,<2'
       - name: Compile modules
