@@ -53,3 +53,13 @@ Open `/web/hand-surfaces-review.html` on the running development server. The edi
 Seven regression cases passed against the committed source in a JavaScript execution environment, using the committed test callbacks and a small assertion harness. The Node.js suite is registered in CI, but hosted CI and browser rendering have not been verified. The editor does not recover hidden pixels, infer anatomical boundaries, author underlap, produce a skinned rig, or alter the production character. Exported packages always report renderReady=false. No actual digit masks have been painted yet.
 
 Run: `node --test Zoeanimation/diagnostics/test_hand_surfaces.js`.
+
+## Layered finger binding and grip review
+
+The existing `/web/hand-mesh-review.html` workspace now accepts either a single mesh package or `{"schema":"zoe-hand-layered-package-v1","draft":<single hand landmark draft>,"ownership":<one side's visible pixel ownership>,"meshes":<six named mesh objects>}`. Mesh keys are palm, thumb, index, middle, ring and little. Meshes use the existing authored vertices, triangles and signs format. The importer regenerates masked RGBA layers directly from the checksum-verified source rather than trusting externally supplied PNGs.
+
+The layered binder requires complete visible ownership, complete landmarks, consistent explicit bend signs, valid topology and pixel-centre coverage for each surface. It rejects influences from another digit; palm vertices may only use the palm bone. The preview provides starting/ending pose selectors and a smoothstep transition scrubber. Grip and pinch are provisional planar flexion presets, not verified contact or physical grasp. Default time-based interpolation is 350 ms; the review slider is manual. Each deformed part must pass the existing triangle-collapse gate. The drawing order is palm followed by thumb, index, middle, ring and little: it is a fixed review order, not solved occlusion or a guarantee of seamless movement.
+
+Eight synthetic regression callbacks passed when run against the exact committed JavaScript modules using a small assertion harness. The Node test command is registered in CI; hosted CI and live browser rasterisation remain unverified. No complete real hand calibration exists yet. Hidden surfaces, shared-joint underlap, self-intersection, actual thumb opposition/CMC rotation and fingertip contact remain unresolved. The layered package is review-only and renderReady remains false. Production rendering and canonical artwork remain unchanged.
+
+Run: `node --test Zoeanimation/diagnostics/test_hand_surface_rig.js`.
