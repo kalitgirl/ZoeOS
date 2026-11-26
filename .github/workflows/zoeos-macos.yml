@@ -24,6 +24,7 @@ jobs:
       - name: Validate rig host activity adapter
         run: |
           node --check macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js
+          node --check macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-character-state.js
           node --test tests/zoe_rig_host_link.test.cjs
       - name: Verify exact rig asset source
         run: |
@@ -46,3 +47,4 @@ jobs:
           cmp macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_v13.42_Consolidated.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Candidates/Zoe_Rig_v13.42_Consolidated.html
           cmp macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_v13.4_UpperBody.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Candidates/Zoe_Rig_v13.4_UpperBody.html
           cmp macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/ZoeStyles_Review.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Candidates/ZoeStyles_Review.html
+          cmp macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-character-state.js /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/zoe-rig-character-state.js

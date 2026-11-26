@@ -82,7 +82,21 @@
       "unified rig rendering"
     ],
     "styleChanges": "atomic compatible selection with rollback; never change base geometry implicitly",
-    "privacy": "do not bundle personal memories, credentials or private audio into version control"
+    "privacy": "do not bundle personal memories, credentials or private audio into version control",
+    "reviewState": {
+      "adapter": "zoe-rig-character-state.js",
+      "scope": "read-only candidate diagnostics",
+      "fields": [
+        "engine session and clock",
+        "animation owner",
+        "bilateral knees and leg attachment",
+        "body alignment",
+        "upper performance",
+        "hair motion",
+        "approved style identifiers"
+      ],
+      "promotion": "always false until visual and native release gates are implemented"
+    }
   },
   "validation": {
     "status": "pending implementation and end-to-end validation",

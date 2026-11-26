@@ -76,6 +76,12 @@
         "priorStylePackageOriginalPartsMatched": 16,
         "status": "isolated latest snapshot; browser startup checked on preceding v0.3 archive, not latest snapshot"
       }
+    },
+    "stateAdapter": {
+      "path": "zoe-rig-character-state.js",
+      "scope": "review-only read-only snapshot",
+      "status": "implemented; no cross-branch render merge",
+      "checks": 5
     }
   }
 }

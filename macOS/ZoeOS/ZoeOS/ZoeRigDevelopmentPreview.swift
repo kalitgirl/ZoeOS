@@ -116,6 +116,11 @@ private struct LocalRigWebView: NSViewRepresentable {
             configuration.userContentController.addUserScript(WKUserScript(source: script,
                 injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         }
+        if reviewOnly, let stateURL = Bundle.main.url(forResource: "zoe-rig-character-state", withExtension: "js", subdirectory: "ZoeRig"),
+           let script = try? String(contentsOf: stateURL, encoding: .utf8) {
+            configuration.userContentController.addUserScript(WKUserScript(source: script,
+                injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.loadFileURL(url, allowingReadAccessTo: url)

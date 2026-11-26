@@ -27,6 +27,10 @@
       "path": "Candidates/ZoeStyles_Review.html",
       "role": "isolated latest style preview snapshot; no native style persistence",
       "sha256": "bbf850ff2ebac888270c585184dd8bb4e931ffe1b165564f3ddb8c691b6d2a4a"
+    },
+    {
+      "path": "zoe-rig-character-state.js",
+      "role": "read-only review reconciliation and animation ownership diagnostics"
     }
   ],
   "voice": {
@@ -39,7 +43,7 @@
   "promotion": {
     "candidateFullBody": "13.42.00",
     "candidateHands": "12.95",
-    "status": "v13.42 consolidated, v13.4 upper-body and latest ZoeStyles snapshot bundled for isolated review. v13.47 body candidate remains unbundled; cross-branch integration and native validation pending.",
+    "status": "Review candidates bundled; unified diagnostic state adapter added. Cross-branch renderer and visual promotion pending.",
     "required": [
       "whole-body artwork continuity",
       "bilateral knee and foot orientation",

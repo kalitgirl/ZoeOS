@@ -184,7 +184,7 @@ test('canonical ZoeRig package retains original artwork and host adapter', () =>
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
   assert.equal(manifest.schemaVersion, 1);
   assert.equal(manifest.releaseStatus, 'development');
-  assert.deepEqual(manifest.assets.map(a => a.path).sort(), ['Candidates/ZoeStyles_Review.html', 'Candidates/Zoe_Rig_v13.42_Consolidated.html', 'Candidates/Zoe_Rig_v13.4_UpperBody.html', 'Zoe_Rig_v12.93.html', 'zoe-rig-host-link.js']);
+  assert.deepEqual(manifest.assets.map(a => a.path).sort(), ['Candidates/ZoeStyles_Review.html', 'Candidates/Zoe_Rig_v13.42_Consolidated.html', 'Candidates/Zoe_Rig_v13.4_UpperBody.html', 'Zoe_Rig_v12.93.html', 'zoe-rig-character-state.js', 'zoe-rig-host-link.js']);
   for (const asset of manifest.assets) {
     const bytes = fs.readFileSync(path.join(root, asset.path));
     assert.ok(bytes.length > 0);
@@ -214,4 +214,38 @@ test('overlay canvas dimensions are reused rather than reallocating on each fram
     getContext:()=>({clearRect(){},drawImage(){},getImageData:()=>({data:[0,0,0,255]})}),toDataURL:()=> 'data:image/png;base64,YQ=='};
   const layer={width:700,height:600};
   assert.equal(overlayFrame(layer,layer,c),'YQ==');assert.equal(overlayFrame(layer,layer,c),'YQ==');assert.equal(writes,0);
+});
+
+const {snapshot:characterSnapshot,reviewGate}=require('../macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-character-state.js');
+function characterFixture(){
+  return {ZoeCharacterEngine:{status:()=>({version:'13.47.00',session:2,active:true,animation:{time:2},memory:{private:'never export'}})},
+    ZoeKneeAnatomy:{status:()=>({L:{valid:true,turn:-10},R:{valid:true,turn:-20}})},
+    ZoeLegGeometry:{status:()=>({legs:{L:{rigidAttachmentError:.01,clamped:false},R:{rigidAttachmentError:.02,clamped:false}}})},
+    ZoeHandOrientation:{status:()=>({})},ZoeLiveAlignment:{status:()=>({active:true,ready:true})},
+    ZoeSecondaryMotion:{status:()=>({enabled:true})},ZoeStyles:{status:()=>({hair:'original',makeup:'original',haircut:'lilac_layered_waves'})},
+    ZoeUpperPerformance:{status:()=>({playing:false})},ZoeCharacterDynamics:{status:()=>({owner:'ground-rest'})},
+    document:{getElementById:()=>({checked:true})}};
+}
+test('unified review snapshot is bounded and never includes memory records',()=>{
+  const s=characterSnapshot(characterFixture());
+  assert.equal(s.rigVersion,'13.47.00');assert.equal(s.clock,2);
+  assert.equal(s.style.haircut,'lilac_layered_waves');assert.equal(JSON.stringify(s).includes('never export'),false);
+  assert.equal(reviewGate(s).status,'diagnostics-present');assert.equal(reviewGate(s).promotionReady,false);
+});
+test('missing interfaces and invalid knee diagnostics block review readiness',()=>{
+  const a=characterFixture();delete a.ZoeStyles;a.ZoeKneeAnatomy.status=()=>({L:{valid:false,turn:10}});
+  const s=characterSnapshot(a);assert.equal(s.knees.R.valid,null);assert.equal(s.capabilities.styles,false);
+  assert.equal(reviewGate(s).status,'blocked');
+});
+test('upper-body preview cannot compete with the unified engine',()=>{
+  const a=characterFixture();a.ZoeUpperPerformance.status=()=>({playing:true});
+  assert.equal(characterSnapshot(a).conflict,true);assert.equal(reviewGate(characterSnapshot(a)).status,'blocked');
+});
+test('failed provider is reported without copying exception or private payload',()=>{
+  const a=characterFixture();a.ZoeStyles.status=()=>{throw Error('private secret')};
+  const s=characterSnapshot(a);assert.deepEqual(s.errors,['styles']);assert.equal(JSON.stringify(s).includes('private secret'),false);
+});
+test('missing IK and inactive alignment block diagnostics readiness',()=>{
+  const a=characterFixture();a.document.getElementById=()=>({checked:false});a.ZoeLiveAlignment.status=()=>({ready:true,active:false});
+  assert.equal(reviewGate(characterSnapshot(a)).status,'blocked');
 });
