@@ -5,26 +5,28 @@ import WebKit
 struct ZoeRigDevelopmentPreview: View {
     @ObservedObject var link: ZoeRigLiveLink
     @State private var surfacePanel = "text"
-    @State private var candidateReview = false
+    @State private var rigReview = "baseline"
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Zoe Rig Lab · v12.93")
                 .font(.headline)
                 .padding(10)
-            Picker("Rig revision", selection: $candidateReview) {
-                Text("v12.93 live baseline").tag(false)
-                Text("v13.42 candidate review").tag(true)
+            Picker("Rig revision", selection: $rigReview) {
+                Text("v12.93 live baseline").tag("baseline")
+                Text("v13.42 consolidated").tag("Zoe_Rig_v13.42_Consolidated")
+                Text("v13.4 upper-body performance").tag("Zoe_Rig_v13.4_UpperBody")
+                Text("ZoeStyles snapshot").tag("ZoeStyles_Review")
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.menu)
             .disabled(link.enabled || link.surfaceBusy)
             .padding(.horizontal, 10)
-            if candidateReview {
+            if rigReview != "baseline" {
                 Text("Standalone candidate review only. Native activity, overlay and surface controls are disconnected.")
                     .font(.caption)
                     .padding(10)
-                if let url = Bundle.main.url(forResource: "Zoe_Rig_v13.42_Consolidated", withExtension: "html", subdirectory: "ZoeRig/Candidates") {
+                if let url = Bundle.main.url(forResource: rigReview, withExtension: "html", subdirectory: "ZoeRig/Candidates") {
                     LocalRigWebView(url: url, link: link, reviewOnly: true)
-                        .id("candidate-13.42")
+                        .id(rigReview)
                 } else {
                     Text("Candidate resource missing.").padding()
                 }

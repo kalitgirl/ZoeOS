@@ -17,6 +17,16 @@
       "path": "Candidates/Zoe_Rig_v13.42_Consolidated.html",
       "role": "standalone development review; not the active native rig",
       "sha256": "8770c5db16e29797813b7ec76ec1508455a0bb7aa9c053f18b9fe6340ed11c2b"
+    },
+    {
+      "path": "Candidates/Zoe_Rig_v13.4_UpperBody.html",
+      "role": "isolated upper-body animation review",
+      "sha256": "991cf9776062816d12e234672f894bcf45ad1a48d004782f8567d6b821d8a61b"
+    },
+    {
+      "path": "Candidates/ZoeStyles_Review.html",
+      "role": "isolated latest style preview snapshot; no native style persistence",
+      "sha256": "bbf850ff2ebac888270c585184dd8bb4e931ffe1b165564f3ddb8c691b6d2a4a"
     }
   ],
   "voice": {
@@ -29,7 +39,7 @@
   "promotion": {
     "candidateFullBody": "13.42.00",
     "candidateHands": "12.95",
-    "status": "v13.42 consolidated candidate bundled for isolated review; v12.93 remains active. Newer full-body and hand-arm branches not reconciled.",
+    "status": "v13.42 consolidated, v13.4 upper-body and latest ZoeStyles snapshot bundled for isolated review. v13.47 body candidate remains unbundled; cross-branch integration and native validation pending.",
     "required": [
       "whole-body artwork continuity",
       "bilateral knee and foot orientation",

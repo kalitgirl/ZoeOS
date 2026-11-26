@@ -184,7 +184,7 @@ test('canonical ZoeRig package retains original artwork and host adapter', () =>
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
   assert.equal(manifest.schemaVersion, 1);
   assert.equal(manifest.releaseStatus, 'development');
-  assert.deepEqual(manifest.assets.map(a => a.path).sort(), ['Candidates/Zoe_Rig_v13.42_Consolidated.html', 'Zoe_Rig_v12.93.html', 'zoe-rig-host-link.js']);
+  assert.deepEqual(manifest.assets.map(a => a.path).sort(), ['Candidates/ZoeStyles_Review.html', 'Candidates/Zoe_Rig_v13.42_Consolidated.html', 'Candidates/Zoe_Rig_v13.4_UpperBody.html', 'Zoe_Rig_v12.93.html', 'zoe-rig-host-link.js']);
   for (const asset of manifest.assets) {
     const bytes = fs.readFileSync(path.join(root, asset.path));
     assert.ok(bytes.length > 0);
