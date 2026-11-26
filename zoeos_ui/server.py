@@ -1020,12 +1020,13 @@ def main(argv=None):
         pass
     finally:
         stopping.set()
-        ANIMATION_BACKEND.close()
-        EVOLUTION_CI.close()
-        httpd.server_close()
-        voice_studio.close()
-        if previous_sigterm is not None:
-            signal.signal(signal.SIGTERM, previous_sigterm)
+        from zoeos_integration.research_asr_shutdown import shutdown_application
+        try:
+            shutdown_application(RUNTIME, ANIMATION_BACKEND.close, EVOLUTION_CI.close,
+                                 httpd.server_close, voice_studio.close)
+        finally:
+            if previous_sigterm is not None:
+                signal.signal(signal.SIGTERM, previous_sigterm)
 
 
 if __name__ == "__main__":
