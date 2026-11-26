@@ -14,6 +14,40 @@
     if (![x,depth].every(v=>Number.isFinite(v)&&v>=0&&v<=1)) return null;
     return {id:m.id,gait:gaits[m.gait],x:85+530*x,y:550-220*depth};
   }
+  // Native controls are explicit owner actions, not inferred from compact presence.
+  function createSurfaceController(api) {
+    const deny = reason=>({accepted:false,reason});
+    const accepted = reason=>({accepted:true,reason});
+    return function command(action,panel=null) {
+      if (!['climb','jump','sit','stand','dismount','settle'].includes(action)) return deny('Unknown action');
+      if (api.engine.status().active) return deny('Disable live mirror and stop unified engine first');
+      const s=api.surface.status(), e=api.environment.status(), w=api.walking.status(), d=api.dynamics.status();
+      if (!s || !e || !w || !d) return deny('Surface controller unavailable');
+      if (action==='settle') {
+        if (w.walking) return api.dynamics.settleStop() ? accepted('Finishing current step pair') : deny('No settled stop accepted');
+        return deny('No elevated walk to settle');
+      }
+      if (!e.enabled || e.paused || e.moving || s.pending || s.transition || w.walking || d.busy)
+        return deny('Wait for a settled pose and enable scene');
+      if (api.whole.status().action) return deny('Interface contact owns the pose');
+      const knees=api.knees.status();
+      if (knees?.L?.valid!==true || knees?.R?.valid!==true || !api.footIK())
+        return deny('Bilateral knee and foot IK checks required');
+      if (action==='climb'||action==='jump') {
+        if (!['text','button'].includes(panel)) return deny('Unknown panel');
+        if (s.surface===panel) return deny('Already on this panel');
+        if (s.seat>.001) return deny('Stand before transferring');
+        if (s.surface && action==='climb') return deny('Climb requires ground position');
+        return api.surface.mount(panel,action)===true ? accepted('Surface transfer requested') : deny('No safe surface route');
+      }
+      if (!s.surface) return deny('No elevated surface');
+      if (action==='dismount') {
+        if (s.seat>.001) return deny('Stand before dismounting');
+        return api.surface.dismount()===true ? accepted('Dismount requested') : deny('Dismount rejected');
+      }
+      return api.surface.posture(action)===true ? accepted('Posture transition requested') : deny('Posture rejected');
+    };
+  }
   function create(engine, cognitive, controls = null) {
     let owned = null, previous = null, blocked = false, voiceOwned = false;
     let travel = null, seen = null;
@@ -93,8 +127,11 @@
     }
     return Object.freeze({begin,apply,stop});
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = {create,movementTarget};
-  else if (root.ZoeCharacterEngine && root.ZoeCognitiveBehaviour)
+  if (typeof module !== 'undefined' && module.exports) module.exports = {create,movementTarget,createSurfaceController};
+  else if (root.ZoeCharacterEngine && root.ZoeCognitiveBehaviour) {
+    root.ZoeRigSurfaceCommand = createSurfaceController({engine:root.ZoeCharacterEngine,surface:root.ZoeSurface,
+      environment:root.ZoeEnvironment,walking:root.ZoeSurfaceWalking,dynamics:root.ZoeCharacterDynamics,
+      whole:root.ZoeWholeBody,knees:root.ZoeKneeAnatomy,footIK:()=>!!document.getElementById('sceneFootIK')?.checked});
     root.ZoeRigHostLink = create(root.ZoeCharacterEngine, root.ZoeCognitiveBehaviour, {
       safe() {
         const k = root.ZoeKneeAnatomy?.status(), s = root.ZoeSurface?.status();
@@ -113,4 +150,5 @@
         if (control && change && control.value===change.applied) control.value=change.before;
       }
     });
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

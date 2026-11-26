@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {create,movementTarget} = require('../macOS/ZoeOS/ZoeOS/zoe-rig-host-link.js');
+const {create,movementTarget,createSurfaceController} = require('../macOS/ZoeOS/ZoeOS/zoe-rig-host-link.js');
 function harness() {
   let state={active:false,session:0,lastSequence:-1}, sent=[], contexts=[], stops=0;
   const engine={status:()=>({...state}),start(){state={active:true,session:state.session+1,lastSequence:-1};return this.status();},
@@ -87,4 +87,33 @@ test('rejected routes are not retried on every poll',()=>{
 test('manual route replacement is not stopped by host arrival',()=>{
   const h=travelHarness();h.link.apply(journey);h.state.scene={moving:true,path:[{x:150,y:500}]};
   h.link.apply({...journey,motion:null});assert.equal(h.sent.some(e=>e.type==='stopMovement'),false);
+});
+
+function surfaceHarness(){
+  const calls=[],s={surface:null,seat:0},e={enabled:true,moving:false,paused:false},w={walking:false},d={busy:false},k={L:{valid:true},R:{valid:true}};
+  let active=false,ik=true,contact=false;
+  const command=createSurfaceController({engine:{status:()=>({active})},surface:{status:()=>s,mount:(p,a)=>(calls.push([a,p]),true),posture:a=>(calls.push([a]),true),dismount:()=>(calls.push(['dismount']),true)},
+    environment:{status:()=>e},walking:{status:()=>w},dynamics:{status:()=>d,settleStop:()=>(calls.push(['settle']),true)},whole:{status:()=>({action:contact})},knees:{status:()=>k},footIK:()=>ik});
+  return {command,calls,s,e,w,d,k,setActive:v=>active=v,setIK:v=>ik=v,setContact:v=>contact=v};
+}
+test('manual surface actions require an explicit valid panel and settled scene',()=>{
+  const h=surfaceHarness();assert.equal(h.command('climb','invalid').accepted,false);h.e.moving=true;
+  assert.equal(h.command('climb','text').accepted,false);h.e.moving=false;
+  assert.equal(h.command('climb','text').accepted,true);assert.deepEqual(h.calls,[['climb','text']]);
+});
+test('seat and stand require a perch; transfers require standing',()=>{
+  const h=surfaceHarness();assert.equal(h.command('sit').accepted,false);h.s.surface='text';assert.equal(h.command('sit').accepted,true);
+  h.s.seat=1;assert.equal(h.command('jump','button').accepted,false);assert.equal(h.command('dismount').accepted,false);
+  assert.equal(h.command('stand').accepted,true);h.s.seat=0;assert.equal(h.command('jump','button').accepted,true);
+  assert.equal(h.command('dismount').accepted,true);
+});
+test('no surface action with active unified engine, bad knees, disabled IK or contact',()=>{
+  const h=surfaceHarness();h.setActive(true);assert.equal(h.command('climb','text').accepted,false);h.setActive(false);
+  h.k.L.valid=false;assert.equal(h.command('jump','button').accepted,false);h.k.L.valid=true;
+  h.setIK(false);assert.equal(h.command('climb','text').accepted,false);h.setIK(true);h.setContact(true);
+  assert.equal(h.command('climb','text').accepted,false);assert.deepEqual(h.calls,[]);
+});
+test('settled stop is delegated only during elevated walking',()=>{
+  const h=surfaceHarness();assert.equal(h.command('settle').accepted,false);h.w.walking=true;h.d.busy=true;
+  assert.equal(h.command('settle').accepted,true);assert.deepEqual(h.calls,[['settle']]);
 });

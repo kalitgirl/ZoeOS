@@ -5,6 +5,9 @@ import WebKit
 /// Mirrors only bounded animation state between two local views while the owner opts in.
 final class ZoeRigLiveLink: ObservableObject {
     @Published private(set) var enabled = false
+    @Published private(set) var surfaceStatus = "Enable the scene in Rig Lab before using surface controls."
+    @Published private(set) var surfaceBusy = false
+    private var surfaceGeneration = 0
     private weak var source: WKWebView?
     private weak var target: WKWebView?
     private var sourceOrigin: URL?
@@ -26,14 +29,36 @@ final class ZoeRigLiveLink: ObservableObject {
         }
     }
 
+    func surfaceCommand(_ action: String, panel: String = "text") {
+        guard !enabled, !surfaceBusy, let target = target else { return }
+        guard ["climb", "jump", "sit", "stand", "dismount", "settle"].contains(action),
+              ["text", "button"].contains(panel) else { return }
+        surfaceBusy = true
+        surfaceGeneration += 1
+        let ticket = surfaceGeneration
+        target.callAsyncJavaScript("return window.ZoeRigSurfaceCommand?.(action,panel) ?? {accepted:false,reason:'Controller unavailable'}",
+            arguments: ["action": action, "panel": panel], in: nil, in: .page) { [weak self, weak target] result in
+                guard let self = self, self.surfaceGeneration == ticket, self.target === target else { return }
+                self.surfaceBusy = false
+                switch result {
+                case .success(let value):
+                    self.surfaceStatus = (value as? [String: Any])?["reason"] as? String ?? "No controller response"
+                case .failure:
+                    self.surfaceStatus = "Surface request failed"
+                }
+            }
+    }
+
     func detachTarget(_ view: WKWebView) {
         guard target === view else { return }
         setEnabled(false)
+        surfaceGeneration += 1
+        surfaceBusy = false
         target = nil
     }
 
     func setEnabled(_ value: Bool) {
-        guard enabled != value else { return }
+        guard enabled != value, !surfaceBusy else { return }
         generation += 1
         busy = false
         enabled = value

@@ -4,6 +4,7 @@ import WebKit
 /// Development-only, bundled source rig. The production avatar remains unchanged.
 struct ZoeRigDevelopmentPreview: View {
     @ObservedObject var link: ZoeRigLiveLink
+    @State private var surfacePanel = "text"
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Zoe Rig Lab · v12.93")
@@ -12,6 +13,27 @@ struct ZoeRigDevelopmentPreview: View {
             Toggle("Mirror live ZoeOS activity (experimental)", isOn: Binding(
                 get: { link.enabled }, set: { link.setEnabled($0) }))
                 .padding(.horizontal, 10)
+                .disabled(link.surfaceBusy)
+            VStack(alignment: .leading, spacing: 6) {
+                Picker("Review surface", selection: $surfacePanel) {
+                    Text("Text panel").tag("text")
+                    Text("Button panel").tag("button")
+                }
+                HStack {
+                    Button("Climb") { link.surfaceCommand("climb", panel: surfacePanel) }
+                    Button("Jump") { link.surfaceCommand("jump", panel: surfacePanel) }
+                    Button("Sit") { link.surfaceCommand("sit") }
+                    Button("Stand") { link.surfaceCommand("stand") }
+                }
+                HStack {
+                    Button("Dismount") { link.surfaceCommand("dismount") }
+                    Button("Settle steps") { link.surfaceCommand("settle") }
+                }
+                Text(link.enabled ? "Disable live mirror for manual surface controls." : link.surfaceStatus)
+                    .font(.caption)
+            }
+            .disabled(link.enabled || link.surfaceBusy)
+            .padding(10)
             if let url = Bundle.main.url(forResource: "Zoe_Rig_v12.93", withExtension: "html") {
                 LocalRigWebView(url: url, link: link)
             } else {
