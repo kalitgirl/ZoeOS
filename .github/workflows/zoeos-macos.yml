@@ -18,5 +18,11 @@ jobs:
         run: |
           swiftc macOS/ZoeOS/ZoeOS/NativeBackendProtocol.swift tests/native_bootstrap.swift -o /tmp/zoe-bootstrap-tests
           /tmp/zoe-bootstrap-tests
+      - name: Verify exact rig asset source
+        run: |
+          echo "56b93e3a1a8124b69f0de50a6220b093da09461c651d797ae35f8b4043b79a30  macOS/ZoeOS/ZoeOS/Zoe_Rig_v12.93.html" | shasum -a 256 -c -
       - name: Build native shell without signing
         run: xcodebuild -project macOS/ZoeOS/ZoeOS.xcodeproj -scheme ZoeOS -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/ZoeOSDerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Verify rig resource in built application
+        run: |
+          cmp macOS/ZoeOS/ZoeOS/Zoe_Rig_v12.93.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/Zoe_Rig_v12.93.html

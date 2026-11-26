@@ -4,8 +4,10 @@ import AppKit
 struct ContentView: View {
     @EnvironmentObject private var backend: BackendManager
     @State private var showZoePreview = false
+    @State private var showRigDevelopment = false
 
     var body: some View {
+        HStack(spacing: 0) {
         ZStack(alignment: .topTrailing) {
             if let url = backend.webURL {
                 ZoeWebView(url: url)
@@ -23,9 +25,18 @@ struct ContentView: View {
             .background(.ultraThinMaterial, in: Capsule())
             .padding(14)
         }
+            if showRigDevelopment {
+                Divider()
+                ZoeRigDevelopmentPreview()
+                    .frame(minWidth: 380, idealWidth: 520, maxWidth: 650)
+            }
+        }
         .toolbar {
             ToolbarItemGroup {
                 Button("Preview Zoe") { showZoePreview = true }
+                Button(showRigDevelopment ? "Hide Rig Lab" : "Rig Lab v12.93") {
+                    showRigDevelopment.toggle()
+                }
                 Button("Restart ZoeOS") { Task { await backend.restart() } }
                 Button("Open in Browser") {
                     if let url = backend.webURL { NSWorkspace.shared.open(url) }
