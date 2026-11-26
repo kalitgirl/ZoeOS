@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {create} = require('../macOS/ZoeOS/ZoeOS/zoe-rig-host-link.js');
+const {create,movementTarget} = require('../macOS/ZoeOS/ZoeOS/zoe-rig-host-link.js');
 function harness() {
   let state={active:false,session:0,lastSequence:-1}, sent=[], contexts=[], stops=0;
   const engine={status:()=>({...state}),start(){state={active:true,session:state.session+1,lastSequence:-1};return this.status();},
@@ -49,4 +49,42 @@ test('timed visemes start, update and stop an owned stream',()=>{
 test('invalid shape does not start a stream',()=>{
   const h=harness();h.link.apply({...packet,context:'speaking',visemeSource:'timed-cues',viseme:'invalid'});
   assert.equal(h.sent.some(e=>e.type==='voiceStart'),false);
+});
+
+test('room targets map into bounded rig coordinates and reject invalid inputs',()=>{
+  assert.deepEqual(movementTarget({status:'traveling',id:2,gait:'run',target:{x:0,depth:1}}),{id:2,gait:'run',x:85,y:330});
+  assert.equal(movementTarget({status:'traveling',id:2,gait:'jump',target:{x:.5,depth:.5}}),null);
+  assert.equal(movementTarget({status:'traveling',id:2,gait:'walk',target:{x:2,depth:.5}}),null);
+});
+function travelHarness() {
+  let state={active:false,session:0,lastSequence:-1,scene:{moving:false}},sent=[],restored=[],safe=true,accept=true;
+  const engine={status:()=>({...state}),start(){state.active=true;state.session++;return this.status();},stop(){state.active=false;state.scene={moving:false};},
+    dispatch(e){state.lastSequence=e.sequence;sent.push(e);
+      if(e.type==='move'){if(accept)state.scene={moving:true,path:[{x:e.x,y:e.y}]};return {result:accept};}
+      if(e.type==='stopMovement')state.scene={moving:false};return {result:true};}};
+  const link=create(engine,{setContext(){},focus(){}},{safe:()=>safe,prepare:()=> 'walk',restore:c=>restored.push(c)});
+  return {link,sent,restored,state,setSafe:v=>safe=v,setAccept:v=>accept=v};
+}
+const journey={...packet,context:'idle',gesture:'idle',motion:{status:'traveling',id:1,gait:'skip',target:{x:.5,depth:.5}}};
+test('one source journey triggers one target route, then stops on arrival',()=>{
+  const h=travelHarness();h.link.apply(journey);h.link.apply(journey);
+  assert.equal(h.sent.filter(e=>e.type==='move').length,1);
+  h.link.apply({...journey,motion:null});
+  assert.equal(h.sent.filter(e=>e.type==='stopMovement').length,1);
+  assert.deepEqual(h.restored,[{before:'walk',applied:'skip'}]);
+});
+test('invalid knee or contact gate prevents movement and cancels an owned route',()=>{
+  const h=travelHarness();h.setSafe(false);h.link.apply(journey);
+  assert.equal(h.sent.some(e=>e.type==='move'),false);
+  h.setSafe(true);h.link.apply(journey);h.setSafe(false);h.link.apply(journey);
+  assert.equal(h.sent.filter(e=>e.type==='stopMovement').length,1);
+});
+test('rejected routes are not retried on every poll',()=>{
+  const h=travelHarness();h.setAccept(false);h.link.apply(journey);h.link.apply(journey);
+  assert.equal(h.sent.filter(e=>e.type==='move').length,1);
+  assert.equal(h.restored.length,1);
+});
+test('manual route replacement is not stopped by host arrival',()=>{
+  const h=travelHarness();h.link.apply(journey);h.state.scene={moving:true,path:[{x:150,y:500}]};
+  h.link.apply({...journey,motion:null});assert.equal(h.sent.some(e=>e.type==='stopMovement'),false);
 });

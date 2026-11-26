@@ -73,7 +73,10 @@ final class ZoeRigLiveLink: ObservableObject {
             mic?.classList.contains('listening') || s.gesture === 'listen' ? 'listening' :
             s.gesture === 'thinking' ? 'thinking' : 'idle';
           const mouth = window.ZoeVoiceOutput?.animationSnapshot?.();
-          return {ready:true, faceViewer:s.faceViewer === true,
+          const m = s.motion;
+          const motion = s.presence?.mode === 'room' && m?.status === 'traveling' && m.target
+            ? {status:'traveling', id:m.id, gait:m.gait, target:{x:m.target.x,depth:m.target.depth}} : null;
+          return {ready:true, faceViewer:s.faceViewer === true, motion,
             viseme:typeof mouth?.viseme === 'string' ? mouth.viseme : null,
             visemeSource:mouth?.source === 'timed-cues' ? 'timed-cues' : null,
             paused:!!(s.paused || s.suspended || document.hidden),

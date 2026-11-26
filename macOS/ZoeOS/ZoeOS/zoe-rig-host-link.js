@@ -6,10 +6,21 @@
   const gestures = Object.freeze({wave:'wave', point:'point', explain:'explain'});
   const contexts = ['idle','listening','thinking','speaking'];
   const visemes = new Set(['REST','MBP','FV','TH','TD','KG','CH','SZ','N','R','L','A','E','I','O','U']);
-  function create(engine, cognitive) {
+  const gaits = Object.freeze({walk:'walk',stroll:'walk',brisk:'walk',run:'run',tiptoe:'tiptoe',skip:'skip'});
+  function movementTarget(m) {
+    if (!m || m.status !== 'traveling' || !Number.isSafeInteger(m.id) || m.id < 0 ||
+        !Object.hasOwn(gaits,m.gait) || !m.target) return null;
+    const {x,depth} = m.target;
+    if (![x,depth].every(v=>Number.isFinite(v)&&v>=0&&v<=1)) return null;
+    return {id:m.id,gait:gaits[m.gait],x:85+530*x,y:550-220*depth};
+  }
+  function create(engine, cognitive, controls = null) {
     let owned = null, previous = null, blocked = false, voiceOwned = false;
+    let travel = null, seen = null;
+    function releaseTravel() { if (travel) controls?.restore(travel.gait); travel = null; }
     function stop() {
       if (owned !== null && engine.status().active && engine.status().session === owned) engine.stop();
+      releaseTravel(); seen = null;
       owned = null; previous = null; voiceOwned = false;
     }
     function begin() { stop(); blocked = false; }
@@ -19,7 +30,7 @@
       }
       if (blocked || !contexts.includes(packet.context)) return false;
       if (owned !== null && (!engine.status().active || engine.status().session !== owned)) {
-        owned = null; previous = null; voiceOwned = false; blocked = true; return false;
+        releaseTravel(); owned = null; previous = null; voiceOwned = false; blocked = true; return false;
       }
       if (owned === null) {
         if (engine.status().active) { blocked = true; return false; }
@@ -54,12 +65,52 @@
         voiceOwned = false;
         cognitive.setContext(packet.context);
       }
+      if (controls) {
+        const target = movementTarget(packet.motion);
+        const scene = engine.status().scene;
+        // Only stop a route if its endpoint still matches our accepted request.
+        const end = scene?.path?.at(-1);
+        const ours = travel && scene?.moving && end &&
+          Math.hypot(end.x-travel.x,end.y-travel.y)<.01;
+        if (travel && !ours) releaseTravel();
+        const safe = controls.safe() && packet.context==='idle' && !focus;
+        if (travel && (!safe || !target || target.id!==travel.id)) {
+          if (ours) dispatch('stopMovement',{});
+          releaseTravel();
+        }
+        if (safe && target && target.id!==seen && !engine.status().scene?.moving && !travel) {
+          seen = target.id; // one attempt per source journey, including rejected routes
+          const previousGait = controls.prepare(target.gait);
+          if (previousGait !== null) {
+            const r = dispatch('move',{x:target.x,y:target.y});
+            if (r?.result === true) travel = {...target,gait:{before:previousGait,applied:target.gait}};
+            else controls.restore({before:previousGait,applied:target.gait});
+          }
+        }
+      }
       previous = {context:packet.context, emotion, gesture, focus};
       return true;
     }
     return Object.freeze({begin,apply,stop});
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = {create};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {create,movementTarget};
   else if (root.ZoeCharacterEngine && root.ZoeCognitiveBehaviour)
-    root.ZoeRigHostLink = create(root.ZoeCharacterEngine, root.ZoeCognitiveBehaviour);
+    root.ZoeRigHostLink = create(root.ZoeCharacterEngine, root.ZoeCognitiveBehaviour, {
+      safe() {
+        const k = root.ZoeKneeAnatomy?.status(), s = root.ZoeSurface?.status();
+        return !!document.getElementById('sceneFootIK')?.checked &&
+          !!k && k.L?.valid === true && k.R?.valid === true &&
+          !!s && !s.surface && !s.pending && !s.transition &&
+          !root.ZoeEnvironment?.status()?.paused && !root.ZoeWholeBody?.status()?.action;
+      },
+      prepare(gait) {
+        const control = document.getElementById('surfaceGait');
+        if (!control || ![...control.options].some(o=>o.value===gait)) return null;
+        const before=control.value; control.value=gait; return before;
+      },
+      restore(change) {
+        const control=document.getElementById('surfaceGait');
+        if (control && change && control.value===change.applied) control.value=change.before;
+      }
+    });
 })(typeof window !== 'undefined' ? window : globalThis);
