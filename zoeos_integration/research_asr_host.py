@@ -17,7 +17,8 @@ class ResearchHost:
         if owner_authorized is not True:
             return None
         with runtime._lock:
-            if (runtime.conversation_turn.state is not State.IDLE
+            if (getattr(runtime, '_research_asr_shutdown', False)
+                    or runtime.conversation_turn.state is not State.IDLE
                     or getattr(runtime, '_research_asr_host', None) is not None
                     or getattr(runtime, '_research_asr_handoff', None) is not None):
                 return None
