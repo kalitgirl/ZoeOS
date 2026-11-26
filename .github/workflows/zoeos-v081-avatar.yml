@@ -110,6 +110,7 @@ jobs:
           python -m pip install -r character/live2d/requirements-authoring.txt
           python -m unittest discover -s tests -p 'test_live2d_authoring.py' -v
           python -m unittest discover -s tests -p 'test_live2d_core.py' -v
+          python -m unittest discover -s tests -p 'test_facial_cleanup_assets.py' -v
           node --test tests/avatar_rig_loading.test.cjs tests/avatar_rig_lifecycle.test.cjs
 
       - name: Check truthful dashboard markup

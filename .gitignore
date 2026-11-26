@@ -3,3 +3,4 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+character/source_art/zoe-v510/restored/

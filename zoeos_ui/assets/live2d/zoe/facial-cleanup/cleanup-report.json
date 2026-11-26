@@ -1,0 +1,998 @@
+{
+  "schema_version": 1,
+  "status": "cleaned_facial_source_layers_pending_alignment_and_keyforms",
+  "source_commit": "b4644ed96ca5f5108f1d68702681625a519caf50",
+  "source_images": 29,
+  "scope": "Only the existing isolated facial JPEGs. No body artwork, pose artwork or compiled model changed.",
+  "method": "Programmed exterior matting with enclosed-white protection and smooth-color regularization of translucent JPEG edges. Interior RGB, canvas and feature positions are preserved; edge error is quantified.",
+  "limitations": [
+    "JPEG exterior alpha is estimated rather than an original alpha channel.",
+    "A source already clipped by its canvas remains clipped.",
+    "Closed-flat-eyelid variant A retains its connected bottom strip pending explicit contour authoring.",
+    "Variants have not been registered to a common model and do not author blink or speech keyforms."
+  ],
+  "files": [
+    {
+      "id": "zoeos-facial-eye-open-skin-patch-variant-a",
+      "source": "originals/zoeos-facial-eye-open-skin-patch-variant-a.jpg",
+      "source_sha256": "999f62619f9f2ca9f3b626f7de59a368d1030615527e56a12fb35d04c7b40824",
+      "output": "cleaned/zoeos-facial-eye-open-skin-patch-variant-a.png",
+      "output_sha256": "a6ebd9bb41a4fb7cd18455dd1b53e824400debb2d0d558f586ce918be63231a0",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 576491,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 4,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.0169373337793801,
+        "edge_rgb_regularized_pixels": 59379,
+        "antialiased_edge_pixels": 112997,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          281,
+          36,
+          1193,
+          849
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-eye-open-skin-patch-variant-b",
+      "source": "originals/zoeos-facial-eye-open-skin-patch-variant-b.jpg",
+      "source_sha256": "ccdb8ca9c23e9a71068f768ad8d1cc8b653e0f6aeb376bd35d5c231d0cce3f83",
+      "output": "cleaned/zoeos-facial-eye-open-skin-patch-variant-b.png",
+      "output_sha256": "6306c5726473a507381bc3beec00e2f1e3dee05158ec89f6823b37fa36371a7a",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 587568,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 3,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.015188445491416023,
+        "edge_rgb_regularized_pixels": 57627,
+        "antialiased_edge_pixels": 115034,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          43,
+          32,
+          955,
+          843
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-eye-open-with-brow-variant-a",
+      "source": "originals/zoeos-facial-eye-open-with-brow-variant-a.jpg",
+      "source_sha256": "b999496f7826f512fcb110efecd4e7f76fc5aed939062fc464e194f5c6a64742",
+      "output": "cleaned/zoeos-facial-eye-open-with-brow-variant-a.png",
+      "output_sha256": "0e948a50bf8dce97f72d8f8f85d0c7e8a939b7670844c088d7f10d2722e593a9",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 2,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 276852,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 7,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.08426017671323895,
+        "edge_rgb_regularized_pixels": 80036,
+        "antialiased_edge_pixels": 122879,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          295,
+          51,
+          1176,
+          880
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-eye-open-with-brow-variant-b",
+      "source": "originals/zoeos-facial-eye-open-with-brow-variant-b.jpg",
+      "source_sha256": "d43e656c75a7ce2e8a1e8ba9a76a03d1c435e473b5ee163389eb1e991ec99631",
+      "output": "cleaned/zoeos-facial-eye-open-with-brow-variant-b.png",
+      "output_sha256": "5886bfd617b12fa724efc8dcdc7b0b98c5c46e5425f9d46bc8653f40bc711528",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 2,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 264182,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 4,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.043710404736216006,
+        "edge_rgb_regularized_pixels": 64821,
+        "antialiased_edge_pixels": 105530,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          245,
+          90,
+          1120,
+          894
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-eyebrows-two-shapes-combined",
+      "source": "originals/zoeos-facial-eyebrows-two-shapes-combined.jpg",
+      "source_sha256": "f3635cb449434b2d6c93000c4d3af92cbcd6fa4fb8fc074ec4910ade774e2a86",
+      "output": "cleaned/zoeos-facial-eyebrows-two-shapes-combined.png",
+      "output_sha256": "3996c348f6e3e515a20cde67d5a0584315432f75fe98287a2b01f0f777d6ceb9",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 2,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 7689,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 7,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.20565224996071943,
+        "edge_rgb_regularized_pixels": 60355,
+        "antialiased_edge_pixels": 90287,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          160,
+          170,
+          966,
+          782
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-curved-variant-a",
+      "source": "originals/zoeos-facial-eyelid-closed-curved-variant-a.jpg",
+      "source_sha256": "18426ec59522ffd4229e92087e611e41681f297f7fb41cc87d1b6f93022695c5",
+      "output": "cleaned/zoeos-facial-eyelid-closed-curved-variant-a.png",
+      "output_sha256": "1de2eff647858a6256eabd00dcd8a55307e0d5ecb3f2296e44e5bb55596e9fce",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 906846,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 3,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.005188415724469826,
+        "edge_rgb_regularized_pixels": 27620,
+        "antialiased_edge_pixels": 61256,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          90,
+          0,
+          1280,
+          842
+        ],
+        "roi": null,
+        "source_canvas_clipped": true
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-curved-variant-b",
+      "source": "originals/zoeos-facial-eyelid-closed-curved-variant-b.jpg",
+      "source_sha256": "870ea5bcfe5068d778c8240653086e9710f9505714cc7cc888382684b81ad4c3",
+      "output": "cleaned/zoeos-facial-eyelid-closed-curved-variant-b.png",
+      "output_sha256": "f8ee617b21f772c7c12fafe730236dd8932c2575a7240a8a3b039edbe0d904d1",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 924777,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 2,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.0030910120632796,
+        "edge_rgb_regularized_pixels": 26592,
+        "antialiased_edge_pixels": 58592,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          0,
+          0,
+          1169,
+          884
+        ],
+        "roi": null,
+        "source_canvas_clipped": true
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-flat-variant-a",
+      "source": "originals/zoeos-facial-eyelid-closed-flat-variant-a.jpg",
+      "source_sha256": "ade5a4a8c3dc5dfa8c8b6a6426b616a8f125b73d3ea667f36f21ba6e730f60aa",
+      "output": "cleaned/zoeos-facial-eyelid-closed-flat-variant-a.png",
+      "output_sha256": "dc8f1849a5991b1210de388b05835773b6a84fb330e4a6ea5db96a6ffb54d3ab",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 853755,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 3,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.005181942691409082,
+        "edge_rgb_regularized_pixels": 24818,
+        "antialiased_edge_pixels": 41240,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          0,
+          148,
+          1193,
+          960
+        ],
+        "roi": null,
+        "source_canvas_clipped": true
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-flat-variant-b",
+      "source": "originals/zoeos-facial-eyelid-closed-flat-variant-b.jpg",
+      "source_sha256": "ae2503330360122f663465a724e44f89b33de91ab2c8cd36224e11452f2c673c",
+      "output": "cleaned/zoeos-facial-eyelid-closed-flat-variant-b.png",
+      "output_sha256": "39b08d8bdd6fe9bef8f5c0d0b0d132405d863d3d8d492a18963610c5f5ef1dc2",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 557456,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 3,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.008066335465421064,
+        "edge_rgb_regularized_pixels": 17194,
+        "antialiased_edge_pixels": 43705,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          286,
+          296,
+          1280,
+          960
+        ],
+        "roi": null,
+        "source_canvas_clipped": true
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-skin-variant-a",
+      "source": "originals/zoeos-facial-eyelid-closed-skin-variant-a.jpg",
+      "source_sha256": "e1317349fda3cb5bc207cd3e828f3604bfd406134e5bf7f63c2aea4ce7ad3751",
+      "output": "cleaned/zoeos-facial-eyelid-closed-skin-variant-a.png",
+      "output_sha256": "16516d2fc752e281781d5502f8257f8583d1bbaa99e0899866190d42071e3f50",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 237509,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 3,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.0173119285120532,
+        "edge_rgb_regularized_pixels": 27527,
+        "antialiased_edge_pixels": 42232,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          303,
+          110,
+          1163,
+          594
+        ],
+        "roi": [
+          150,
+          0,
+          1280,
+          700
+        ],
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-eyelid-closed-skin-variant-b",
+      "source": "originals/zoeos-facial-eyelid-closed-skin-variant-b.jpg",
+      "source_sha256": "87303679bc3c9eff37a979868d5872f10662a4ee5dbf2d35d7e34387b91fb77e",
+      "output": "cleaned/zoeos-facial-eyelid-closed-skin-variant-b.png",
+      "output_sha256": "05847df78bc89fa420547be524340a5e4230857f1b85c0419879bd02e8a2dcfd",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 249668,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 3,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.023354334783576746,
+        "edge_rgb_regularized_pixels": 31501,
+        "antialiased_edge_pixels": 50296,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          172,
+          196,
+          1014,
+          703
+        ],
+        "roi": [
+          0,
+          0,
+          1150,
+          900
+        ],
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-face-front-combined",
+      "source": "originals/zoeos-facial-face-front-combined.jpg",
+      "source_sha256": "d35be6c314baee861b67b9df325c168d74c1ed46d412d51744bd19abc7de2487",
+      "output": "cleaned/zoeos-facial-face-front-combined.png",
+      "output_sha256": "09daa2b5cd372e4be3390f3258f353d72c5cfbf7150f5e4e008f4635bcffe647",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 368830,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 6,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.015710929123113903,
+        "edge_rgb_regularized_pixels": 21058,
+        "antialiased_edge_pixels": 51671,
+        "edge_matting_band_pixels": 32.0,
+        "bbox": [
+          471,
+          32,
+          1212,
+          856
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-iris-purple-highlighted-variant-b",
+      "source": "originals/zoeos-facial-iris-purple-highlighted-variant-b.jpg",
+      "source_sha256": "b71bad9e2375df7903d71710ff33d796fa0152e73955bdee573632cff35cc8ac",
+      "output": "cleaned/zoeos-facial-iris-purple-highlighted-variant-b.png",
+      "output_sha256": "0b3a70bc6b173e0f12c468756f5a592a8416813c20cc048f28d4962f414538ee",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 321623,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 4,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.04223872741095971,
+        "edge_rgb_regularized_pixels": 43397,
+        "antialiased_edge_pixels": 70867,
+        "edge_matting_band_pixels": 48.0,
+        "bbox": [
+          265,
+          114,
+          1019,
+          872
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-iris-purple-highlighted",
+      "source": "originals/zoeos-facial-iris-purple-highlighted.jpg",
+      "source_sha256": "2dc82e059343510cf2b18c4e0d1705b57f207ada4d98814baad85d36ff4380f6",
+      "output": "cleaned/zoeos-facial-iris-purple-highlighted.png",
+      "output_sha256": "f06b6b98094c0e4876acfdc5f1ac85105a848e6997f7a0b91067ab90ca4783db",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 322630,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 4,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.03672107545789596,
+        "edge_rgb_regularized_pixels": 45485,
+        "antialiased_edge_pixels": 72976,
+        "edge_matting_band_pixels": 48.0,
+        "bbox": [
+          319,
+          185,
+          1072,
+          925
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-a",
+      "source": "originals/zoeos-facial-mouth-closed-variant-a.jpg",
+      "source_sha256": "32eb2be75894a9905b843e9cd524d504f95719eb1c75320ce05fea164c349163",
+      "output": "cleaned/zoeos-facial-mouth-closed-variant-a.png",
+      "output_sha256": "1819dfc827030346af3ceff82159c2e334e0b268612a66343fb05bbebcbf0cd1",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 361653,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 4,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.02716574238741156,
+        "edge_rgb_regularized_pixels": 56447,
+        "antialiased_edge_pixels": 101896,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          0,
+          225,
+          1280,
+          816
+        ],
+        "roi": null,
+        "source_canvas_clipped": true
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-b",
+      "source": "originals/zoeos-facial-mouth-closed-variant-b.jpg",
+      "source_sha256": "8d3b2807769dbeb0c1da798dcd8b4c33586f978b490bea15f88f888996f4dc6c",
+      "output": "cleaned/zoeos-facial-mouth-closed-variant-b.png",
+      "output_sha256": "49d3ccd7182f971de2a6e5b1ac0c418e9f65655d483d83f33037ceb0fd89a796",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 245436,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 3,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.027111568460072268,
+        "edge_rgb_regularized_pixels": 59613,
+        "antialiased_edge_pixels": 96281,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          57,
+          274,
+          1162,
+          752
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-c",
+      "source": "originals/zoeos-facial-mouth-closed-variant-c.jpg",
+      "source_sha256": "6705f8ceded27795c394c122489f0d28fac62446be793c6b5f0a0868977a1a35",
+      "output": "cleaned/zoeos-facial-mouth-closed-variant-c.png",
+      "output_sha256": "9e8f6954376f9e16dd683baafb1313f856d8c47f514072732f9d4f1ea1f4d02f",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 339322,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 4,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.029600483856209003,
+        "edge_rgb_regularized_pixels": 68029,
+        "antialiased_edge_pixels": 105637,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          104,
+          223,
+          1251,
+          827
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-d",
+      "source": "originals/zoeos-facial-mouth-closed-variant-d.jpg",
+      "source_sha256": "3d69b4c8f87e7908562eb600e4be27748c1b7249f1fd1763f3136e7eed405df8",
+      "output": "cleaned/zoeos-facial-mouth-closed-variant-d.png",
+      "output_sha256": "ffeb9b007994d88631b93cba5f7f0b26a54830685b0feede14b2416d36a07ae8",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 167389,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 4,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.03591174974210214,
+        "edge_rgb_regularized_pixels": 24660,
+        "antialiased_edge_pixels": 64044,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          264,
+          306,
+          991,
+          759
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-e",
+      "source": "originals/zoeos-facial-mouth-closed-variant-e.jpg",
+      "source_sha256": "fba4589fb730855e2238db5e121cda8482a0f4093b25ef72561490902e85e9a9",
+      "output": "cleaned/zoeos-facial-mouth-closed-variant-e.png",
+      "output_sha256": "dfa7beb694191331b53e2c1273a39419f792b2a5613d03ff29ddf25bc90ece5b",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 178568,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 5,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.043604103176348614,
+        "edge_rgb_regularized_pixels": 28177,
+        "antialiased_edge_pixels": 71669,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          238,
+          256,
+          1076,
+          723
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-closed-variant-f",
+      "source": "originals/zoeos-facial-mouth-closed-variant-f.jpg",
+      "source_sha256": "e76f87d47b50a2235e67722d33c7a5a436cc9e3597870fc8683f0ca8afdd7840",
+      "output": "cleaned/zoeos-facial-mouth-closed-variant-f.png",
+      "output_sha256": "8a8680d7bc8e798f52303ac28e161fd539fd3301e9fa5addb7d89b35ca6dc3bd",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 145115,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 5,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.06668033378131098,
+        "edge_rgb_regularized_pixels": 29338,
+        "antialiased_edge_pixels": 61212,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          158,
+          246,
+          1064,
+          640
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-open-tongue-extended-variant-a",
+      "source": "originals/zoeos-facial-mouth-open-tongue-extended-variant-a.jpg",
+      "source_sha256": "4bd9ca86768c35a8497208498d9b2bc174d510168e4dbef29630ebf5b54f02b6",
+      "output": "cleaned/zoeos-facial-mouth-open-tongue-extended-variant-a.png",
+      "output_sha256": "a25e86f4c29919af8c96fc1677473b98bf58d37a838632dd93f4aa63034a6c4c",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 92791,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 16,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.09994223765525025,
+        "edge_rgb_regularized_pixels": 13383,
+        "antialiased_edge_pixels": 21963,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          445,
+          219,
+          866,
+          743
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-open-tongue-extended-variant-b",
+      "source": "originals/zoeos-facial-mouth-open-tongue-extended-variant-b.jpg",
+      "source_sha256": "44b4a733127b9b3534b537668a738fbfe24e7b37e3d5e577a7b52c85efbbca16",
+      "output": "cleaned/zoeos-facial-mouth-open-tongue-extended-variant-b.png",
+      "output_sha256": "1000691921ca4a5ca74b2cce2e38b4e041a7c20407ef44a3b1b34aac75c4f553",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 479485,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 13,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.08681282937590691,
+        "edge_rgb_regularized_pixels": 50872,
+        "antialiased_edge_pixels": 89216,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          138,
+          31,
+          1092,
+          934
+        ],
+        "roi": [
+          80,
+          0,
+          1200,
+          960
+        ],
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-open-tongue-extended-variant-c",
+      "source": "originals/zoeos-facial-mouth-open-tongue-extended-variant-c.jpg",
+      "source_sha256": "29aa49ded040e0abeadadbbc458b2be9c24d5e54485cbff76135021df92f3be9",
+      "output": "cleaned/zoeos-facial-mouth-open-tongue-extended-variant-c.png",
+      "output_sha256": "386e05b2166030df417eeedc65af6fbbca40d42899797d78add90fb16d12480f",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 431677,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 5,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.03925524602507302,
+        "edge_rgb_regularized_pixels": 61724,
+        "antialiased_edge_pixels": 92374,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          238,
+          46,
+          1102,
+          919
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-open-tongue-extended-with-edge-content",
+      "source": "originals/zoeos-facial-mouth-open-tongue-extended-with-edge-content.jpg",
+      "source_sha256": "2d3e591ba9566be4bfc8f8c6e3f0a74c1b5c4287a8675ebdbbb6434f582c2a60",
+      "output": "cleaned/zoeos-facial-mouth-open-tongue-extended-with-edge-content.png",
+      "output_sha256": "24acc6f8b17bcca1515f5ebcb5b7290aced77ac5012ef9e255c435c29d08d77a",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 396171,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 5,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.030377219101086473,
+        "edge_rgb_regularized_pixels": 36697,
+        "antialiased_edge_pixels": 70268,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          158,
+          16,
+          980,
+          936
+        ],
+        "roi": [
+          80,
+          0,
+          1100,
+          960
+        ],
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-open-tongue-visible",
+      "source": "originals/zoeos-facial-mouth-open-tongue-visible.jpg",
+      "source_sha256": "e8ed5936ca6ca996bf97705d0e62a66677da65d94c4a536d674d847afb2a0181",
+      "output": "cleaned/zoeos-facial-mouth-open-tongue-visible.png",
+      "output_sha256": "29ed93b5e8c2788fec8f904a13ab76d8ac4bc05c244568fd5b1d81a3fcdb909c",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 337352,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 3,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.029537668328754114,
+        "edge_rgb_regularized_pixels": 77085,
+        "antialiased_edge_pixels": 104785,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          169,
+          133,
+          1195,
+          838
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-parted-teeth",
+      "source": "originals/zoeos-facial-mouth-parted-teeth.jpg",
+      "source_sha256": "733706f3d1c87c6b9013ee09acbd8a9665e37b0130fa2a7ac3e28b210430f643",
+      "output": "cleaned/zoeos-facial-mouth-parted-teeth.png",
+      "output_sha256": "333766f84573a15f5f2aa6431b66df8a80f4a2cddcd3991442fd8668c2f66ebe",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 247772,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 3,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.033286427545276845,
+        "edge_rgb_regularized_pixels": 56536,
+        "antialiased_edge_pixels": 91686,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          142,
+          106,
+          1193,
+          620
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-parted-variant-b",
+      "source": "originals/zoeos-facial-mouth-parted-variant-b.jpg",
+      "source_sha256": "651d8d45ab6c28b06739dfbf881d0e35e35f419c24b0534dd0f255eaaf5e7744",
+      "output": "cleaned/zoeos-facial-mouth-parted-variant-b.png",
+      "output_sha256": "9a63cd3f6ce6b23b3bd8d5eab02fb02e714ff3c14066248d16b78903338ce33e",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 154029,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 5,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.0509577621396314,
+        "edge_rgb_regularized_pixels": 29032,
+        "antialiased_edge_pixels": 66287,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          346,
+          374,
+          1117,
+          804
+        ],
+        "roi": [
+          250,
+          250,
+          1200,
+          850
+        ],
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-smile-open-teeth",
+      "source": "originals/zoeos-facial-mouth-smile-open-teeth.jpg",
+      "source_sha256": "d6be385e639e8db8bdc508628df3c31e70c7b6c80829b6a665ba9fe947438ee1",
+      "output": "cleaned/zoeos-facial-mouth-smile-open-teeth.png",
+      "output_sha256": "b28a1b74bf8d395c58c26c2975de12dd2b8709cf52e7ae1165b02887f6afa72e",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 710864,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 3,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.016833306293621272,
+        "edge_rgb_regularized_pixels": 65985,
+        "antialiased_edge_pixels": 115574,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          0,
+          59,
+          1192,
+          920
+        ],
+        "roi": null,
+        "source_canvas_clipped": true
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    },
+    {
+      "id": "zoeos-facial-mouth-smile-teeth-closed",
+      "source": "originals/zoeos-facial-mouth-smile-teeth-closed.jpg",
+      "source_sha256": "584aee43b94f21ab739376001a09ec2a8e96cc6a85de9d76a6b966fc10a5f059",
+      "output": "cleaned/zoeos-facial-mouth-smile-teeth-closed.png",
+      "output_sha256": "dfe1745d5dcf8fbf8bd3a13623d2b1b629c8e6b8026752328707aade5b9c5f92",
+      "canvas": [
+        1280,
+        960
+      ],
+      "qa": {
+        "components": 1,
+        "enclosed_alpha_holes": 0,
+        "opaque_core_pixels": 782250,
+        "protected_enclosed_white_pixels": 0,
+        "opaque_core_rgb_changed_pixels": 0,
+        "white_recomposition_max_channel_error_inside_silhouette": 3,
+        "white_recomposition_mean_channel_error_inside_silhouette": 0.013712617893657426,
+        "edge_rgb_regularized_pixels": 64344,
+        "antialiased_edge_pixels": 134014,
+        "edge_matting_band_pixels": 40.0,
+        "bbox": [
+          78,
+          29,
+          1253,
+          893
+        ],
+        "roi": null,
+        "source_canvas_clipped": false
+      },
+      "aligned_to_model": false,
+      "runtime_ready": false
+    }
+  ]
+}

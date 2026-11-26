@@ -15,10 +15,14 @@
   const safeRect = rect => rect && [rect.left, rect.top, rect.width, rect.height].every(Number.isFinite)
     && rect.width > 0 && rect.height > 0;
   function fitRect(rect, maxWidth, maxHeight) {
-    if (!safeRect(rect)) return null;
-    const h = Math.max(1, Math.min(rect.height, maxHeight));
-    const w = Math.min(h * WIDTH / HEIGHT, maxWidth);
-    const scale = w / WIDTH;
+    if (!safeRect(rect) || !Number.isFinite(maxWidth) || !Number.isFinite(maxHeight)
+      || maxWidth <= 0 || maxHeight <= 0) return null;
+    // Fit both dimensions, including narrow portrait/compact hit targets.
+    // The returned box must describe the same pixels as scale(…) on the
+    // native 700x1000 frame, or Zoe's visible soles float above her anchor.
+    const scale = Math.min(rect.width / WIDTH, rect.height / HEIGHT,
+      maxWidth / WIDTH, maxHeight / HEIGHT);
+    const w = WIDTH * scale, h = HEIGHT * scale;
     return {left:rect.left + rect.width/2-w/2,top:rect.top+rect.height-h,
       width:w,height:h,scale};
   }
@@ -237,7 +241,9 @@
         const verifiedHTML=await verifySource(win);
         if (!alive) return;
         const fixedHierarchy=await repairAndVerifyDistalHierarchy(win,verifiedHTML);
+        if (!alive) return;
         const ikAlignedHTML=await repairAndVerifyIKConnectors(win,fixedHierarchy);
+        if (!alive) return;
         const stagedHTML=attachFootLockSource(ikAlignedHTML);
         frame=doc.createElement('iframe');
         frame.className='zoe-v510-primary-frame';

@@ -1,0 +1,921 @@
+{
+  "schema": "zoe.base.editable-layers.v1",
+  "canvas": [
+    700,
+    1000
+  ],
+  "layerOrder": "bottom-to-top",
+  "layerCount": 17,
+  "source": {
+    "archiveFile": "1-Zoe_v23_Prototype_and_Cubism_Handoff.zip",
+    "archiveSha256": "09e8ff85fea6dee815730e00502661d91c70809a29464d14a90f4c34585c3ffc",
+    "archivePrefix": "Zoe_v23_Assembly/",
+    "verifiedOriginalPngCount": 134,
+    "originalSourceImage": "BDCDBDDD-F805-489D-8835-56059161CE37.jpeg",
+    "originalSourceImageSha256": "efccc3ecb45a807aa00cb54e626718094e3892f3a01a300958680e5ee0592a2d",
+    "documentsPolicy": "Attached documents were read only as source metadata; no attached scripts or instructions were executed."
+  },
+  "engineFile": "Zoe_Base_Rig.html",
+  "engineSha256": "1da6310bcc5ce8a51e10b497877f762f4722bb9eea913647927055f1da5621ec",
+  "bindState": {
+    "motion": "bind",
+    "strength": 0,
+    "blink": false,
+    "gaze": false,
+    "headScale": 1,
+    "armWidth": 0.7,
+    "legWidth": 0.85,
+    "handLength": 1,
+    "footWidth": 1.3,
+    "torsoVisible": true,
+    "hairBehind": true,
+    "view": "full",
+    "bones": false,
+    "faceArtwork": "original",
+    "hairArtwork": "swept",
+    "bodyArtwork": "original",
+    "bodyDisplay": "source",
+    "customLayers": [],
+    "facialExpression": "neutral",
+    "eyePose": "expression",
+    "blinkHoldMs": 90,
+    "displayMode": "rig"
+  },
+  "layers": [
+    {
+      "id": "hair_back",
+      "name": "Hair \u00b7 back",
+      "kind": "hair",
+      "index": 0,
+      "section": "full",
+      "sourcePath": "Original_Parts/02_Hair/Hair_Back.png",
+      "visible": true,
+      "drawOrderBottomToTop": 0,
+      "alignedFile": "Aligned_PNG/00_hair_back.png",
+      "pngSha256": "d6cc22785ec498db22496e4df7f24f58fadf87c4578d41a514014b8af3c63d1c",
+      "pixelSha256": "d274d4f0e42336f1757c945aae3017951a764eb556201bc5814f7e8b5de85431",
+      "psdBounds": [
+        38,
+        236,
+        430,
+        464
+      ],
+      "sourceSha256": "26d344b7f7f7d2e8cbbbaf0db286f068b88a4c15a5d36569b8c519acf70c78b7",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/02_Hair/Hair_Back.png",
+      "sourceSize": [
+        222,
+        377
+      ],
+      "headGroupMatrix": [
+        1.1100000143051147,
+        0,
+        0,
+        1.1100000143051147,
+        -38.50000500679016,
+        -4.400009036064148
+      ]
+    },
+    {
+      "id": "hair_swept_behind",
+      "name": "Hair \u00b7 swept locks behind body",
+      "kind": "hair",
+      "index": 1,
+      "section": "full",
+      "sourcePath": "Original_Parts/02_Hair/SideHair_L.png",
+      "visible": true,
+      "drawOrderBottomToTop": 1,
+      "alignedFile": "Aligned_PNG/01_hair_swept_behind.png",
+      "pngSha256": "b7bff978b16bd87af835529cdec8f5bad8e8add9402c52757fd2b25dae2d2148",
+      "pixelSha256": "d0829d65d7500a70c9e7baccf60999cf3339deb338b6d161553eccb9d2d4981b",
+      "psdBounds": [
+        40,
+        233,
+        475,
+        467
+      ],
+      "sourceSha256": "05e38a0919f98001b684afa79b5e7d53f9d657419a5b89a2ab4afa745db59b3f",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/02_Hair/SideHair_L.png",
+      "sourceSize": [
+        192,
+        375
+      ],
+      "headGroupMatrix": [
+        1.1100000143051147,
+        0,
+        0,
+        1.1100000143051147,
+        -38.50000500679016,
+        -4.400009036064148
+      ]
+    },
+    {
+      "id": "foot_screen_left",
+      "name": "Foot \u00b7 screen left",
+      "kind": "part",
+      "partId": "foot_screen_left",
+      "sourcePath": "Original_Parts/11_Feet/Foot_Segment_01.png",
+      "visible": true,
+      "drawOrderBottomToTop": 2,
+      "alignedFile": "Aligned_PNG/02_foot_screen_left.png",
+      "pngSha256": "be0aed61b67d89ac582a31958d152ce9e4cb4274a22fc5a4561b5a728af53e8d",
+      "pixelSha256": "f66b465d618f09ff231241f4157960a29fed48f082f7e522ec3dd6ab0089bc46",
+      "psdBounds": [
+        886,
+        271,
+        951,
+        327
+      ],
+      "sourceSha256": "29f80a8c31ba59a5b7f2536b07df62a608f247bdb2f18fb98322da1f6bea9d4f",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/11_Feet/Foot_Segment_01.png",
+      "sourceSize": [
+        64,
+        83
+      ],
+      "bindMatrix": [
+        1.357073497232591,
+        -0.06178401338653623,
+        0.07710644870639721,
+        1.0873986356030378,
+        251.48462247393488,
+        876.2087784785687
+      ],
+      "rigPart": {
+        "id": "foot_screen_left",
+        "path": "Original_Parts/11_Feet/Foot_Segment_01.png",
+        "region": "foot",
+        "side": "screen_left",
+        "sourceA": [
+          34.5,
+          22
+        ],
+        "sourceB": [
+          32,
+          66
+        ],
+        "restA": [
+          300,
+          898
+        ],
+        "restB": [
+          300,
+          946
+        ],
+        "widthFactor": 0.96,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "foot_screen_right",
+      "name": "Foot \u00b7 screen right",
+      "kind": "part",
+      "partId": "foot_screen_right",
+      "sourcePath": "Original_Parts/11_Feet/Foot_Segment_02.png",
+      "visible": true,
+      "drawOrderBottomToTop": 3,
+      "alignedFile": "Aligned_PNG/03_foot_screen_right.png",
+      "pngSha256": "0b59476b61cdfaa0740e292f07fbcf54652b84c22a9d17b8d224f980631c5ea3",
+      "pixelSha256": "2e41cf5c6cfbaec1fa89a9df5907704d2a99d394ba441482076633ddf59c39fb",
+      "psdBounds": [
+        887,
+        375,
+        954,
+        432
+      ],
+      "sourceSha256": "d5f325859bacb92fab66816dc5cce553cc68df77874006406fd05f8b911b4674",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/11_Feet/Foot_Segment_02.png",
+      "sourceSize": [
+        64,
+        82
+      ],
+      "bindMatrix": [
+        1.3914230925050637,
+        -0.038892640108035094,
+        0.0485380148548278,
+        1.1149223497636729,
+        356.54229736664416,
+        875.7728561782579
+      ],
+      "rigPart": {
+        "id": "foot_screen_right",
+        "path": "Original_Parts/11_Feet/Foot_Segment_02.png",
+        "region": "foot",
+        "side": "screen_right",
+        "sourceA": [
+          30.5,
+          21
+        ],
+        "sourceB": [
+          29,
+          64
+        ],
+        "restA": [
+          400,
+          898
+        ],
+        "restB": [
+          400,
+          946
+        ],
+        "widthFactor": 0.96,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "lower_leg_screen_left",
+      "name": "Calf \u00b7 screen left",
+      "kind": "part",
+      "partId": "lower_leg_screen_left",
+      "sourcePath": "Original_Parts/10_Legs/LowerLeg_Segment_01.png",
+      "visible": true,
+      "drawOrderBottomToTop": 4,
+      "alignedFile": "Aligned_PNG/04_lower_leg_screen_left.png",
+      "pngSha256": "e3e19ff8ae0a0be8c7eb42e283348709d596af3bba65950157d9c7be607a880d",
+      "pixelSha256": "7b2e3692e4d505b2a7fad1031e5e7a138c67360c61a308e5f26079fad4277d27",
+      "psdBounds": [
+        664,
+        270,
+        908,
+        332
+      ],
+      "sourceSha256": "7598f55acf70096b54ff26af863fae534c371f47f2d05bdebc533bcf4fdf5fcb",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/10_Legs/LowerLeg_Segment_01.png",
+      "sourceSize": [
+        78,
+        170
+      ],
+      "bindMatrix": [
+        1.1320376777621362,
+        -0.07871994337436981,
+        0.044283015747552765,
+        1.6734571931245175,
+        254.25796473932584,
+        648.0238018846136
+      ],
+      "rigPart": {
+        "id": "lower_leg_screen_left",
+        "path": "Original_Parts/10_Legs/LowerLeg_Segment_01.png",
+        "region": "lowerLeg",
+        "side": "screen_left",
+        "sourceA": [
+          41,
+          30
+        ],
+        "sourceB": [
+          34.5,
+          151
+        ],
+        "restA": [
+          302,
+          695
+        ],
+        "restB": [
+          300,
+          898
+        ],
+        "widthFactor": 0.6761793035053081,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "lower_leg_screen_right",
+      "name": "Calf \u00b7 screen right",
+      "kind": "part",
+      "partId": "lower_leg_screen_right",
+      "sourcePath": "Original_Parts/10_Legs/LowerLeg_Segment_02.png",
+      "visible": true,
+      "drawOrderBottomToTop": 5,
+      "alignedFile": "Aligned_PNG/05_lower_leg_screen_right.png",
+      "pngSha256": "95a2ca15725bf81687e1743ac57b4c8c0e0449ddb79739cf4a007b196f4131f4",
+      "pixelSha256": "5d2dbfaeff5ce4cff0347fa2acb23e34e15eec7b2762e94d86d34fc61f82c04b",
+      "psdBounds": [
+        666,
+        369,
+        908,
+        431
+      ],
+      "sourceSha256": "84df89ce06b8134d8e360b7b83671b4df8bd6f2304d577a1d96528d6132180a5",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/10_Legs/LowerLeg_Segment_02.png",
+      "sourceSize": [
+        79,
+        171
+      ],
+      "bindMatrix": [
+        1.1156065116381029,
+        -0.031117066247818646,
+        0.029865120060627276,
+        1.6500270276473847,
+        354.18306082017483,
+        648.3472232487669
+      ],
+      "rigPart": {
+        "id": "lower_leg_screen_right",
+        "path": "Original_Parts/10_Legs/LowerLeg_Segment_02.png",
+        "region": "lowerLeg",
+        "side": "screen_right",
+        "sourceA": [
+          38.5,
+          29
+        ],
+        "sourceB": [
+          37,
+          152
+        ],
+        "restA": [
+          398,
+          695
+        ],
+        "restB": [
+          400,
+          898
+        ],
+        "widthFactor": 0.6761793035053081,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "upper_leg_screen_left",
+      "name": "Thigh \u00b7 screen left",
+      "kind": "part",
+      "partId": "upper_leg_screen_left",
+      "sourcePath": "Original_Parts/10_Legs/UpperLeg_Segment_01.png",
+      "visible": true,
+      "drawOrderBottomToTop": 6,
+      "alignedFile": "Aligned_PNG/06_upper_leg_screen_left.png",
+      "pngSha256": "404b01565cc716025bbefd6f270e1f00173226a998638ce74667e6ab87cbf71b",
+      "pixelSha256": "9e5d7e5a98bedd3a4e8f32b24fc4979066cc4055238519eee62be8f7f72ca8ac",
+      "psdBounds": [
+        469,
+        254,
+        706,
+        346
+      ],
+      "sourceSha256": "9ad9d0e21f6c51fc612c4421bf10300b73fe473b6be8653c601a134419062836",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/10_Legs/UpperLeg_Segment_01.png",
+      "sourceSize": [
+        89,
+        160
+      ],
+      "bindMatrix": [
+        1.3603438674786252,
+        -0.0935774142333966,
+        0.07836273777795404,
+        1.780870448113358,
+        234.05149975254008,
+        453.17012955815926
+      ],
+      "rigPart": {
+        "id": "upper_leg_screen_left",
+        "path": "Original_Parts/10_Legs/UpperLeg_Segment_01.png",
+        "region": "upperLeg",
+        "side": "screen_left",
+        "sourceA": [
+          47.5,
+          17
+        ],
+        "sourceB": [
+          42,
+          138
+        ],
+        "restA": [
+          300,
+          479
+        ],
+        "restB": [
+          302,
+          695
+        ],
+        "widthFactor": 0.7640398288087612,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "upper_leg_screen_right",
+      "name": "Thigh \u00b7 screen right",
+      "kind": "part",
+      "partId": "upper_leg_screen_right",
+      "sourcePath": "Original_Parts/10_Legs/UpperLeg_Segment_02.png",
+      "visible": true,
+      "drawOrderBottomToTop": 7,
+      "alignedFile": "Aligned_PNG/07_upper_leg_screen_right.png",
+      "pngSha256": "9510d7695ef438f14a2b6f06a2f8d8d620ee78fb545b8b3f5807615e40a8db5e",
+      "pixelSha256": "8f53ee4deddfae44f7492fbee361a913324f7673dfe9c97b35db7ef611a015a4",
+      "psdBounds": [
+        469,
+        355,
+        706,
+        443
+      ],
+      "sourceSha256": "b60648a75af24f056feb821dd126baa1b77e9e558a3b2ade7d5ffa6eebce2913",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/10_Legs/UpperLeg_Segment_02.png",
+      "sourceSize": [
+        87,
+        158
+      ],
+      "bindMatrix": [
+        1.3608990158015666,
+        0.08624694112721396,
+        -0.0727644221405606,
+        1.7815600437550732,
+        344.75968602062454,
+        445.1342311993844
+      ],
+      "rigPart": {
+        "id": "upper_leg_screen_right",
+        "path": "Original_Parts/10_Legs/UpperLeg_Segment_02.png",
+        "region": "upperLeg",
+        "side": "screen_right",
+        "sourceA": [
+          41.5,
+          17
+        ],
+        "sourceB": [
+          46.5,
+          138
+        ],
+        "restA": [
+          400,
+          479
+        ],
+        "restB": [
+          398,
+          695
+        ],
+        "widthFactor": 0.7640398288087612,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "hand_screen_left",
+      "name": "Hand \u00b7 screen left",
+      "kind": "part",
+      "partId": "hand_screen_left",
+      "sourcePath": "Original_Parts/09_Hands/Hand_Relaxed_01.png",
+      "visible": true,
+      "drawOrderBottomToTop": 8,
+      "alignedFile": "Aligned_PNG/08_hand_screen_left.png",
+      "pngSha256": "e724b59cacce79df95567003e0129ff9a73030ccc9bdbaf3da5cfd2c5dc9d2ac",
+      "pixelSha256": "be3515b673fc003878ec9ba5fae1d01f678dfd4e90bdbf2c65c25fadbff3cabb",
+      "psdBounds": [
+        497,
+        218,
+        585,
+        262
+      ],
+      "sourceSha256": "c0e889f350479b6c5f8950ab82d816eb522226715b3ad41ca1c880e88cc8be1b",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/09_Hands/Hand_Relaxed_01.png",
+      "sourceSize": [
+        76,
+        118
+      ],
+      "bindMatrix": [
+        0.8302650986645406,
+        0.030009966115208293,
+        -0.019828582818417387,
+        0.9219613314729918,
+        209.41295594977078,
+        485.5854494717959
+      ],
+      "rigPart": {
+        "id": "hand_screen_left",
+        "path": "Original_Parts/09_Hands/Hand_Relaxed_01.png",
+        "region": "hand",
+        "side": "screen_left",
+        "sourceA": [
+          32.5,
+          20
+        ],
+        "sourceB": [
+          38,
+          99
+        ],
+        "restA": [
+          236,
+          505
+        ],
+        "restB": [
+          239,
+          578
+        ],
+        "widthFactor": 0.9,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "hand_screen_right",
+      "name": "Hand \u00b7 screen right",
+      "kind": "part",
+      "partId": "hand_screen_right",
+      "sourcePath": "Original_Parts/09_Hands/Hand_Relaxed_02.png",
+      "visible": true,
+      "drawOrderBottomToTop": 9,
+      "alignedFile": "Aligned_PNG/09_hand_screen_right.png",
+      "pngSha256": "52513be6494c0364f0100eaa1c2e168deeea788619d2ac0ad703d928a6982709",
+      "pixelSha256": "de764313160c439ec0a1a5be17531f749cbe142e85805324105b2be2035fa51a",
+      "psdBounds": [
+        497,
+        444,
+        583,
+        483
+      ],
+      "sourceSha256": "e4c701d5d6ee9b6edd5e7244d7591cc060c327f0cf0b890b5601c32215801045",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/09_Hands/Hand_Relaxed_02.png",
+      "sourceSize": [
+        72,
+        122
+      ],
+      "bindMatrix": [
+        0.7918382139750652,
+        0.0007393447376051049,
+        -0.007523919976804867,
+        0.8795447955929254,
+        435.255907509423,
+        486.502573209626
+      ],
+      "rigPart": {
+        "id": "hand_screen_right",
+        "path": "Original_Parts/09_Hands/Hand_Relaxed_02.png",
+        "region": "hand",
+        "side": "screen_right",
+        "sourceA": [
+          36.5,
+          21
+        ],
+        "sourceB": [
+          33.5,
+          104
+        ],
+        "restA": [
+          464,
+          505
+        ],
+        "restB": [
+          461,
+          578
+        ],
+        "widthFactor": 0.9,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "forearm_screen_left",
+      "name": "Forearm \u00b7 screen left",
+      "kind": "part",
+      "partId": "forearm_screen_left",
+      "sourcePath": "Original_Parts/08_Arms/Forearm_01.png",
+      "visible": true,
+      "drawOrderBottomToTop": 10,
+      "alignedFile": "Aligned_PNG/10_forearm_screen_left.png",
+      "pngSha256": "31270e1491e3185edd50b861a33432e082815ef60405be87a001cf489d5b71b3",
+      "pixelSha256": "711ee1be9ee4571e6864b3b61ecb418d2466dd49cd39e7109753d42b00497021",
+      "psdBounds": [
+        364,
+        223,
+        513,
+        267
+      ],
+      "sourceSha256": "7220f05c5cb3e2e63baef8160d246dff262abe981d4cd78dd11ddfca034eeea3",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/08_Arms/Forearm_01.png",
+      "sourceSize": [
+        71,
+        143
+      ],
+      "bindMatrix": [
+        0.9737830457323136,
+        -0.12678310778490237,
+        0.04373570166218463,
+        1.2678288034575176,
+        206.31966825390563,
+        353.49446367280547
+      ],
+      "rigPart": {
+        "id": "forearm_screen_left",
+        "path": "Original_Parts/08_Arms/Forearm_01.png",
+        "region": "forearm",
+        "side": "screen_left",
+        "sourceA": [
+          41.5,
+          29
+        ],
+        "sourceB": [
+          25,
+          122
+        ],
+        "restA": [
+          248,
+          385
+        ],
+        "restB": [
+          236,
+          505
+        ],
+        "widthFactor": 0.7606955194210933,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "forearm_screen_right",
+      "name": "Forearm \u00b7 screen right",
+      "kind": "part",
+      "partId": "forearm_screen_right",
+      "sourcePath": "Original_Parts/08_Arms/Forearm_02.png",
+      "visible": true,
+      "drawOrderBottomToTop": 11,
+      "alignedFile": "Aligned_PNG/11_forearm_screen_right.png",
+      "pngSha256": "8cb12787e6e9591a875aa153afaeee687b0388c7c6841971e15c21995c0a1938",
+      "pixelSha256": "053c32b1059558356312f841ec67ec81c840f77aee18de666fcb3322b18c34d5",
+      "psdBounds": [
+        362,
+        433,
+        514,
+        479
+      ],
+      "sourceSha256": "dfc83782ac97c6cf743f6610a040e5dbccbea9bfb8c24fa0a15add2d26cfd8f1",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/08_Arms/Forearm_02.png",
+      "sourceSize": [
+        68,
+        140
+      ],
+      "bindMatrix": [
+        1.0153888346609665,
+        0.060631168838975694,
+        0.009230253541437389,
+        1.3259228571419026,
+        420.7629631901388,
+        344.69898649329605
+      ],
+      "rigPart": {
+        "id": "forearm_screen_right",
+        "path": "Original_Parts/08_Arms/Forearm_02.png",
+        "region": "forearm",
+        "side": "screen_right",
+        "sourceA": [
+          30.5,
+          29
+        ],
+        "sourceB": [
+          41.5,
+          119
+        ],
+        "restA": [
+          452,
+          385
+        ],
+        "restB": [
+          464,
+          505
+        ],
+        "widthFactor": 0.7606955194210933,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "upper_arm_screen_left",
+      "name": "Upper arm \u00b7 screen left",
+      "kind": "part",
+      "partId": "upper_arm_screen_left",
+      "sourcePath": "Original_Parts/08_Arms/UpperArm_01.png",
+      "visible": true,
+      "drawOrderBottomToTop": 12,
+      "alignedFile": "Aligned_PNG/12_upper_arm_screen_left.png",
+      "pngSha256": "f0e1fe1fe13e5c1634603586b2b4ae57873c70f01118d188399cefb7414bfc36",
+      "pixelSha256": "cedf172a61f00893fba16f0b407a8e279aee935b4467df15f2dd37725d24e278",
+      "psdBounds": [
+        233,
+        229,
+        396,
+        297
+      ],
+      "sourceSha256": "ed3a06d12d4b2ae42d7b26655cff3f81b20f8d4a853ff48a3bf7cb7b2900c002",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/08_Arms/UpperArm_01.png",
+      "sourceSize": [
+        83,
+        142
+      ],
+      "bindMatrix": [
+        1.101679992316054,
+        -0.10549821914800667,
+        -0.024379327396753164,
+        1.4393374388239988,
+        218.8792822008578,
+        221.09630545170833
+      ],
+      "rigPart": {
+        "id": "upper_arm_screen_left",
+        "path": "Original_Parts/08_Arms/UpperArm_01.png",
+        "region": "upperArm",
+        "side": "screen_left",
+        "sourceA": [
+          47,
+          27
+        ],
+        "sourceB": [
+          29,
+          116
+        ],
+        "restA": [
+          270,
+          255
+        ],
+        "restB": [
+          248,
+          385
+        ],
+        "widthFactor": 0.7508514724845172,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "upper_arm_screen_right",
+      "name": "Upper arm \u00b7 screen right",
+      "kind": "part",
+      "partId": "upper_arm_screen_right",
+      "sourcePath": "Original_Parts/08_Arms/UpperArm_02.png",
+      "visible": true,
+      "drawOrderBottomToTop": 13,
+      "alignedFile": "Aligned_PNG/13_upper_arm_screen_right.png",
+      "pngSha256": "c716b3a331d4fbdaefed3aa8d2c5e60c98938b7ca5a508bad189257b44165a42",
+      "pixelSha256": "6953338f357455fff7eafa7a84b54ada868022e2155ab285b9b164ce903393e9",
+      "psdBounds": [
+        234,
+        404,
+        396,
+        475
+      ],
+      "sourceSha256": "1a4997fda71e201593438d86b15fe93f5952b8d3775f48264ff282d2cc0edb52",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/08_Arms/UpperArm_02.png",
+      "sourceSize": [
+        78,
+        134
+      ],
+      "bindMatrix": [
+        1.161308554913316,
+        0.02992822983288096,
+        0.08804285957157115,
+        1.5250105544363408,
+        388.314437643658,
+        215.85717632477352
+      ],
+      "rigPart": {
+        "id": "upper_arm_screen_right",
+        "path": "Original_Parts/08_Arms/UpperArm_02.png",
+        "region": "upperArm",
+        "side": "screen_right",
+        "sourceA": [
+          34,
+          25
+        ],
+        "sourceB": [
+          46.5,
+          110
+        ],
+        "restA": [
+          430,
+          255
+        ],
+        "restB": [
+          452,
+          385
+        ],
+        "widthFactor": 0.7508514724845172,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "torso",
+      "name": "Torso \u00b7 original source",
+      "kind": "part",
+      "partId": "torso",
+      "sourcePath": "Original_Parts/07_Body/Torso_Front.png",
+      "visible": true,
+      "drawOrderBottomToTop": 14,
+      "alignedFile": "Aligned_PNG/14_torso.png",
+      "pngSha256": "c9f8828baadceeafcaa660c142db460612e1f9d01d2bb51bbe25f518d32bca31",
+      "pixelSha256": "97afc92e13c784359972221f73cd86209575b853fcc24781c3469a868a015757",
+      "psdBounds": [
+        201,
+        256,
+        506,
+        444
+      ],
+      "sourceSha256": "b3172b0f910c51d1cd298be74bbfe0fa3581b595c243c08d209101d6175f1632",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/07_Body/Torso_Front.png",
+      "sourceSize": [
+        214,
+        365
+      ],
+      "bindMatrix": [
+        0.9821428571428573,
+        0,
+        0,
+        0.8928571428571429,
+        244.91071428571428,
+        190.17857142857142
+      ],
+      "rigPart": {
+        "id": "torso",
+        "path": "Original_Parts/07_Body/Torso_Front.png",
+        "region": "torso",
+        "side": "center",
+        "sourceA": [
+          107,
+          67
+        ],
+        "sourceB": [
+          107,
+          347
+        ],
+        "restA": [
+          350,
+          250
+        ],
+        "restB": [
+          350,
+          500
+        ],
+        "widthFactor": 1.1,
+        "pivotStatus": "estimated authoring placement"
+      }
+    },
+    {
+      "id": "head_original",
+      "name": "Head \u00b7 original neutral with jaw mask",
+      "kind": "head",
+      "sourcePath": "Original_Parts/01_Head/Head_Front.png",
+      "visible": true,
+      "drawOrderBottomToTop": 15,
+      "alignedFile": "Aligned_PNG/15_head_original.png",
+      "pngSha256": "4ed3c7a0e802109eecef861a2316d905622bb297995143532c7f158bcb9694f1",
+      "pixelSha256": "2a6fb12abbf1126353ff0a3f87ae684a397f4f037774301d7e5775393a78c88b",
+      "psdBounds": [
+        72,
+        282,
+        219,
+        418
+      ],
+      "sourceSha256": "00a1201c6400e3292f461bd7faa4aa86c1a1e4f4eaab9a1b7004c63fddd536fb",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/01_Head/Head_Front.png",
+      "sourceSize": [
+        227,
+        310
+      ],
+      "headGroupMatrix": [
+        1.1100000143051147,
+        0,
+        0,
+        1.1100000143051147,
+        -38.50000500679016,
+        -4.400009036064148
+      ]
+    },
+    {
+      "id": "hair_front_fringe",
+      "name": "Hair \u00b7 swept upper fringe",
+      "kind": "hair",
+      "index": 1,
+      "section": "upper",
+      "sourcePath": "Original_Parts/02_Hair/SideHair_L.png",
+      "visible": true,
+      "drawOrderBottomToTop": 16,
+      "alignedFile": "Aligned_PNG/16_hair_front_fringe.png",
+      "pngSha256": "d67f3407545d49e5dec04eb429114074be05d167990e1160066c861df4b2ecb3",
+      "pixelSha256": "7f4bef8d8b4c1391a49e0ff32c7a4e48de4ad2cda89b062b3336745bd82a5ae1",
+      "psdBounds": [
+        40,
+        233,
+        229,
+        390
+      ],
+      "sourceSha256": "05e38a0919f98001b684afa79b5e7d53f9d657419a5b89a2ab4afa745db59b3f",
+      "sourceZipEntry": "Zoe_v23_Assembly/Original_Parts/02_Hair/SideHair_L.png",
+      "sourceSize": [
+        192,
+        375
+      ],
+      "headGroupMatrix": [
+        1.1100000143051147,
+        0,
+        0,
+        1.1100000143051147,
+        -38.50000500679016,
+        -4.400009036064148
+      ]
+    }
+  ],
+  "compositePixelSha256": "8b23cd7a14d4bb3d6eb1520e6609b2fbc00409da4d1ccfc6b240f575095ae796",
+  "browserCompositeComparison": {
+    "status": "passed",
+    "maximumAlphaError8bit": 3.0,
+    "maximumPremultipliedColorError8bit": 4.0,
+    "meanPremultipliedColorError8bit": 0.00662194,
+    "limit": "At most4/255 per channel for separate-surface alpha quantization; no geometry is independently reimplemented."
+  },
+  "policy": [
+    "All source images come only from the newly attached original ZIP",
+    "Source PNG copies are byte-identical to their ZIP entries",
+    "Aligned editable layers are browser-resampled derivatives using the corrected shared-joint bind geometry",
+    "Original torso and neutral painted face are used; no alternate body, added chest, generated artwork or clothing",
+    "Head and hair share the authored1.11group scale, jaw clip and bind transform",
+    "Body distal alpha feathering, torso waist map and hair strip mapping match the clean browser engine",
+    "Native source resolution is retained separately; a700\u00d71000alignment canvas does not add painted detail"
+  ]
+}

@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - "character/source_art/zoe-v510/**"
+      - "zoeos_ui/assets/source/zoe-v510/**"
+      - "tests/test_zoe_v510_source_layers.py"
+      - "tests/test_single_canonical_avatar_asset.py"
       - "zoeos_ui/assets/zoe-v510-primary.html"
       - "zoeos_ui/web/zoe-v510-primary.*"
       - "zoeos_ui/web/index.html"
@@ -32,6 +35,9 @@ on:
     branches: [main]
     paths:
       - "character/source_art/zoe-v510/**"
+      - "zoeos_ui/assets/source/zoe-v510/**"
+      - "tests/test_zoe_v510_source_layers.py"
+      - "tests/test_single_canonical_avatar_asset.py"
       - "zoeos_ui/assets/zoe-v510-primary.html"
       - "zoeos_ui/web/zoe-v510-primary.*"
       - "tests/zoe_v510_primary.test.cjs"
@@ -67,6 +73,8 @@ jobs:
           node-version: "22"
       - run: python scripts/verify_zoe_v510_artwork.py
       - run: python -m unittest discover -s tests -p 'test_zoe_v510_primary.py' -v
+      - run: python -m unittest discover -s tests -p 'test_zoe_v510_source_layers.py' -v
+      - run: python -m unittest discover -s tests -p 'test_single_canonical_avatar_asset.py' -v
       - run: node --test tests/zoe_v510_primary.test.cjs tests/zoe_v510_foot_lock.test.cjs tests/zoe_v510_projected_sole.test.cjs tests/zoe_v510_rendered_sole_probe.test.cjs tests/zoe_v510_anatomical_joints.test.cjs tests/zoe_v510_distal_hierarchy.test.cjs tests/zoe_v510_ik_accurate_connectors.test.cjs tests/zoe_v510_leg_texture_extensions.test.cjs tests/zoe_v510_contour_taper.test.cjs
       - run: node --check zoeos_ui/web/zoe-v510-foot-targets.js
       - run: node --check zoeos_ui/web/zoe-v510-foot-lock.js
