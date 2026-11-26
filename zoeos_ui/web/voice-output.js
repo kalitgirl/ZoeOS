@@ -22,6 +22,25 @@
   let audioPrimed = false;
   let primeInFlight = false;
   let generation = 0;
+  let mouthTrack = null;
+  const mouthShapes = new Set(['REST','MBP','FV','TH','TD','KG','CH','SZ','N','R','L','A','E','I','O','U']);
+  function validatedTrack(raw, token) {
+    if (!Array.isArray(raw) || !raw.length || raw.length > 12000) return null;
+    let previous = -1;
+    const cues = [];
+    for (const c of raw) {
+      if (!c || !Number.isFinite(c.start) || !Number.isFinite(c.end) || c.start < 0 || c.start < previous || c.end <= c.start || c.end > 600 || !mouthShapes.has(c.viseme)) return null;
+      cues.push({start:c.start,end:c.end,viseme:c.viseme}); previous = c.end;
+    }
+    return {token,cues};
+  }
+  function animationSnapshot() {
+    if (!mouthTrack || mouthTrack.token !== generation || activeAudio !== zoeAudio || zoeAudio.paused || zoeAudio.ended) return null;
+    const time = zoeAudio.currentTime;
+    if (!Number.isFinite(time)) return null;
+    const cue = mouthTrack.cues.find(c => c.start <= time && time < c.end);
+    return {viseme:cue ? cue.viseme : 'REST',source:'timed-cues'};
+  }
   let health = { checkedAt: 0, ready: false, payload: null };
 
   function dispatch(name, detail = {}) {
@@ -143,11 +162,13 @@
     zoeAudio.volume = Number.isFinite(utterance.volume) ? utterance.volume : 1;
     try { zoeAudio.load(); } catch (_error) {}
     activeAudio = zoeAudio;
+    mouthTrack = validatedTrack(payload.viseme_cues, token);
 
     let started = false;
     const finish = (kind) => {
-      if (activeAudio === zoeAudio) activeAudio = null;
       if (token !== generation) return;
+      if (activeAudio === zoeAudio) activeAudio = null;
+      mouthTrack = null;
       if (kind === 'end') {
         if (typeof utterance.onend === 'function') utterance.onend();
         dispatch('zoevoice:end', { artifact_id: payload.artifact_id });
@@ -198,6 +219,7 @@
 
   synth.cancel = () => {
     generation += 1;
+    mouthTrack = null;
     if (activeAudio) {
       activeAudio.pause();
       try { activeAudio.currentTime = 0; } catch (_error) {}
@@ -223,6 +245,7 @@
     audioPrimed: () => audioPrimed,
     primeAudio,
     refreshHealth,
+    animationSnapshot,
     cancel: () => synth.cancel(),
   };
 

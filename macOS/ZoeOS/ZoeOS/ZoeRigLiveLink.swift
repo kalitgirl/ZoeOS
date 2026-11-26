@@ -41,7 +41,7 @@ final class ZoeRigLiveLink: ObservableObject {
         timer = nil
         if value {
             target?.evaluateJavaScript("window.ZoeRigHostLink?.begin()")
-            timer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: true) { [weak self] _ in
+            timer = Timer.scheduledTimer(withTimeInterval: 0.10, repeats: true) { [weak self] _ in
                 self?.sample()
             }
         } else {
@@ -72,7 +72,11 @@ final class ZoeRigLiveLink: ObservableObject {
           const context = a?.classList.contains('speaking') ? 'speaking' :
             mic?.classList.contains('listening') || s.gesture === 'listen' ? 'listening' :
             s.gesture === 'thinking' ? 'thinking' : 'idle';
-          return {ready:true, paused:!!(s.paused || s.suspended || document.hidden),
+          const mouth = window.ZoeVoiceOutput?.animationSnapshot?.();
+          return {ready:true, faceViewer:s.faceViewer === true,
+            viseme:typeof mouth?.viseme === 'string' ? mouth.viseme : null,
+            visemeSource:mouth?.source === 'timed-cues' ? 'timed-cues' : null,
+            paused:!!(s.paused || s.suspended || document.hidden),
             reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,
             context, mood:String(s.mood || '').slice(0,32), gesture:String(s.gesture || '').slice(0,32)};
         })()
