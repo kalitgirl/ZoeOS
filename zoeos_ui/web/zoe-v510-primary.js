@@ -235,7 +235,9 @@
         const verifiedHTML=await verifySource(win);
         if (!alive) return;
         const fixedHierarchy=await repairAndVerifyDistalHierarchy(win,verifiedHTML);
+        if (!alive) return;
         const ikAlignedHTML=await repairAndVerifyIKConnectors(win,fixedHierarchy);
+        if (!alive) return;
         const stagedHTML=attachFootLockSource(ikAlignedHTML);
         frame=doc.createElement('iframe');
         frame.className='zoe-v510-primary-frame';
