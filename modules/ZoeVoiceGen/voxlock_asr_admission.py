@@ -81,6 +81,8 @@ class Admission:
     def close(self):
         with self._lock:
             self._closed = True
+            self._open = False
+            self._completed = None
             self._generation += 1
             if self._active is not None:
                 self._active[1].set()
