@@ -981,28 +981,32 @@ def main(argv=None):
     parser.add_argument("--parent-lease", action="store_true",
                         help="Stop when the native app closes its stdin lifetime pipe")
     args = parser.parse_args(argv)
-    handler, voice_studio = create_voice_studio_handler(ZoeHandler, VOICEGEN, RUNTIME)
-    httpd = ThreadingHTTPServer((args.host, args.port), handler)
-    port = httpd.server_port
-    print(f"ZoeOS visual shell: http://{args.host}:{port}")
-    print(f"ZoeCode owner session: http://127.0.0.1:{port}/session/{OWNER_SESSION.token}")
-    EVOLUTION_CI.start()
+    from zoeos_integration.research_asr_shutdown import shutdown_application
     stopping = threading.Event()
     previous_sigterm = None
-    if threading.current_thread() is threading.main_thread():
-        previous_sigterm = signal.getsignal(signal.SIGTERM)
-
-        def stop_server(_signum, _frame):
-            # Native app stop/restart sends SIGTERM. Unwind serve_forever so
-            # owned installer/backend processes get the same cleanup as Ctrl-C.
-            if stopping.is_set():
-                return
-            stopping.set()
-            signal.signal(signal.SIGTERM, signal.SIG_IGN)
-            raise KeyboardInterrupt
-
-        signal.signal(signal.SIGTERM, stop_server)
+    closers = [ANIMATION_BACKEND.close, EVOLUTION_CI.close]
     try:
+        handler, voice_studio = create_voice_studio_handler(ZoeHandler, VOICEGEN, RUNTIME)
+        closers.append(voice_studio.close)
+        httpd = ThreadingHTTPServer((args.host, args.port), handler)
+        closers.insert(2, httpd.server_close)
+        port = httpd.server_port
+        print(f"ZoeOS visual shell: http://{args.host}:{port}")
+        print(f"ZoeCode owner session: http://127.0.0.1:{port}/session/{OWNER_SESSION.token}")
+        if threading.current_thread() is threading.main_thread():
+            previous_sigterm = signal.getsignal(signal.SIGTERM)
+
+            def stop_server(_signum, _frame):
+                # Native app stop/restart sends SIGTERM. Unwind serve_forever so
+                # owned installer/backend processes get the same cleanup as Ctrl-C.
+                if stopping.is_set():
+                    return
+                stopping.set()
+                signal.signal(signal.SIGTERM, signal.SIG_IGN)
+                raise KeyboardInterrupt
+
+            signal.signal(signal.SIGTERM, stop_server)
+        EVOLUTION_CI.start()
         if args.parent_lease:
             def watch_parent():
                 try:
@@ -1020,10 +1024,8 @@ def main(argv=None):
         pass
     finally:
         stopping.set()
-        from zoeos_integration.research_asr_shutdown import shutdown_application
         try:
-            shutdown_application(RUNTIME, ANIMATION_BACKEND.close, EVOLUTION_CI.close,
-                                 httpd.server_close, voice_studio.close)
+            shutdown_application(RUNTIME, *closers)
         finally:
             if previous_sigterm is not None:
                 signal.signal(signal.SIGTERM, previous_sigterm)
