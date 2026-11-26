@@ -30,6 +30,20 @@ class ResearchHandoff:
             self._binding = Binding(generation, self._admission.begin())
             return self._binding
 
+    def sync(self, *, owner_authorized=False):
+        """Reconcile an opted-in hook with authoritative state, without inference."""
+        if owner_authorized is not True:
+            return None
+        with self._runtime._lock:
+            turn = self._runtime.conversation_turn
+            if turn.state is not State.LISTENING:
+                self._revoke()
+                return None
+            if self._binding is not None and self._binding.turn_generation == turn.generation:
+                return self._binding
+            self._revoke()
+            return self.bind(turn.generation, owner_authorized=True)
+
     def claim(self, binding, ticket, *, owner_authorized=False):
         """Consume research evidence only; never authorize text, speech or memory."""
         if owner_authorized is not True:
