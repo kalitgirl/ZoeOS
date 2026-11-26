@@ -2,6 +2,20 @@
 from .zoespeech_turn_state import State
 
 
+
+def _sync_research(runtime):
+    """Optional trusted research hook; never make live lifecycle depend on it."""
+    handoff = getattr(runtime, '_research_asr_handoff', None)
+    if handoff is None:
+        return
+    try:
+        handoff.sync(owner_authorized=True)
+    except Exception:
+        runtime._research_asr_hook_failed = True
+    else:
+        runtime._research_asr_hook_failed = False
+
+
 def begin(runtime, *, owner_authorized=False):
     if owner_authorized is not True:
         return False
@@ -11,6 +25,7 @@ def begin(runtime, *, owner_authorized=False):
         try:
             return runtime.conversation_activity.begin(owner_authorized=True)
         finally:
+            _sync_research(runtime)
             if runtime.conversation_turn.state is State.IDLE:
                 runtime._chat_gate.leave_voice()
 
@@ -27,6 +42,7 @@ def advance(runtime, generation, target, *, owner_authorized=False):
         try:
             return runtime.conversation_activity.advance(generation, target, owner_authorized=True)
         finally:
+            _sync_research(runtime)
             if runtime.conversation_turn.state is State.IDLE:
                 runtime._chat_gate.leave_voice()
 
@@ -38,6 +54,7 @@ def cancel(runtime, *, owner_authorized=False):
         try:
             return runtime.conversation_activity.cancel(owner_authorized=True)
         finally:
+            _sync_research(runtime)
             if runtime.conversation_turn.state is State.IDLE:
                 runtime._chat_gate.leave_voice()
 
