@@ -2,7 +2,6 @@
 from .zoespeech_turn_state import State
 
 
-
 def _sync_research(runtime):
     """Optional trusted research hook; never make live lifecycle depend on it."""
     handoff = getattr(runtime, '_research_asr_handoff', None)
