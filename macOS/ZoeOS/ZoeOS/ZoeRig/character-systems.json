@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "package": "ZoeRig",
+  "status": "architecture-contract-only",
+  "identity": {
+    "authority": "character/ZoeOS_Character_Manifest_v1.0.json",
+    "policy": "One canonical adult anime-style Zoe; immutable underlying identity, mutable styling; experimental 3D excluded"
+  },
+  "components": {
+    "ZoePersonality": {
+      "provider": "zoeos_integration/personality.py",
+      "motionProvider": "zoeos_integration/motion_personality.py",
+      "contract": "bounded traits, experiences, mood and intent influence speech, expression, gesture and style choices"
+    },
+    "ZoeMemory": {
+      "provider": "zoeos_integration/viewpoint_memory.py",
+      "providerScope": "evidence-backed viewpoints only",
+      "conversationProviderStatus": "not verified or wired",
+      "contract": "session context, time-limited recall, evidence-backed promotion to longer retention; repetition alone does not establish truth; user correction, deletion and retention controls",
+      "storage": "private runtime data outside Git and read-only application resources"
+    },
+    "ZoeEvolution": {
+      "provider": "skills/evolution/manifest.json",
+      "contract": "versioned character growth and validated development proposals; existing owner authorization, identity and rollback gates remain in force"
+    },
+    "ZoeStyles": {
+      "status": "planned asset interfaces",
+      "ZoeMakeup": {
+        "binding": "face-local layered textures",
+        "requirements": [
+          "preserve facial identity",
+          "preserve lashes during blink"
+        ]
+      },
+      "ZoeHair": {
+        "binding": "head-local layers and hair dynamics",
+        "requirements": [
+          "front/back occlusion",
+          "independent physics",
+          "approved haircuts selectable"
+        ],
+        "plannedPreset": "Lilac Layered Waves"
+      },
+      "ZoeClothes": {
+        "binding": "body mesh and joint-local deformation",
+        "requirements": [
+          "persistent wardrobe selection",
+          "pose compatibility",
+          "layer ordering",
+          "no detached garments"
+        ]
+      },
+      "ZoeTattoo": {
+        "binding": "skin-local UV or deformable anchors",
+        "requirements": [
+          "persistent placement",
+          "follow bending and occlusion",
+          "explicit approval for permanent changes"
+        ]
+      },
+      "ZoeScars": {
+        "binding": "skin-local UV or deformable anchors",
+        "requirements": [
+          "persistent placement",
+          "explicit approval for permanent changes"
+        ]
+      }
+    },
+    "ZoeVoice": {
+      "provider": "modules/ZoeVoiceGen",
+      "adapter": "zoeos_ui/web/voice-output.js",
+      "contract": "one playback clock, real timed visemes when available"
+    }
+  },
+  "coordination": {
+    "runtime": "single character state and renderer",
+    "flow": [
+      "memory/context",
+      "personality and intent",
+      "approved evolution and style state",
+      "voice, expression and motion scheduling",
+      "unified rig rendering"
+    ],
+    "styleChanges": "atomic compatible selection with rollback; never change base geometry implicitly",
+    "privacy": "do not bundle personal memories, credentials or private audio into version control"
+  },
+  "validation": {
+    "status": "pending implementation and end-to-end validation",
+    "required": [
+      "resolve provider versions and interfaces",
+      "persist and reload style state",
+      "test style changes across poses and facial expressions",
+      "verify memory consent, correction and retention",
+      "verify synchronized speech, expression and movement",
+      "native Xcode build and playback"
+    ]
+  }
+}
