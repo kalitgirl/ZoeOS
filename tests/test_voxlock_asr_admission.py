@@ -1,6 +1,6 @@
 import threading
 import unittest
-from modules.ZoeVoiceGen.voxlock_asr_admission import Admission
+from modules.ZoeVoiceGen.voxlock_asr_admission import Admission, Ticket
 
 
 class Fake:
@@ -13,6 +13,8 @@ class Fake:
     def transcribe(self, path, *, timeout, cancel):
         self.cancel = cancel
         self.started.set()
+        if path == 'fail':
+            raise RuntimeError('worker_failed')
         if path == 'slow' and not self.release.wait(3):
             raise TimeoutError()
         return {'result': {'recognized_words': 1}}
@@ -77,3 +79,46 @@ class AdmissionTests(unittest.TestCase):
         self.assertFalse(self.gate.current(ticket))
         with self.assertRaises(RuntimeError):
             self.gate.begin()
+
+    def test_exact_completed_ticket_once(self):
+        g = self.gate.begin()
+        ticket = self.gate.transcribe(g, 'a')['ticket']
+        forged = Ticket(ticket.generation, ticket.sequence)
+        self.assertFalse(self.gate.current(forged))
+        self.assertFalse(self.gate.claim(forged))
+        self.assertTrue(self.gate.claim(ticket))
+        self.assertFalse(self.gate.claim(ticket))
+
+    def test_cancel_revokes_and_requires_begin(self):
+        g = self.gate.begin()
+        ticket = self.gate.transcribe(g, 'a')['ticket']
+        self.assertTrue(self.gate.cancel(g))
+        self.assertFalse(self.gate.claim(ticket))
+        with self.assertRaisesRegex(RuntimeError, 'stale_generation'):
+            self.gate.transcribe(g + 1, 'a')
+        self.assertFalse(self.gate.cancel(g + 1))
+
+    def test_failure_revokes_previous(self):
+        g = self.gate.begin()
+        ticket = self.gate.transcribe(g, 'a')['ticket']
+        with self.assertRaisesRegex(RuntimeError, 'worker_failed'):
+            self.gate.transcribe(g, 'fail')
+        self.assertFalse(self.gate.claim(ticket))
+        self.assertFalse(self.gate.claim(Ticket(g, ticket.sequence + 1)))
+
+    def test_concurrent_claim_once(self):
+        g = self.gate.begin()
+        ticket = self.gate.transcribe(g, 'a')['ticket']
+        barrier = threading.Barrier(3)
+        results = []
+        def work():
+            barrier.wait(timeout=2)
+            results.append(self.gate.claim(ticket))
+        threads = [threading.Thread(target=work) for _ in range(2)]
+        for t in threads:
+            t.start()
+        barrier.wait(timeout=2)
+        for t in threads:
+            t.join(3)
+            self.assertFalse(t.is_alive())
+        self.assertCountEqual(results, [True, False])
