@@ -1,0 +1,41 @@
+name: ZoeSpeech offline live transport
+on:
+  pull_request:
+    paths:
+      - 'zoeos_integration/zoespeech*.py'
+      - 'zoeos_integration/transcription.py'
+      - 'zoeos_ui/server.py'
+      - 'zoeos_ui/web/zoespeech-*.js'
+      - 'tests/test_zoespeech_realtime.py'
+      - 'tests/zoespeech_live.test.js'
+      - 'tests/zoespeech_endpoint.test.js'
+      - '.github/workflows/zoespeech-live-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ZOEOS_TRANSCRIPTION_PROVIDER: local
+      ZOEOS_ALLOW_PAID_SPEECH: '0'
+      ZOEOS_CLOUD_TRANSCRIPTION: '0'
+      ZOEOS_CLOUD_LIVE: '0'
+      OPENAI_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile transport and HTTP adapter
+        run: python -m py_compile zoeos_integration/zoespeech_realtime.py zoeos_ui/server.py tests/test_zoespeech_realtime.py
+      - name: Mock provider protocol and explicit opt-in checks
+        run: python -m unittest discover -s tests -p test_zoespeech_realtime.py -v
+      - name: PCM resampling and endpoint detection
+        run: |
+          node --check zoeos_ui/web/zoespeech-cloud-live.js
+          node --test tests/zoespeech_live.test.js tests/zoespeech_endpoint.test.js
