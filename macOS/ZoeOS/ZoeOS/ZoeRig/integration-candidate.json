@@ -82,6 +82,35 @@
       "scope": "review-only read-only snapshot",
       "status": "implemented; no cross-branch render merge",
       "checks": 5
+    },
+    "combinedSurface": {
+      "path": "Candidates/Zoe_Rig_Combined_Surface_Candidate.html",
+      "sha256": "372f20fa578a8705bae6dc1227ca97e64bbdc15fadf08bc18875dc81aa66b179",
+      "gitBlob": "10d68c155a3876aa24f2cac293b8fe5aafb07622",
+      "bodySource": "v13.49.00",
+      "bodySourceSha256": "e12839b38ac6786d06d0d321ac49314b6fa49ca1e895cbf7a195d8f3fc984713",
+      "upperSource": "v13.6 generic shared-edge limb raster path only",
+      "status": "bundled-isolated-review",
+      "checks": {
+        "javascriptSyntaxBlocks": 13,
+        "embeddedPayloadsUnchanged": 17,
+        "renderedLegs": 20,
+        "sharedMesh": 15,
+        "legacyFallback": 5,
+        "minimumAreaRatio": 0.23327063056002012,
+        "geometryUnchanged": true,
+        "sourceRestored": true,
+        "armPoseRenders": 6,
+        "armTestMeshBatches": 56,
+        "armTestMeshFallbacks": 0,
+        "browserPageErrors": 0
+      },
+      "limits": [
+        "Not a full upper-body animation merge",
+        "No new style or wardrobe persistence",
+        "Sharp bends and contact-affine correction retain legacy renderer",
+        "No visual seam-quality or native release validation"
+      ]
     }
   }
 }

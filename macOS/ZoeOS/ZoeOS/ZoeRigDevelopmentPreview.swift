@@ -16,6 +16,7 @@ struct ZoeRigDevelopmentPreview: View {
                 Text("v13.42 consolidated").tag("Zoe_Rig_v13.42_Consolidated")
                 Text("v13.4 upper-body performance").tag("Zoe_Rig_v13.4_UpperBody")
                 Text("ZoeStyles snapshot").tag("ZoeStyles_Review")
+                Text("Combined surface candidate").tag("Zoe_Rig_Combined_Surface_Candidate")
             }
             .pickerStyle(.menu)
             .disabled(link.enabled || link.surfaceBusy)

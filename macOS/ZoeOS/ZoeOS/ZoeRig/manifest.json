@@ -31,6 +31,11 @@
     {
       "path": "zoe-rig-character-state.js",
       "role": "read-only review reconciliation and animation ownership diagnostics"
+    },
+    {
+      "path": "Candidates/Zoe_Rig_Combined_Surface_Candidate.html",
+      "role": "combined v13.49 continuous knee and v13.6 shared limb raster prototype; isolated review only",
+      "sha256": "372f20fa578a8705bae6dc1227ca97e64bbdc15fadf08bc18875dc81aa66b179"
     }
   ],
   "voice": {
@@ -43,7 +48,7 @@
   "promotion": {
     "candidateFullBody": "13.42.00",
     "candidateHands": "12.95",
-    "status": "Review candidates bundled; unified diagnostic state adapter added. Cross-branch renderer and visual promotion pending.",
+    "status": "Combined surface candidate bundled for review; baseline v12.93 remains active. Live full-character integration, styling and native validation pending.",
     "required": [
       "whole-body artwork continuity",
       "bilateral knee and foot orientation",

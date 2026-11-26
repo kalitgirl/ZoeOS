@@ -36,6 +36,9 @@ jobs:
         run: |
           echo "991cf9776062816d12e234672f894bcf45ad1a48d004782f8567d6b821d8a61b  macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_v13.4_UpperBody.html" | shasum -a 256 -c -
           echo "bbf850ff2ebac888270c585184dd8bb4e931ffe1b165564f3ddb8c691b6d2a4a  macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/ZoeStyles_Review.html" | shasum -a 256 -c -
+      - name: Verify combined surface candidate source
+        run: |
+          echo "372f20fa578a8705bae6dc1227ca97e64bbdc15fadf08bc18875dc81aa66b179  macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_Combined_Surface_Candidate.html" | shasum -a 256 -c -
       - name: Build native shell without signing
         run: xcodebuild -project macOS/ZoeOS/ZoeOS.xcodeproj -scheme ZoeOS -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/ZoeOSDerivedData CODE_SIGNING_ALLOWED=NO build
       - name: Verify rig resource in built application
@@ -48,3 +51,4 @@ jobs:
           cmp macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_v13.4_UpperBody.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Candidates/Zoe_Rig_v13.4_UpperBody.html
           cmp macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/ZoeStyles_Review.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Candidates/ZoeStyles_Review.html
           cmp macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-character-state.js /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/zoe-rig-character-state.js
+          cmp macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_Combined_Surface_Candidate.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Candidates/Zoe_Rig_Combined_Surface_Candidate.html
