@@ -28,6 +28,9 @@ jobs:
       - name: Verify exact rig asset source
         run: |
           echo "56b93e3a1a8124b69f0de50a6220b093da09461c651d797ae35f8b4043b79a30  macOS/ZoeOS/ZoeOS/ZoeRig/Zoe_Rig_v12.93.html" | shasum -a 256 -c -
+      - name: Verify isolated consolidated candidate source
+        run: |
+          echo "8770c5db16e29797813b7ec76ec1508455a0bb7aa9c053f18b9fe6340ed11c2b  macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_v13.42_Consolidated.html" | shasum -a 256 -c -
       - name: Build native shell without signing
         run: xcodebuild -project macOS/ZoeOS/ZoeOS.xcodeproj -scheme ZoeOS -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/ZoeOSDerivedData CODE_SIGNING_ALLOWED=NO build
       - name: Verify rig resource in built application
@@ -36,3 +39,4 @@ jobs:
           cmp macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/zoe-rig-host-link.js
 
           cmp macOS/ZoeOS/ZoeOS/ZoeRig/manifest.json /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/manifest.json
+          cmp macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_v13.42_Consolidated.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Candidates/Zoe_Rig_v13.42_Consolidated.html

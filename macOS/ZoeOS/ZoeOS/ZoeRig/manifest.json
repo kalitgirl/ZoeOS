@@ -12,6 +12,11 @@
     {
       "path": "zoe-rig-host-link.js",
       "role": "native activity, motion and timed viseme adapter"
+    },
+    {
+      "path": "Candidates/Zoe_Rig_v13.42_Consolidated.html",
+      "role": "standalone development review; not the active native rig",
+      "sha256": "8770c5db16e29797813b7ec76ec1508455a0bb7aa9c053f18b9fe6340ed11c2b"
     }
   ],
   "voice": {
@@ -24,7 +29,7 @@
   "promotion": {
     "candidateFullBody": "13.42.00",
     "candidateHands": "12.95",
-    "status": "not integrated; reconcile both against bundled engine and original artwork before promotion",
+    "status": "v13.42 consolidated candidate bundled for isolated review; v12.93 remains active. Newer full-body and hand-arm branches not reconciled.",
     "required": [
       "whole-body artwork continuity",
       "bilateral knee and foot orientation",

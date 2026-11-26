@@ -5,11 +5,30 @@ import WebKit
 struct ZoeRigDevelopmentPreview: View {
     @ObservedObject var link: ZoeRigLiveLink
     @State private var surfacePanel = "text"
+    @State private var candidateReview = false
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Zoe Rig Lab · v12.93")
                 .font(.headline)
                 .padding(10)
+            Picker("Rig revision", selection: $candidateReview) {
+                Text("v12.93 live baseline").tag(false)
+                Text("v13.42 candidate review").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .disabled(link.enabled || link.surfaceBusy)
+            .padding(.horizontal, 10)
+            if candidateReview {
+                Text("Standalone candidate review only. Native activity, overlay and surface controls are disconnected.")
+                    .font(.caption)
+                    .padding(10)
+                if let url = Bundle.main.url(forResource: "Zoe_Rig_v13.42_Consolidated", withExtension: "html", subdirectory: "ZoeRig/Candidates") {
+                    LocalRigWebView(url: url, link: link, reviewOnly: true)
+                        .id("candidate-13.42")
+                } else {
+                    Text("Candidate resource missing.").padding()
+                }
+            } else {
             Toggle("Mirror live ZoeOS activity (experimental)", isOn: Binding(
                 get: { link.enabled }, set: { link.setEnabled($0) }))
                 .padding(.horizontal, 10)
@@ -42,9 +61,11 @@ struct ZoeRigDevelopmentPreview: View {
             .padding(10)
             if let url = Bundle.main.url(forResource: "Zoe_Rig_v12.93", withExtension: "html", subdirectory: "ZoeRig") {
                 LocalRigWebView(url: url, link: link)
+                    .id("baseline-12.93")
             } else {
                 Text("The bundled rig resource is missing.")
                     .padding()
+            }
             }
         }
     }
@@ -54,17 +75,21 @@ private struct LocalRigWebView: NSViewRepresentable {
     let url: URL
     let link: ZoeRigLiveLink
     var overlay = false
+    var reviewOnly = false
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         let allowedURL: URL
         let link: ZoeRigLiveLink
         let overlay: Bool
-        init(url: URL, link: ZoeRigLiveLink, overlay: Bool) {
+        let reviewOnly: Bool
+        init(url: URL, link: ZoeRigLiveLink, overlay: Bool, reviewOnly: Bool) {
             allowedURL = url.standardizedFileURL
             self.link = link
             self.overlay = overlay
+            self.reviewOnly = reviewOnly
         }
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            guard !reviewOnly else { return }
             link.attachTarget(webView, overlay: overlay)
         }
 
@@ -79,12 +104,12 @@ private struct LocalRigWebView: NSViewRepresentable {
         }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(url: url, link: link, overlay: overlay) }
+    func makeCoordinator() -> Coordinator { Coordinator(url: url, link: link, overlay: overlay, reviewOnly: reviewOnly) }
 
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
-        if let scriptURL = Bundle.main.url(forResource: "zoe-rig-host-link", withExtension: "js", subdirectory: "ZoeRig"),
+        if !reviewOnly, let scriptURL = Bundle.main.url(forResource: "zoe-rig-host-link", withExtension: "js", subdirectory: "ZoeRig"),
            let script = try? String(contentsOf: scriptURL, encoding: .utf8) {
             configuration.userContentController.addUserScript(WKUserScript(source: script,
                 injectionTime: .atDocumentEnd, forMainFrameOnly: true))
@@ -97,7 +122,7 @@ private struct LocalRigWebView: NSViewRepresentable {
 
     func updateNSView(_ view: WKWebView, context: Context) {}
     static func dismantleNSView(_ view: WKWebView, coordinator: Coordinator) {
-        coordinator.link.detachTarget(view)
+        if !coordinator.reviewOnly { coordinator.link.detachTarget(view) }
     }
 }
 

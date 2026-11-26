@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "status": "local-candidate-not-bundled",
+  "status": "bundled-isolated-review",
   "body_source": "13.42.00",
   "hand_source": "12.95.00",
-  "entrypoint": "Zoe_Pose_Timeline_Rig_Preview.html",
+  "entrypoint": "Candidates/Zoe_Rig_v13.42_Consolidated.html",
   "sha256": "8770c5db16e29797813b7ec76ec1508455a0bb7aa9c053f18b9fe6340ed11c2b",
   "validation": {
     "javascript_syntax_blocks": 16,
@@ -16,9 +16,37 @@
   },
   "constraints": [
     "Refinement opt-in; no live pivot replacement",
-    "Retain existing bundled v12.93 and native fallback until candidate resource is uploaded and verified",
+    "Retain existing bundled v12.93 and native fallback; consolidated candidate is review-only",
     "No new animated haircut; v13.42 reference registration is neutral-only",
     "Voice producer, real timed visemes, full character playback, native Xcode build and production promotion pending",
     "Separate 3D model excluded"
-  ]
+  ],
+  "reconciliation": {
+    "status": "static-source-audit; not promoted",
+    "candidateGitBlob": "df2fce8126804e017621659e3f600bc8f8a97bec",
+    "checks": {
+      "embeddedBaselineArtwork": 17,
+      "syntaxBlocks": 16
+    },
+    "newerBranches": [
+      {
+        "track": "full-body",
+        "version": "13.46.00",
+        "sha256": "416328f9e2fa78029ce63b5eeb28bed17314928aa94f9c8ab17fa7a2d369e866",
+        "syntaxBlocks": 13,
+        "baselineEmbeddedArtwork": 17,
+        "status": "not bundled; visual and merge validation pending"
+      },
+      {
+        "track": "hand-arm",
+        "version": "13.3",
+        "sha256": "1652dbb69b7a9ff3698e3699112f9109e594236c35c4e9c5ac738b4760dd0d53",
+        "syntaxBlocks": 16,
+        "baselineEmbeddedArtwork": 17,
+        "status": "not bundled; cross-branch integration pending"
+      }
+    ],
+    "calibration": "v13.47 manual reference candidate remains unapplied",
+    "historicalValidation": "previous archive reports geometry and lash results; not rerun in this change"
+  }
 }
