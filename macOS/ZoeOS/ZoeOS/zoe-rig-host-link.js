@@ -48,13 +48,57 @@
       return api.surface.posture(action)===true ? accepted('Posture transition requested') : deny('Posture rejected');
     };
   }
-  function create(engine, cognitive, controls = null) {
+  // Map viewport-relative protected rectangles into the independent review scene.
+  function protectedRegions(raw) {
+    if (!Array.isArray(raw) || raw.length>32) return null;
+    const seen=new Set(), out=[];
+    for (const r of raw) {
+      if (!r || typeof r.id!=='string' || !/^[a-zA-Z0-9_-]{1,48}$/.test(r.id) || seen.has(r.id)) return null;
+      const {x,y,w,h}=r;
+      if (![x,y,w,h].every(Number.isFinite)||x<0||y<0||w<=0||h<=0||x+w>1+1e-9||y+h>1+1e-9) return null;
+      seen.add(r.id);
+      // Quantise outward, retaining protection across subpixel layout changes.
+      const x0=Math.max(0,Math.floor(x*350)*2),y0=Math.max(0,Math.floor(y*300)*2);
+      const x1=Math.min(700,Math.ceil((x+w)*350)*2),y1=Math.min(600,Math.ceil((y+h)*300)*2);
+      out.push({id:r.id,bounds:{x:x0,y:y0,w:x1-x0,h:y1-y0},policy:'protect',depthY:0});
+    }
+    return out.sort((a,b)=>a.id.localeCompare(b.id));
+  }
+  function createGeometryMirror(overlay, navigation) {
+    let session=null, fingerprint=null, revision=-1;
+    function reset(){session=null;fingerprint=null;revision=-1;}
+    function apply(id,raw) {
+      const regions=protectedRegions(raw);
+      if (regions===null) return false;
+      const status=overlay.status();
+      if (status.session!==id) return false;
+      if (session!==id) {
+        // Never take over an existing user-selected overlay or navigator.
+        if (status.mode!=='off'||navigation.status().enabled) return false;
+        session=id;fingerprint=null;revision=status.revision;
+      } else if (status.mode!=='preview'||status.revision!==revision||!navigation.status().enabled) return false;
+      const key=JSON.stringify(regions);
+      if (key!==fingerprint) {
+        const next=revision+1;
+        const result=overlay.apply({version:1,session:id,revision:next,regions});
+        if (result.session!==id||result.revision!==next) return false;
+        revision=next;fingerprint=key;
+      }
+      if (overlay.status().mode==='off') {
+        overlay.setMode('preview');
+        navigation.setEnabled(true);
+      }
+      return true;
+    }
+    return {apply,reset};
+  }
+  function create(engine, cognitive, controls = null, geometry = null) {
     let owned = null, previous = null, blocked = false, voiceOwned = false;
     let travel = null, seen = null;
     function releaseTravel() { if (travel) controls?.restore(travel.gait); travel = null; }
     function stop() {
       if (owned !== null && engine.status().active && engine.status().session === owned) engine.stop();
-      releaseTravel(); seen = null;
+      releaseTravel(); seen = null; geometry?.reset();
       owned = null; previous = null; voiceOwned = false;
     }
     function begin() { stop(); blocked = false; }
@@ -64,13 +108,19 @@
       }
       if (blocked || !contexts.includes(packet.context)) return false;
       if (owned !== null && (!engine.status().active || engine.status().session !== owned)) {
-        releaseTravel(); owned = null; previous = null; voiceOwned = false; blocked = true; return false;
+        releaseTravel(); geometry?.reset(); owned = null; previous = null; voiceOwned = false; blocked = true; return false;
       }
       if (owned === null) {
         if (engine.status().active) { blocked = true; return false; }
         const status = engine.start();
         if (!status.active) return false;
         owned = status.session;
+      }
+      // Geometry mode exclusively owns navigation for this engine session.
+      const geometryMode=packet.geometryMode===true;
+      if (previous && previous.geometryMode!==geometryMode) { stop(); blocked=true; return false; }
+      if (geometryMode && (!geometry || !geometry.apply(owned,packet.regions))) {
+        stop(); blocked=true; return false;
       }
       const emotion = Object.hasOwn(moods, packet.mood) ? moods[packet.mood] : 'neutral';
       const gesture = Object.hasOwn(gestures, packet.gesture) ? gestures[packet.gesture] : null;
@@ -99,7 +149,7 @@
         voiceOwned = false;
         cognitive.setContext(packet.context);
       }
-      if (controls) {
+      if (controls && !geometryMode) {
         const target = movementTarget(packet.motion);
         const scene = engine.status().scene;
         // Only stop a route if its endpoint still matches our accepted request.
@@ -122,12 +172,12 @@
           }
         }
       }
-      previous = {context:packet.context, emotion, gesture, focus};
+      previous = {context:packet.context, emotion, gesture, focus, geometryMode};
       return true;
     }
     return Object.freeze({begin,apply,stop});
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = {create,movementTarget,createSurfaceController};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror};
   else if (root.ZoeCharacterEngine && root.ZoeCognitiveBehaviour) {
     root.ZoeRigSurfaceCommand = createSurfaceController({engine:root.ZoeCharacterEngine,surface:root.ZoeSurface,
       environment:root.ZoeEnvironment,walking:root.ZoeSurfaceWalking,dynamics:root.ZoeCharacterDynamics,
@@ -149,6 +199,7 @@
         const control=document.getElementById('surfaceGait');
         if (control && change && control.value===change.applied) control.value=change.before;
       }
-    });
+    }, root.ZoeHostOverlay && root.ZoeInterfaceNavigation
+      ? createGeometryMirror(root.ZoeHostOverlay,root.ZoeInterfaceNavigation) : null);
   }
 })(typeof window !== 'undefined' ? window : globalThis);

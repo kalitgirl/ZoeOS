@@ -14,6 +14,12 @@ struct ZoeRigDevelopmentPreview: View {
                 get: { link.enabled }, set: { link.setEnabled($0) }))
                 .padding(.horizontal, 10)
                 .disabled(link.surfaceBusy)
+            Toggle("Protect interface regions and find clear space", isOn: $link.geometryMode)
+                .disabled(link.enabled || link.surfaceBusy)
+                .padding(.horizontal, 10)
+            Text("Geometry mode uses a separate review scene instead of mirroring walking destinations.")
+                .font(.caption)
+                .padding(.horizontal, 10)
             VStack(alignment: .leading, spacing: 6) {
                 Picker("Review surface", selection: $surfacePanel) {
                     Text("Text panel").tag("text")

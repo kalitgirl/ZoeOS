@@ -5,6 +5,7 @@ import WebKit
 /// Mirrors only bounded animation state between two local views while the owner opts in.
 final class ZoeRigLiveLink: ObservableObject {
     @Published private(set) var enabled = false
+    @Published var geometryMode = false
     @Published private(set) var surfaceStatus = "Enable the scene in Rig Lab before using surface controls."
     @Published private(set) var surfaceBusy = false
     private var surfaceGeneration = 0
@@ -88,6 +89,7 @@ final class ZoeRigLiveLink: ObservableObject {
         }
         busy = true
         let ticket = generation
+        let useGeometry = geometryMode
         let script = """
         (() => {
           const s = window.ZoeMotionRig?.snapshot();
@@ -101,7 +103,27 @@ final class ZoeRigLiveLink: ObservableObject {
           const m = s.motion;
           const motion = s.presence?.mode === 'room' && m?.status === 'traveling' && m.target
             ? {status:'traveling', id:m.id, gait:m.gait, target:{x:m.target.x,depth:m.target.depth}} : null;
-          return {ready:true, faceViewer:s.faceViewer === true, motion,
+          const regions = [];
+          if (\(useGeometry ? "true" : "false")) {
+            const v = window.visualViewport;
+            const left = v?.offsetLeft ?? 0, top = v?.offsetTop ?? 0;
+            const width = v?.width ?? innerWidth, height = v?.height ?? innerHeight;
+            if (!(width > 0 && height > 0)) return {ready:false};
+            const candidates = [['chat',document.getElementById('chatForm')],['sidebar',document.querySelector('.sidebar')]];
+            const extra = [...document.querySelectorAll('[data-zoe-protect]')];
+            if (extra.length > 30) return {ready:false};
+            extra.forEach((node,i)=>candidates.push(['protected_'+i,node]));
+            for (const [id,node] of candidates) {
+              if (!node || !node.getClientRects().length) continue;
+              const style = getComputedStyle(node);
+              if (style.visibility === 'hidden' || style.display === 'none') continue;
+              const b = node.getBoundingClientRect();
+              const x0 = Math.max(0,Math.min(1,(b.left-left)/width)), y0 = Math.max(0,Math.min(1,(b.top-top)/height));
+              const x1 = Math.max(0,Math.min(1,(b.right-left)/width)), y1 = Math.max(0,Math.min(1,(b.bottom-top)/height));
+              if (x1>x0 && y1>y0) regions.push({id,x:x0,y:y0,w:x1-x0,h:y1-y0});
+            }
+          }
+          return {ready:true, faceViewer:s.faceViewer === true, motion, geometryMode:\(useGeometry ? "true" : "false"), regions,
             viseme:typeof mouth?.viseme === 'string' ? mouth.viseme : null,
             visemeSource:mouth?.source === 'timed-cues' ? 'timed-cues' : null,
             paused:!!(s.paused || s.suspended || document.hidden),

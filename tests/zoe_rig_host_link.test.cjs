@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {create,movementTarget,createSurfaceController} = require('../macOS/ZoeOS/ZoeOS/zoe-rig-host-link.js');
+const {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror} = require('../macOS/ZoeOS/ZoeOS/zoe-rig-host-link.js');
 function harness() {
   let state={active:false,session:0,lastSequence:-1}, sent=[], contexts=[], stops=0;
   const engine={status:()=>({...state}),start(){state={active:true,session:state.session+1,lastSequence:-1};return this.status();},
@@ -116,4 +116,41 @@ test('no surface action with active unified engine, bad knees, disabled IK or co
 test('settled stop is delegated only during elevated walking',()=>{
   const h=surfaceHarness();assert.equal(h.command('settle').accepted,false);h.w.walking=true;h.d.busy=true;
   assert.equal(h.command('settle').accepted,true);assert.deepEqual(h.calls,[['settle']]);
+});
+
+test('protected geometry is clamped outward to scene pixels and sorted',()=>{
+  const r=protectedRegions([{id:'z',x:.1,y:.1,w:.2,h:.2},{id:'a',x:0,y:0,w:1,h:1}]);
+  assert.equal(r[0].id,'a');assert.deepEqual(r[0].bounds,{x:0,y:0,w:700,h:600});
+  assert.equal(r[1].policy,'protect');assert.equal(r[1].bounds.x,70);
+});
+test('invalid or duplicate rectangles fail closed',()=>{
+  const r={id:'x',x:0,y:0,w:.5,h:.5};
+  assert.equal(protectedRegions([r,r]),null);
+  assert.equal(protectedRegions([{...r,w:2}]),null);
+  assert.equal(protectedRegions([{...r,id:'invalid id'}]),null);
+  assert.equal(protectedRegions(null),null);
+});
+function geometryHarness(){
+  const s={session:1,revision:-1,mode:'off'},n={enabled:false},packets=[];
+  const overlay={status:()=>({...s}),apply:p=>{packets.push(p);s.revision=p.revision;return {...s}},setMode:m=>{s.mode=m}};
+  const navigation={status:()=>({...n}),setEnabled:v=>{n.enabled=v}};
+  return {s,n,packets,geometry:createGeometryMirror(overlay,navigation)};
+}
+test('geometry packets revise only on changes and enable preview planner once',()=>{
+  const h=geometryHarness(), r=[{id:'chat',x:0,y:.8,w:1,h:.2}];
+  assert.equal(h.geometry.apply(1,r),true);assert.equal(h.s.mode,'preview');assert.equal(h.n.enabled,true);
+  assert.equal(h.geometry.apply(1,r),true);assert.equal(h.packets.length,1);
+  assert.equal(h.geometry.apply(1,[{...r[0],y:.7}]),true);assert.equal(h.packets[1].revision,1);
+});
+test('manual overlay edits or existing navigator ownership are not overridden',()=>{
+  const h=geometryHarness();h.n.enabled=true;assert.equal(h.geometry.apply(1,[]),false);
+  h.n.enabled=false;assert.equal(h.geometry.apply(1,[]),true);
+  h.s.revision++;assert.equal(h.geometry.apply(1,[]),false);
+});
+test('geometry mode does not issue source walking commands and rejects mode changes',()=>{
+  let state={active:false,session:0,lastSequence:-1,scene:{moving:false}},moves=0;
+  const engine={status:()=>({...state}),start(){state.active=true;state.session++;return this.status()},stop(){state.active=false},dispatch(e){state.lastSequence=e.sequence;if(e.type==='move')moves++;return {result:true}}};
+  const link=create(engine,{setContext(){},focus(){}},{safe:()=>true,prepare:()=> 'walk',restore(){}},{apply:()=>true,reset(){}});
+  assert.equal(link.apply({...journey,geometryMode:true,regions:[]}),true);assert.equal(moves,0);
+  assert.equal(link.apply(journey),false);assert.equal(state.active,false);
 });
