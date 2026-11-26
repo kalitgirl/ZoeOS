@@ -256,6 +256,59 @@ const assert=require('node:assert/strict');
    assert.equal(textured.bent.alphaLost,0,'no existing artwork opacity may be erased');
    console.log('Source-derived six-layer leg underlay A/B:',JSON.stringify(textured));
 
+   // Real v5.10 art, same frame/pose, contour profile explicitly on vs off.
+   // Includes old source-mesh warp and the prior six texture underlays in
+   // both comparisons; only this new contour layer differs between captures.
+   const contours=await page.frameLocator('.zoe-v510-primary-frame').locator('#c')
+     .evaluate(async()=>{
+       const api=window.ZoeV510ContourTaper;
+       if(!api||!window.__zoeContourTaperAttached)return {attached:false};
+       const prev={...vals},warp=document.getElementById('limbWarp');
+       const wasWarp=warp.checked,ik=document.getElementById('fullLegIKEnabled');
+       const wasIK=ik.checked,foot=document.getElementById('applyFootLock');
+       const wasFoot=foot.checked,oldWalk=currentWalkFootState;
+       const take=()=>new Uint8ClampedArray(ctx.getImageData(0,0,700,1000).data);
+       const compare=(pose)=>{
+         Object.assign(vals,{sl:0,sr:0,el:0,er:0,...pose});
+         window.ZoeV510ContourTaperSetEnabled(false);draw();const before=take();
+         window.ZoeV510ContourTaperSetEnabled(true);draw();const after=take();
+         let changed=0,changedFace=0,changedLeg=0,removedAlpha=0;
+         for(let y=0;y<1000;y++)for(let x=0;x<700;x++){
+           const i=4*(y*700+x);
+           const difference=before[i]!==after[i]||before[i+1]!==after[i+1]
+             ||before[i+2]!==after[i+2]||before[i+3]!==after[i+3];
+           if(difference){changed++;if(y<400)changedFace++;if(y>480)changedLeg++;}
+           if(before[i+3]>after[i+3])removedAlpha++;
+         }
+         return {changed,changedFace,changedLeg,removedAlpha};
+       };
+       try{
+         warp.checked=true;ik.checked=false;foot.checked=false;currentWalkFootState=null;
+         // PNG variants are decoded asynchronously on their first bend.
+         Object.assign(vals,{sl:0,sr:0,el:0,er:0,hl:30,hr:-27,kl:43,kr:-40});
+         window.ZoeV510ContourTaperSetEnabled(true);draw();
+         for(let attempt=0;attempt<18;attempt++){
+           await new Promise(resolve=>setTimeout(resolve,130));draw();
+           if(window.ZoeV510ContourTaperMetrics().applied>=4)break;
+         }
+         const rest=compare({hl:0,hr:0,kl:0,kr:0});
+         const bent=compare({hl:30,hr:-27,kl:43,kr:-40});
+         return {attached:true,rest,bent,metrics:window.ZoeV510ContourTaperMetrics()};
+       }finally{
+         Object.assign(vals,prev);warp.checked=wasWarp;ik.checked=wasIK;
+         foot.checked=wasFoot;currentWalkFootState=oldWalk;
+         window.ZoeV510ContourTaperSetEnabled(true);draw();
+       }
+     });
+   assert.equal(contours.attached,true,'reversible contour addon must load');
+   assert.equal(contours.rest.changed,0,'original standing silhouette must be unchanged');
+   assert.ok(contours.bent.changedLeg>1000,
+     'bend must deform actual source calf/thigh pixels rather than only tracking pose');
+   assert.equal(contours.bent.changedFace,0,'Zoe face must remain unchanged');
+   assert.equal(contours.metrics.generateErrors,0,'contour caches must decode successfully');
+   assert.ok(contours.metrics.cached>=4,'each thigh/calf must have a separate cached source variant');
+   console.log('Reference-contour lower limb A/B:',JSON.stringify(contours));
+
    // Verify the previous avatar returns if the new primary source is absent.
    const blocked=await browser.newPage({viewport:{width:1280,height:820}});
    await blocked.route('**/assets/zoe-v510-primary.html',r=>r.abort());
