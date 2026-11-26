@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror,fitRegions,overlayFrame} = require('../macOS/ZoeOS/ZoeOS/zoe-rig-host-link.js');
+const {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror,fitRegions,overlayFrame} = require('../macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js');
 function harness() {
   let state={active:false,session:0,lastSequence:-1}, sent=[], contexts=[], stops=0;
   const engine={status:()=>({...state}),start(){state={active:true,session:state.session+1,lastSequence:-1};return this.status();},
@@ -174,4 +174,21 @@ test('overlay mode applies fit mapping before geometry update',()=>{
   const link=create(engine,{setContext(){},focus(){}},null,{apply:(id,regions)=>(received=regions,true),reset(){}});
   assert.equal(link.apply({...packet,overlayMode:true,geometryMode:true,viewport:{width:1400,height:600},regions:[{id:'edge',x:0,y:0,w:.1,h:1}]}),true);
   assert.deepEqual(received,[]);
+});
+
+test('canonical ZoeRig package retains original artwork and host adapter', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const crypto = require('node:crypto');
+  const root = path.resolve(__dirname, '../macOS/ZoeOS/ZoeOS/ZoeRig');
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.schemaVersion, 1);
+  assert.equal(manifest.releaseStatus, 'development');
+  assert.deepEqual(manifest.assets.map(a => a.path).sort(), ['Zoe_Rig_v12.93.html', 'zoe-rig-host-link.js']);
+  for (const asset of manifest.assets) {
+    const bytes = fs.readFileSync(path.join(root, asset.path));
+    assert.ok(bytes.length > 0);
+    if (asset.sha256) assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), asset.sha256);
+  }
+  assert.equal(manifest.voice.timedCueProducer, 'unverified');
 });

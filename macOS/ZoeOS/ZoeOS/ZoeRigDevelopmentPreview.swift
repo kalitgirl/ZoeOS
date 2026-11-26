@@ -40,7 +40,7 @@ struct ZoeRigDevelopmentPreview: View {
             }
             .disabled(link.enabled || link.surfaceBusy)
             .padding(10)
-            if let url = Bundle.main.url(forResource: "Zoe_Rig_v12.93", withExtension: "html") {
+            if let url = Bundle.main.url(forResource: "Zoe_Rig_v12.93", withExtension: "html", subdirectory: "ZoeRig") {
                 LocalRigWebView(url: url, link: link)
             } else {
                 Text("The bundled rig resource is missing.")
@@ -84,7 +84,7 @@ private struct LocalRigWebView: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
-        if let scriptURL = Bundle.main.url(forResource: "zoe-rig-host-link", withExtension: "js"),
+        if let scriptURL = Bundle.main.url(forResource: "zoe-rig-host-link", withExtension: "js", subdirectory: "ZoeRig"),
            let script = try? String(contentsOf: scriptURL, encoding: .utf8) {
             configuration.userContentController.addUserScript(WKUserScript(source: script,
                 injectionTime: .atDocumentEnd, forMainFrameOnly: true))
@@ -107,7 +107,7 @@ struct ZoeRigOverlayRenderer: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                if let url = Bundle.main.url(forResource: "Zoe_Rig_v12.93", withExtension: "html") {
+                if let url = Bundle.main.url(forResource: "Zoe_Rig_v12.93", withExtension: "html", subdirectory: "ZoeRig") {
                     LocalRigWebView(url: url, link: link, overlay: true)
                         .frame(width: 700, height: 600)
                         .opacity(0)

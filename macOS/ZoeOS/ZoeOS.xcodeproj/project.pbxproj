@@ -13,9 +13,8 @@
 		A10000000000000000000006 /* CanonicalZoeAvatarPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* CanonicalZoeAvatarPreview.swift */; };
 		A10000000000000000000007 /* NativeBackendProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* NativeBackendProtocol.swift */; };
 		A10000000000000000000008 /* ZoeRigDevelopmentPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000009 /* ZoeRigDevelopmentPreview.swift */; };
-		A10000000000000000000009 /* Zoe_Rig_v12.93.html in Resources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000A /* Zoe_Rig_v12.93.html */; };
+		A10000000000000000000009 /* ZoeRig in Resources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000A /* ZoeRig */; };
 		A1000000000000000000000A /* ZoeRigLiveLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000B /* ZoeRigLiveLink.swift */; };
-		A1000000000000000000000B /* zoe-rig-host-link.js in Resources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000C /* zoe-rig-host-link.js */; };
 /* End PBXBuildFile section */
 /* Begin PBXFileReference section */
 		B10000000000000000000001 /* ZoeOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoeOSApp.swift; sourceTree = "<group>"; };
@@ -27,16 +26,15 @@
 		B10000000000000000000007 /* CanonicalZoeAvatarPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanonicalZoeAvatarPreview.swift; sourceTree = "<group>"; };
 		B10000000000000000000008 /* NativeBackendProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBackendProtocol.swift; sourceTree = "<group>"; };
 		B10000000000000000000009 /* ZoeRigDevelopmentPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoeRigDevelopmentPreview.swift; sourceTree = "<group>"; };
-		B1000000000000000000000A /* Zoe_Rig_v12.93.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Zoe_Rig_v12.93.html; sourceTree = "<group>"; };
+		B1000000000000000000000A /* ZoeRig */ = {isa = PBXFileReference; lastKnownFileType = folder; path = ZoeRig; sourceTree = "<group>"; };
 		B1000000000000000000000B /* ZoeRigLiveLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoeRigLiveLink.swift; sourceTree = "<group>"; };
-		B1000000000000000000000C /* zoe-rig-host-link.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = zoe-rig-host-link.js; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 /* Begin PBXFrameworksBuildPhase section */
 		C10000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 /* Begin PBXGroup section */
 		D10000000000000000000001 = {isa = PBXGroup; children = (D10000000000000000000002 /* ZoeOS */, D10000000000000000000003 /* Products */,); sourceTree = "<group>"; };
-		D10000000000000000000002 /* ZoeOS */ = {isa = PBXGroup; children = (B10000000000000000000001 /* ZoeOSApp.swift */, B10000000000000000000002 /* ContentView.swift */, B10000000000000000000003 /* ZoeWebView.swift */, B10000000000000000000004 /* BackendManager.swift */, B10000000000000000000005 /* RuntimeLocator.swift */, B10000000000000000000007 /* CanonicalZoeAvatarPreview.swift */, B10000000000000000000008 /* NativeBackendProtocol.swift */, B10000000000000000000009 /* ZoeRigDevelopmentPreview.swift */, B1000000000000000000000A /* Zoe_Rig_v12.93.html */, B1000000000000000000000B /* ZoeRigLiveLink.swift */, B1000000000000000000000C /* zoe-rig-host-link.js */,); path = ZoeOS; sourceTree = "<group>"; };
+		D10000000000000000000002 /* ZoeOS */ = {isa = PBXGroup; children = (B10000000000000000000001 /* ZoeOSApp.swift */, B10000000000000000000002 /* ContentView.swift */, B10000000000000000000003 /* ZoeWebView.swift */, B10000000000000000000004 /* BackendManager.swift */, B10000000000000000000005 /* RuntimeLocator.swift */, B10000000000000000000007 /* CanonicalZoeAvatarPreview.swift */, B10000000000000000000008 /* NativeBackendProtocol.swift */, B10000000000000000000009 /* ZoeRigDevelopmentPreview.swift */, B1000000000000000000000A /* ZoeRig */, B1000000000000000000000B /* ZoeRigLiveLink.swift */,); path = ZoeOS; sourceTree = "<group>"; };
 		D10000000000000000000003 /* Products */ = {isa = PBXGroup; children = (B10000000000000000000006 /* ZoeOS.app */,); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 /* Begin PBXNativeTarget section */
@@ -46,7 +44,7 @@
 		E10000000000000000000002 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {E10000000000000000000001 = {CreatedOnToolsVersion = 16.0;};};}; buildConfigurationList = F10000000000000000000001 /* Build configuration list for PBXProject "ZoeOS" */; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = D10000000000000000000001; productRefGroup = D10000000000000000000003 /* Products */; projectDirPath = ""; projectRoot = ""; targets = (E10000000000000000000001 /* ZoeOS */,); };
 /* End PBXProject section */
 /* Begin PBXResourcesBuildPhase section */
-		C10000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000009 /* Zoe_Rig_v12.93.html in Resources */, A1000000000000000000000B /* zoe-rig-host-link.js in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
+		C10000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000009 /* ZoeRig in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 /* Begin PBXSourcesBuildPhase section */
 		C10000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001 /* ZoeOSApp.swift in Sources */, A10000000000000000000002 /* ContentView.swift in Sources */, A10000000000000000000003 /* ZoeWebView.swift in Sources */, A10000000000000000000004 /* BackendManager.swift in Sources */, A10000000000000000000005 /* RuntimeLocator.swift in Sources */, A10000000000000000000006 /* CanonicalZoeAvatarPreview.swift in Sources */, A10000000000000000000007 /* NativeBackendProtocol.swift in Sources */, A10000000000000000000008 /* ZoeRigDevelopmentPreview.swift in Sources */, A1000000000000000000000A /* ZoeRigLiveLink.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };

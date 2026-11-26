@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "package": "ZoeRig",
+  "releaseStatus": "development",
+  "bundledRigVersion": "12.93",
+  "assets": [
+    {
+      "path": "Zoe_Rig_v12.93.html",
+      "role": "embedded character artwork, rig and animations",
+      "sha256": "56b93e3a1a8124b69f0de50a6220b093da09461c651d797ae35f8b4043b79a30"
+    },
+    {
+      "path": "zoe-rig-host-link.js",
+      "role": "native activity, motion and timed viseme adapter"
+    }
+  ],
+  "voice": {
+    "providerModule": "modules/ZoeVoiceGen",
+    "playbackAdapter": "zoeos_ui/web/voice-output.js",
+    "timedCueProducer": "unverified",
+    "clock": "active audio playback",
+    "missingCuePolicy": "no synthetic phonemes"
+  },
+  "promotion": {
+    "candidateFullBody": "13.42.00",
+    "candidateHands": "12.95",
+    "status": "not integrated; reconcile both against bundled engine and original artwork before promotion",
+    "required": [
+      "whole-body artwork continuity",
+      "bilateral knee and foot orientation",
+      "hands and finger contact",
+      "blink eyelashes visible",
+      "hair motion",
+      "gait and gesture transitions",
+      "real voice and viseme synchronisation",
+      "native resource and playback validation"
+    ],
+    "experimental3D": "excluded"
+  }
+}
