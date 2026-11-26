@@ -53,16 +53,19 @@ struct ZoeRigDevelopmentPreview: View {
 private struct LocalRigWebView: NSViewRepresentable {
     let url: URL
     let link: ZoeRigLiveLink
+    var overlay = false
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         let allowedURL: URL
         let link: ZoeRigLiveLink
-        init(url: URL, link: ZoeRigLiveLink) {
+        let overlay: Bool
+        init(url: URL, link: ZoeRigLiveLink, overlay: Bool) {
             allowedURL = url.standardizedFileURL
             self.link = link
+            self.overlay = overlay
         }
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            link.attachTarget(webView)
+            link.attachTarget(webView, overlay: overlay)
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
@@ -76,7 +79,7 @@ private struct LocalRigWebView: NSViewRepresentable {
         }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(url: url, link: link) }
+    func makeCoordinator() -> Coordinator { Coordinator(url: url, link: link, overlay: overlay) }
 
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
@@ -95,5 +98,32 @@ private struct LocalRigWebView: NSViewRepresentable {
     func updateNSView(_ view: WKWebView, context: Context) {}
     static func dismantleNSView(_ view: WKWebView, coordinator: Coordinator) {
         coordinator.link.detachTarget(view)
+    }
+}
+
+/// Offscreen-in-window rig evaluation; only alpha PNG frames reach the visible native layer.
+struct ZoeRigOverlayRenderer: View {
+    @ObservedObject var link: ZoeRigLiveLink
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                if let url = Bundle.main.url(forResource: "Zoe_Rig_v12.93", withExtension: "html") {
+                    LocalRigWebView(url: url, link: link, overlay: true)
+                        .frame(width: 700, height: 600)
+                        .opacity(0)
+                        .accessibilityHidden(true)
+                }
+                if let image = link.overlayImage {
+                    Image(nsImage: image)
+                        .resizable()
+                        .aspectRatio(7.0 / 6.0, contentMode: .fit)
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .clipped()
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

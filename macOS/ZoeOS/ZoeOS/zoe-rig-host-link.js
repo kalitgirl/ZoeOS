@@ -64,6 +64,32 @@
     }
     return out.sort((a,b)=>a.id.localeCompare(b.id));
   }
+  // Translate full-window rectangles into the centred aspect-fit 7:6 canvas.
+  function fitRegions(raw,viewport) {
+    if (protectedRegions(raw)===null || !viewport || ![viewport.width,viewport.height].every(v=>Number.isFinite(v)&&v>0&&v<=32768)) return null;
+    const {width,height}=viewport, scale=Math.min(width/700,height/600);
+    const cw=700*scale,ch=600*scale,left=(width-cw)/2,top=(height-ch)/2,out=[];
+    for(const r of raw){
+      const x0=Math.max(0,Math.min(1,(r.x*width-left)/cw)), x1=Math.max(0,Math.min(1,((r.x+r.w)*width-left)/cw));
+      const y0=Math.max(0,Math.min(1,(r.y*height-top)/ch)), y1=Math.max(0,Math.min(1,((r.y+r.h)*height-top)/ch));
+      if(x1>x0&&y1>y0)out.push({id:r.id,x:x0,y:y0,w:x1-x0,h:y1-y0});
+    }
+    return out;
+  }
+  function overlayFrame(back,front,canvas) {
+    if (!back||!front||!canvas||back.width!==700||back.height!==600||front.width!==700||front.height!==600) return null;
+    canvas.width=700;canvas.height=600;
+    const g=canvas.getContext('2d');
+    if(!g)return null;
+    g.clearRect(0,0,700,600);g.drawImage(back,0,0);g.drawImage(front,0,0);
+    // Transparent pixels remain transparent. A blank frame is not a ready avatar.
+    const data=g.getImageData(0,0,700,600).data;
+    let visible=false;
+    for(let i=3;i<data.length;i+=4){if(data[i]>8){visible=true;break;}}
+    if(!visible)return null;
+    const png=canvas.toDataURL('image/png');
+    return png.startsWith('data:image/png;base64,')&&png.length<=2000000?png.slice(22):null;
+  }
   function createGeometryMirror(overlay, navigation) {
     let session=null, fingerprint=null, revision=-1;
     function reset(){session=null;fingerprint=null;revision=-1;}
@@ -119,7 +145,8 @@
       // Geometry mode exclusively owns navigation for this engine session.
       const geometryMode=packet.geometryMode===true;
       if (previous && previous.geometryMode!==geometryMode) { stop(); blocked=true; return false; }
-      if (geometryMode && (!geometry || !geometry.apply(owned,packet.regions))) {
+      const regions=packet.overlayMode===true?fitRegions(packet.regions,packet.viewport):packet.regions;
+      if (geometryMode && (!geometry || !geometry.apply(owned,regions))) {
         stop(); blocked=true; return false;
       }
       const emotion = Object.hasOwn(moods, packet.mood) ? moods[packet.mood] : 'neutral';
@@ -177,8 +204,13 @@
     }
     return Object.freeze({begin,apply,stop});
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror,fitRegions,overlayFrame};
   else if (root.ZoeCharacterEngine && root.ZoeCognitiveBehaviour) {
+    const frameCanvas=document.createElement('canvas');
+    root.ZoeRigOverlayFrame = () => {
+      if (!root.ZoeCharacterEngine.status().active || root.ZoeHostOverlay?.status()?.mode!=='preview') return null;
+      return overlayFrame(document.getElementById('overlay1020back'),document.getElementById('overlay1020front'),frameCanvas);
+    };
     root.ZoeRigSurfaceCommand = createSurfaceController({engine:root.ZoeCharacterEngine,surface:root.ZoeSurface,
       environment:root.ZoeEnvironment,walking:root.ZoeSurfaceWalking,dynamics:root.ZoeCharacterDynamics,
       whole:root.ZoeWholeBody,knees:root.ZoeKneeAnatomy,footIK:()=>!!document.getElementById('sceneFootIK')?.checked});

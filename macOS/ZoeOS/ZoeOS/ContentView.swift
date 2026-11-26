@@ -12,6 +12,11 @@ struct ContentView: View {
         ZStack(alignment: .topTrailing) {
             if let url = backend.webURL {
                 ZoeWebView(url: url, rigLink: rigLink)
+                    .overlay {
+                        if rigLink.overlayMode {
+                            ZoeRigOverlayRenderer(link: rigLink)
+                        }
+                    }
             } else {
                 ProgressView(backend.statusText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -26,7 +31,7 @@ struct ContentView: View {
             .background(.ultraThinMaterial, in: Capsule())
             .padding(14)
         }
-            if showRigDevelopment {
+            if showRigDevelopment && !rigLink.overlayMode {
                 Divider()
                 ZoeRigDevelopmentPreview(link: rigLink)
                     .frame(minWidth: 380, idealWidth: 520, maxWidth: 650)
@@ -36,8 +41,15 @@ struct ContentView: View {
             ToolbarItemGroup {
                 Button("Preview Zoe") { showZoePreview = true }
                 Button(showRigDevelopment ? "Hide Rig Lab" : "Rig Lab v12.93") {
+                    rigLink.setOverlayMode(false)
                     showRigDevelopment.toggle()
                 }
+                Button(rigLink.overlayMode ? "Stop Zoe overlay trial" : "Zoe overlay trial") {
+                    showRigDevelopment = false
+                    rigLink.setOverlayMode(!rigLink.overlayMode)
+                }
+                .disabled(rigLink.surfaceBusy || backend.webURL == nil)
+                if rigLink.overlayMode { Text(rigLink.overlayStatus).font(.caption) }
                 Button("Restart ZoeOS") { Task { await backend.restart() } }
                 Button("Open in Browser") {
                     if let url = backend.webURL { NSWorkspace.shared.open(url) }

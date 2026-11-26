@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import SwiftUI
 import WebKit
 
@@ -6,6 +7,9 @@ import WebKit
 final class ZoeRigLiveLink: ObservableObject {
     @Published private(set) var enabled = false
     @Published var geometryMode = false
+    @Published private(set) var overlayMode = false
+    @Published private(set) var overlayImage: NSImage?
+    @Published private(set) var overlayStatus = "Overlay trial off"
     @Published private(set) var surfaceStatus = "Enable the scene in Rig Lab before using surface controls."
     @Published private(set) var surfaceBusy = false
     private var surfaceGeneration = 0
@@ -23,8 +27,19 @@ final class ZoeRigLiveLink: ObservableObject {
         }
     }
 
-    func attachTarget(_ view: WKWebView) {
+    func setOverlayMode(_ value: Bool) {
+        guard value != overlayMode, !surfaceBusy else { return }
+        setEnabled(false)
+        overlayImage = nil
+        overlayMode = value
+        overlayStatus = value ? "Preparing transparent overlay…" : "Overlay trial off"
+        if value { geometryMode = true }
+    }
+
+    func attachTarget(_ view: WKWebView, overlay: Bool = false) {
+        guard overlay == overlayMode else { return }
         target = view
+        if overlay && !enabled { setEnabled(true); return }
         if enabled {
             view.evaluateJavaScript("window.ZoeRigHostLink?.begin()")
         }
@@ -63,11 +78,13 @@ final class ZoeRigLiveLink: ObservableObject {
         generation += 1
         busy = false
         enabled = value
+        overlayImage = nil
+        if overlayMode { overlayStatus = value ? "Waiting for a valid frame…" : "Overlay stopped; original avatar retained" }
         timer?.invalidate()
         timer = nil
         if value {
             target?.evaluateJavaScript("window.ZoeRigHostLink?.begin()")
-            timer = Timer.scheduledTimer(withTimeInterval: 0.10, repeats: true) { [weak self] _ in
+            timer = Timer.scheduledTimer(withTimeInterval: overlayMode ? 0.20 : 0.10, repeats: true) { [weak self] _ in
                 self?.sample()
             }
         } else {
@@ -84,12 +101,15 @@ final class ZoeRigLiveLink: ObservableObject {
     private func sample() {
         guard enabled, !busy, let target = target else { return }
         guard let source = source, trustedSource(source) else {
+            overlayImage = nil
+            if overlayMode { overlayStatus = "Source unavailable; original avatar retained" }
             target.evaluateJavaScript("window.ZoeRigHostLink?.stop()")
             return
         }
         busy = true
         let ticket = generation
         let useGeometry = geometryMode
+        let useOverlay = overlayMode
         let script = """
         (() => {
           const s = window.ZoeMotionRig?.snapshot();
@@ -104,6 +124,7 @@ final class ZoeRigLiveLink: ObservableObject {
           const motion = s.presence?.mode === 'room' && m?.status === 'traveling' && m.target
             ? {status:'traveling', id:m.id, gait:m.gait, target:{x:m.target.x,depth:m.target.depth}} : null;
           const regions = [];
+          const viewport = {width:window.visualViewport?.width ?? innerWidth,height:window.visualViewport?.height ?? innerHeight};
           if (\(useGeometry ? "true" : "false")) {
             const v = window.visualViewport;
             const left = v?.offsetLeft ?? 0, top = v?.offsetTop ?? 0;
@@ -123,7 +144,7 @@ final class ZoeRigLiveLink: ObservableObject {
               if (x1>x0 && y1>y0) regions.push({id,x:x0,y:y0,w:x1-x0,h:y1-y0});
             }
           }
-          return {ready:true, faceViewer:s.faceViewer === true, motion, geometryMode:\(useGeometry ? "true" : "false"), regions,
+          return {ready:true, faceViewer:s.faceViewer === true, motion, geometryMode:\(useGeometry ? "true" : "false"), regions, viewport, overlayMode:\(useOverlay ? "true" : "false"),
             viseme:typeof mouth?.viseme === 'string' ? mouth.viseme : null,
             visemeSource:mouth?.source === 'timed-cues' ? 'timed-cues' : null,
             paused:!!(s.paused || s.suspended || document.hidden),
@@ -137,14 +158,31 @@ final class ZoeRigLiveLink: ObservableObject {
                   self.target === target, self.trustedSource(source), error == nil,
                   let packet = result as? [String: Any] else {
                 self.busy = false
+                self.overlayImage = nil
+                if useOverlay { self.overlayStatus = "Source invalid; original avatar retained" }
                 self.target?.evaluateJavaScript("window.ZoeRigHostLink?.stop()")
                 return
             }
-            target.callAsyncJavaScript("return window.ZoeRigHostLink?.apply(packet) ?? false",
-                arguments: ["packet": packet], in: nil, in: .page) { [weak self] _ in
-                    guard let self = self, self.generation == ticket else { return }
-                    self.busy = false
+            let script = useOverlay
+                ? "return window.ZoeRigHostLink?.apply(packet) === true ? window.ZoeRigOverlayFrame?.() ?? null : null"
+                : "return window.ZoeRigHostLink?.apply(packet) ?? false"
+            target.callAsyncJavaScript(script, arguments: ["packet": packet], in: nil, in: .page) { [weak self, weak target] result in
+                guard let self = self, self.generation == ticket, self.target === target else { return }
+                self.busy = false
+                guard useOverlay else { return }
+                if case .success(let raw) = result, let encoded = raw as? String,
+                   encoded.utf8.count <= 2_000_000, let bytes = Data(base64Encoded: encoded),
+                   let bitmap = NSBitmapImageRep(data: bytes), bitmap.pixelsWide == 700,
+                   bitmap.pixelsHigh == 600, bitmap.hasAlpha {
+                    let image = NSImage(size: NSSize(width: 700, height: 600))
+                    image.addRepresentation(bitmap)
+                    self.overlayImage = image
+                    self.overlayStatus = "Overlay trial active · original avatar retained"
+                } else {
+                    self.overlayImage = nil
+                    self.overlayStatus = "No valid overlay frame · original avatar retained"
                 }
+            }
         }
     }
 

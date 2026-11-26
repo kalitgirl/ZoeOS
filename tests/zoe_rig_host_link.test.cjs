@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror} = require('../macOS/ZoeOS/ZoeOS/zoe-rig-host-link.js');
+const {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror,fitRegions,overlayFrame} = require('../macOS/ZoeOS/ZoeOS/zoe-rig-host-link.js');
 function harness() {
   let state={active:false,session:0,lastSequence:-1}, sent=[], contexts=[], stops=0;
   const engine={status:()=>({...state}),start(){state={active:true,session:state.session+1,lastSequence:-1};return this.status();},
@@ -153,4 +153,25 @@ test('geometry mode does not issue source walking commands and rejects mode chan
   const link=create(engine,{setContext(){},focus(){}},{safe:()=>true,prepare:()=> 'walk',restore(){}},{apply:()=>true,reset(){}});
   assert.equal(link.apply({...journey,geometryMode:true,regions:[]}),true);assert.equal(moves,0);
   assert.equal(link.apply(journey),false);assert.equal(state.active,false);
+});
+
+test('aspect-fit mapping respects wide and tall letterbox margins',()=>{
+  assert.deepEqual(fitRegions([{id:'outside',x:0,y:0,w:.1,h:1}],{width:1400,height:600}),[]);
+  assert.deepEqual(fitRegions([{id:'canvas',x:.25,y:0,w:.5,h:1}],{width:1400,height:600}),[{id:'canvas',x:0,y:0,w:1,h:1}]);
+  assert.deepEqual(fitRegions([{id:'outside',x:0,y:0,w:1,h:.1}],{width:700,height:1200}),[]);
+  assert.equal(fitRegions([],{width:0,height:600}),null);
+});
+test('overlay composite preserves layer order and returns no blank frame',()=>{
+  const calls=[],a={width:700,height:600},b={width:700,height:600};
+  let alpha=0;const c={getContext:()=>({clearRect(){},drawImage:x=>calls.push(x),getImageData:()=>({data:[0,0,0,alpha]})}),toDataURL:()=> 'data:image/png;base64,YQ=='};
+  assert.equal(overlayFrame(a,b,c),null);alpha=255;
+  assert.equal(overlayFrame(a,b,c),'YQ==');assert.deepEqual(calls,[a,b,a,b]);
+  assert.equal(overlayFrame({...a,width:699},b,c),null);
+});
+test('overlay mode applies fit mapping before geometry update',()=>{
+  let state={active:false,session:0,lastSequence:-1},received=null;
+  const engine={status:()=>({...state}),start(){state.active=true;state.session++;return this.status()},stop(){state.active=false},dispatch(e){state.lastSequence=e.sequence;return {result:true}}};
+  const link=create(engine,{setContext(){},focus(){}},null,{apply:(id,regions)=>(received=regions,true),reset(){}});
+  assert.equal(link.apply({...packet,overlayMode:true,geometryMode:true,viewport:{width:1400,height:600},regions:[{id:'edge',x:0,y:0,w:.1,h:1}]}),true);
+  assert.deepEqual(received,[]);
 });
