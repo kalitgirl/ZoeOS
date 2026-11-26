@@ -1,0 +1,13 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {plan}=require('../zoeos_ui/web/directional-pelvis-review.js');
+const {cycle}=require('../zoeos_ui/web/directional-stance-review.js');
+const feet=[{ankle:{x:105,y:26},contact:{x:18,y:97},scale:.5},{ankle:{x:90,y:25},contact:{x:19,y:94},scale:.48}];
+const legs=feet.map((foot,i)=>({foot,offset:{x:i?8:-8,y:0},anchor:{x:i?340:260,y:935},pitch:0,upper:200,lower:200,bendSign:1}));
+const base={pelvis:{x:300,y:535},legs};
+test('shared pelvis preserves both target contacts',()=>{const r=plan(base);assert.equal(r.status,'ready');assert.equal(r.heightCorrection,0);for(const p of r.legs)assert.ok(p.contactError<1e-9);});
+test('high pelvis lowers within the bounded correction',()=>{const r=plan({...base,pelvis:{x:300,y:490}});assert.equal(r.status,'ready');assert.ok(r.heightCorrection>0&&r.heightCorrection<=30);});
+test('unreachable shared pose fails without sliding targets',()=>{const r=plan({...base,pelvis:{x:300,y:400},maxShift:5});assert.equal(r.status,'blocked');assert.equal(r.executionAuthorized,false);});
+test('two cycles preserve both targets, offsets and bone lengths',()=>{for(let i=0;i<=240;i++){const time=i/120,frames=feet.map((foot,j)=>cycle({time,side:j?'R':'L',foot}));const r=plan({pelvis:frames[0].hip,legs:legs.map((l,j)=>({...l,anchor:frames[j].anchor,pitch:frames[j].pose.pitch}))});assert.equal(r.status,'ready');for(let j=0;j<2;j++){const p=r.legs[j];assert.equal(p.hip.x,r.pelvis.x+legs[j].offset.x);assert.ok(p.contactError<1e-8);assert.ok(Math.abs(Math.hypot(p.knee.x-p.hip.x,p.knee.y-p.hip.y)-200)<1e-8);assert.ok(Math.abs(Math.hypot(p.ankle.x-p.knee.x,p.ankle.y-p.knee.y)-200)<1e-8);}}});
+test('zero adjustment budget is respected',()=>{assert.equal(plan({...base,pelvis:{x:300,y:490},maxShift:0}).status,'blocked');});
+test('invalid input rejected and original inputs unchanged',()=>{const before=JSON.stringify(base);plan(base);assert.equal(JSON.stringify(base),before);assert.throws(()=>plan({...base,maxShift:-1}));assert.throws(()=>plan({...base,legs:[legs[0]]}));});
