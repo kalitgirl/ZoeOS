@@ -18,6 +18,13 @@ jobs:
         run: |
           swiftc macOS/ZoeOS/ZoeOS/NativeBackendProtocol.swift tests/native_bootstrap.swift -o /tmp/zoe-bootstrap-tests
           /tmp/zoe-bootstrap-tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate rig host activity adapter
+        run: |
+          node --check macOS/ZoeOS/ZoeOS/zoe-rig-host-link.js
+          node --test tests/zoe_rig_host_link.test.cjs
       - name: Verify exact rig asset source
         run: |
           echo "56b93e3a1a8124b69f0de50a6220b093da09461c651d797ae35f8b4043b79a30  macOS/ZoeOS/ZoeOS/Zoe_Rig_v12.93.html" | shasum -a 256 -c -
@@ -26,3 +33,4 @@ jobs:
       - name: Verify rig resource in built application
         run: |
           cmp macOS/ZoeOS/ZoeOS/Zoe_Rig_v12.93.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/Zoe_Rig_v12.93.html
+          cmp macOS/ZoeOS/ZoeOS/zoe-rig-host-link.js /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/zoe-rig-host-link.js

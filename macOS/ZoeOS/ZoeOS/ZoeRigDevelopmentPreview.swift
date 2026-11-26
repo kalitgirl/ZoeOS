@@ -3,13 +3,17 @@ import WebKit
 
 /// Development-only, bundled source rig. The production avatar remains unchanged.
 struct ZoeRigDevelopmentPreview: View {
+    @ObservedObject var link: ZoeRigLiveLink
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Zoe Rig Lab · v12.93")
                 .font(.headline)
                 .padding(10)
+            Toggle("Mirror live ZoeOS activity (experimental)", isOn: Binding(
+                get: { link.enabled }, set: { link.setEnabled($0) }))
+                .padding(.horizontal, 10)
             if let url = Bundle.main.url(forResource: "Zoe_Rig_v12.93", withExtension: "html") {
-                LocalRigWebView(url: url)
+                LocalRigWebView(url: url, link: link)
             } else {
                 Text("The bundled rig resource is missing.")
                     .padding()
@@ -20,11 +24,17 @@ struct ZoeRigDevelopmentPreview: View {
 
 private struct LocalRigWebView: NSViewRepresentable {
     let url: URL
+    let link: ZoeRigLiveLink
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         let allowedURL: URL
-        init(url: URL) {
+        let link: ZoeRigLiveLink
+        init(url: URL, link: ZoeRigLiveLink) {
             allowedURL = url.standardizedFileURL
+            self.link = link
+        }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            link.attachTarget(webView)
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
@@ -38,11 +48,16 @@ private struct LocalRigWebView: NSViewRepresentable {
         }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(url: url) }
+    func makeCoordinator() -> Coordinator { Coordinator(url: url, link: link) }
 
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
+        if let scriptURL = Bundle.main.url(forResource: "zoe-rig-host-link", withExtension: "js"),
+           let script = try? String(contentsOf: scriptURL, encoding: .utf8) {
+            configuration.userContentController.addUserScript(WKUserScript(source: script,
+                injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.loadFileURL(url, allowingReadAccessTo: url)
@@ -50,4 +65,7 @@ private struct LocalRigWebView: NSViewRepresentable {
     }
 
     func updateNSView(_ view: WKWebView, context: Context) {}
+    static func dismantleNSView(_ view: WKWebView, coordinator: Coordinator) {
+        coordinator.link.detachTarget(view)
+    }
 }

@@ -7,3 +7,6 @@ Verified on 26 November 2026: all eleven embedded JavaScript blocks passed node 
 Before production promotion: validate blink eyelashes, left knee bend direction, foot orientation, hands and pinch contact; map runtime gesture and speech signals; verify resizing, hit testing and recovery; run native and browser CI. The separate experimental 3D model is not included.
 
 Related updates remain independent pending validation: #414 contour rig, #418 motion/gaze, #424–426 facial artwork contracts, #422/#423 speech and ONNX, #420 voice, #421 personality, #419/#427 animation and audio overlap, #410 video validation. No automatic cloud opt-in or unvalidated merge.
+
+## Opt-in live activity mirror
+A native one-way link samples the existing local ZoeMotionRig state every 350 ms only while the Rig Lab toggle is enabled. The bundled adapter maps listening, thinking, speaking and idle; bounded mood names and wave/point/explain gestures. It uses the existing versioned engine and never takes over a manually started session. Paused or reduced-motion source stops the owned engine. No transcript, audio, credentials, actual pointer coordinates or arbitrary commands are transferred. Actual viseme, gait retargeting, gaze targets and production overlay replacement remain separate. Added five mock adapter checks to macOS CI; execution and native build remain pending.

@@ -5,12 +5,13 @@ struct ContentView: View {
     @EnvironmentObject private var backend: BackendManager
     @State private var showZoePreview = false
     @State private var showRigDevelopment = false
+    @StateObject private var rigLink = ZoeRigLiveLink()
 
     var body: some View {
         HStack(spacing: 0) {
         ZStack(alignment: .topTrailing) {
             if let url = backend.webURL {
-                ZoeWebView(url: url)
+                ZoeWebView(url: url, rigLink: rigLink)
             } else {
                 ProgressView(backend.statusText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -27,7 +28,7 @@ struct ContentView: View {
         }
             if showRigDevelopment {
                 Divider()
-                ZoeRigDevelopmentPreview()
+                ZoeRigDevelopmentPreview(link: rigLink)
                     .frame(minWidth: 380, idealWidth: 520, maxWidth: 650)
             }
         }
