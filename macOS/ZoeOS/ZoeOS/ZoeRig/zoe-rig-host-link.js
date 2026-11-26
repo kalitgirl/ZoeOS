@@ -78,7 +78,8 @@
   }
   function overlayFrame(back,front,canvas) {
     if (!back||!front||!canvas||back.width!==700||back.height!==600||front.width!==700||front.height!==600) return null;
-    canvas.width=700;canvas.height=600;
+    if(canvas.width!==700)canvas.width=700;
+    if(canvas.height!==600)canvas.height=600;
     const g=canvas.getContext('2d');
     if(!g)return null;
     g.clearRect(0,0,700,600);g.drawImage(back,0,0);g.drawImage(front,0,0);
@@ -89,6 +90,21 @@
     if(!visible)return null;
     const png=canvas.toDataURL('image/png');
     return png.startsWith('data:image/png;base64,')&&png.length<=2000000?png.slice(22):null;
+  }
+  // The engine clock advances only when scene evaluation actually runs.
+  // Distinguish a repeated clock from an empty or unavailable frame.
+  function createFrameReader(readStatus, readPNG) {
+    let session=null, clock=-1;
+    return function read() {
+      const s=readStatus();
+      if (!s?.active || !Number.isSafeInteger(s.session) || !Number.isFinite(s.animation?.time) || s.animation.time<0)
+        return {status:'unavailable'};
+      const t=s.animation.time;
+      if(session===s.session && t<=clock) return {status:'unchanged'};
+      session=s.session;clock=t;
+      const png=readPNG();
+      return png ? {status:'frame',png,session,clock} : {status:'blank'};
+    };
   }
   function createGeometryMirror(overlay, navigation) {
     let session=null, fingerprint=null, revision=-1;
@@ -204,13 +220,12 @@
     }
     return Object.freeze({begin,apply,stop});
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror,fitRegions,overlayFrame};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror,fitRegions,overlayFrame,createFrameReader};
   else if (root.ZoeCharacterEngine && root.ZoeCognitiveBehaviour) {
     const frameCanvas=document.createElement('canvas');
-    root.ZoeRigOverlayFrame = () => {
-      if (!root.ZoeCharacterEngine.status().active || root.ZoeHostOverlay?.status()?.mode!=='preview') return null;
-      return overlayFrame(document.getElementById('overlay1020back'),document.getElementById('overlay1020front'),frameCanvas);
-    };
+    root.ZoeRigOverlayFrame = createFrameReader(
+      () => root.ZoeHostOverlay?.status()?.mode==='preview' ? root.ZoeCharacterEngine.status() : null,
+      () => overlayFrame(document.getElementById('overlay1020back'),document.getElementById('overlay1020front'),frameCanvas));
     root.ZoeRigSurfaceCommand = createSurfaceController({engine:root.ZoeCharacterEngine,surface:root.ZoeSurface,
       environment:root.ZoeEnvironment,walking:root.ZoeSurfaceWalking,dynamics:root.ZoeCharacterDynamics,
       whole:root.ZoeWholeBody,knees:root.ZoeKneeAnatomy,footIK:()=>!!document.getElementById('sceneFootIK')?.checked});

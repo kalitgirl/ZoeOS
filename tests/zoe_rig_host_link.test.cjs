@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror,fitRegions,overlayFrame} = require('../macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js');
+const {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror,fitRegions,overlayFrame,createFrameReader} = require('../macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js');
 function harness() {
   let state={active:false,session:0,lastSequence:-1}, sent=[], contexts=[], stops=0;
   const engine={status:()=>({...state}),start(){state={active:true,session:state.session+1,lastSequence:-1};return this.status();},
@@ -191,4 +191,27 @@ test('canonical ZoeRig package retains original artwork and host adapter', () =>
     if (asset.sha256) assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), asset.sha256);
   }
   assert.equal(manifest.voice.timedCueProducer, 'unverified');
+});
+
+test('frame reader skips duplicate or regressing engine clocks without PNG encoding',()=>{
+  let state={active:true,session:1,animation:{time:0}},encodes=0;
+  const read=createFrameReader(()=>state,()=>{encodes++;return 'png'});
+  assert.deepEqual(read(),{status:'frame',png:'png',session:1,clock:0});
+  assert.deepEqual(read(),{status:'unchanged'});
+  state.animation.time=.1;assert.equal(read().status,'frame');
+  state.animation.time=.05;assert.equal(read().status,'unchanged');assert.equal(encodes,2);
+});
+test('new engine session resets the frame clock; unavailable or blank frames are not healthy',()=>{
+  let state={active:true,session:1,animation:{time:4}},png='png';
+  const read=createFrameReader(()=>state,()=>png);
+  assert.equal(read().status,'frame');state.session=2;state.animation.time=0;
+  assert.equal(read().status,'frame');state.active=false;assert.equal(read().status,'unavailable');
+  state.active=true;state.animation.time=.2;png=null;assert.equal(read().status,'blank');
+  state.animation.time=NaN;assert.equal(read().status,'unavailable');
+});
+test('overlay canvas dimensions are reused rather than reallocating on each frame',()=>{
+  let writes=0;const c={get width(){return 700},set width(v){writes++},get height(){return 600},set height(v){writes++},
+    getContext:()=>({clearRect(){},drawImage(){},getImageData:()=>({data:[0,0,0,255]})}),toDataURL:()=> 'data:image/png;base64,YQ=='};
+  const layer={width:700,height:600};
+  assert.equal(overlayFrame(layer,layer,c),'YQ==');assert.equal(overlayFrame(layer,layer,c),'YQ==');assert.equal(writes,0);
 });

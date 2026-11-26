@@ -19,6 +19,16 @@ final class ZoeRigLiveLink: ObservableObject {
     private var timer: Timer?
     private var generation = 0
     private var busy = false
+    private var requestStarted: TimeInterval?
+    private var lastFrameAt: TimeInterval?
+    private var nextRequestAt: TimeInterval = 0
+    private var requestInterval: TimeInterval = 0.10
+    private var latencyAverage: TimeInterval = 0.08
+    private var successfulFrames = 0
+    private var reportAt: TimeInterval = 0
+    private var reportFrames = 0
+    private let maxFrameAge: TimeInterval = 0.75
+    private let requestTimeout: TimeInterval = 1.5
 
     func attachSource(_ view: WKWebView, origin: URL) {
         if source !== view || sourceOrigin != origin {
@@ -77,6 +87,14 @@ final class ZoeRigLiveLink: ObservableObject {
         guard enabled != value, !surfaceBusy else { return }
         generation += 1
         busy = false
+        requestStarted = nil
+        lastFrameAt = nil
+        nextRequestAt = 0
+        requestInterval = 0.10
+        latencyAverage = 0.08
+        successfulFrames = 0
+        reportAt = ProcessInfo.processInfo.systemUptime
+        reportFrames = 0
         enabled = value
         overlayImage = nil
         if overlayMode { overlayStatus = value ? "Waiting for a valid frame…" : "Overlay stopped; original avatar retained" }
@@ -84,7 +102,7 @@ final class ZoeRigLiveLink: ObservableObject {
         timer = nil
         if value {
             target?.evaluateJavaScript("window.ZoeRigHostLink?.begin()")
-            timer = Timer.scheduledTimer(withTimeInterval: overlayMode ? 0.20 : 0.10, repeats: true) { [weak self] _ in
+            timer = Timer.scheduledTimer(withTimeInterval: overlayMode ? 1.0 / 30.0 : 0.10, repeats: true) { [weak self] _ in
                 self?.sample()
             }
         } else {
@@ -99,7 +117,22 @@ final class ZoeRigLiveLink: ObservableObject {
     }
 
     private func sample() {
-        guard enabled, !busy, let target = target else { return }
+        guard enabled else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        if overlayMode, let last = lastFrameAt, now - last > maxFrameAge {
+            overlayImage = nil
+            overlayStatus = "Frame stale · original avatar retained"
+            lastFrameAt = nil
+        }
+        if busy {
+            if let started = requestStarted, now - started > requestTimeout {
+                // Invalidate both callbacks; do not enqueue overlapping WebKit work.
+                setEnabled(false)
+                if overlayMode { overlayStatus = "Renderer timed out · toggle overlay to retry" }
+            }
+            return
+        }
+        guard now >= nextRequestAt, let target = target else { return }
         guard let source = source, trustedSource(source) else {
             overlayImage = nil
             if overlayMode { overlayStatus = "Source unavailable; original avatar retained" }
@@ -107,6 +140,7 @@ final class ZoeRigLiveLink: ObservableObject {
             return
         }
         busy = true
+        requestStarted = now
         let ticket = generation
         let useGeometry = geometryMode
         let useOverlay = overlayMode
@@ -158,6 +192,9 @@ final class ZoeRigLiveLink: ObservableObject {
                   self.target === target, self.trustedSource(source), error == nil,
                   let packet = result as? [String: Any] else {
                 self.busy = false
+                self.requestStarted = nil
+                self.lastFrameAt = nil
+                self.nextRequestAt = ProcessInfo.processInfo.systemUptime + 0.2
                 self.overlayImage = nil
                 if useOverlay { self.overlayStatus = "Source invalid; original avatar retained" }
                 self.target?.evaluateJavaScript("window.ZoeRigHostLink?.stop()")
@@ -168,18 +205,43 @@ final class ZoeRigLiveLink: ObservableObject {
                 : "return window.ZoeRigHostLink?.apply(packet) ?? false"
             target.callAsyncJavaScript(script, arguments: ["packet": packet], in: nil, in: .page) { [weak self, weak target] result in
                 guard let self = self, self.generation == ticket, self.target === target else { return }
+                let now = ProcessInfo.processInfo.systemUptime
+                let elapsed = max(0, now - (self.requestStarted ?? now))
+                self.requestStarted = nil
                 self.busy = false
                 guard useOverlay else { return }
-                if case .success(let raw) = result, let encoded = raw as? String,
+                // Backpressure: 5–30 requests/s, reserving headroom for drawing and decoding.
+                self.latencyAverage = 0.8 * self.latencyAverage + 0.2 * elapsed
+                self.requestInterval = min(0.20, max(1.0 / 30.0, self.latencyAverage * 1.25))
+                self.nextRequestAt = now + max(0, self.requestInterval - elapsed)
+                if case .success(let raw) = result, let frame = raw as? [String: Any],
+                   frame["status"] as? String == "unchanged" {
+                    // A duplicate engine clock is not a newly rendered frame.
+                    return
+                }
+                if case .success(let raw) = result, let frame = raw as? [String: Any],
+                   frame["status"] as? String == "frame", let encoded = frame["png"] as? String,
                    encoded.utf8.count <= 2_000_000, let bytes = Data(base64Encoded: encoded),
                    let bitmap = NSBitmapImageRep(data: bytes), bitmap.pixelsWide == 700,
                    bitmap.pixelsHigh == 600, bitmap.hasAlpha {
                     let image = NSImage(size: NSSize(width: 700, height: 600))
                     image.addRepresentation(bitmap)
                     self.overlayImage = image
-                    self.overlayStatus = "Overlay trial active · original avatar retained"
+                    self.lastFrameAt = ProcessInfo.processInfo.systemUptime
+                    self.successfulFrames += 1
+                    self.reportFrames += 1
+                    let window = now - self.reportAt
+                    if window >= 1.0 {
+                        let fps = Double(self.reportFrames) / window
+                        self.overlayStatus = String(format: "Overlay trial · %.1f delivered FPS · original retained", fps)
+                        self.reportAt = now
+                        self.reportFrames = 0
+                    } else if self.successfulFrames == 1 {
+                        self.overlayStatus = "Overlay trial active · measuring delivered FPS"
+                    }
                 } else {
                     self.overlayImage = nil
+                    self.lastFrameAt = nil
                     self.overlayStatus = "No valid overlay frame · original avatar retained"
                 }
             }
