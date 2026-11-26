@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "primary_avatar": "zoe-v510",
+  "source": "zoeos_ui/assets/zoe-v510-primary.html",
+  "source_note": "Exact embedded PNG sprite layers recovered from the checksum-pinned primary renderer. Not a copy of original PSD/ORA masters.",
+  "canvas": {
+    "width": 700,
+    "height": 1000
+  },
+  "layers": [
+    {
+      "name": "Hair · swept upper fringe",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_16.png",
+      "x": 233,
+      "y": 40,
+      "width": 157,
+      "height": 189
+    },
+    {
+      "name": "Head · original neutral with jaw mask",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_15.png",
+      "x": 282,
+      "y": 72,
+      "width": 136,
+      "height": 147
+    },
+    {
+      "name": "Torso · original source",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_14.png",
+      "x": 256,
+      "y": 201,
+      "width": 188,
+      "height": 305
+    },
+    {
+      "name": "Upper arm · screen right",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_13.png",
+      "x": 404,
+      "y": 234,
+      "width": 71,
+      "height": 162
+    },
+    {
+      "name": "Upper arm · screen left",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_12.png",
+      "x": 229,
+      "y": 233,
+      "width": 68,
+      "height": 163
+    },
+    {
+      "name": "Forearm · screen right",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_11.png",
+      "x": 433,
+      "y": 362,
+      "width": 46,
+      "height": 152
+    },
+    {
+      "name": "Forearm · screen left",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_10.png",
+      "x": 223,
+      "y": 364,
+      "width": 44,
+      "height": 149
+    },
+    {
+      "name": "Hand · screen right",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_09.png",
+      "x": 444,
+      "y": 497,
+      "width": 39,
+      "height": 86
+    },
+    {
+      "name": "Hand · screen left",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_08.png",
+      "x": 218,
+      "y": 497,
+      "width": 44,
+      "height": 88
+    },
+    {
+      "name": "Thigh · screen right",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_07.png",
+      "x": 355,
+      "y": 469,
+      "width": 88,
+      "height": 237
+    },
+    {
+      "name": "Thigh · screen left",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_06.png",
+      "x": 254,
+      "y": 469,
+      "width": 92,
+      "height": 237
+    },
+    {
+      "name": "Calf · screen right",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_05.png",
+      "x": 369,
+      "y": 666,
+      "width": 62,
+      "height": 242
+    },
+    {
+      "name": "Calf · screen left",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_04.png",
+      "x": 270,
+      "y": 664,
+      "width": 62,
+      "height": 244
+    },
+    {
+      "name": "Foot · screen right",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_03.png",
+      "x": 375,
+      "y": 887,
+      "width": 57,
+      "height": 67
+    },
+    {
+      "name": "Foot · screen left",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_02.png",
+      "x": 271,
+      "y": 886,
+      "width": 56,
+      "height": 65
+    },
+    {
+      "name": "Hair · swept locks behind body",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_01.png",
+      "x": 233,
+      "y": 40,
+      "width": 234,
+      "height": 435
+    },
+    {
+      "name": "Hair · back",
+      "path": "zoeos_ui/assets/source/zoe-v510/layer_00.png",
+      "x": 236,
+      "y": 38,
+      "width": 228,
+      "height": 392
+    }
+  ]
+}
