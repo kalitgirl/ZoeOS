@@ -36,5 +36,23 @@
       "native resource and playback validation"
     ],
     "experimental3D": "excluded"
+  },
+  "characterSystems": {
+    "contract": "character-systems.json",
+    "status": "architecture-contract-only",
+    "components": [
+      "ZoePersonality",
+      "ZoeMemory",
+      "ZoeEvolution",
+      "ZoeStyles",
+      "ZoeVoice"
+    ],
+    "styleComponents": [
+      "ZoeMakeup",
+      "ZoeHair",
+      "ZoeClothes",
+      "ZoeTattoo",
+      "ZoeScars"
+    ]
   }
 }
