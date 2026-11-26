@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {plan}=require('../zoeos_ui/web/ui-interaction.js');
+const base={avatar:{left:100,top:100,width:60,height:120},viewport:{left:0,top:0,width:400,height:400},arm:{shoulder:{x:130,y:130},upper:40,forearm:35},target:{x:190,y:140}};
+test('reachable target coordinates point and attention',()=>{const p=plan({...base,action:'reach'});assert.equal(p.status,'ready');assert.equal(p.gesture,'point');assert.deepEqual(p.pose.wrist,p.attention);assert.equal(p.executionAuthorized,false);});
+test('unreachable target requests repositioning without a gesture',()=>{const p=plan({...base,action:'reach',target:{x:300,y:140}});assert.equal(p.status,'reposition_required');assert.equal(p.pose,undefined);});
+test('protected occlusion blocks a reach before arm planning',()=>{const p=plan({...base,action:'reach',panels:[{...base.avatar,protected:true}]});assert.equal(p.status,'reposition_required');assert.equal(p.pose,undefined);});
+test('standing waits for destination arrival',()=>{const surface={left:50,top:250,width:300,height:40,support:true};const p=plan({...base,action:'stand',surface});assert.equal(p.status,'reposition_required');assert.equal(p.gesture,'idle');assert.equal(plan({...base,avatar:{...base.avatar,top:130},action:'stand',surface}).gesture,'stand');});
+test('unapproved surface blocks standing',()=>assert.equal(plan({...base,action:'stand',surface:{left:50,top:250,width:300,height:40,support:false}}).reason,'unapproved_support'));
+test('reduced motion and outside targets fail safely',()=>{assert.equal(plan({...base,action:'reach',reducedMotion:true}).status,'neutral');assert.equal(plan({...base,action:'reach',target:{x:500,y:140}}).reason,'target_outside_viewport');});

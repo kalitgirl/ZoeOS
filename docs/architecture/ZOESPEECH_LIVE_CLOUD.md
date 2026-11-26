@@ -1,39 +1,19 @@
 # ZoeSpeech Live Cloud transport
 
-This stacked development branch adds a real host-side OpenAI Realtime WebSocket
-adapter, not repeated file uploads. Browser/ChatBox wiring is a follow-up.
-The existing local live UI and file transcription stay in PR #422.
+This branch reconciles the older live transport prototype with the current ZoeSpeech parent branch. It preserves the parent JSON API, adaptive endpoint detector, local-first routing and ONNX evaluation work. No cloud fallback from local transcription.
 
-The transport is explicitly opt-in:
-```sh
-python -m pip install websocket-client==1.8.0
-export ZOEOS_TRANSCRIPTION_PROVIDER=cloud_live
-export ZOEOS_CLOUD_TRANSCRIPTION=1
-```
-The host must already have its private OPENAI_API_KEY. Do not enable this mode
-in the normal UI until its client adapter is connected. API charges may apply.
+Explicit host opt-in requires all of:
+- ZOEOS_TRANSCRIPTION_PROVIDER=cloud
+- ZOEOS_CLOUD_TRANSCRIPTION=1
+- ZOEOS_CLOUD_LIVE=1
+- ZOEOS_ALLOW_PAID_SPEECH=1
+- a host-only OPENAI_API_KEY and websocket-client installation.
 
-All five endpoints require the existing owner-session authentication, with
-a randomly generated X-ZoeSpeech-Session header after start:
-- POST /api/voice/live/cloud/start (empty body)
-- POST /api/voice/live/cloud/append (application/octet-stream, mono PCM16 LE,
-  24000 Hz, <=48000 bytes, X-ZoeSpeech-Sequence starting at 0)
-- POST /api/voice/live/cloud/status (empty body; returns provisional text)
-- POST /api/voice/live/cloud/commit (empty body; one manual audio turn)
-- POST /api/voice/live/cloud/cancel (empty body; closes socket)
+The owner-authorized JSON endpoints are POST /api/voice/live/cloud/start, append, poll, commit and cancel. Append uses base64 mono PCM16 LE at 24000 Hz with a sequential chunk index. Poll exposes provisional text and a final only after the provider acknowledges the matching committed item. Browser review before send is unchanged. This adapter has one active session, a 90-second expiry, bounded audio and transcript buffers, and no audio persistence.
 
-No automatic command execution. UI must show provisional text separately and
-only apply confirmed transcript when final=true, preserving user's draft.
-Session is bounded to 60 seconds of audio, 150 seconds of wall time, one active
-owner session, one committed turn, and sequential chunks. Model has no server
-VAD in this configuration; future client-side VAD and continuous-turn management
-are separate work. No API key or provider raw error is returned to browser.
-No automatic fallback from local to cloud. No audio stored by adapter.
+The older binary-header protocol and cloud_live provider name are superseded by the parent interface. No paid requests or live provider handshake are made as part of this change.
 
-Reference: https://developers.openai.com/api/docs/guides/realtime-transcription
-Run offline protocol tests:
-```sh
-python -m unittest discover -s tests -p test_zoespeech_realtime.py
-```
-Live provider handshake, HTTP integration, hardware latency and microphone
-client integration remain unverified.
+Offline test: python -m unittest discover -s tests -p test_zoespeech_realtime.py
+Browser tests: node --test tests/zoespeech_live.test.js
+
+Live provider compatibility, microphone capture, latency, hosted CI and actual model inference remain unverified.

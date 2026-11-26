@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {plan}=require('../zoeos_ui/web/ui-surfaces.js');
+const base={viewport:{left:0,top:0,width:400,height:400},surface:{left:50,top:250,width:300,height:40,support:true},bodyWidth:60,bodyHeight:120,preferredX:200};
+test('feet align with approved top edge',()=>{const p=plan(base);assert.equal(p.status,'ready');assert.deepEqual(p.feet,{x:200,y:250});assert.equal(p.executionAuthorized,false);});
+test('unapproved text or controls cannot become support',()=>assert.equal(plan({...base,surface:{...base.surface,support:false}}).reason,'unapproved_support'));
+test('protected content makes avatar move sideways',()=>{const p=plan({...base,obstacles:[{left:160,top:120,width:80,height:120}]});assert.equal(p.status,'ready');assert.ok(p.bounds.right<=160||p.bounds.left>=240);});
+test('no valid space is reported honestly',()=>assert.equal(plan({...base,obstacles:[{left:0,top:100,width:400,height:150}]}).reason,'protected_content'));
+test('narrow surface and low ceiling rejected',()=>{assert.equal(plan({...base,surface:{...base.surface,width:20}}).reason,'insufficient_space');assert.equal(plan({...base,surface:{...base.surface,top:40}}).reason,'insufficient_space');});
+test('reduced motion and invalid geometry',()=>{assert.equal(plan({...base,reducedMotion:true}).reason,'reduced_motion');assert.throws(()=>plan({...base,bodyWidth:NaN}));});

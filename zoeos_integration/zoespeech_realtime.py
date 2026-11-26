@@ -1,5 +1,6 @@
-"""Host-only GPT-Live-Transcribe transport, one bounded manual-commit turn."""
+"""Experimental GPT-Live-Transcribe WebSocket bridge, one bounded owner session."""
 import base64
+import binascii
 import importlib.util
 import json
 import os
@@ -7,181 +8,213 @@ import secrets
 import threading
 import time
 
+from zoeos_integration.transcription import TranscriptionError
+
 URL = "wss://api.openai.com/v1/realtime?intent=transcription"
-RATE = 24000
-MAX_BYTES = RATE * 2 * 60
-MAX_CHUNK = RATE * 2
-TTL = 150
-_GATE = threading.Lock()
-_ACTIVE = None
+MAX_PCM_BYTES = 60 * 24000 * 2
+MAX_CHUNK_BYTES = 24000 * 2
+_LOCK = threading.Lock()
+_SESSION = None
 
 
-class LiveError(Exception):
-    pass
+def requested():
+    return (os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "local").lower() == "cloud"
+            and os.environ.get("ZOEOS_CLOUD_TRANSCRIPTION", "").lower() in {"1", "true", "yes"}
+            and os.environ.get("ZOEOS_CLOUD_LIVE", "").lower() in {"1", "true", "yes"}
+            and os.environ.get("ZOEOS_ALLOW_PAID_SPEECH", "") == "1")
 
 
 def configured():
-    return (os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "").lower() == "cloud_live"
-            and os.environ.get("ZOEOS_CLOUD_TRANSCRIPTION", "").lower() in {"1", "true", "yes"}
+    return (requested()
             and bool(os.environ.get("OPENAI_API_KEY", "").strip())
             and importlib.util.find_spec("websocket") is not None)
 
 
-def session_update():
-    return {"type": "session.update", "session": {"type": "transcription",
-            "audio": {"input": {"format": {"type": "audio/pcm", "rate": RATE},
-            "transcription": {"model": "gpt-live-transcribe", "languages": ["en"],
-                              "keywords": ["ZoeOS", "ZoeSpeech", "ZoeVoiceGen"], "delay": "low"},
-            "turn_detection": None}}}}
-
-
 class Session:
     def __init__(self, socket):
-        self.socket = socket
         self.id = secrets.token_urlsafe(24)
-        self.lock = threading.RLock()
-        self.ready = threading.Event()
-        self.closed = False
-        self.error = None
-        self.deadline = time.monotonic() + TTL
-        self.bytes = 0
-        self.sequence = 0
-        self.committing = False
-        self.item = None
+        self.socket = socket
+        self.lock = threading.Lock()
+        self.send_lock = threading.Lock()
+        self.partial = ""
+        self.final = None
+        self.item_id = None
         self.partials = {}
         self.completed = {}
-        self.timer = threading.Timer(TTL, self.close)
+        self.error = None
+        self.ready = False
+        self.committed = False
+        self.closed = False
+        self.count = 0
+        self.next_seq = 0
+        self.timer = threading.Timer(90, self.expire)
         self.timer.daemon = True
 
     def begin(self):
-        self.socket.send(json.dumps(session_update()))
-        self.socket.settimeout(1)
+        self.send({"type": "session.update", "session": {"type": "transcription",
+                   "audio": {"input": {"format": {"type": "audio/pcm", "rate": 24000},
+                   "transcription": {"model": "gpt-live-transcribe", "languages": ["en"]},
+                   "turn_detection": None}}}})
         self.timer.start()
         threading.Thread(target=self.receive, daemon=True).start()
 
-    def event(self, event):
-        with self.lock:
-            kind, item = event.get("type"), event.get("item_id")
-            if kind == "session.updated":
-                self.ready.set()
-            elif kind in {"error", "conversation.item.input_audio_transcription.failed"}:
-                self.error = "live_provider_failed"
-                self.ready.set()
-            elif kind == "input_audio_buffer.committed" and self.committing:
-                if isinstance(item, str):
-                    self.item = item
-            elif isinstance(item, str) and len(item) <= 256:
-                if kind == "conversation.item.input_audio_transcription.delta":
-                    delta = event.get("delta")
-                    if isinstance(delta, str) and (item in self.partials or len(self.partials) < 4):
-                        self.partials[item] = (self.partials.get(item, "") + delta)[:20000]
-                elif kind == "conversation.item.input_audio_transcription.completed":
-                    text = event.get("transcript")
-                    if isinstance(text, str) and (item in self.completed or len(self.completed) < 4):
-                        self.completed[item] = text[:20000]
+    def send(self, event):
+        with self.send_lock:
+            self.socket.send(json.dumps(event, separators=(",", ":")))
 
-    def receive(self):
-        from websocket import WebSocketTimeoutException
-        try:
-            while not self.closed and time.monotonic() < self.deadline:
-                try:
-                    raw = self.socket.recv()
-                except WebSocketTimeoutException:
-                    continue
-                if not raw or len(raw) > 1_000_000:
-                    break
-                event = json.loads(raw)
-                if isinstance(event, dict):
-                    self.event(event)
-                if self.error or self.status()["final"]:
-                    break
-        except Exception:
-            pass
-        finally:
-            with self.lock:
-                if self.item not in self.completed and not self.closed:
-                    self.error = self.error or "live_connection_closed"
-                self.ready.set()
-            self.close()
+    def expire(self):
+        self.fail("live_session_expired")
+        self.close()
 
-    def status(self):
+    def fail(self, code):
         with self.lock:
-            final = self.item is not None and self.item in self.completed
-            partial = self.partials.get(self.item, "") if self.item else next(iter(self.partials.values()), "")
-            return {"ok": not bool(self.error), "text": self.completed[self.item] if final else partial,
-                    "final": final, "closed": self.closed, "error": self.error,
-                    "next_sequence": self.sequence}
-
-    def append(self, audio, sequence):
-        with self.lock:
-            if self.closed or self.committing or self.error or not self.ready.is_set():
-                raise LiveError("live_session_not_recording")
-            if type(sequence) is not int or sequence != self.sequence:
-                raise LiveError("live_sequence_mismatch")
-            if not audio or len(audio) % 2 or len(audio) > MAX_CHUNK or self.bytes + len(audio) > MAX_BYTES:
-                raise LiveError("live_audio_limit")
-            self.socket.send(json.dumps({"type": "input_audio_buffer.append",
-                                         "audio": base64.b64encode(audio).decode("ascii")}))
-            self.bytes += len(audio)
-            self.sequence += 1
-            return self.status()
-
-    def commit(self):
-        with self.lock:
-            if self.closed or self.error:
-                if self.status()["final"]:
-                    return self.status()
-                raise LiveError("live_session_not_recording")
-            if not self.committing:
-                if self.bytes < RATE * 2 // 10:
-                    raise LiveError("live_audio_too_short")
-                self.committing = True
-                self.socket.send(json.dumps({"type": "input_audio_buffer.commit"}))
-            return self.status()
+            if self.final is None and not self.closed:
+                self.error = code
 
     def close(self):
         with self.lock:
-            if self.closed:
-                return
             self.closed = True
-            self.ready.set()
-            self.timer.cancel()
+        self.timer.cancel()
         try:
             self.socket.close(timeout=1)
         except Exception:
             pass
 
+    def event(self, event):
+        """Accept a final only for the provider-acknowledged committed item."""
+        if not isinstance(event, dict):
+            return
+        with self.lock:
+            if self.closed or self.error or self.final is not None:
+                return
+            kind, item = event.get("type"), event.get("item_id")
+            if kind in {"session.updated", "transcription_session.updated"}:
+                self.ready = True
+                return
+            if kind == "error":
+                self.error = "live_provider_error"
+                return
+            if not isinstance(item, str) or not item or len(item) > 256:
+                return
+            if kind == "input_audio_buffer.committed":
+                if self.committed and self.item_id is None:
+                    self.item_id = item
+            elif kind == "conversation.item.input_audio_transcription.delta":
+                delta = event.get("delta")
+                if isinstance(delta, str) and (item in self.partials or len(self.partials) < 4):
+                    self.partials[item] = (self.partials.get(item, "") + delta)[:50000]
+            elif kind == "conversation.item.input_audio_transcription.completed":
+                transcript = event.get("transcript")
+                if self.committed and isinstance(transcript, str) and (item in self.completed or len(self.completed) < 4):
+                    self.completed[item] = transcript[:50000]
+            elif kind == "conversation.item.input_audio_transcription.failed":
+                if self.item_id == item or self.item_id is None:
+                    self.error = "live_provider_error"
+            if self.item_id is not None:
+                self.partial = self.partials.get(self.item_id, "")
+                if self.item_id in self.completed and not self.error:
+                    self.final = self.completed[self.item_id]
+            elif self.partials:
+                self.partial = next(iter(self.partials.values()))
 
-def start():
-    global _ACTIVE
+    def receive(self):
+        import websocket
+        while not self.closed:
+            try:
+                raw = self.socket.recv()
+                if not raw or len(raw) > 1_000_000:
+                    break
+                self.event(json.loads(raw))
+                with self.lock:
+                    if self.final is not None or self.error:
+                        break
+            except websocket.WebSocketTimeoutException:
+                continue
+            except Exception:
+                self.fail("live_provider_disconnected")
+                break
+        if self.final is None and self.error is None and not self.closed:
+            self.fail("live_provider_disconnected")
+        self.close()
+
+    def snapshot(self):
+        with self.lock:
+            return {"ok": True, "session_id": self.id, "ready": self.ready,
+                    "partial": self.partial, "final": self.final, "error": self.error,
+                    "committed": self.committed, "closed": self.closed}
+
+
+def action(operation, body):
+    global _SESSION
+    if operation == "start":
+        if not configured():
+            raise TranscriptionError("cloud_live_not_configured", 503)
+        with _LOCK:
+            if _SESSION and not _SESSION.closed:
+                raise TranscriptionError("cloud_live_busy", 409)
+            try:
+                import websocket
+                ws = websocket.create_connection(URL, timeout=10,
+                    header=["Authorization: Bearer " + os.environ["OPENAI_API_KEY"].strip()],
+                    suppress_origin=True, redirect_limit=0)
+                session = Session(ws)
+                _SESSION = session
+                try:
+                    session.begin()
+                except Exception:
+                    session.close()
+                    raise
+            except Exception:
+                raise TranscriptionError("live_provider_connection_failed", 502) from None
+        return session.snapshot()
+    with _LOCK:
+        session = _SESSION
+    sid = body.get("session_id")
+    if not session or not isinstance(sid, str) or not secrets.compare_digest(session.id, sid):
+        raise TranscriptionError("live_session_not_found", 404)
+    if operation == "poll":
+        return session.snapshot()
+    if operation == "cancel":
+        session.close()
+        return session.snapshot()
     if not configured():
-        raise LiveError("live_cloud_not_configured")
-    with _GATE:
-        if _ACTIVE and not _ACTIVE.closed:
-            raise LiveError("live_session_busy")
-        session = None
-        try:
-            from websocket import create_connection
-            socket = create_connection(URL, header=["Authorization: Bearer " + os.environ["OPENAI_API_KEY"].strip()],
-                                       timeout=10, enable_multithread=True, redirect_limit=0)
-            session = Session(socket)
-            _ACTIVE = session
-            session.begin()
-            if not session.ready.wait(10) or session.error or session.closed:
-                raise LiveError("live_session_setup_failed")
-            return {"ok": True, "session_id": session.id, "rate": RATE}
-        except Exception:
-            if session:
-                session.close()
-            raise LiveError("live_session_setup_failed") from None
-
-
-def get(session_id):
-    with _GATE:
-        session = _ACTIVE
-        if not isinstance(session_id, str) or not session or not secrets.compare_digest(session_id, session.id):
-            raise LiveError("live_session_not_found")
-        if time.monotonic() >= session.deadline:
-            session.close()
-            raise LiveError("live_session_expired")
-        return session
+        session.close()
+        raise TranscriptionError("cloud_live_not_configured", 503)
+    try:
+        # Serialize client append/commit operations, preserving the audio sequence.
+        with session.send_lock:
+            with session.lock:
+                if session.closed or not session.ready or session.committed:
+                    raise TranscriptionError("live_session_not_accepting_audio", 409)
+                if operation == "append":
+                    raw = body.get("audio")
+                    seq = body.get("sequence")
+                    if (type(seq) is not int or seq != session.next_seq
+                            or not isinstance(raw, str) or len(raw) > 64000):
+                        raise TranscriptionError("invalid_live_chunk_sequence", 400)
+                    try:
+                        pcm = base64.b64decode(raw, validate=True)
+                    except (ValueError, binascii.Error):
+                        raise TranscriptionError("invalid_live_pcm", 400) from None
+                    if (not pcm or len(pcm) % 2 or len(pcm) > MAX_CHUNK_BYTES
+                            or session.count + len(pcm) > MAX_PCM_BYTES):
+                        raise TranscriptionError("invalid_live_pcm", 400)
+                    session.count += len(pcm)
+                    session.next_seq += 1
+                    event = {"type": "input_audio_buffer.append", "audio": raw}
+                elif operation == "commit":
+                    if session.count < 4800:
+                        raise TranscriptionError("live_audio_too_short", 400)
+                    session.committed = True
+                    session.completed.clear()
+                    event = {"type": "input_audio_buffer.commit"}
+                else:
+                    raise TranscriptionError("unknown_live_operation", 404)
+            session.socket.send(json.dumps(event, separators=(",", ":")))
+    except TranscriptionError:
+        raise
+    except Exception:
+        session.fail("live_provider_send_failed")
+        session.close()
+        raise TranscriptionError("live_provider_send_failed", 502) from None
+    return session.snapshot()

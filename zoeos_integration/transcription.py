@@ -1,5 +1,6 @@
 """Opt-in, server-side OpenAI file transcription (no audio persistence)."""
 import io
+from contextlib import nullcontext
 import wave
 import json
 import os
@@ -7,7 +8,7 @@ import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-from zoeos_integration import zoespeech_local, zoespeech_realtime
+from zoeos_integration import zoespeech_local
 
 MAX_AUDIO_BYTES = 24_000_000
 ENDPOINT = "https://api.openai.com/v1/audio/transcriptions"
@@ -36,10 +37,7 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 def configuration():
-    provider = os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "cloud").lower()
-    if provider == "cloud_live":
-        return {"enabled": True, "configured": zoespeech_realtime.configured(), "provider": "openai_live",
-                "model": "gpt-live-transcribe", "language": "en", "live": True, "max_bytes": MAX_AUDIO_BYTES}
+    provider = os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "local").lower()
     if provider == "local":
         local = zoespeech_local.configuration()
         return {**{k: v for k, v in local.items() if k != "checkpoint"}, "max_bytes": MAX_AUDIO_BYTES, "live": os.environ.get("ZOEOS_LOCAL_LIVE", "1") != "0"}
@@ -48,18 +46,36 @@ def configuration():
                 "model": None, "language": "en", "max_bytes": MAX_AUDIO_BYTES}
     enabled = os.environ.get("ZOEOS_CLOUD_TRANSCRIPTION", "").lower() in {"1", "true", "yes"}
     model = os.environ.get("ZOEOS_TRANSCRIPTION_MODEL", "gpt-transcribe")
-    enabled = enabled and provider == "cloud"
+    enabled = enabled and provider == "cloud" and os.environ.get("ZOEOS_ALLOW_PAID_SPEECH", "") == "1"
     ready = enabled and model in MODELS and bool(os.environ.get("OPENAI_API_KEY", "").strip())
     return {"enabled": enabled, "configured": ready, "model": model if model in MODELS else None,
             "provider": "openai", "language": "en", "max_bytes": MAX_AUDIO_BYTES}
 
 
-def transcribe(audio, content_type, *, opener=None):
+def _local_error(exc):
+    code = str(exc)
+    if code in {"local_whisper_busy", "speaker_filter_busy"}:
+        status = 409
+    elif code in {"speaker_not_matched", "speaker_audio_too_short"}:
+        status = 422
+    elif code in {"local_audio_decode_failed", "local_audio_duration_invalid"}:
+        status = 400
+    else:
+        status = 503
+    return TranscriptionError(code, status)
+
+
+def transcribe(audio, content_type, *, opener=None, activity_bus=None):
+    scope = (activity_bus.activity_scope("microphone", owner_authorized=True)
+             if activity_bus is not None else nullcontext())
+    with scope:
+        return _transcribe(audio, content_type, opener=opener)
+
+
+def _transcribe(audio, content_type, *, opener=None):
     config = configuration()
     if not config["configured"]:
         raise TranscriptionError("transcription_not_configured", 503)
-    if config["provider"] == "openai_live":
-        raise TranscriptionError("use_live_transcription_endpoint", 400)
     if not audio:
         raise TranscriptionError("empty_audio", 400)
     if len(audio) > MAX_AUDIO_BYTES:
@@ -71,9 +87,7 @@ def transcribe(audio, content_type, *, opener=None):
         try:
             return zoespeech_local.transcribe(audio)
         except RuntimeError as exc:
-            code = str(exc)
-            status = 409 if code == "local_whisper_busy" else 400 if code in {"local_audio_decode_failed", "local_audio_duration_invalid"} else 503
-            raise TranscriptionError(code, status) from None
+            raise _local_error(exc) from None
     filename, mime = fmt
     boundary = "zoeos-" + uuid.uuid4().hex
     prefix = b""
@@ -105,7 +119,15 @@ def transcribe(audio, content_type, *, opener=None):
         raise TranscriptionError("transcription_provider_unavailable", 502) from None
     return {"ok": True, "text": result["text"].strip(), "model": config["model"], "provider": "openai"}
 
-def transcribe_local_window(audio):
+def transcribe_local_window(audio, *, vocabulary_context=False, learned_terms=(), activity_bus=None):
+    scope = (activity_bus.activity_scope("microphone", owner_authorized=True)
+             if activity_bus is not None else nullcontext())
+    with scope:
+        return _transcribe_local_window(audio, vocabulary_context=vocabulary_context,
+                                        learned_terms=learned_terms)
+
+
+def _transcribe_local_window(audio, *, vocabulary_context=False, learned_terms=()):
     """Validate a standalone mono PCM window; never route to the cloud."""
     config = configuration()
     if config.get("provider") != "zoespeech_local" or not config.get("configured"):
@@ -120,8 +142,14 @@ def transcribe_local_window(audio):
     except (wave.Error, EOFError, ValueError):
         raise TranscriptionError("invalid_live_pcm", 400) from None
     try:
-        return zoespeech_local.transcribe(audio)
+        from zoeos_integration import zoespeech_prosody
+        options = {}
+        if zoespeech_prosody.enabled():
+            options["include_prosody"] = True
+        if vocabulary_context is True:
+            options["vocabulary_context"] = True
+            if learned_terms:
+                options["learned_terms"] = learned_terms
+        return zoespeech_local.transcribe(audio, **options)
     except RuntimeError as exc:
-        code = str(exc)
-        status = 409 if code == "local_whisper_busy" else 503
-        raise TranscriptionError(code, status) from None
+        raise _local_error(exc) from None

@@ -15,14 +15,16 @@ from Zoeanimation.runner import AnimationRunner
 from Zoeanimation.backend_manager import BackendManager
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.voicegen.studio import create_voice_studio_handler
-from zoeos_integration import transcription, zoespeech_realtime
+from zoeos_integration import transcription, zoespeech_realtime, zoespeech_keyword
 from skills.zoeforge.runner import ZoeForgeRunner
 from skills.evolution.service import EvolutionRunner, PERMISSIONS as EVOLUTION_PERMISSIONS, chat_payload as evolution_payload
 from skills.evolution.ci_learning import CILearningSync
 from skills.surfacecorrect.service import SurfaceCorrectRunner, PERMISSIONS as SURFACE_PERMISSIONS, chat_payload as surface_payload
 from zoeos_integration.cognitive_session import SkillBinding, ZoeCognitiveSession, normalize_chat_text
 from zoeos_integration.connectivity import ConnectivityState
+from zoeos_integration.conversation_memory import Memory
 from zoeos_integration.execution_learning import ExecutionLearningLedger
+from zoeos_integration import experience_memory, reflective_learning, predictive_readiness
 from zoeos_integration.chat_upload_store import ChatUploadStore
 from zoeos_integration.orchestrator import ZoeOrchestrator
 from zoeos_integration.skill_registry import SkillRegistry
@@ -73,6 +75,18 @@ def _env_true(name: str, default: bool = False) -> bool:
         return default
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
+
+# Conversation memory is owner-only and opt-in. Persistent history is not
+# supplied to the cognitive transport unless separately enabled by the host.
+if _env_true('ZOEOS_CONVERSATION_MEMORY', False):
+    RUNTIME.memory = Memory(os.getenv('ZOEOS_MEMORY_ROOT', '~/.local/share/zoeos/memory'),
+                            auto_permanent=_env_true('ZOEOS_MEMORY_AUTO_PERMANENT', False))
+    RUNTIME.memory_model_context = _env_true('ZOEOS_MEMORY_MODEL_CONTEXT', False)
+    if _env_true('ZOEOS_UNIFIED_MEMORY', False):
+        from zoeos_integration.memory_controller import MemoryController
+        from zoeos_integration.memory_backend import configured_encoder
+        encoder, RUNTIME.memory_semantic_status = configured_encoder(os.getenv("ZOEOS_MEMORY_ONNX_DIR"))
+        RUNTIME.memory_controller = MemoryController(RUNTIME.memory, encoder)
 
 # Explicit trusted-host opt-in. Never admit Chronicle writes from chat text.
 # Failed replay leaves the current avatar untouched and aborts startup.
@@ -212,6 +226,18 @@ def _animation_execute(payload: dict) -> dict:
     artifact_id = result["artifact_id"]
     result["video_url"] = f"/api/animation/artifact?artifact_id={artifact_id}"
     return result
+
+
+def _experience_status() -> dict:
+    return experience_memory.summarize(EXECUTION_LEDGER.read(), SKILL_IDS)
+
+
+def _predictive_status(skill: str) -> dict:
+    try:
+        history = _experience_status()
+    except Exception:
+        history = None
+    return predictive_readiness.inspect_binding(COGNITIVE, skill, history)
 
 
 def _learning_status() -> dict:
@@ -402,10 +428,9 @@ class ZoeHandler(BaseHTTPRequestHandler):
             result = ZOECODE.health(probe_model=True)
             return _json(self, 200 if result.get("model", {}).get("ok") else 503, result)
         if parsed.path == "/api/state":
-            snapshot = RUNTIME.snapshot()
-            if RUNTIME.has_attachment_context() and not self._coding_authorized():
+            if RUNTIME.has_private_context() and not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
-            return _json(self, 200, snapshot)
+            return _json(self, 200, RUNTIME.snapshot())
         if parsed.path == "/api/avatar/capabilities":
             return _json(self, 200, {"ok": True, **RUNTIME.avatar.capabilities()})
         if parsed.path == "/api/cognitive/health":
@@ -413,13 +438,50 @@ class ZoeHandler(BaseHTTPRequestHandler):
             result["execution_learning"] = _learning_status()
             result["voice_output"] = VOICEGEN.health()
             return _json(self, 200, result)
+        if parsed.path == "/api/cognitive/preflight":
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            if set(query) != {"skill"} or len(query["skill"]) != 1 or query["skill"][0] not in SKILL_IDS:
+                return _json(self, 400, {"ok": False, "error": "registered_skill_required"})
+            return _json(self, 200, {"ok": True, **_predictive_status(query["skill"][0])})
+        if parsed.path in {"/api/cognitive/reflection", "/api/cognitive/reflection/compare"}:
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            if parsed.path.endswith("/compare"):
+                if set(query) != {"skill", "change_at"} or any(len(v)!=1 for v in query.values()):
+                    return _json(self, 400, {"ok": False, "error": "expected_skill_and_change_at"})
+                skill, change_at = query["skill"][0], query["change_at"][0]
+                if skill not in SKILL_IDS:
+                    return _json(self, 400, {"ok": False, "error": "unknown_skill"})
+                try:
+                    experience_memory.timestamp(change_at)
+                except (ValueError, OverflowError, OSError):
+                    return _json(self, 400, {"ok": False, "error": "invalid_change_timestamp"})
+                try:
+                    result = reflective_learning.compare(EXECUTION_LEDGER.read(), skill, change_at)
+                    return _json(self, 200, {"ok": True, **result, "change_timestamp_source": "owner_supplied_unverified"})
+                except Exception:
+                    return _json(self, 503, {"ok": False, "error": "reflection_unavailable"})
+            try:
+                return _json(self, 200, {"ok": True, **reflective_learning.reflection(_experience_status())})
+            except Exception:
+                return _json(self, 503, {"ok": False, "error": "reflection_unavailable"})
+        if parsed.path == "/api/cognitive/experience":
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            try:
+                return _json(self, 200, {"ok": True, **_experience_status()})
+            except Exception:
+                return _json(self, 503, {"ok": False, "error": "experience_unavailable"})
         if parsed.path == "/api/cognitive/learning":
             result = _learning_status()
             return _json(self, 200 if result.get("ok") else 409, result)
         if parsed.path == "/api/health":
             return _json(self, 200, {"ok": True, "service": "zoeos-ui", "version": VERSION})
+        if parsed.path == "/api/voice/wake/health":
+            return _json(self, 200, zoespeech_keyword.configuration())
         if parsed.path == "/api/voice/transcription/health":
-            return _json(self, 200, transcription.configuration())
+            return _json(self, 200, {**transcription.configuration(), "cloud_live": zoespeech_realtime.configured(), "cloud_live_requested": zoespeech_realtime.requested()})
         if parsed.path == "/api/voice/health":
             result = VOICEGEN.health()
             return _json(self, 200 if result.get("ok") else 503, result)
@@ -451,47 +513,58 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
-        if parsed.path.startswith("/api/voice/live/cloud/"):
+        if parsed.path.startswith("/api/voice/wake/"):
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
-            if not zoespeech_realtime.configured():
-                return _json(self, 503, {"ok": False, "error": "live_cloud_not_configured"})
-            if self.headers.get("Transfer-Encoding") or parsed.query:
-                return _json(self, 400, {"ok": False, "error": "invalid_live_request"})
             action = parsed.path.rsplit("/", 1)[-1]
             try:
                 length = int(self.headers.get("Content-Length", "0"))
-                if length < 0 or length > zoespeech_realtime.MAX_CHUNK:
-                    return _json(self, 413, {"ok": False, "error": "live_request_too_large"})
+                if self.headers.get("Transfer-Encoding") or parsed.query or length < 0 or length > 10240:
+                    return _json(self, 400, {"ok": False, "error": "invalid_wake_request"})
                 if action != "append" and length:
-                    return _json(self, 400, {"ok": False, "error": "unexpected_live_body"})
+                    return _json(self, 400, {"ok": False, "error": "unexpected_wake_body"})
+                sid = self.headers.get("X-ZoeSpeech-Wake", "")
                 if action == "start":
-                    result = zoespeech_realtime.start()
+                    result = zoespeech_keyword.start()
+                elif action == "append":
+                    if self.headers.get("Content-Type") != "application/octet-stream":
+                        return _json(self, 415, {"ok": False, "error": "wake_pcm_required"})
+                    audio = self.rfile.read(length)
+                    if len(audio) != length:
+                        return _json(self, 400, {"ok": False, "error": "incomplete_audio"})
+                    result = zoespeech_keyword.append(sid, int(self.headers.get("X-ZoeSpeech-Sequence", "-1")), audio)
+                elif action == "cancel":
+                    result = zoespeech_keyword.cancel(sid)
                 else:
-                    session = zoespeech_realtime.get(self.headers.get("X-ZoeSpeech-Session", ""))
-                    if action == "append":
-                        if self.headers.get("Content-Type") != "application/octet-stream":
-                            return _json(self, 415, {"ok": False, "error": "live_pcm_required"})
-                        audio = self.rfile.read(length)
-                        if len(audio) != length:
-                            return _json(self, 400, {"ok": False, "error": "incomplete_audio"})
-                        result = session.append(audio, int(self.headers.get("X-ZoeSpeech-Sequence", "-1")))
-                    elif action == "commit":
-                        result = session.commit()
-                    elif action == "status":
-                        result = session.status()
-                    elif action == "cancel":
-                        session.close()
-                        result = {"ok": True}
-                    else:
-                        return _json(self, 404, {"ok": False, "error": "unknown_live_action"})
-                return _json(self, 200 if result.get("ok") else 502, result)
+                    return _json(self, 404, {"ok": False, "error": "unknown_wake_action"})
+                return _json(self, 200, result)
             except ValueError:
-                return _json(self, 400, {"ok": False, "error": "invalid_live_request"})
-            except zoespeech_realtime.LiveError as exc:
+                return _json(self, 400, {"ok": False, "error": "invalid_wake_request"})
+            except zoespeech_keyword.WakeError as exc:
                 return _json(self, 409, {"ok": False, "error": str(exc)})
-            except Exception:
-                return _json(self, 502, {"ok": False, "error": "live_transport_failed"})
+        if parsed.path.startswith("/api/voice/live/cloud/"):
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            try:
+                if parsed.query or self.headers.get("Transfer-Encoding") or self.headers.get("Content-Type", "").split(";")[0] != "application/json":
+                    raise ValueError("invalid_content_type")
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 70_000:
+                    raise ValueError("invalid_body_size")
+                raw = self.rfile.read(length)
+                if len(raw) != length:
+                    raise ValueError("incomplete_live_request")
+                body = json.loads(raw)
+                if not isinstance(body, dict):
+                    raise ValueError("invalid_body")
+                operation = parsed.path.rsplit("/", 1)[-1]
+                if operation not in {"start", "append", "poll", "commit", "cancel"}:
+                    return _json(self, 404, {"ok": False, "error": "unknown_live_operation"})
+                return _json(self, 200, zoespeech_realtime.action(operation, body))
+            except (ValueError, UnicodeError):
+                return _json(self, 400, {"ok": False, "error": "invalid_live_request"})
+            except transcription.TranscriptionError as exc:
+                return _json(self, exc.status, {"ok": False, "error": exc.code})
         if parsed.path == "/api/voice/live/local":
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
@@ -510,6 +583,18 @@ class ZoeHandler(BaseHTTPRequestHandler):
             if len(audio) != length:
                 return _json(self, 400, {"ok": False, "error": "incomplete_audio"})
             try:
+                context = self.headers.get("X-ZoeSpeech-Context", "")
+                if context not in ("", "vocabulary"):
+                    return _json(self, 400, {"ok": False, "error": "invalid_speech_context"})
+                if context == "vocabulary":
+                    terms = ()
+                    if (RUNTIME.memory is not None and _env_true("ZOEOS_SPEECH_LEARNED_VOCABULARY", False)
+                            and config.get("vocabulary_context_available") is True):
+                        try:
+                            terms = RUNTIME.memory.speech_vocabulary()
+                        except (OSError,ValueError):
+                            terms = ()  # Never use unverifiable or unavailable vocabulary.
+                    return _json(self, 200, transcription.transcribe_local_window(audio, vocabulary_context=True, learned_terms=terms))
                 return _json(self, 200, transcription.transcribe_local_window(audio))
             except transcription.TranscriptionError as exc:
                 return _json(self, exc.status, {"ok": False, "error": exc.code})
@@ -599,9 +684,33 @@ class ZoeHandler(BaseHTTPRequestHandler):
                 return _json(self, 200, RUNTIME.event(event_type, **body))
             except (TypeError, ValueError) as exc:
                 return _json(self, 400, {"ok": False, "error": str(exc)})
+        if parsed.path == "/api/chat/cancel":
+            if not self._coding_authorized():
+                return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+            from zoeos_integration.chat_lifecycle import valid_request_id
+            if parsed.query or not isinstance(body,dict) or set(body)!={"request_id"} or not valid_request_id(body["request_id"]):
+                return _json(self, 400, {"ok": False, "error": "invalid_request_id"})
+            result = RUNTIME.cancel_chat(body["request_id"], owner_authorized=True)
+            return _json(self, 202 if result["ok"] else 409, result)
         if parsed.path == "/api/chat":
             message = str(body.get("message", ""))
             attachment_ids = body.get("attachment_ids", [])
+            if re.match(r"^\s*/preflight(?:\s|$)", message, re.I):
+                if not self._coding_authorized():
+                    return _json(self, 401, {"ok": False, "error": "owner_session_required"})
+                match = re.fullmatch(r"\s*/preflight\s+([a-zA-Z0-9_.-]{1,64})\s*", message, re.I)
+                if attachment_ids or not match or match[1] not in SKILL_IDS:
+                    return _json(self, 400, {"ok": False, "message": "Use /preflight SKILL with a registered skill and no attachments.", "memory_command": True})
+                report = _predictive_status(match[1])
+                lines = ["Current preflight: " + ("ready" if report["current_preflight_ready"] else "blocked") + " (not execution authorization)."]
+                if report["historical_problem_fraction"] is not None:
+                    lines.append(f"Last 30 days: {report['problem_attempts']} of {report['closed_attempts']} closed attempts failed or were blocked. This is not a forecast probability.")
+                else:
+                    lines.append("Insufficient reliable historical evidence for an estimated problem fraction.")
+                lines.extend("- " + item["action"] for item in report["suggested_checks"])
+                return _json(self, 200, {"ok": True, "message": "\n".join(lines), "preflight": report,
+                                         "memory_command": True})
+
             if attachment_ids or RUNTIME.has_attachment_context() or COGNITIVE._detect_skill(normalize_chat_text(message)) == "animation":
                 if not self._coding_authorized():
                     return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to upload files or generate videos."})
@@ -613,7 +722,27 @@ class ZoeHandler(BaseHTTPRequestHandler):
                 return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to access Evolution's recorded history."})
             if COGNITIVE._detect_skill(normalize_chat_text(message)) == "surfacecorrect" and not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required", "message": "Open ZoeOS using its owner-session launch link to access local images with ZoeSurfaceCorrect."})
-            result = RUNTIME.chat(message, attachments=attachments, owner_authorized=self._coding_authorized())
+            owner_authorized = self._coding_authorized()
+            kwargs = {"attachments": attachments, "owner_authorized": owner_authorized}
+            request_id = body.get("request_id")
+            if request_id is not None:
+                from zoeos_integration.chat_lifecycle import valid_request_id
+                if not valid_request_id(request_id):
+                    return _json(self, 400, {"ok":False,"error":"invalid_request_id"})
+                if owner_authorized:
+                    kwargs["request_id"] = request_id
+            if owner_authorized and not attachments and _env_true("ZOEOS_SPEECH_PROSODY_MODEL_CONTEXT", False):
+                from zoeos_integration import zoespeech_prosody
+                if zoespeech_prosody.enabled():
+                    descriptor = zoespeech_prosody.validated(body.get("speech_prosody"))
+                    if descriptor is not None:
+                        kwargs["speech_prosody"] = descriptor
+            if owner_authorized and not attachments and _env_true('ZOEOS_EXPERIENCE_MODEL_CONTEXT', False):
+                try:
+                    kwargs['experience_context'] = experience_memory.hints(_experience_status())
+                except Exception:
+                    pass  # Failed integrity/read must never create synthetic experience.
+            result = RUNTIME.chat(message, **kwargs)
             if result.get("error") == "owner_session_required":
                 return _json(self, 401, result)
             if result.get("skill_id") == "animation" and not result.get("ok"):

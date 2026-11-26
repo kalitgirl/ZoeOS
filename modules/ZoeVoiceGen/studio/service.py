@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -21,7 +22,8 @@ ACTIVE = {"queued", "preparing", "extracting", "training", "validating"}
 
 
 class Studio:
-    def __init__(self, module_root: Path, runtime_root: Path, voice_runner):
+    def __init__(self, module_root: Path, runtime_root: Path, voice_runner, *, activity_bus=None):
+        self.activity_bus = activity_bus
         self.module_root = Path(module_root)
         self.store = Store(Path(runtime_root) / "studio")
         self.runner = voice_runner
@@ -270,6 +272,12 @@ class Studio:
             return profile
 
     def convert(self, profile_id: str, source: Path) -> dict:
+        scope = (self.activity_bus.activity_scope("speech_output", owner_authorized=True)
+                 if self.activity_bus is not None else nullcontext())
+        with scope:
+            return self._convert(profile_id, source)
+
+    def _convert(self, profile_id: str, source: Path) -> dict:
         profile = self.store.load(profile_id)
         ck = next((c for c in profile["checkpoints"] if c["id"] == profile["selected_checkpoint"]), None)
         if not ck:

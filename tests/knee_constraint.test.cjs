@@ -1,0 +1,11 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {solve}=require('../zoeos_ui/web/knee-constraint.js');
+const base={hip:{x:300,y:490},target:{x:300,y:820},upper:200,lower:200,bendSign:1};
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+test('both signs preserve calibrated 200px bones',()=>{for(const bendSign of [1,-1]){const p=solve({...base,bendSign});assert.ok(Math.abs(distance(p.hip,p.knee)-200)<1e-8);assert.ok(Math.abs(distance(p.knee,p.ankle)-200)<1e-8);assert.deepEqual(p.ankle,base.target);}});
+test('bend sign cannot flip as target moves',()=>{for(const bendSign of [1,-1])for(let x=200;x<=400;x+=5){const p=solve({...base,bendSign,target:{x,y:820}});const cross=(p.ankle.x-p.hip.x)*(p.knee.y-p.hip.y)-(p.ankle.y-p.hip.y)*(p.knee.x-p.hip.x);assert.equal(Math.sign(cross),bendSign);}});
+test('maximum flexion clamps excessively close targets',()=>{const p=solve({...base,target:{x:300,y:500}});assert.ok(Math.abs(p.flexion-120)<1e-8);assert.equal(p.clamped,true);});
+test('far targets clamp to straight leg without hyperextension',()=>{const p=solve({...base,target:{x:300,y:990}});assert.equal(p.flexion,0);assert.equal(p.ankle.y,890);assert.equal(p.clamped,true);});
+test('mirrored bends remain explicit',()=>{const l=solve(base),r=solve({...base,hip:{x:400,y:490},target:{x:400,y:820},bendSign:-1});assert.ok(Math.abs(l.knee.x+r.knee.x-700)<1e-8);assert.equal(l.rendererVerified,false);});
+test('missing calibration or degenerate direction rejected',()=>{assert.throws(()=>solve({...base,bendSign:0}));assert.equal(solve({...base,target:base.hip}).status,'blocked');assert.throws(()=>solve({...base,maxFlexion:180}));});
