@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "status": "local-candidate-not-bundled",
+  "body_source": "13.42.00",
+  "hand_source": "12.95.00",
+  "entrypoint": "Zoe_Pose_Timeline_Rig_Preview.html",
+  "sha256": "8770c5db16e29797813b7ec76ec1508455a0bb7aa9c053f18b9fe6340ed11c2b",
+  "validation": {
+    "javascript_syntax_blocks": 16,
+    "embedded_artwork_payloads_preserved": 17,
+    "browser_hand_geometry_states": 164,
+    "browser_hand_render_checks": 36,
+    "knee_checks": 84,
+    "reachable_foot_targets": 40,
+    "eyelash_closures_sampled": 4
+  },
+  "constraints": [
+    "Refinement opt-in; no live pivot replacement",
+    "Retain existing bundled v12.93 and native fallback until candidate resource is uploaded and verified",
+    "No new animated haircut; v13.42 reference registration is neutral-only",
+    "Voice producer, real timed visemes, full character playback, native Xcode build and production promotion pending",
+    "Separate 3D model excluded"
+  ]
+}
