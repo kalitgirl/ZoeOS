@@ -15,10 +15,14 @@
   const safeRect = rect => rect && [rect.left, rect.top, rect.width, rect.height].every(Number.isFinite)
     && rect.width > 0 && rect.height > 0;
   function fitRect(rect, maxWidth, maxHeight) {
-    if (!safeRect(rect)) return null;
-    const h = Math.max(1, Math.min(rect.height, maxHeight));
-    const w = Math.min(h * WIDTH / HEIGHT, maxWidth);
-    const scale = w / WIDTH;
+    if (!safeRect(rect) || !Number.isFinite(maxWidth) || !Number.isFinite(maxHeight)
+      || maxWidth <= 0 || maxHeight <= 0) return null;
+    // Fit both dimensions, including narrow portrait/compact hit targets.
+    // The returned box must describe the same pixels as scale(…) on the
+    // native 700x1000 frame, or Zoe's visible soles float above her anchor.
+    const scale = Math.min(rect.width / WIDTH, rect.height / HEIGHT,
+      maxWidth / WIDTH, maxHeight / HEIGHT);
+    const w = WIDTH * scale, h = HEIGHT * scale;
     return {left:rect.left + rect.width/2-w/2,top:rect.top+rect.height-h,
       width:w,height:h,scale};
   }
@@ -83,6 +87,50 @@
     if(hex!==REPAIRED_HIERARCHY_SHA256)throw new Error('distal_repair_checksum_mismatch');
     return repaired;
   }
+  // The v5 source's leg IK may move the actual knee independently of its
+  // original angle-only trajectory. Re-use the solved knee and upper/lower
+  // angles for hip and knee source textures, rather than painting a displaced
+  // joint cap. This is a strictly pinned in-memory patch of SHA-approved art.
+  const IK_CONNECTOR_SHA256='b1c52ffd62ece0ee20815ba528895a8c3752ff42cad8b6c8e2996e834476bb0d';
+  const IK_CONNECTOR_EDITS=Object.freeze([
+    ["function drawProximalConnectors(){","let latestLegRenderPose=null;\nfunction drawProximalConnectors(){"],
+    ["{name:'hipL',idx:10,angle:rad('hl')},{name:'hipR',idx:9,angle:rad('hr')}",
+      "{name:'hipL',idx:10,angle:latestLegRenderPose?.L?.upperAngle??rad('hl')},{name:'hipR',idx:9,angle:latestLegRenderPose?.R?.upperAngle??rad('hr')}"],
+    [" const ikMarkers=[];",
+      " const ikMarkers=[];\n // Preserve the actual upper/lower geometry drawn by the IK solver rather\n // than using obsolete angle-only pivots for the later joint textures.\n const legRenderPose={\n  L:{hip:anchors.hipL,knee:kneeLW,ankle:ankleLW,upperAngle:hipLA,lowerAngle:hipLA+rad('kl')},\n  R:{hip:anchors.hipR,knee:kneeRW,ankle:ankleRW,upperAngle:hipRA,lowerAngle:hipRA+rad('kr')}\n };"],
+    ["     const solved=solveContactLeg(side,hip,restKnee,restAnkle,animatedKnee,target);",
+      "     const solved=solveContactLeg(side,hip,restKnee,restAnkle,animatedKnee,target);\n     legRenderPose[side]={hip,knee:solved.knee,ankle:solved.ankle,\n       upperAngle:solved.upperAngle,lowerAngle:solved.lowerAngle};"],
+    [" for(const foot of pendingFeet)jointPiece(foot.idx,foot.original,foot.corrected,foot.adjustedAngle);",
+      " for(const foot of pendingFeet)jointPiece(foot.idx,foot.original,foot.corrected,foot.adjustedAngle);\n latestLegRenderPose=legRenderPose;\n window.ZoeV510LegRenderPose=legRenderPose;"],
+    ["{idx:10,origin:anchors.hipL,world:anchors.hipL,angle:hipLA,center:kneeLW},",
+      "{idx:10,origin:anchors.hipL,world:anchors.hipL,angle:legRenderPose.L.upperAngle,center:legRenderPose.L.knee},"],
+    ["{idx:9,origin:anchors.hipR,world:anchors.hipR,angle:hipRA,center:kneeRW}",
+      "{idx:9,origin:anchors.hipR,world:anchors.hipR,angle:legRenderPose.R.upperAngle,center:legRenderPose.R.knee}"],
+    ["{name:'kneeL',center:kneeLW,parent:{idx:10,origin:anchors.hipL,world:anchors.hipL,angle:hipLA},child:{idx:12,origin:anchors.kneeL,world:kneeLW,angle:hipLA+rad('kl')}}",
+      "{name:'kneeL',center:legRenderPose.L.knee,parent:{idx:10,origin:anchors.hipL,world:anchors.hipL,angle:legRenderPose.L.upperAngle},child:{idx:12,origin:anchors.kneeL,world:legRenderPose.L.knee,angle:legRenderPose.L.lowerAngle}}"],
+    ["{name:'kneeR',center:kneeRW,parent:{idx:9,origin:anchors.hipR,world:anchors.hipR,angle:hipRA},child:{idx:11,origin:anchors.kneeR,world:kneeRW,angle:hipRA+rad('kr')}}",
+      "{name:'kneeR',center:legRenderPose.R.knee,parent:{idx:9,origin:anchors.hipR,world:anchors.hipR,angle:legRenderPose.R.upperAngle},child:{idx:11,origin:anchors.kneeR,world:legRenderPose.R.knee,angle:legRenderPose.R.lowerAngle}}"]
+  ]);
+  function repairIKConnectors(distalVerifiedHTML) {
+    if(typeof distalVerifiedHTML!=='string'||!distalVerifiedHTML.endsWith('</body></html>')
+       ||!distalVerifiedHTML.includes('const distalWorld='))
+      throw new Error('ik_connector_source_unexpected');
+    let html=distalVerifiedHTML;
+    for(const [before,after] of IK_CONNECTOR_EDITS){
+      if(html.split(before).length!==2||html.includes(after))
+        throw new Error('ik_connector_source_line_mismatch');
+      html=html.replace(before,after);
+    }
+    return html;
+  }
+  async function repairAndVerifyIKConnectors(win,distalVerifiedHTML){
+    const patched=repairIKConnectors(distalVerifiedHTML);
+    const bytes=new TextEncoder().encode(patched);
+    const digest=await win.crypto.subtle.digest('SHA-256',bytes);
+    const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+    if(hex!==IK_CONNECTOR_SHA256)throw new Error('ik_connector_source_checksum_mismatch');
+    return patched;
+  }
   function attachFootLockSource(verifiedHTML) {
     if(typeof verifiedHTML!=='string'||!verifiedHTML.endsWith('</body></html>'))
       throw new Error('verified_primary_html_structure_unknown');
@@ -92,7 +140,8 @@
     return verifiedHTML.replace('</body></html>',
       '<script src="/web/zoe-v510-foot-lock.js"></'+'script>'+
       '<script src="/web/zoe-v510-rendered-sole-probe.js"></'+'script>'+
-      '<script src="/web/zoe-v510-anatomical-joints.js"></'+'script></body></html>');
+      '<script src="/web/zoe-v510-anatomical-joints.js"></'+'script>'+ 
+      '<script src="/web/zoe-v510-leg-texture-extensions.js"></'+'script></body></html>');
   }
   function start(win,doc) {
     const host=doc.getElementById('zoePresence');
@@ -192,7 +241,9 @@
         if (!alive) return;
         const fixedHierarchy=await repairAndVerifyDistalHierarchy(win,verifiedHTML);
         if (!alive) return;
-        const stagedHTML=attachFootLockSource(fixedHierarchy);
+        const ikAlignedHTML=await repairAndVerifyIKConnectors(win,fixedHierarchy);
+        if (!alive) return;
+        const stagedHTML=attachFootLockSource(ikAlignedHTML);
         frame=doc.createElement('iframe');
         frame.className='zoe-v510-primary-frame';
         frame.title='Zoe v5.10 primary animated character';
@@ -214,5 +265,5 @@
     win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
     return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
   }
-  return Object.freeze({start,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,CHANNEL});
+  return Object.freeze({start,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
 });

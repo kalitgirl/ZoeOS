@@ -49,8 +49,23 @@ test('full body keeps 700x1000 proportions at the original Zoe hit target',()=>{
  assert.equal(runtime.fitRect(null,1200,900),null);
  assert.equal(runtime.fitRect({left:1,top:1,width:0,height:3},1200,900),null);
  const constrained=runtime.fitRect({left:100,top:20,width:300,height:300},95,500);
- assert.equal(constrained.width,95);
+ assert.ok(Math.abs(constrained.width-95)<1e-9);
  assert.ok(constrained.scale>0);
+ assert.ok(Math.abs(constrained.height - 95 * 1000 / 700) < 1e-9);
+ assert.ok(Math.abs(constrained.top + constrained.height - 320) < 1e-9,
+   'visible foot sole must remain at the original avatar bottom');
+ assert.equal(constrained.left + constrained.width/2,250);
+ const tallNarrow=runtime.fitRect({left:20,top:40,width:56,height:420},375,812);
+ assert.equal(tallNarrow.width,56);
+ assert.equal(tallNarrow.height,80);
+ assert.equal(tallNarrow.top,380);
+ assert.equal(tallNarrow.left,20);
+ const heightLimited=runtime.fitRect({left:20,top:30,width:700,height:1000},1200,125);
+ assert.equal(heightLimited.height,125);
+ assert.equal(heightLimited.width,87.5);
+ assert.equal(heightLimited.top,905);
+ assert.equal(runtime.fitRect({left:1,top:1,width:100,height:100},0,400),null);
+ assert.equal(runtime.fitRect({left:1,top:1,width:100,height:100},200,NaN),null);
 });
 
 test('actual main avatar HTML is exactly pinned original-source artwork',()=>{

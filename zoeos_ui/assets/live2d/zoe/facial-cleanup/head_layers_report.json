@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "status": "source_preserving_facial_underpaint_and_overlays",
+  "source": "/workspace/ZoeOS-facial-cleanup/originals/zoeos-facial-face-front-combined.jpg",
+  "source_sha256": "d35be6c314baee861b67b9df325c168d74c1ed46d412d51744bd19abc7de2487",
+  "matte_source": "cleaned/zoeos-facial-face-front-combined.png",
+  "matte_sha256": "09daa2b5cd372e4be3390f3258f353d72c5cfbf7150f5e4e008f4635bcffe647",
+  "canvas": [
+    1280,
+    960
+  ],
+  "layers": [
+    {
+      "name": "Eye_Viewer_Left",
+      "source_space_ellipse": [
+        666,
+        498,
+        139,
+        103
+      ],
+      "upper_shadow_coverage": [
+        563,
+        395,
+        779,
+        470
+      ],
+      "painted_pixels": 52754,
+      "inpaint_pixels": 47026,
+      "bounds": [
+        520,
+        388,
+        813,
+        609
+      ],
+      "laterality": "viewer_space_only"
+    },
+    {
+      "name": "Eye_Viewer_Right",
+      "source_space_ellipse": [
+        1036,
+        498,
+        137,
+        102
+      ],
+      "upper_shadow_coverage": [
+        921,
+        395,
+        1145,
+        470
+      ],
+      "painted_pixels": 52063,
+      "inpaint_pixels": 46535,
+      "bounds": [
+        892,
+        388,
+        1181,
+        608
+      ],
+      "laterality": "viewer_space_only"
+    },
+    {
+      "name": "Brow_Viewer_Left",
+      "source_space_ellipse": [
+        665,
+        365,
+        116,
+        43
+      ],
+      "upper_shadow_coverage": null,
+      "painted_pixels": 19746,
+      "inpaint_pixels": 15655,
+      "bounds": [
+        542,
+        315,
+        789,
+        416
+      ],
+      "laterality": "viewer_space_only"
+    },
+    {
+      "name": "Brow_Viewer_Right",
+      "source_space_ellipse": [
+        1018,
+        365,
+        113,
+        43
+      ],
+      "upper_shadow_coverage": null,
+      "painted_pixels": 19269,
+      "inpaint_pixels": 15237,
+      "bounds": [
+        898,
+        315,
+        1139,
+        416
+      ],
+      "laterality": "viewer_space_only"
+    },
+    {
+      "name": "Mouth_Closed",
+      "source_space_ellipse": [
+        842,
+        722,
+        111,
+        64
+      ],
+      "upper_shadow_coverage": null,
+      "painted_pixels": 26707,
+      "inpaint_pixels": 22303,
+      "bounds": [
+        724,
+        651,
+        961,
+        794
+      ],
+      "laterality": "viewer_space_only"
+    }
+  ],
+  "layer_count": 6,
+  "neutral_changed_rgba_pixels": 0,
+  "opaque_matte_rgb_changed_from_original_source": 0,
+  "overlay_visible_rgb_changed_from_original_source": 0,
+  "outside_inpaint_rgb_changed_pixels": 0,
+  "nose_contour_landmarks_moved": false,
+  "underpaint_alpha_holes": 0,
+  "underpaint_connected_components": 1,
+  "underpaint_interior_distance_px": 40,
+  "underpaint_interior_alpha_min": 255,
+  "psd_independent_decoder_passed": true,
+  "psd_sha256": "163af6747d815fc05de82b31048922cfe771873dcddc986d5fa2e6710c9fc705",
+  "psd_merged_preview_max_error_over_white": 1,
+  "psd_layers_neutral_changed_rgba_pixels": 0,
+  "activation_ready": false,
+  "full_body_alignment_verified": false,
+  "facial_keyforms_authored": false,
+  "validation_command": "python head_layers.py --matte cleaned/zoeos-facial-face-front-combined.png",
+  "dependencies": {
+    "pillow": "12.3.0",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "psd-tools": "1.26.0"
+  },
+  "notes": [
+    "Programmed biharmonic interpolation reconstructs only hidden skin within measured facial feature masks.",
+    "All positive-alpha feature overlay RGB samples are unchanged from the source matte.",
+    "Viewer-space names avoid inferring anatomical laterality from supplied screenshots.",
+    "Shared matte quality and visual underpaint remain subject to review; this does not activate a full-body facial rig."
+  ]
+}

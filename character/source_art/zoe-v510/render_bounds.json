@@ -1,0 +1,180 @@
+{
+  "version": "5.10.00",
+  "canvas": [
+    700,
+    1000
+  ],
+  "sourceArchiveSha256": "e4dcb6204c238d5ab2fabb79bdf193b71e153f4e21a5882ebab9f96476d8f7b4",
+  "layers": {
+    "hair_back": {
+      "rect": [
+        236,
+        38,
+        228,
+        392
+      ],
+      "sha256": "d6cc22785ec498db22496e4df7f24f58fadf87c4578d41a514014b8af3c63d1c",
+      "file": "Aligned_PNG/00_hair_back.png"
+    },
+    "hair_swept_behind": {
+      "rect": [
+        233,
+        40,
+        234,
+        435
+      ],
+      "sha256": "b7bff978b16bd87af835529cdec8f5bad8e8add9402c52757fd2b25dae2d2148",
+      "file": "Aligned_PNG/01_hair_swept_behind.png"
+    },
+    "foot_screen_left": {
+      "rect": [
+        271,
+        886,
+        56,
+        65
+      ],
+      "sha256": "be0aed61b67d89ac582a31958d152ce9e4cb4274a22fc5a4561b5a728af53e8d",
+      "file": "Aligned_PNG/02_foot_screen_left.png"
+    },
+    "foot_screen_right": {
+      "rect": [
+        375,
+        887,
+        57,
+        67
+      ],
+      "sha256": "0b59476b61cdfaa0740e292f07fbcf54652b84c22a9d17b8d224f980631c5ea3",
+      "file": "Aligned_PNG/03_foot_screen_right.png"
+    },
+    "lower_leg_screen_left": {
+      "rect": [
+        270,
+        664,
+        62,
+        244
+      ],
+      "sha256": "e3e19ff8ae0a0be8c7eb42e283348709d596af3bba65950157d9c7be607a880d",
+      "file": "Aligned_PNG/04_lower_leg_screen_left.png"
+    },
+    "lower_leg_screen_right": {
+      "rect": [
+        369,
+        666,
+        62,
+        242
+      ],
+      "sha256": "95a2ca15725bf81687e1743ac57b4c8c0e0449ddb79739cf4a007b196f4131f4",
+      "file": "Aligned_PNG/05_lower_leg_screen_right.png"
+    },
+    "upper_leg_screen_left": {
+      "rect": [
+        254,
+        469,
+        92,
+        237
+      ],
+      "sha256": "404b01565cc716025bbefd6f270e1f00173226a998638ce74667e6ab87cbf71b",
+      "file": "Aligned_PNG/06_upper_leg_screen_left.png"
+    },
+    "upper_leg_screen_right": {
+      "rect": [
+        355,
+        469,
+        88,
+        237
+      ],
+      "sha256": "9510d7695ef438f14a2b6f06a2f8d8d620ee78fb545b8b3f5807615e40a8db5e",
+      "file": "Aligned_PNG/07_upper_leg_screen_right.png"
+    },
+    "hand_screen_left": {
+      "rect": [
+        218,
+        497,
+        44,
+        88
+      ],
+      "sha256": "e724b59cacce79df95567003e0129ff9a73030ccc9bdbaf3da5cfd2c5dc9d2ac",
+      "file": "Aligned_PNG/08_hand_screen_left.png"
+    },
+    "hand_screen_right": {
+      "rect": [
+        444,
+        497,
+        39,
+        86
+      ],
+      "sha256": "52513be6494c0364f0100eaa1c2e168deeea788619d2ac0ad703d928a6982709",
+      "file": "Aligned_PNG/09_hand_screen_right.png"
+    },
+    "forearm_screen_left": {
+      "rect": [
+        223,
+        364,
+        44,
+        149
+      ],
+      "sha256": "31270e1491e3185edd50b861a33432e082815ef60405be87a001cf489d5b71b3",
+      "file": "Aligned_PNG/10_forearm_screen_left.png"
+    },
+    "forearm_screen_right": {
+      "rect": [
+        433,
+        362,
+        46,
+        152
+      ],
+      "sha256": "8cb12787e6e9591a875aa153afaeee687b0388c7c6841971e15c21995c0a1938",
+      "file": "Aligned_PNG/11_forearm_screen_right.png"
+    },
+    "upper_arm_screen_left": {
+      "rect": [
+        229,
+        233,
+        68,
+        163
+      ],
+      "sha256": "f0e1fe1fe13e5c1634603586b2b4ae57873c70f01118d188399cefb7414bfc36",
+      "file": "Aligned_PNG/12_upper_arm_screen_left.png"
+    },
+    "upper_arm_screen_right": {
+      "rect": [
+        404,
+        234,
+        71,
+        162
+      ],
+      "sha256": "c716b3a331d4fbdaefed3aa8d2c5e60c98938b7ca5a508bad189257b44165a42",
+      "file": "Aligned_PNG/13_upper_arm_screen_right.png"
+    },
+    "torso": {
+      "rect": [
+        256,
+        201,
+        188,
+        305
+      ],
+      "sha256": "c9f8828baadceeafcaa660c142db460612e1f9d01d2bb51bbe25f518d32bca31",
+      "file": "Aligned_PNG/14_torso.png"
+    },
+    "head_original": {
+      "rect": [
+        282,
+        72,
+        136,
+        147
+      ],
+      "sha256": "4ed3c7a0e802109eecef861a2316d905622bb297995143532c7f158bcb9694f1",
+      "file": "Aligned_PNG/15_head_original.png"
+    },
+    "hair_front_fringe": {
+      "rect": [
+        233,
+        40,
+        157,
+        189
+      ],
+      "sha256": "d67f3407545d49e5dec04eb429114074be05d167990e1160066c861df4b2ecb3",
+      "file": "Aligned_PNG/16_hair_front_fringe.png"
+    }
+  }
+}
