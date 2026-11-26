@@ -34,8 +34,12 @@ class ServerBoundaryTests(unittest.TestCase):
             ANIMATION_BACKEND=self.animation, EVOLUTION_CI=self.evolution)
         exec(compile(ast.Module(body=[main], type_ignores=[]), str(source), 'exec'), namespace)
         self.main = namespace['main']
-        self.previous = signal.getsignal(signal.SIGTERM)
-        self.addCleanup(signal.signal, signal.SIGTERM, self.previous)
+        original = signal.getsignal(signal.SIGTERM)
+        self.addCleanup(signal.signal, signal.SIGTERM, original)
+        def unexpected_sigterm(_signum, _frame):
+            raise AssertionError('server did not install its SIGTERM handler')
+        self.previous = unexpected_sigterm
+        signal.signal(signal.SIGTERM, self.previous)
 
     def check_cleanup(self, expected):
         self.assertEqual(self.calls, expected)
