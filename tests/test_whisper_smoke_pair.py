@@ -51,3 +51,21 @@ class ReportTests(unittest.TestCase):
     def test_wrong_identity_and_digest(self):
         for key in ('model', 'audio_sha256'):
             row = self.row(); row[key] = 'wrong'; self.reject(row)
+
+    def test_opt_in_reference_score(self):
+        row = self.row(); row['reference_score'] = dict(reference_words=8, word_errors=2, word_error_rate=.25)
+        self.assertEqual(validate_report(json.dumps(row).encode(), 'fixture', 'speech.wav', require_reference=True), row)
+        self.reject(row)
+
+    def test_invalid_reference_score(self):
+        for score in (None, dict(reference_words=7, word_errors=2, word_error_rate=.25),
+                      dict(reference_words=8, word_errors=9, word_error_rate=1.125),
+                      dict(reference_words=8, word_errors=2, word_error_rate=.5)):
+            row = self.row(); row['reference_score'] = score
+            with self.assertRaises(ValueError):
+                validate_report(json.dumps(row).encode(), 'fixture', 'speech.wav', require_reference=True)
+
+    def test_reference_score_required_and_not_for_silence(self):
+        for name in CASES:
+            with self.assertRaises(ValueError):
+                validate_report(json.dumps(self.row(name)).encode(), 'fixture', name, require_reference=True)
