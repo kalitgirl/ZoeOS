@@ -4,7 +4,11 @@ on:
   pull_request:
     paths:
       - 'modules/ZoeVoiceGen/voxlock_*.py'
+      - 'modules/ZoeVoiceGen/whisper_*.py'
       - 'tests/test_voxlock_*.py'
+      - 'tests/test_whisper_native_provision.py'
+      - 'tests/test_whisper_smoke_pair.py'
+      - 'tests/test_smoke_reference_score.py'
       - '.github/workflows/zoevoicegen-voxlock.yml'
   workflow_dispatch:
 
@@ -33,6 +37,11 @@ jobs:
           python --version
           python -c "import numpy, huggingface_hub; print(numpy.__version__, huggingface_hub.__version__)"
       - name: Compile focused sources
-        run: python -m compileall -q modules/ZoeVoiceGen/voxlock_*.py tests/test_voxlock_*.py
+        run: |
+          python -m compileall -q modules/ZoeVoiceGen/voxlock_*.py modules/ZoeVoiceGen/whisper_*.py tests/test_voxlock_*.py tests/test_whisper_native_provision.py tests/test_whisper_smoke_pair.py tests/test_smoke_reference_score.py
       - name: Execute offline contracts
-        run: python -m unittest discover -s tests -p 'test_voxlock_*.py' -v
+        run: |
+          python -m unittest discover -s tests -p 'test_voxlock_*.py' -v
+          python -m unittest discover -s tests -p 'test_whisper_native_provision.py' -v
+          python -m unittest discover -s tests -p 'test_whisper_smoke_pair.py' -v
+          python -m unittest discover -s tests -p 'test_smoke_reference_score.py' -v
