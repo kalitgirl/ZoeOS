@@ -18,9 +18,10 @@ _SESSION = None
 
 
 def requested():
-    return (os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "cloud").lower() == "cloud"
+    return (os.environ.get("ZOEOS_TRANSCRIPTION_PROVIDER", "local").lower() == "cloud"
             and os.environ.get("ZOEOS_CLOUD_TRANSCRIPTION", "").lower() in {"1", "true", "yes"}
-            and os.environ.get("ZOEOS_CLOUD_LIVE", "").lower() in {"1", "true", "yes"})
+            and os.environ.get("ZOEOS_CLOUD_LIVE", "").lower() in {"1", "true", "yes"}
+            and os.environ.get("ZOEOS_ALLOW_PAID_SPEECH", "") == "1")
 
 
 def configured():
@@ -141,6 +142,9 @@ def action(operation, body):
     if not session or not isinstance(sid, str) or not secrets.compare_digest(session.id, sid):
         raise TranscriptionError("live_session_not_found", 404)
     if operation == "poll":
+        if not session.closed and not configured():
+            session.fail("cloud_live_not_configured")
+            session.close()
         return session.snapshot()
     if operation == "cancel":
         session.close()
