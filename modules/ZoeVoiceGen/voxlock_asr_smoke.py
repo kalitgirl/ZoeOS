@@ -12,7 +12,7 @@ RATE = 16000
 MAX_WAV = 30 * RATE * 2 + 65536
 
 
-def smoke(audio, command, identity, recognize):
+def smoke(audio, command, identity, recognize, *, reference_text=None):
     """Run one checked WAV snapshot; recognize uses the RC57 worker contract."""
     with Path(audio).open('rb') as f:
         raw = f.read(MAX_WAV + 1)
@@ -25,18 +25,29 @@ def smoke(audio, command, identity, recognize):
         pcm = w.readframes(frames)
     if len(pcm) != frames * 2:
         raise ValueError('truncated_pcm')
+    reference = None
+    if reference_text is not None:
+        from .voxlock_asr_benchmark import _tokens, _distance
+        reference = _tokens(reference_text)
+        if not reference or not any(pcm):
+            raise ValueError('nonempty_speech_reference_required')
     with tempfile.TemporaryDirectory(prefix='zoe-asr-smoke-') as temp:
         snapshot = Path(temp) / 'audio.wav'
         snapshot.write_bytes(raw)
         words, perf = recognize(command, identity, snapshot, measured=True)
     duration = frames / RATE
-    return {'state': 'asr_smoke_completed', 'model': identity,
+    report = {'state': 'asr_smoke_completed', 'model': identity,
             'audio_sha256': hashlib.sha256(raw).hexdigest(), 'audio_seconds': duration,
             'input_silent': not any(pcm), 'recognized_words': len(words),
             'performance': perf, 'wall_real_time_factor': perf['wall_seconds'] / duration,
             'decode_real_time_factor': perf['decode_seconds'] / duration,
             'quality_measured': False, 'isolation_evaluated': False,
             'production_ready': False, 'runtime_readiness_changed': False}
+    if reference is not None:
+        errors = _distance(reference, words)
+        report['reference_score'] = {'reference_words': len(reference), 'word_errors': errors,
+                                     'word_error_rate': errors / len(reference)}
+    return report
 
 
 def main(argv=None):
@@ -44,10 +55,12 @@ def main(argv=None):
     sub = parser.add_subparsers(dest='backend', required=True)
     native = sub.add_parser('native')
     native.add_argument('audio')
+    native.add_argument('--reference-text')
     for key in ('checkpoint', 'checkpoint-sha256', 'whisper-version'):
         native.add_argument('--' + key, required=True)
     onnx = sub.add_parser('onnx')
     onnx.add_argument('audio')
+    onnx.add_argument('--reference-text')
     for key in ('directory', 'manifest', 'manifest-sha256'):
         onnx.add_argument('--' + key, required=True)
     a = parser.parse_args(argv)
@@ -65,7 +78,7 @@ def main(argv=None):
             command = [sys.executable, '-m', 'modules.ZoeVoiceGen.voxlock_onnx_whisper_worker',
                        '--directory', a.directory, '--manifest', a.manifest,
                        '--manifest-sha256', a.manifest_sha256]
-        report = smoke(a.audio, command, identity, _asr)
+        report = smoke(a.audio, command, identity, _asr, reference_text=a.reference_text)
         print(json.dumps(report, allow_nan=False))
         return 0
     except Exception:
