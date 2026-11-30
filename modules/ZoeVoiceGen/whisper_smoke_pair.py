@@ -15,6 +15,8 @@ CASES = {
     'silence.wav': ('20eaebffe1816e0ffa6f7f854f5ef4ea80d5349faaf0ce1fec1b713e7fde58fa', 32000, True),
 }
 MAX_REPORT = 65536
+SPEECH_REFERENCE = "Hello Zoe. This is a speech recognition test."
+REFERENCE_WORDS = 8
 
 
 def verified_inputs(root):
@@ -51,7 +53,7 @@ def _number(value):
     return type(value) in (int, float) and 0 <= value <= 1e12 and math.isfinite(value)
 
 
-def validate_report(raw, identity, name):
+def validate_report(raw, identity, name, *, require_reference=False):
     """Validate the entire RC58 metrics-only response, including numeric consistency."""
     if len(raw) > MAX_REPORT:
         raise ValueError('report_too_large')
@@ -60,6 +62,10 @@ def validate_report(raw, identity, name):
     expected = {'state', 'model', 'audio_sha256', 'audio_seconds', 'input_silent',
                 'recognized_words', 'performance', 'wall_real_time_factor', 'decode_real_time_factor',
                 'quality_measured', 'isolation_evaluated', 'production_ready', 'runtime_readiness_changed'}
+    if require_reference:
+        if silent:
+            raise ValueError('silence_has_no_word_error_rate')
+        expected.add('reference_score')
     if (not isinstance(row, dict) or set(row) != expected
             or row['state'] != 'asr_smoke_completed' or row['model'] != identity
             or row['audio_sha256'] != digest or row['audio_seconds'] != frames / 16000
@@ -82,6 +88,15 @@ def validate_report(raw, identity, name):
         factor = row[kind + '_real_time_factor']
         if not _number(factor) or not math.isclose(factor, perf[kind + '_seconds'] / row['audio_seconds'], rel_tol=1e-9, abs_tol=1e-9):
             raise ValueError('inconsistent_real_time_factor')
+    if require_reference:
+        score = row['reference_score']
+        if (not isinstance(score, dict) or set(score) != {'reference_words', 'word_errors', 'word_error_rate'}
+                or type(score['reference_words']) is not int or score['reference_words'] != REFERENCE_WORDS
+                or type(score['word_errors']) is not int
+                or not abs(REFERENCE_WORDS - row['recognized_words']) <= score['word_errors'] <= max(REFERENCE_WORDS, row['recognized_words'])
+                or not _number(score['word_error_rate'])
+                or not math.isclose(score['word_error_rate'], score['word_errors'] / REFERENCE_WORDS, rel_tol=1e-9, abs_tol=1e-9)):
+            raise ValueError('invalid_reference_score')
     return row
 
 
@@ -93,6 +108,7 @@ def main(argv=None):
     for backend, keys in [('native', ('checkpoint', 'checkpoint-sha256', 'whisper-version')),
                           ('onnx', ('directory', 'manifest', 'manifest-sha256'))]:
         b = sub.add_parser(backend)
+        b.add_argument('--score-reference', action='store_true')
         for key in keys:
             b.add_argument('--' + key, required=True)
     a = p.parse_args(argv)
@@ -122,6 +138,9 @@ def main(argv=None):
             path = Path(temp) / name
             path.write_bytes(raw)
             command = [sys.executable, '-m', 'modules.ZoeVoiceGen.voxlock_asr_smoke', a.backend, str(path), *options]
+            score_reference = a.score_reference and name == 'speech.wav'
+            if score_reference:
+                command.extend(['--reference-text', SPEECH_REFERENCE])
             try:
                 with tempfile.TemporaryFile() as log:
                     run = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=log,
@@ -129,7 +148,8 @@ def main(argv=None):
                     if run.returncode != 0:
                         raise ValueError('smoke_failed')
                     log.seek(0)
-                    row = validate_report(log.read(MAX_REPORT + 1), identity, name)
+                    row = validate_report(log.read(MAX_REPORT + 1), identity, name,
+                                          require_reference=score_reference)
                 report['cases'][name] = {'state': 'completed', 'report': row}
             except (OSError, ValueError, TypeError, AttributeError, RecursionError, subprocess.TimeoutExpired):
                 report['cases'][name] = {'state': 'blocked_or_failed'}
