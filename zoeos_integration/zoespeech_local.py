@@ -42,6 +42,16 @@ def configuration():
 
 
 def transcribe(audio, *, include_prosody=False, vocabulary_context=False, learned_terms=()):
+    # Admit one request before configuration, decoding or isolation. No queue.
+    if not _LOCK.acquire(blocking=False):
+        raise RuntimeError("local_whisper_busy")
+    try:
+        return _transcribe_admitted(audio, include_prosody, vocabulary_context, learned_terms)
+    finally:
+        _LOCK.release()
+
+
+def _transcribe_admitted(audio, include_prosody, vocabulary_context, learned_terms):
     global _MODEL, _MODEL_KEY
     config = configuration()
     if not config["configured"]:
@@ -61,13 +71,12 @@ def transcribe(audio, *, include_prosody=False, vocabulary_context=False, learne
         raise RuntimeError("local_audio_duration_invalid")
     decoded = zoespeech_isolation.isolate(decoded)
     zoespeech_speaker.match(decoded)
-    if not _LOCK.acquire(blocking=False):
-        raise RuntimeError("local_whisper_busy")
     try:
         import numpy as np
         backend = config["backend"]
         key = (backend, str(config["checkpoint"].resolve()))
         if _MODEL is None or key != _MODEL_KEY:
+            _MODEL = _MODEL_KEY = None
             # Passing an existing checkpoint path prevents model downloads at inference time.
             if backend == "onnx":
                 _MODEL = zoespeech_onnx.OnnxWhisper(key[1])
@@ -91,6 +100,6 @@ def transcribe(audio, *, include_prosody=False, vocabulary_context=False, learne
                 pass  # Optional descriptors must never break a transcript.
         return response
     except Exception:
+        # Never reuse a decoder after an uncertain inference outcome.
+        _MODEL = _MODEL_KEY = None
         raise RuntimeError("local_whisper_inference_failed") from None
-    finally:
-        _LOCK.release()
