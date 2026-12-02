@@ -64,11 +64,52 @@ function registration(headData,candidates,refined=false) {
    if(external||alphaChanged||!drawn)throw Error("mouth isolation failed");
    const im={w,h,pixels:composite};const encoded=png(im);const roundtrip=decode(encoded);if(roundtrip.pixels.some((v,i)=>v!==composite[i]))throw Error("png roundtrip");output.push({name:candidate.name,sourceSha:candidate.sha,sourcePath:candidate.path,landmarks:p,affine:[A,B,C,D,tx,ty],changedPixels:changed,outsideMaskChanged:external,alphaChanged,drawnPixels:drawn,png:encoded,image:im})
  }
+
+ function articulation(opening){
+   if(typeof opening!=="number"||!Number.isFinite(opening)||opening<0||opening>1)throw Error("invalid opening");
+   const end=output.find(v=>v.name==="parted-variant-b").image;
+   const out=new Uint8Array(pixels);
+   const blend=(a,b,t)=>a+(b-a)*t;
+   const clamp=(a,l,h)=>Math.max(l,Math.min(h,a));
+   const closedRows=[113,119,123.7,124.6,132,139];
+   const openRows=[113,119.5,123.5,127,132,139];
+   function mapY(y,from,to){
+     if(y<=from[0]||y>=from.at(-1))return y;
+     let i=0;while(i+1<from.length-1&&y>from[i+1])i++;
+     return blend(to[i],to[i+1],(y-from[i])/(from[i+1]-from[i]));
+   }
+   const sample=(im,x,y,k)=>{const a=Math.floor(y),b=Math.min(h-1,a+1);return blend(im[(a*w+x)*4+k],im[(b*w+x)*4+k],y-a)};
+   let minGap=Infinity,maxWarp=0;
+   for(let y=113;y<139;y++)for(let x=46;x<=90;x++){
+     const i=y*w+x,j=i*4;if(!mask[i])continue;
+     // Motion vanishes smoothly at mouth corners and the feathered mask edge.
+     const weight=clamp((16-Math.abs(x-68))/8,0,1)*mask[i];
+     const dst=closedRows.map((r,k)=>blend(r,openRows[k],opening));
+     minGap=Math.min(minGap,...dst.slice(1).map((v,k)=>v-dst[k]));
+     const ya=blend(y,mapY(y,dst,closedRows),weight),yb=blend(y,mapY(y,dst,openRows),weight);
+     maxWarp=Math.max(maxWarp,Math.abs(ya-y),Math.abs(yb-y));
+     for(let k=0;k<3;k++)out[j+k]=opening===0?pixels[j+k]:opening===1?end.pixels[j+k]:
+       Math.round(blend(sample(pixels,x,ya,k),sample(end.pixels,x,yb,k),opening));
+   }
+   let changed=0,external=0,alphaChanged=0,cavity=0;
+   for(let i=0;i<w*h;i++){const j=i*4,x=i%w,y=Math.floor(i/w);
+     if(out[j+3]!==pixels[j+3])alphaChanged++;
+     if(out.subarray(j,j+4).some((val,k)=>val!==pixels[j+k])){changed++;if(!mask[i])external++;}
+     if(x>=60&&x<=76&&y>=120&&y<=130&&out[j]<165&&out[j+1]<85)cavity++;
+   }
+   if(external||alphaChanged||minGap<=0)throw Error("articulation invariants");
+   if(opening===0&&out.some((v,i)=>v!==pixels[i]))throw Error("neutral mismatch");
+   if(opening===1&&out.some((v,i)=>v!==end.pixels[i]))throw Error("open mismatch");
+   const im={w,h,pixels:out},encoded=png(im);
+   if(decode(encoded).pixels.some((v,i)=>v!==out[i]))throw Error("roundtrip");
+   return {opening,image:im,png:encoded,changedPixels:changed,outsideMaskChanged:external,alphaChanged,cavityPixels:cavity,minLandmarkGap:minGap,maxWarp};
+ }
+
  // Three enlarged original/candidate heads on a single review sheet.
  const scale=3,gap=12,sw=w*scale*3+gap*2,sh=h*scale,sheet=new Uint8Array(sw*sh*4);
  for(let i=0;i<sheet.length;i+=4){sheet[i]=39;sheet[i+1]=35;sheet[i+2]=46;sheet[i+3]=255}
  for(const [k,im] of [original,...output.map(v=>v.image)].entries()){for(let y=0;y<h*scale;y++)for(let x=0;x<w*scale;x++){const i=(Math.floor(y/scale)*w+Math.floor(x/scale))*4,j=(y*sw+k*(w*scale+gap)+x)*4,a=im.pixels[i+3]/255;for(let ch=0;ch<3;ch++)sheet[j+ch]=Math.round(im.pixels[i+ch]*a+sheet[j+ch]*(1-a))}}
- return {original,output,sheet:png({w:sw,h:sh,pixels:sheet}),underpaint:png({w,h,pixels:under})}
+ return {original,output,articulation,sheet:png({w:sw,h:sh,pixels:sheet}),underpaint:png({w,h,pixels:under})}
 }
 const repo = process.argv[2] || process.cwd();
 const out = process.argv[3];
@@ -80,11 +121,17 @@ const row = source.split('\n').find(l => l.startsWith('const layers='));
 const layer = JSON.parse(row.slice(13,row.lastIndexOf(']')+1))[1];
 if(layer.name !== "Head · original neutral with jaw mask" || layer.w !== 136 || layer.h !== 147) throw Error('unexpected head');
 const candidates = [{"name":"parted-variant-b","path":"zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-variant-b.png","sha":"90ad07e0d5c2ff230b7d884ed10cc7afed03559d"},{"name":"parted-teeth","path":"zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-teeth.png","sha":"3a2c57ce3a96565f5b2555f2a0387e6482b85212"}].map(v=>{const bytes=fs.readFileSync(path.join(repo,v.path));if(gitBlob(bytes)!==v.sha)throw Error('mouth source blob mismatch: '+v.name);return {...v,data:bytes.toString('base64')};});
-const refined = process.argv[4] === '--refine';
+const articulate = process.argv[4] === '--articulate';
+const refined = articulate || process.argv[4] === '--refine';
 if (process.argv[4] && !refined) throw Error('unknown option');
 const result = registration(layer.data,candidates,refined);
 fs.mkdirSync(out,{recursive:true});
 for(const v of result.output) fs.writeFileSync(path.join(out,v.name+'.png'),Buffer.from(v.png,'base64'));
 fs.writeFileSync(path.join(out,'mouth-underpaint.png'),Buffer.from(result.underpaint,'base64'));
 fs.writeFileSync(path.join(out,'review.png'),Buffer.from(result.sheet,'base64'));
+if (articulate) {
+  const frames = Array.from({length:21},(_,i)=>result.articulation(i/20));
+  for (const [i,f] of frames.entries()) fs.writeFileSync(path.join(out,'mouth-'+String(i).padStart(2,'0')+'.png'),Buffer.from(f.png,'base64'));
+  fs.writeFileSync(path.join(out,'articulation.json'),JSON.stringify(frames.map(({png,image,...row})=>row),null,2));
+}
 console.log(JSON.stringify(result.output.map(({png,image,...row})=>row),null,2));
