@@ -67,6 +67,8 @@ let statusRevision = 0;
 let eventRevision = 0;
 let speechRevision = 0;
 let speechActive = false;
+let speechStarted = false;
+let speechEventTail = Promise.resolve();
 let pendingProsody = null;
 let liveDraftRevision = 0;
 let pendingChats = 0;
@@ -133,7 +135,7 @@ function clearGestureClasses() {
   });
 }
 
-async function postEvent(event_type, extra = {}) {
+async function postEvent(event_type, extra = {}, acceptResponse = () => true) {
   const revision = ++eventRevision;
   const localRevision = statusRevision;
   const response = await fetch('/api/avatar/event', {
@@ -142,8 +144,14 @@ async function postEvent(event_type, extra = {}) {
     body: JSON.stringify({ event_type, ...extra }),
   });
   const data = await response.json();
-  if (data.avatar && revision === eventRevision && localRevision === statusRevision) setStatus(data.avatar);
+  if (data.avatar && revision === eventRevision && localRevision === statusRevision && acceptResponse()) setStatus(data.avatar);
   return data;
+}
+
+function postSpeechEvent(eventType, revision) {
+  // Serialize semantic speech events; never delay local animation or capture cleanup.
+  speechEventTail = speechEventTail.then(() => postEvent(eventType, {}, () => revision === speechRevision)).catch(() => {});
+  return speechEventTail;
 }
 
 function gesture(name = 'idle', duration = 1800, notify = true) {
@@ -252,15 +260,15 @@ function speak(text) {
   utterance.volume = .95;
 
   utterance.onstart = () => {
-    if (revision !== speechRevision) return;
+    if (revision !== speechRevision || !speechActive || speechStarted) return;
+    speechStarted = true;
     avatar.classList.add('speaking');
     startAcousticMonitor(revision);
-    postEvent('speak_started', { detail: text.slice(0, 120) }).catch(() => {});
+    postSpeechEvent('speak_started', revision);
   };
   const finish = () => {
     if (revision !== speechRevision || !speechActive) return;
     cancelSpeechAttention();
-    postEvent('speak_finished').catch(() => {});
     conversation?.speechFinished();
   };
   utterance.onend = finish;
@@ -274,9 +282,7 @@ function stopAcousticMonitor() {
 }
 function interruptZoeSpeech() {
   if (!speechActive) return;
-  stopAcousticMonitor();
   cancelSpeechAttention(); speechSynthesis.cancel();
-  postEvent('speak_finished').catch(() => {});
   conversation?.speechFinished();
 }
 async function startAcousticMonitor(revision) {
@@ -306,10 +312,14 @@ async function startAcousticMonitor(revision) {
 }
 function cancelSpeechAttention() {
   stopAcousticMonitor();
+  if (!speechActive && !speechStarted) return;
+  const wasStarted = speechStarted;
   speechRevision += 1;
   speechActive = false;
+  speechStarted = false;
   avatar.classList.remove('speaking');
   holdAttention('speech', false);
+  if (wasStarted) postSpeechEvent('speak_finished', speechRevision);
 }
 window.addEventListener('zoevoice:cancel', () => {
   cancelSpeechAttention();
