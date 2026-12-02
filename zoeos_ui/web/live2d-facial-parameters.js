@@ -17,6 +17,14 @@
       ParamMouthOpenY:mouths[cues.viseme],
       ParamMouthForm:clamp(cues.smile,0,1)
     };
+    return mapTargets(targets,authoring);
+  }
+  // Only mouth openness; never change eye, lash, brow or smile parameters.
+  function planMouth(opening,authoring){
+    if(!Number.isFinite(opening)||opening<0||opening>1) throw new Error("invalid_mouth_opening");
+    return mapTargets({ParamMouthOpenY:opening},authoring);
+  }
+  function mapTargets(targets,authoring){
     const rows=Array.isArray(authoring?.parameters)?authoring.parameters:[];
     const parameters=[],blocked=[];
     for(const [id,value] of Object.entries(targets)){
@@ -32,5 +40,5 @@
     return {parameters,blocked,renderer_verified:false,
       preserve_eyelashes:true,preserve_eye_art:true};
   }
-  return {plan};
+  return {plan,planMouth};
 });
