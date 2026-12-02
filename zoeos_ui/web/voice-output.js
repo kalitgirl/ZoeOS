@@ -122,13 +122,14 @@
   }
   function browserFallback(job, reason) {
     if (!current(job) || job.phase === 'browser' || job.started) return;
+    if (job.serverOnly) { finish(job,'error'); return; }
     clearTimeout(job.timer); job.controller.abort(); detachAudio(job);
     job.phase = 'browser';
     setMode('browser_tts',{reason});
     if (!current(job)) return;
     const utterance = job.utterance;
     utterance.onstart = event => markStarted(job,event);
-    utterance.onend = event => finish(job,'end',event);
+    utterance.onend = event => finish(job,job.started?'end':'error',event);
     utterance.onerror = event => finish(job,'error',event);
     watchdog(job,15000,() => finish(job,'error',undefined,true));
     try { originalSpeak(utterance); } catch (_) { finish(job,'error',undefined,true); }
@@ -173,19 +174,22 @@
   }
 
   synth.cancel = () => { retire(); dispatch('zoevoice:cancel'); };
-  synth.speak = utterance => {
+  function speak(utterance, serverOnly = false) {
     if (!utterance || typeof utterance.text !== 'string' || !utterance.text.trim()) {
+      if (serverOnly) throw new TypeError('server_voice_text_required');
       originalSpeak(utterance); return;
     }
     retire();
     const job = {utterance,controller:new AbortController(),phase:'pending',done:false,
-      started:false,timer:null,audio:null,payload:null,
+      started:false,timer:null,audio:null,payload:null,serverOnly,
       handlers:{start:utterance.onstart,end:utterance.onend,error:utterance.onerror}};
     active = job;
     serverSpeak(job).catch(() => browserFallback(job,'server_request_failed'));
-  };
+  }
+  synth.speak = utterance => speak(utterance);
 
   window.ZoeVoiceOutput = {available:true,mode:'checking',serverReady:false,
-    audioPrimed:()=>audioPrimed,primeAudio,refreshHealth,cancel:()=>synth.cancel()};
+    audioPrimed:()=>audioPrimed,primeAudio,refreshHealth,cancel:()=>synth.cancel(),
+    speakServerOnly:utterance=>speak(utterance,true)};
   refreshHealth(true).catch(() => {});
 })();
