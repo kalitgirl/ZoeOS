@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "status": "review_candidate_not_runtime_ready",
+  "source_revision": "dc50851bed9c7bbbc1afb1f0ffc12397a728a93a",
+  "canonical_html": {
+    "path": "zoeos_ui/assets/zoe-v510-primary.html",
+    "git_blob": "528cd72ba6861393a5bfdb35fde696a5e3fce2e1",
+    "layer_index": 1,
+    "layer_name": "Head · original neutral with jaw mask",
+    "canvas_rect": [
+      282,
+      72,
+      136,
+      147
+    ]
+  },
+  "mask": {
+    "centre": [
+      68,
+      126
+    ],
+    "radii": [
+      23,
+      13
+    ],
+    "space": "head-local native pixels",
+    "note": "Provisional manually estimated ellipse; no eye or lash edits."
+  },
+  "neutral": "Exact original head; no replacement neutral asset.",
+  "variants": [
+    {
+      "name": "parted-variant-b",
+      "sourceSha": "90ad07e0d5c2ff230b7d884ed10cc7afed03559d",
+      "sourcePath": "zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-variant-b.png",
+      "landmarks": {
+        "source": [
+          [
+            351,
+            467
+          ],
+          [
+            1112,
+            467
+          ],
+          [
+            735,
+            803
+          ]
+        ],
+        "target": [
+          [
+            52,
+            125
+          ],
+          [
+            83,
+            125
+          ],
+          [
+            68,
+            135
+          ]
+        ]
+      },
+      "affine": [
+        0.040735873850197106,
+        0.0010637632188223516,
+        0,
+        0.02976190476190476,
+        37.20493085539078,
+        111.10119047619048
+      ],
+      "changedPixels": 859,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "drawnPixels": 307,
+      "review_page": "review.html",
+      "generated_png_filename": "parted-variant-b.png"
+    },
+    {
+      "name": "parted-teeth",
+      "sourceSha": "3a2c57ce3a96565f5b2555f2a0387e6482b85212",
+      "sourcePath": "zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-teeth.png",
+      "landmarks": {
+        "source": [
+          [
+            146,
+            293
+          ],
+          [
+            1190,
+            276
+          ],
+          [
+            670,
+            619
+          ]
+        ],
+        "target": [
+          [
+            52,
+            125
+          ],
+          [
+            83,
+            125
+          ],
+          [
+            68,
+            134
+          ]
+        ]
+      },
+      "affine": [
+        0.029714933629585515,
+        0.0013171005463104004,
+        0.000438079094751068,
+        0.026903210289418528,
+        47.275709230011564,
+        117.05339983736671
+      ],
+      "changedPixels": 859,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "drawnPixels": 308,
+      "review_page": "review.html",
+      "generated_png_filename": "parted-teeth.png"
+    }
+  ],
+  "method": "Manually estimated three-point affine registration, 4x4 supersampling, harmonic local underpaint; native resolution. Review only; not mouth mesh or production keyforms.",
+  "limitations": [
+    "Visual candidate, not approved calibration.",
+    "No real browser or rig playback.",
+    "No new eye or lash articulation.",
+    "Do not composite on top of original mouth; review files contain complete replacement head candidates."
+  ],
+  "delivery": {
+    "review": "review.html",
+    "generator": "register-mouth.cjs",
+    "binary_files_generated_on_demand": true
+  },
+  "visual_review": [
+    "Parted B is darker and its lower lip looks slightly lower than the original neutral.",
+    "Parted teeth is too pale/desaturated relative to canonical lip colour.",
+    "Do not activate either candidate. Refine contour, colour and position first."
+  ]
+}
