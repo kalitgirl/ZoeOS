@@ -23,6 +23,9 @@ def _sync_confirmation(runtime):
     turn = runtime.conversation_turn
     if bound is not None and (bound[0] != turn.generation or turn.state is State.IDLE):
         runtime._confirmed_voice = None
+    reply = getattr(runtime, '_voice_reply', None)
+    if reply is not None and (reply[0] != turn.generation or turn.state is State.IDLE):
+        runtime._voice_reply = None
 
 
 def begin(runtime, *, owner_authorized=False):
@@ -51,6 +54,9 @@ def advance(runtime, generation, target, *, owner_authorized=False):
     with runtime._lock:
         bound = getattr(runtime, '_confirmed_voice', None)
         if target is State.THINKING and bound is not None and not bound[2]:
+            return False
+        reply = getattr(runtime, '_voice_reply', None)
+        if target is State.SPEAKING and reply is not None and reply[2] is None:
             return False
         try:
             return runtime.conversation_activity.advance(generation, target, owner_authorized=True)
@@ -117,9 +123,14 @@ def complete(runtime, generation, user_text, assistant_text, *, owner_authorized
         if bound is not None and (bound[0] != generation or not bound[2]
                                   or type(user_text) is not str or user_text != bound[1]):
             return False
+        reply = getattr(runtime, '_voice_reply', None)
+        if reply is not None and (reply[0] != generation or reply[2] is None
+                                  or type(assistant_text) is not str or assistant_text != reply[2]):
+            return False
         recorded = False
         try:
-            if runtime.conversation_memory_bridge is not None and not runtime._attachment_context_used:
+            if (runtime.conversation_memory_bridge is not None and not runtime._attachment_context_used
+                    and (reply is None or reply[3])):
                 recorded = bool(runtime.conversation_memory_bridge.record_completed(generation, user_text, assistant_text))
         except (OSError, ValueError):
             recorded = False
