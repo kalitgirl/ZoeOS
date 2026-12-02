@@ -146,6 +146,13 @@ class ZoeVisualRuntime:
         from zoeos_integration.voice_turn_lifecycle import begin
         return begin(self, owner_authorized=owner_authorized)
 
+    def transcribe_voice_window(self, generation, audio, *, owner_authorized=False,
+                                vocabulary_context=False, learned_terms=()):
+        """Trusted host: provisional local speech for the current listening generation."""
+        from zoeos_integration.voice_turn_transcription import listen_window
+        return listen_window(self, generation, audio, owner_authorized=owner_authorized,
+                             vocabulary_context=vocabulary_context, learned_terms=learned_terms)
+
     def advance_voice_turn(self, generation, target, *, owner_authorized=False):
         from zoeos_integration.voice_turn_lifecycle import advance
         return advance(self, generation, target, owner_authorized=owner_authorized)
