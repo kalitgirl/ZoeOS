@@ -58,13 +58,21 @@
     let stopping = false, ended = false, captureDone = false, busy = false;
     let controller = null, queue = [], endpoint = null;
     let sequence = 0;
+    function attempt(cleanup) {
+      try { cleanup(); } catch (_) { /* Continue releasing independent resources. */ }
+    }
     function release() {
       clearTimeout(timer); clearTimeout(drainTimer);
-      if (stream) stream.getTracks().forEach(track => track.stop());
-      if (source) source.disconnect();
-      if (node) { node.port.onmessage = null; node.disconnect(); }
-      if (mute) mute.disconnect();
-      if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
+      const oldStream = stream, oldSource = source, oldNode = node, oldMute = mute, oldCtx = ctx;
+      stream = source = node = mute = ctx = null;
+      if (oldStream) attempt(() => oldStream.getTracks().forEach(track => attempt(() => track.stop())));
+      if (oldSource) attempt(() => oldSource.disconnect());
+      if (oldNode) {
+        oldNode.port.onmessage = null; oldNode.onprocessorerror = null;
+        attempt(() => oldNode.disconnect());
+      }
+      if (oldMute) attempt(() => oldMute.disconnect());
+      if (oldCtx && oldCtx.state !== 'closed') attempt(() => oldCtx.close().catch(() => {}));
     }
     function finish(message, complete = false) {
       if (ended) return;
@@ -81,13 +89,17 @@
         return;
       }
       busy = true; controller = new AbortController();
-      const timeout = setTimeout(() => controller?.abort(), 90000);
+      const timeout = setTimeout(() => {
+        finish('Local recognition timed out. Review text already received.');
+      }, 90000);
       try {
         const response = await fetch('/api/voice/live/local', {
           method: 'POST', credentials: 'same-origin',
           headers: {'Content-Type': 'audio/wav', ...(vocabularyContext === true ? {'X-ZoeSpeech-Context':'vocabulary'} : {})}, body: queue.shift(), signal: controller.signal
         });
+        if (ended) return;
         const result = await response.json();
+        if (ended) return;
         if (!response.ok || !result.ok || result.provider !== 'zoespeech_local') {
           throw new Error(result.error || 'local_transcription_failed');
         }
@@ -155,7 +167,7 @@
       };
       node.onprocessorerror = () => finish('Live microphone processor failed.');
       stream.getTracks().forEach(track => track.addEventListener('ended', () => {
-        if (!stopping) finish('Microphone disconnected. Review text already received.');
+        if (!stopping && !captureDone) finish('Microphone disconnected. Review text already received.');
       }));
       source.connect(node); node.connect(mute); mute.connect(ctx.destination);
       timer = setTimeout(stop, 60000);
