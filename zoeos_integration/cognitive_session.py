@@ -6,7 +6,7 @@ from typing import Callable
 
 from skills.evolution.service import NATURAL_PATTERNS as EVOLUTION_PATTERNS
 
-from .cognitive_transport import CognitiveTransport, default_transport
+from .cognitive_transport import CognitiveTransport, LocalFallbackTransport, default_transport
 from .chat_context import build_chat_content, history_attachment_summary, public_attachment
 from .identity import agent_role_reply, correct_creator_attribution, creator_reply, identity_instructions
 
@@ -384,8 +384,10 @@ class ZoeCognitiveSession:
                     resolved[attachment_id] = unavailable
         return resolved
 
-    def respond(self, text: str, *, history: list[dict] | None = None, attachments: list[dict] | None = None, recalled_memory: dict | None = None, speech_prosody: dict | None = None, communication_style: dict | None = None, experience_context: list[dict] | None = None, personality_context: dict | None = None, working_context: dict | None = None, objective_context: dict | None = None) -> CognitiveTurn:
+    def respond(self, text: str, *, history: list[dict] | None = None, attachments: list[dict] | None = None, recalled_memory: dict | None = None, speech_prosody: dict | None = None, communication_style: dict | None = None, experience_context: list[dict] | None = None, personality_context: dict | None = None, working_context: dict | None = None, objective_context: dict | None = None, local_voice_only: bool = False) -> CognitiveTurn:
         """Use host-resolved uploads and host-owned history, never browser paths."""
+        if local_voice_only is True and (type(self.transport) is not LocalFallbackTransport or attachments or history):
+            return CognitiveTurn(False, 'Local voice cognition is not configured for this request.', provider_error='local_voice_cognition_unavailable')
         attachments = list(attachments or [])
         history = list(history or [])
         clean = normalize_chat_text(text)
@@ -399,6 +401,8 @@ class ZoeCognitiveSession:
             return CognitiveTurn(True, identity_reply, provider="local_identity")
 
         skill_id = self._detect_skill(clean)
+        if local_voice_only is True and skill_id is not None:
+            return CognitiveTurn(False, 'Review and submit skill requests in the ChatBox.', provider_error='voice_skill_requires_chat')
         historical = self._resolve_history_attachments(history, attachments)
         if skill_id == "animation" and not attachments and re.search(r"\b(?:this|that|it|attached|uploaded|image|photo|picture)\b", clean, re.I):
             recent_references = next((item.get("attachments") for item in reversed(history[-23:]) if item.get("role") == "user" and item.get("attachments")), [])
