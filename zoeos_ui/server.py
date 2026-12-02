@@ -833,6 +833,9 @@ class ZoeHandler(BaseHTTPRequestHandler):
             artifact_id = result["artifact_id"]
             result["audio_url"] = f"/api/voice/audio?artifact_id={artifact_id}"
             result["provenance_url"] = f"/api/voice/provenance?artifact_id={artifact_id}"
+            if body.get("mouth_envelope") is True:
+                from zoeos_integration.speech_mouth_envelope import optional_envelope
+                result["mouth_envelope"] = optional_envelope(VOICEGEN, artifact_id)
             return _json(self, 200, result)
         if parsed.path == "/api/zoeforge/generate":
             job_id = str(body.get("job_id", "zoe-nautical-v1"))
