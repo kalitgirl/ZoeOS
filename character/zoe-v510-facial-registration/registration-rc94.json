@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "status": "refinement_review_not_runtime_ready",
+  "baseline": "9118223947be19b73f1d5c4fe2f039c3b7cb27f9",
+  "canonical_html": {
+    "path": "zoeos_ui/assets/zoe-v510-primary.html",
+    "git_blob": "528cd72ba6861393a5bfdb35fde696a5e3fce2e1",
+    "layer_index": 1,
+    "layer_name": "Head · original neutral with jaw mask",
+    "canvas_rect": [
+      282,
+      72,
+      136,
+      147
+    ]
+  },
+  "mask": {
+    "centre": [
+      68,
+      126
+    ],
+    "radii": [
+      23,
+      13
+    ],
+    "space": "head-local native pixels",
+    "note": "Provisional manually estimated ellipse; no eye or lash edits."
+  },
+  "method": "Three-point affine registration with revised target landmarks and manually selected RGB adjustments weighted by source red intensity and highlight protection. No generated replacement mouth drawing.",
+  "selectedLipSamples": {
+    "original": [
+      63,
+      73,
+      127,
+      130
+    ],
+    "rc93": [
+      63,
+      73,
+      130,
+      132
+    ],
+    "rc94": [
+      63,
+      73,
+      129,
+      131
+    ],
+    "coordinates": "inclusive x0,x1,y0,y1, head-local; selected different rows to follow candidate lower lip",
+    "metric": "Euclidean distance between mean RGB triplets; illustrative, not perceptual or global"
+  },
+  "metrics": [
+    {
+      "name": "parted-variant-b",
+      "originalReferenceRGB": [
+        250.6,
+        119.5,
+        123.1
+      ],
+      "rc93SampleRGB": [
+        209.7,
+        92.7,
+        100.1
+      ],
+      "rc94SampleRGB": [
+        252.4,
+        109.8,
+        107.5
+      ],
+      "rc93Distance": 54,
+      "rc94Distance": 18.5,
+      "changedPixels": 859,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "sourceSha": "90ad07e0d5c2ff230b7d884ed10cc7afed03559d",
+      "landmarks": {
+        "source": [
+          [
+            351,
+            467
+          ],
+          [
+            1112,
+            467
+          ],
+          [
+            735,
+            803
+          ]
+        ],
+        "target": [
+          [
+            52,
+            122
+          ],
+          [
+            83,
+            122
+          ],
+          [
+            68,
+            132
+          ]
+        ]
+      },
+      "affine": [
+        0.040735873850197106,
+        0.0010637632188223516,
+        0,
+        0.02976190476190476,
+        37.20493085539078,
+        108.10119047619048
+      ]
+    },
+    {
+      "name": "parted-teeth",
+      "originalReferenceRGB": [
+        250.6,
+        119.5,
+        123.1
+      ],
+      "rc93SampleRGB": [
+        223.3,
+        135.2,
+        145.2
+      ],
+      "rc94SampleRGB": [
+        238,
+        108.1,
+        108.5
+      ],
+      "rc93Distance": 38.5,
+      "rc94Distance": 22.4,
+      "changedPixels": 859,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "sourceSha": "3a2c57ce3a96565f5b2555f2a0387e6482b85212",
+      "landmarks": {
+        "source": [
+          [
+            146,
+            293
+          ],
+          [
+            1190,
+            276
+          ],
+          [
+            670,
+            619
+          ]
+        ],
+        "target": [
+          [
+            52,
+            122
+          ],
+          [
+            83,
+            122
+          ],
+          [
+            68,
+            132
+          ]
+        ]
+      },
+      "affine": [
+        0.029714933629585515,
+        0.0013171005463104004,
+        0.0004867545497234089,
+        0.0298924558771317,
+        47.275709230011564,
+        113.17044426374079
+      ]
+    }
+  ],
+  "rc93ExactReviewReproduction": true,
+  "limitations": [
+    "Manually estimated landmarks and colour corrections.",
+    "No full character or physical playback verification.",
+    "Teeth candidate retains dark corners; no intermediate keyforms authored.",
+    "The PNG processing function was executed directly; the Node file IO wrapper was not executed.",
+    "No runtime changes."
+  ]
+}
