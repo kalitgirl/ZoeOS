@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "status": "blink_artwork_review_not_runtime_ready",
+  "baseline": "4b38049d9a017d02420cdcfaec5dbbd827b8dee8",
+  "canonical_head_blob": "528cd72ba6861393a5bfdb35fde696a5e3fce2e1",
+  "parted_mouth_blob": "90ad07e0d5c2ff230b7d884ed10cc7afed03559d",
+  "method": "Estimated per-column upper eyelid contour and five-pixel upper band translated without vertical compression, remaining eye aperture compressed. Original opaque RGB samples only; alpha and other face areas unchanged. Source eye skin variants inspected, not substituted.",
+  "coordinates": "viewer-space head-local pixels",
+  "closure_levels": [
+    0,
+    0.25,
+    0.5,
+    0.75,
+    1
+  ],
+  "mouth_levels": 21,
+  "combined_pixel_checks": 525,
+  "changed_outside_eye_regions": 0,
+  "changed_alpha": 0,
+  "contralateral_crosstalk": 0,
+  "changed_mouth_channels": 0,
+  "neutral_exact": true,
+  "invalid_inputs_rejected": 7,
+  "encoded_combined_roundtrips": 5,
+  "proxy_counts": [
+    {
+      "closure": 0,
+      "left": {
+        "darkPixelProxy": 292,
+        "purplePixelProxy": 95
+      },
+      "right": {
+        "darkPixelProxy": 281,
+        "purplePixelProxy": 103
+      }
+    },
+    {
+      "closure": 0.25,
+      "left": {
+        "darkPixelProxy": 251,
+        "purplePixelProxy": 74
+      },
+      "right": {
+        "darkPixelProxy": 245,
+        "purplePixelProxy": 76
+      }
+    },
+    {
+      "closure": 0.5,
+      "left": {
+        "darkPixelProxy": 220,
+        "purplePixelProxy": 52
+      },
+      "right": {
+        "darkPixelProxy": 211,
+        "purplePixelProxy": 56
+      }
+    },
+    {
+      "closure": 0.75,
+      "left": {
+        "darkPixelProxy": 186,
+        "purplePixelProxy": 31
+      },
+      "right": {
+        "darkPixelProxy": 180,
+        "purplePixelProxy": 34
+      }
+    },
+    {
+      "closure": 1,
+      "left": {
+        "darkPixelProxy": 150,
+        "purplePixelProxy": 3
+      },
+      "right": {
+        "darkPixelProxy": 153,
+        "purplePixelProxy": 3
+      }
+    }
+  ],
+  "limitations": [
+    "Estimated contour, not isolated authored lash layers or anatomical blink mesh.",
+    "Upper lash band resampled from original; dark-pixel proxy cannot certify individual lash visibility.",
+    "Visible vertical texture stretching at deep closure; needs refinement.",
+    "Review UI and CLI wrapper not executed in browser/Node; pixel algorithms executed directly.",
+    "No live runtime or artwork replacement."
+  ]
+}
