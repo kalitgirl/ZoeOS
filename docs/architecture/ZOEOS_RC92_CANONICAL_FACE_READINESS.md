@@ -78,7 +78,13 @@ provisional until the actual pixels and mouth corners are examined.
    Keep production and experimental 3D assets separate.
 
 Blocker: current renderer cannot safely animate these parts yet.
-A referenced head_layers_report.json under head-layers returned 404
-during this audit; use the actual bundle file inventory before assuming
-its location. No file bytes were changed in this audit. No tests of
+The manifest resolved the report to head-layers/run-report.json
+(Git blob e7b16d0469287d57e3ee839cf69644c3ad5b9baf); the older README
+filename returned 404. Its historical results report zero changed RGBA
+pixels in neutral recomposition, including independently decoded PSD
+layers, with the original nose contour unchanged. Mouth_Closed has
+source bounds [724,651,961,794] and source mask ellipse [842,722,111,64].
+The report explicitly marks full_body_alignment_verified=false,
+facial_keyforms_authored=false and activation_ready=false. These are
+historical report results, not freshly rerun pixel tests. No file bytes were changed in this audit. No tests of
 actual deformation or lip-sync were executed. No paid tools or merge.
