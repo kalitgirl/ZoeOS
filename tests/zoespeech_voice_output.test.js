@@ -89,3 +89,31 @@ test('priming uses a separate element from real playback',async()=>{
   assert.equal(f.audios.length,2);assert.notEqual(f.audios[0],f.audios[1]);
   f.synth.cancel();
 });
+test('server-only playback completes after a real start event',async()=>{
+  const f=fixture();await f.flush();const {u,calls}=f.utterance();
+  f.window.ZoeVoiceOutput.speakServerOnly(u);await f.flush();
+  const audio=f.audios.at(-1);audio.onplaying();audio.onended();
+  assert.deepEqual(calls,{start:1,end:1,error:0});assert.equal(f.native.length,0);
+});
+test('server-only failure never substitutes browser speech',async()=>{
+  const f=fixture();await f.flush();f.failAudio();const {u,calls}=f.utterance();
+  f.window.ZoeVoiceOutput.speakServerOnly(u);await f.flush();
+  assert.deepEqual(calls,{start:0,end:0,error:1});assert.equal(f.native.length,0);
+  assert.equal(f.timers.size,0);
+});
+test('server-only timeout rejects a delayed successful response',async()=>{
+  const f=fixture();await f.flush();f.defer();const {u,calls}=f.utterance();
+  f.window.ZoeVoiceOutput.speakServerOnly(u);await f.flush();f.fire(45000);
+  assert.equal(f.signal().aborted,true);f.resolve();await f.flush();
+  assert.deepEqual(calls,{start:0,end:0,error:1});assert.equal(f.native.length,0);
+  assert.equal(f.audios.length,1);assert.equal(f.timers.size,0);
+});
+test('server-only invalid text does not invoke either speech engine',async()=>{
+  const f=fixture();await f.flush();assert.throws(()=>f.window.ZoeVoiceOutput.speakServerOnly({text:' '}),/server_voice_text_required/);
+  assert.equal(f.requests(),0);assert.equal(f.native.length,0);
+});
+test('native end before start reports failure not completion',async()=>{
+  const f=fixture();await f.flush();f.failAudio();const {u,calls}=f.utterance();
+  f.synth.speak(u);await f.flush();u.onend();u.onend();
+  assert.deepEqual(calls,{start:0,end:0,error:1});assert.equal(f.timers.size,0);
+});
