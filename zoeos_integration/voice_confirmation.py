@@ -118,4 +118,5 @@ def confirm(runtime, generation, receipt, reviewed_text, *, owner_authorized=Fal
         runtime._voice_confirmation = None
         if not advance(runtime, generation, State.CONFIRMING, owner_authorized=True):
             return None
+        runtime._confirmed_voice = (generation, reviewed_text, False)
         return reviewed_text
