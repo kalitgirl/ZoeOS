@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "status": "unified_facial_review_not_runtime_ready",
+  "baseline": "7f86f0df0a63fd563daf7c5b4f8aa711eefeda00",
+  "sources": {
+    "rc98_review": "c9fd75a4a3c417acc0501914076cd93561774a8d",
+    "rc96_audio_controller": "53a55c1f86b0ad577a516ab8bdfb508ad7ca0658"
+  },
+  "assertions": 100,
+  "draws": 27,
+  "patchCount": 63,
+  "method": "Reuse exact 63 RC98 RGBA patches and RC96 media-clock controller. Independent cancellable eye animation channels; mouth reset independent of eyes. Tests executed directly in JS tool environment with simulated media and frame timers; Node wrapper and browser review not executed.",
+  "limitations": [
+    "No real microphone, physical playback, trained Zoe voice, live runtime connection or automatic spontaneous blinking.",
+    "21 discrete textures per channel; no new mesh or artwork.",
+    "No new pixel deformation tests; patch length and disjoint region checks reuse previously pixel-tested assets."
+  ]
+}
