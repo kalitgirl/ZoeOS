@@ -176,10 +176,10 @@ class ZoeVisualRuntime:
         from zoeos_integration.voice_turn_lifecycle import claim_confirmed
         return claim_confirmed(self, generation, owner_authorized=owner_authorized)
 
-    def respond_confirmed_voice(self, generation, *, owner_authorized=False):
+    def respond_confirmed_voice(self, generation, *, owner_authorized=False, recall=False):
         """Trusted host: bind a local-only cognitive reply to reviewed speech."""
         from zoeos_integration.voice_cognitive_reply import respond
-        return respond(self, generation, owner_authorized=owner_authorized)
+        return respond(self, generation, owner_authorized=owner_authorized, recall=recall)
 
     def advance_voice_turn(self, generation, target, *, owner_authorized=False):
         from zoeos_integration.voice_turn_lifecycle import advance
