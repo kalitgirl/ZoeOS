@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const gitBlob = bytes => crypto.createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
-function registration(headData,candidates) {
+function registration(headData,candidates,refined=false) {
  const chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
  function un64(s){s=s.replace(/^data:image\/png;base64,/,"").replace(/\s/g,"");const out=new Uint8Array(Math.floor(s.length*3/4));let n=0,bits=0,val=0;for(const c of s){if(c==="=")break;const v=chars.indexOf(c);if(v<0)throw Error("base64");val=(val<<6)|v;bits+=6;if(bits>=8){bits-=8;out[n++]=(val>>bits)&255;}}return out.subarray(0,n)}
  function b64(a){let out="";for(let i=0;i<a.length;i+=3){const v=(a[i]<<16)|((a[i+1]||0)<<8)|(a[i+2]||0);out+=chars[(v>>18)&63]+chars[(v>>12)&63]+(i+1<a.length?chars[(v>>6)&63]:"=")+(i+2<a.length?chars[v&63]:"=")}return out}
@@ -41,14 +41,23 @@ function registration(headData,candidates) {
  const under=new Uint8Array(pixels);for(let i=0;i<mask.length;i++)if(mask[i])for(let k=0;k<3;k++)under[i*4+k]=Math.round(pixels[i*4+k]*(1-mask[i])+skin[i*4+k]*mask[i]);
  function affine(src,dst){const [p,q,r]=src,[a,b,c]=dst;const ux=q[0]-p[0],uy=q[1]-p[1],vx=r[0]-p[0],vy=r[1]-p[1],det=ux*vy-uy*vx;if(Math.abs(det)<1)throw Error("degenerate source");const A=((b[0]-a[0])*vy-(c[0]-a[0])*uy)/det,B=((c[0]-a[0])*ux-(b[0]-a[0])*vx)/det,C=((b[1]-a[1])*vy-(c[1]-a[1])*uy)/det,D=((c[1]-a[1])*ux-(b[1]-a[1])*vx)/det;return [A,B,C,D,a[0]-A*p[0]-B*p[1],a[1]-C*p[0]-D*p[1]]}
  const landmarks={
-  "parted-variant-b":{source:[[351,467],[1112,467],[735,803]],target:[[52,125],[83,125],[68,135]]},
-  "parted-teeth":{source:[[146,293],[1190,276],[670,619]],target:[[52,125],[83,125],[68,134]]}
+  "parted-variant-b":{source:[[351,467],[1112,467],[735,803]],target:refined?[[52,122],[83,122],[68,132]]:[[52,125],[83,125],[68,135]]},
+  "parted-teeth":{source:[[146,293],[1190,276],[670,619]],target:refined?[[52,122],[83,122],[68,132]]:[[52,125],[83,125],[68,134]]}
  };
  const output=[];
  for(const candidate of candidates){const src=decode(candidate.data),p=landmarks[candidate.name];if(src.w!==1280||src.h!==960)throw Error("candidate dimensions");
    const [A,B,C,D,tx,ty]=affine(p.source,p.target),det=A*D-B*C,composite=new Uint8Array(under);let changed=0,external=0,alphaChanged=0,drawn=0;
    // 4x4 supersampling at the target pixel footprint; premultiplied alpha.
-   for(let y=114;y<=138;y++)for(let x=46;x<=90;x++){const i=y*w+x;if(!mask[i])continue;let sum=[0,0,0,0];for(let j=0;j<4;j++)for(let k=0;k<4;k++){const X=x+(k+.5)/4-.5-tx,Y=y+(j+.5)/4-.5-ty,sx=Math.round((D*X-B*Y)/det),sy=Math.round((-C*X+A*Y)/det);if(sx<0||sy<0||sx>=src.w||sy>=src.h)continue;const n=(sy*src.w+sx)*4,alpha=src.pixels[n+3]/255;sum[3]+=alpha;for(let ch=0;ch<3;ch++)sum[ch]+=src.pixels[n+ch]*alpha}
+   for(let y=114;y<=138;y++)for(let x=46;x<=90;x++){const i=y*w+x;if(!mask[i])continue;let sum=[0,0,0,0];for(let j=0;j<4;j++)for(let k=0;k<4;k++){const X=x+(k+.5)/4-.5-tx,Y=y+(j+.5)/4-.5-ty,sx=Math.round((D*X-B*Y)/det),sy=Math.round((-C*X+A*Y)/det);if(sx<0||sy<0||sx>=src.w||sy>=src.h)continue;const n=(sy*src.w+sx)*4,alpha=src.pixels[n+3]/255;sum[3]+=alpha;const rgb=[src.pixels[n],src.pixels[n+1],src.pixels[n+2]];
+     if(refined){
+       // Selective lip-colour adjustment; suppress correction in dark cavity
+       // and the brightest low-chroma highlights, preserving source detail.
+       const t=Math.max(0,Math.min(1,(rgb[0]-125)/75));
+       const highlight=1-Math.max(0,Math.min(1,(Math.min(...rgb)-165)/55))*.85;
+       const d=candidate.name==="parted-variant-b"?[28,-4,-9]:[22,-31,-38];
+       for(let ch=0;ch<3;ch++)rgb[ch]=Math.max(0,Math.min(255,rgb[ch]+d[ch]*t*highlight));
+     }
+     for(let ch=0;ch<3;ch++)sum[ch]+=rgb[ch]*alpha}
      const alpha=sum[3]/16*mask[i];if(alpha>0){drawn++;for(let ch=0;ch<3;ch++)composite[i*4+ch]=Math.round(under[i*4+ch]*(1-alpha)+sum[ch]/sum[3]*alpha)}
    }
    for(let i=0;i<mask.length;i++){let delta=false;for(let ch=0;ch<4;ch++)if(composite[i*4+ch]!==pixels[i*4+ch])delta=true;if(delta){changed++;if(!mask[i])external++}if(composite[i*4+3]!==pixels[i*4+3])alphaChanged++}
@@ -71,7 +80,9 @@ const row = source.split('\n').find(l => l.startsWith('const layers='));
 const layer = JSON.parse(row.slice(13,row.lastIndexOf(']')+1))[1];
 if(layer.name !== "Head · original neutral with jaw mask" || layer.w !== 136 || layer.h !== 147) throw Error('unexpected head');
 const candidates = [{"name":"parted-variant-b","path":"zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-variant-b.png","sha":"90ad07e0d5c2ff230b7d884ed10cc7afed03559d"},{"name":"parted-teeth","path":"zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-teeth.png","sha":"3a2c57ce3a96565f5b2555f2a0387e6482b85212"}].map(v=>{const bytes=fs.readFileSync(path.join(repo,v.path));if(gitBlob(bytes)!==v.sha)throw Error('mouth source blob mismatch: '+v.name);return {...v,data:bytes.toString('base64')};});
-const result = registration(layer.data,candidates);
+const refined = process.argv[4] === '--refine';
+if (process.argv[4] && !refined) throw Error('unknown option');
+const result = registration(layer.data,candidates,refined);
 fs.mkdirSync(out,{recursive:true});
 for(const v of result.output) fs.writeFileSync(path.join(out,v.name+'.png'),Buffer.from(v.png,'base64'));
 fs.writeFileSync(path.join(out,'mouth-underpaint.png'),Buffer.from(result.underpaint,'base64'));
