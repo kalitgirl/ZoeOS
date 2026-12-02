@@ -52,6 +52,7 @@ jobs:
               'test_local_gguf_transport.py',
               'test_local_voice_context.py',
               'test_local_voice_session.py',
+              'test_speech_mouth_envelope.py',
               'test_voice_memory_context.py',
               'test_voice_turn_lifecycle.py',
               'test_cognitive_memory_integration.py',
@@ -132,6 +133,7 @@ jobs:
           node --test tests/live2d_core_preview.test.js tests/live2d_draft_motions.test.js tests/live2d_playback.test.js
           node --test tests/chat_attachments.test.js
           node --test tests/zoespeech_live_deadline.test.js tests/zoespeech_voice_output.test.js tests/zoespeech_avatar_events.test.js
+          node --test tests/live2d_facial_parameters.test.js
           node --test tests/animation_setup.test.js
 
       - name: Check painted avatar integration
