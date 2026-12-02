@@ -131,7 +131,7 @@ jobs:
           node --test tests/live2d_motion.test.js tests/live2d_package.test.js tests/live2d_wardrobe.test.js
           node --test tests/live2d_core_preview.test.js tests/live2d_draft_motions.test.js tests/live2d_playback.test.js
           node --test tests/chat_attachments.test.js
-          node --test tests/zoespeech_live_deadline.test.js
+          node --test tests/zoespeech_live_deadline.test.js tests/zoespeech_voice_output.test.js
           node --test tests/animation_setup.test.js
 
       - name: Check painted avatar integration
