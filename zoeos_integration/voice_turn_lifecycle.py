@@ -19,6 +19,10 @@ def _sync_confirmation(runtime):
     if getattr(runtime, '_voice_confirmation', None) is not None:
         from .voice_confirmation import clear_stale
         clear_stale(runtime)
+    bound = getattr(runtime, '_confirmed_voice', None)
+    turn = runtime.conversation_turn
+    if bound is not None and (bound[0] != turn.generation or turn.state is State.IDLE):
+        runtime._confirmed_voice = None
 
 
 def begin(runtime, *, owner_authorized=False):
@@ -45,6 +49,9 @@ def advance(runtime, generation, target, *, owner_authorized=False):
         except ValueError:
             return False
     with runtime._lock:
+        bound = getattr(runtime, '_confirmed_voice', None)
+        if target is State.THINKING and bound is not None and not bound[2]:
+            return False
         try:
             return runtime.conversation_activity.advance(generation, target, owner_authorized=True)
         finally:
@@ -52,6 +59,30 @@ def advance(runtime, generation, target, *, owner_authorized=False):
             _sync_research(runtime)
             if runtime.conversation_turn.state is State.IDLE:
                 runtime._chat_gate.leave_voice()
+
+
+def claim_confirmed(runtime, generation, *, owner_authorized=False):
+    """Consume the canonical reviewed text once and enter THINKING."""
+    if owner_authorized is not True:
+        return None
+    with runtime._lock:
+        turn = runtime.conversation_turn
+        bound = getattr(runtime, '_confirmed_voice', None)
+        if (type(generation) is not int or generation != turn.generation
+                or turn.state is not State.CONFIRMING or bound is None
+                or bound[0] != generation or bound[2]):
+            return None
+        runtime._confirmed_voice = (generation, bound[1], True)
+        try:
+            if advance(runtime, generation, State.THINKING, owner_authorized=True):
+                return bound[1]
+        except BaseException:
+            if turn.generation == generation and turn.state is State.CONFIRMING:
+                runtime._confirmed_voice = bound
+            raise
+        if turn.generation == generation and turn.state is State.CONFIRMING:
+            runtime._confirmed_voice = bound
+        return None
 
 
 def cancel(runtime, *, owner_authorized=False):
@@ -81,6 +112,10 @@ def complete(runtime, generation, user_text, assistant_text, *, owner_authorized
     try:
         turn = runtime.conversation_turn
         if type(generation) is not int or generation != turn.generation or turn.state is not State.SPEAKING:
+            return False
+        bound = getattr(runtime, '_confirmed_voice', None)
+        if bound is not None and (bound[0] != generation or not bound[2]
+                                  or type(user_text) is not str or user_text != bound[1]):
             return False
         recorded = False
         try:
