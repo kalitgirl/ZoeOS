@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "status": "autonomous_blink_review_not_runtime_ready",
+  "baseline": "d09372496277a3e8298b01ab95397d9447920365",
+  "existing_assertions": 100,
+  "new_assertions": 21,
+  "total_assertions": 121,
+  "unchanged_artwork_patches": 63,
+  "interval_ms": [
+    2500,
+    5500
+  ],
+  "blink_ms": 275,
+  "policy": "Off by default; uniform requested timer delay, starts only when both eyes neutral and idle. Manual eye adjustment or wink disables autonomy. Reset, disposal and hidden browser tab disable automatic blinks. Audio stop, buffer and seek do not affect blink timing.",
+  "limitations": [
+    "Actual JS controller and existing test functions executed in tool environment with simulated timers and media; Node wrappers and full browser UI not executed.",
+    "Intervals are initial aesthetic defaults, not physiological validation; background throttling can delay timers.",
+    "Gaze and emotion/identity-driven expression remain inactive; existing draft bindings found, no registered gaze artwork verified.",
+    "No new artwork or production renderer change."
+  ]
+}
