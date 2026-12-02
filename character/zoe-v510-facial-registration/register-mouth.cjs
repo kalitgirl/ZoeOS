@@ -152,11 +152,46 @@ function registration(headData,candidates,refined=false) {
    return {image:im,png:encoded};
  }
 
+
+ function gaze(im,dx,dy,left=0,right=0){
+   for(const v of [dx,dy])if(typeof v!=="number"||!Number.isFinite(v)||Math.abs(v)>1)throw Error("invalid_gaze");
+   for(const v of [left,right])if(typeof v!=="number"||!Number.isFinite(v)||v<0||v>1)throw Error("invalid_blink");
+   if(im.w!==136||im.h!==147||im.pixels.length!==136*147*4)throw Error("invalid_head");
+   const {w,h,pixels}=im,out=new Uint8Array(pixels);
+   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=t=>t*t*(3-2*t);
+   for(const [cx,closure] of [[39,left],[96,right]]){
+     const attenuation=1-ease(closure);
+     if(attenuation===0||(dx===0&&dy===0))continue;
+     for(let y=82;y<=94;y++)for(let x=cx-15;x<=cx+15;x++){
+       const radius=Math.hypot((x-cx)/15,(y-88)/7);
+       if(radius>=1)continue;
+       const i=(y*w+x)*4;
+       if(pixels[i+3]!==255)continue;
+       const weight=ease(clamp((1-radius)/.45,0,1))*attenuation;
+       const sx=x-2.5*dx*weight,sy=y-1.5*dy*weight;
+       const x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;
+       for(let k=0;k<3;k++){
+         const a=pixels[(y0*w+x0)*4+k],b=pixels[(y0*w+x0+1)*4+k],c=pixels[((y0+1)*w+x0)*4+k],d=pixels[((y0+1)*w+x0+1)*4+k];
+         out[i+k]=Math.round((a*(1-fx)+b*fx)*(1-fy)+(c*(1-fx)+d*fx)*fy);
+       }
+     }
+   }
+   return {w,h,pixels:out};
+ }
+ function gazePose(im,dx,dy,left,right){
+   return blink(gaze(im,dx,dy,left,right),left,right,true);
+ }
+ function gazeFrame(dx,dy,left=0,right=0,opening=0){
+   const im=gazePose(articulation(opening).image,dx,dy,left,right),encoded=png(im);
+   if(decode(encoded).pixels.some((v,i)=>v!==im.pixels[i]))throw Error("gaze_png_roundtrip");
+   return {image:im,png:encoded};
+ }
+
  // Three enlarged original/candidate heads on a single review sheet.
  const scale=3,gap=12,sw=w*scale*3+gap*2,sh=h*scale,sheet=new Uint8Array(sw*sh*4);
  for(let i=0;i<sheet.length;i+=4){sheet[i]=39;sheet[i+1]=35;sheet[i+2]=46;sheet[i+3]=255}
  for(const [k,im] of [original,...output.map(v=>v.image)].entries()){for(let y=0;y<h*scale;y++)for(let x=0;x<w*scale;x++){const i=(Math.floor(y/scale)*w+Math.floor(x/scale))*4,j=(y*sw+k*(w*scale+gap)+x)*4,a=im.pixels[i+3]/255;for(let ch=0;ch<3;ch++)sheet[j+ch]=Math.round(im.pixels[i+ch]*a+sheet[j+ch]*(1-a))}}
- return {original,output,articulation,blink,blinkFrame,sheet:png({w:sw,h:sh,pixels:sheet}),underpaint:png({w,h,pixels:under})}
+ return {original,output,articulation,blink,blinkFrame,gaze,gazePose,gazeFrame,sheet:png({w:sw,h:sh,pixels:sheet}),underpaint:png({w,h,pixels:under})}
 }
 const repo = process.argv[2] || process.cwd();
 const out = process.argv[3];
@@ -168,7 +203,8 @@ const row = source.split('\n').find(l => l.startsWith('const layers='));
 const layer = JSON.parse(row.slice(13,row.lastIndexOf(']')+1))[1];
 if(layer.name !== "Head · original neutral with jaw mask" || layer.w !== 136 || layer.h !== 147) throw Error('unexpected head');
 const candidates = [{"name":"parted-variant-b","path":"zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-variant-b.png","sha":"90ad07e0d5c2ff230b7d884ed10cc7afed03559d"},{"name":"parted-teeth","path":"zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-teeth.png","sha":"3a2c57ce3a96565f5b2555f2a0387e6482b85212"}].map(v=>{const bytes=fs.readFileSync(path.join(repo,v.path));if(gitBlob(bytes)!==v.sha)throw Error('mouth source blob mismatch: '+v.name);return {...v,data:bytes.toString('base64')};});
-const refineLids = process.argv[4] === '--blink-refined';
+const gazeReview = process.argv[4] === '--gaze';
+const refineLids = gazeReview || process.argv[4] === '--blink-refined';
 const blinkReview = refineLids || process.argv[4] === '--blink';
 const articulate = process.argv[4] === '--articulate';
 const refined = blinkReview || articulate || process.argv[4] === '--refine';
@@ -183,7 +219,13 @@ if (articulate) {
   for (const [i,f] of frames.entries()) fs.writeFileSync(path.join(out,'mouth-'+String(i).padStart(2,'0')+'.png'),Buffer.from(f.png,'base64'));
   fs.writeFileSync(path.join(out,'articulation.json'),JSON.stringify(frames.map(({png,image,...row})=>row),null,2));
 }
-if(blinkReview){
+if(gazeReview){
+  for(const y of [-1,0,1])for(const x of [-1,0,1]){
+    const frame=result.gazeFrame(x,y,0,0,.5);
+    fs.writeFileSync(path.join(out,'gaze-'+(x+1)+'-'+(y+1)+'.png'),Buffer.from(frame.png,'base64'));
+  }
+}
+if(blinkReview&&!gazeReview){
   for(let l=0;l<=4;l++)for(let r=0;r<=4;r++){
     const frame=result.blinkFrame(l/4,r/4,.5,refineLids);
     fs.writeFileSync(path.join(out,'blink-'+l+'-'+r+'.png'),Buffer.from(frame.png,'base64'));
