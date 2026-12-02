@@ -171,6 +171,11 @@ class ZoeVisualRuntime:
                        owner_authorized=owner_authorized, capture_complete=capture_complete,
                        expected_windows=expected_windows)
 
+    def claim_confirmed_voice_text(self, generation, *, owner_authorized=False):
+        """Trusted host: claim exact reviewed text once before generating a reply."""
+        from zoeos_integration.voice_turn_lifecycle import claim_confirmed
+        return claim_confirmed(self, generation, owner_authorized=owner_authorized)
+
     def advance_voice_turn(self, generation, target, *, owner_authorized=False):
         from zoeos_integration.voice_turn_lifecycle import advance
         return advance(self, generation, target, owner_authorized=owner_authorized)
