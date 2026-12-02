@@ -106,7 +106,7 @@ function registration(headData,candidates,refined=false) {
  }
 
 
- function blink(im,left,right){
+ function blink(im,left,right,refineLids=false){
    for(const x of [left,right])if(typeof x!=="number"||!Number.isFinite(x)||x<0||x>1)throw Error("invalid_blink");
    if(im.w!==136||im.h!==147||im.pixels.length!==136*147*4)throw Error("invalid_head");
    const {w,h,pixels}=im,out=new Uint8Array(pixels);
@@ -122,20 +122,32 @@ function registration(headData,candidates,refined=false) {
        const t=close*weight,nt=lerp(top,closed-band,t),nb=nt+band,bot=lerp(lower,closed+.8,t);
        for(let y=71;y<101;y++){
          let sy;
-         if(y<nt)sy=70+(y-70)*(top-70)/(nt-70);
+         if(y<nt){
+           if(refineLids){
+             const fringe=Math.min(3,top-70),shift=nt-top,edgeTop=top-fringe,destTop=edgeTop+shift;
+             if(y>=destTop)sy=y-shift;
+             else sy=70+(y-70)*(edgeTop-70)/(destTop-70);
+           }else sy=70+(y-70)*(top-70)/(nt-70);
+         }
          else if(y<nb)sy=top+y-nt;
          else if(y<bot&&bot>nb)sy=top+band+(y-nb)*(lower-top-band)/(bot-nb);
          else sy=lower+(y-bot)*(101-lower)/(101-bot);
          const i=(y*w+x)*4,edge=clamp(Math.min(y-70,101-y)/3,0,1)*weight;
          if(pixels[i+3]!==255)continue;
          for(let k=0;k<3;k++)out[i+k]=Math.round(lerp(pixels[i+k],sample(x,sy,k),edge));
+         // Suppress residual iris chroma only within the closing aperture.
+         const [red,green,blue]=out.subarray(i,i+3);
+         if(refineLids&&y>=nb-1&&y<=bot+1&&blue>55&&blue>red*.85&&blue>green*1.35){
+           const fade=clamp((close-.8)/.2,0,1);
+           out[i+2]=Math.round(lerp(blue,Math.min(blue,red*.65,green*1.1+15),fade));
+         }
        }
      }
    }
    return {w,h,pixels:out};
  }
- function blinkFrame(left,right,opening=0){
-   const im=blink(articulation(opening).image,left,right),encoded=png(im);
+ function blinkFrame(left,right,opening=0,refineLids=false){
+   const im=blink(articulation(opening).image,left,right,refineLids),encoded=png(im);
    if(decode(encoded).pixels.some((v,i)=>v!==im.pixels[i]))throw Error("blink_png_roundtrip");
    return {image:im,png:encoded};
  }
@@ -156,7 +168,8 @@ const row = source.split('\n').find(l => l.startsWith('const layers='));
 const layer = JSON.parse(row.slice(13,row.lastIndexOf(']')+1))[1];
 if(layer.name !== "Head · original neutral with jaw mask" || layer.w !== 136 || layer.h !== 147) throw Error('unexpected head');
 const candidates = [{"name":"parted-variant-b","path":"zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-variant-b.png","sha":"90ad07e0d5c2ff230b7d884ed10cc7afed03559d"},{"name":"parted-teeth","path":"zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-teeth.png","sha":"3a2c57ce3a96565f5b2555f2a0387e6482b85212"}].map(v=>{const bytes=fs.readFileSync(path.join(repo,v.path));if(gitBlob(bytes)!==v.sha)throw Error('mouth source blob mismatch: '+v.name);return {...v,data:bytes.toString('base64')};});
-const blinkReview = process.argv[4] === '--blink';
+const refineLids = process.argv[4] === '--blink-refined';
+const blinkReview = refineLids || process.argv[4] === '--blink';
 const articulate = process.argv[4] === '--articulate';
 const refined = blinkReview || articulate || process.argv[4] === '--refine';
 if (process.argv[4] && !refined) throw Error('unknown option');
@@ -172,7 +185,7 @@ if (articulate) {
 }
 if(blinkReview){
   for(let l=0;l<=4;l++)for(let r=0;r<=4;r++){
-    const frame=result.blinkFrame(l/4,r/4,.5);
+    const frame=result.blinkFrame(l/4,r/4,.5,refineLids);
     fs.writeFileSync(path.join(out,'blink-'+l+'-'+r+'.png'),Buffer.from(frame.png,'base64'));
   }
 }
