@@ -153,6 +153,18 @@ class ZoeVisualRuntime:
         return listen_window(self, generation, audio, owner_authorized=owner_authorized,
                              vocabulary_context=vocabulary_context, learned_terms=learned_terms)
 
+    def stage_voice_confirmation(self, generation, audio, *, owner_authorized=False):
+        """Trusted host only: stage a single local recognition window for review."""
+        from zoeos_integration.voice_confirmation import stage
+        return stage(self, generation, audio, owner_authorized=owner_authorized)
+
+    def confirm_voice_window(self, generation, receipt, reviewed_text, *,
+                             owner_authorized=False, capture_complete=False):
+        """Consume one reviewed window without submitting dialogue or writing memory."""
+        from zoeos_integration.voice_confirmation import confirm
+        return confirm(self, generation, receipt, reviewed_text,
+                       owner_authorized=owner_authorized, capture_complete=capture_complete)
+
     def advance_voice_turn(self, generation, target, *, owner_authorized=False):
         from zoeos_integration.voice_turn_lifecycle import advance
         return advance(self, generation, target, owner_authorized=owner_authorized)
