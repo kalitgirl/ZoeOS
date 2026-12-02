@@ -105,11 +105,46 @@ function registration(headData,candidates,refined=false) {
    return {opening,image:im,png:encoded,changedPixels:changed,outsideMaskChanged:external,alphaChanged,cavityPixels:cavity,minLandmarkGap:minGap,maxWarp};
  }
 
+
+ function blink(im,left,right){
+   for(const x of [left,right])if(typeof x!=="number"||!Number.isFinite(x)||x<0||x>1)throw Error("invalid_blink");
+   if(im.w!==136||im.h!==147||im.pixels.length!==136*147*4)throw Error("invalid_head");
+   const {w,h,pixels}=im,out=new Uint8Array(pixels);
+   const specs=[{cx:38,rx:24,close:left},{cx:99,rx:24,close:right}];
+   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
+   function sample(x,y,k){y=clamp(y,0,h-1);const a=Math.floor(y),b=Math.min(h-1,a+1);return lerp(pixels[(a*w+x)*4+k],pixels[(b*w+x)*4+k],y-a)}
+   for(const spec of specs){const {cx,rx,close}=spec;if(close===0)continue;
+     for(let x=cx-rx;x<=cx+rx;x++){const d=Math.abs(x-cx)/rx,weight=clamp((1-d)/.2,0,1);if(!weight)continue;
+       const curve=Math.sqrt(Math.max(0,1-((x-cx)/21)**2));
+       // Estimated contour from the actual painted head. Translate the upper
+       // five-pixel band without vertical compression; shrink the eye below it.
+       const top=82-7*curve,band=5,lower=91+5*curve,closed=83+8*curve;
+       const t=close*weight,nt=lerp(top,closed-band,t),nb=nt+band,bot=lerp(lower,closed+.8,t);
+       for(let y=71;y<101;y++){
+         let sy;
+         if(y<nt)sy=70+(y-70)*(top-70)/(nt-70);
+         else if(y<nb)sy=top+y-nt;
+         else if(y<bot&&bot>nb)sy=top+band+(y-nb)*(lower-top-band)/(bot-nb);
+         else sy=lower+(y-bot)*(101-lower)/(101-bot);
+         const i=(y*w+x)*4,edge=clamp(Math.min(y-70,101-y)/3,0,1)*weight;
+         if(pixels[i+3]!==255)continue;
+         for(let k=0;k<3;k++)out[i+k]=Math.round(lerp(pixels[i+k],sample(x,sy,k),edge));
+       }
+     }
+   }
+   return {w,h,pixels:out};
+ }
+ function blinkFrame(left,right,opening=0){
+   const im=blink(articulation(opening).image,left,right),encoded=png(im);
+   if(decode(encoded).pixels.some((v,i)=>v!==im.pixels[i]))throw Error("blink_png_roundtrip");
+   return {image:im,png:encoded};
+ }
+
  // Three enlarged original/candidate heads on a single review sheet.
  const scale=3,gap=12,sw=w*scale*3+gap*2,sh=h*scale,sheet=new Uint8Array(sw*sh*4);
  for(let i=0;i<sheet.length;i+=4){sheet[i]=39;sheet[i+1]=35;sheet[i+2]=46;sheet[i+3]=255}
  for(const [k,im] of [original,...output.map(v=>v.image)].entries()){for(let y=0;y<h*scale;y++)for(let x=0;x<w*scale;x++){const i=(Math.floor(y/scale)*w+Math.floor(x/scale))*4,j=(y*sw+k*(w*scale+gap)+x)*4,a=im.pixels[i+3]/255;for(let ch=0;ch<3;ch++)sheet[j+ch]=Math.round(im.pixels[i+ch]*a+sheet[j+ch]*(1-a))}}
- return {original,output,articulation,sheet:png({w:sw,h:sh,pixels:sheet}),underpaint:png({w,h,pixels:under})}
+ return {original,output,articulation,blink,blinkFrame,sheet:png({w:sw,h:sh,pixels:sheet}),underpaint:png({w,h,pixels:under})}
 }
 const repo = process.argv[2] || process.cwd();
 const out = process.argv[3];
@@ -121,8 +156,9 @@ const row = source.split('\n').find(l => l.startsWith('const layers='));
 const layer = JSON.parse(row.slice(13,row.lastIndexOf(']')+1))[1];
 if(layer.name !== "Head · original neutral with jaw mask" || layer.w !== 136 || layer.h !== 147) throw Error('unexpected head');
 const candidates = [{"name":"parted-variant-b","path":"zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-variant-b.png","sha":"90ad07e0d5c2ff230b7d884ed10cc7afed03559d"},{"name":"parted-teeth","path":"zoeos_ui/assets/live2d/zoe/facial-cleanup/cleaned/zoeos-facial-mouth-parted-teeth.png","sha":"3a2c57ce3a96565f5b2555f2a0387e6482b85212"}].map(v=>{const bytes=fs.readFileSync(path.join(repo,v.path));if(gitBlob(bytes)!==v.sha)throw Error('mouth source blob mismatch: '+v.name);return {...v,data:bytes.toString('base64')};});
+const blinkReview = process.argv[4] === '--blink';
 const articulate = process.argv[4] === '--articulate';
-const refined = articulate || process.argv[4] === '--refine';
+const refined = blinkReview || articulate || process.argv[4] === '--refine';
 if (process.argv[4] && !refined) throw Error('unknown option');
 const result = registration(layer.data,candidates,refined);
 fs.mkdirSync(out,{recursive:true});
@@ -133,5 +169,11 @@ if (articulate) {
   const frames = Array.from({length:21},(_,i)=>result.articulation(i/20));
   for (const [i,f] of frames.entries()) fs.writeFileSync(path.join(out,'mouth-'+String(i).padStart(2,'0')+'.png'),Buffer.from(f.png,'base64'));
   fs.writeFileSync(path.join(out,'articulation.json'),JSON.stringify(frames.map(({png,image,...row})=>row),null,2));
+}
+if(blinkReview){
+  for(let l=0;l<=4;l++)for(let r=0;r<=4;r++){
+    const frame=result.blinkFrame(l/4,r/4,.5);
+    fs.writeFileSync(path.join(out,'blink-'+l+'-'+r+'.png'),Buffer.from(frame.png,'base64'));
+  }
 }
 console.log(JSON.stringify(result.output.map(({png,image,...row})=>row),null,2));
