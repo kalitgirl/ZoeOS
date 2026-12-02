@@ -15,6 +15,12 @@ def _sync_research(runtime):
         runtime._research_asr_hook_failed = False
 
 
+def _sync_confirmation(runtime):
+    if getattr(runtime, '_voice_confirmation', None) is not None:
+        from .voice_confirmation import clear_stale
+        clear_stale(runtime)
+
+
 def begin(runtime, *, owner_authorized=False):
     if owner_authorized is not True:
         return False
@@ -24,6 +30,7 @@ def begin(runtime, *, owner_authorized=False):
         try:
             return runtime.conversation_activity.begin(owner_authorized=True)
         finally:
+            _sync_confirmation(runtime)
             _sync_research(runtime)
             if runtime.conversation_turn.state is State.IDLE:
                 runtime._chat_gate.leave_voice()
@@ -41,6 +48,7 @@ def advance(runtime, generation, target, *, owner_authorized=False):
         try:
             return runtime.conversation_activity.advance(generation, target, owner_authorized=True)
         finally:
+            _sync_confirmation(runtime)
             _sync_research(runtime)
             if runtime.conversation_turn.state is State.IDLE:
                 runtime._chat_gate.leave_voice()
@@ -53,6 +61,7 @@ def cancel(runtime, *, owner_authorized=False):
         try:
             return runtime.conversation_activity.cancel(owner_authorized=True)
         finally:
+            _sync_confirmation(runtime)
             _sync_research(runtime)
             if runtime.conversation_turn.state is State.IDLE:
                 runtime._chat_gate.leave_voice()
