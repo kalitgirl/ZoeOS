@@ -143,6 +143,61 @@
       '<script src="/web/zoe-v510-anatomical-joints.js"></'+'script>'+ 
       '<script src="/web/zoe-v510-leg-texture-extensions.js"></'+'script></body></html>');
   }
+
+  const FACE_SOURCE='/assets/zoe-registered-face.js';
+  const FACE_SHA256='37172a70c2c8b19895eea37c5553875a5cec43c92c7cd3ad91af297cca596145';
+  // RC108: copy only the five qualified canvas channels, never full metadata.
+  function validFace(v){
+    return Array.isArray(v)&&v.length===5&&
+      [0,1,2,3,4].every(i=>typeof v[i]==='number'&&Number.isFinite(v[i])&&v[i]>=(i<2?-1:0)&&v[i]<=1);
+  }
+  function faceFromBehaviour(b){
+    if(!b||b.schema_version!==1||b.preserve_eyelashes!==true||b.preserve_eye_art!==true||
+       b.identity_changed!==false||b.neck_scale!==1)return null;
+    const v=[b.attention?.gaze_x,b.attention?.gaze_y,b.eyes?.left_closure,b.eyes?.right_closure,b.speech?.opening];
+    return validFace(v)?v:null;
+  }
+  function attachRegisteredFace(html,source){
+    if(typeof source!=='string'||source.length>600000||/<\/script/i.test(source))throw Error('face_source_invalid');
+    function replaceOnce(before,after){
+      if(html.split(before).length!==2)throw Error('face_binding_anchor_mismatch');
+      html=html.replace(before,after);
+    }
+    const marker='<script>\nconst layers=';
+    replaceOnce(marker,'<script>'+source+'</'+'script>\n'+marker);
+    const imgs="const imgs=layers.map(l=>{let i=new Image();i.src=l.data;return i});";
+    replaceOnce(imgs,imgs+'\n'+validFace.toString()+`
+let registeredFace=null, registeredFaceState=null;
+function drawRegisteredHead(){
+ if(!validFace(registeredFaceState))return false;
+ try{
+  if(!registeredFace)registeredFace=globalThis.ZoeRegisteredFace.create(layers[1]);
+  const image=registeredFace.render(imgs[1],...registeredFaceState);
+  ctx.drawImage(image,layers[1].x,layers[1].y);
+  return true;
+ }catch(_){return false;}
+}
+`);
+    replaceOnce(" piece(1,0,0,0,0,0); piece(0,0,0,0,0,0);\n drawExpressionOverlay(); drawEyelidGuides();",
+      " const registeredHeadDrawn=drawRegisteredHead();if(!registeredHeadDrawn)piece(1,0,0,0,0,0); piece(0,0,0,0,0,0);\n if(!registeredHeadDrawn){drawExpressionOverlay(); drawEyelidGuides();}");
+    replaceOnce('    for (const k of jointKeys) vals[k]=msg.pose[k];',
+      '    registeredFaceState=validFace(msg.face)?msg.face.slice():null;\n    for (const k of jointKeys) vals[k]=msg.pose[k];');
+    return html;
+  }
+  async function verifyFaceSource(win){
+    const controller=new win.AbortController();
+    const timer=win.setTimeout(()=>controller.abort(),3000);
+    try{
+      const res=await win.fetch(FACE_SOURCE,{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+      if(!res.ok)throw Error('face_source_missing');
+      const bytes=await res.arrayBuffer();
+      if(bytes.byteLength>600000)throw Error('face_source_size');
+      const digest=await win.crypto.subtle.digest('SHA-256',bytes);
+      const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+      if(hex!==FACE_SHA256)throw Error('face_source_checksum');
+      return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    }finally{win.clearTimeout(timer);}
+  }
   function start(win,doc) {
     const host=doc.getElementById('zoePresence');
     const avatar=doc.getElementById('zoeAvatar');
@@ -151,9 +206,23 @@
     const token=makeToken(win);
     let ready=false,alive=true,interval=null,frame=null,watchdog=null,lastSeen=0,posted=0;
     const now=()=>win.performance.now();
+    let faceAvailable=false,faceEnabled=false,faceValue=null,faceAt=-Infinity;
+    const faceControl=Object.freeze({
+      enable(enabled){
+        if(typeof enabled!=='boolean'||!alive)return false;
+        faceEnabled=enabled;faceValue=null;faceAt=-Infinity;return true;
+      },
+      publish(behaviour){
+        if(!alive||!faceEnabled)return false;
+        faceValue=faceFromBehaviour(behaviour);faceAt=now();return faceValue!==null;
+      },
+      status:()=>({available:faceAvailable,enabled:faceEnabled})
+    });
+    win.ZoeV510RegisteredFace=faceControl;
     const stop = reason => {
       if (!alive) return;
       alive=false;
+      faceValue=null;faceEnabled=false;faceAvailable=false;
       ready=false;
       win.ZoeV510PrimaryReady=false;
       delete doc.documentElement.dataset.zoeAvatar;
@@ -225,7 +294,8 @@
       // The current sandbox receiver ignores this optional metadata.
       const footRoll=win.ZoeGaitFootRoll?.fromSnapshot(snap)??null;
       frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
-        token,pose,contacts,targets,footRoll},'*');
+        token,pose,contacts,targets,footRoll,
+        face:faceAvailable&&faceEnabled&&now()-faceAt<=1000?faceValue:null},'*');
       posted++;
     };
     const tick=()=>{
@@ -246,7 +316,15 @@
         if (!alive) return;
         const ikAlignedHTML=await repairAndVerifyIKConnectors(win,fixedHierarchy);
         if (!alive) return;
-        const stagedHTML=attachFootLockSource(ikAlignedHTML);
+        let verifiedFaceHTML=ikAlignedHTML;
+        try{
+          const faceSource=await verifyFaceSource(win);
+          if(!alive)return;
+          verifiedFaceHTML=attachRegisteredFace(ikAlignedHTML,faceSource);
+          faceAvailable=true;
+        }catch(_){faceAvailable=false;}
+        if(!alive)return;
+        const stagedHTML=attachFootLockSource(verifiedFaceHTML);
         frame=doc.createElement('iframe');
         frame.className='zoe-v510-primary-frame';
         frame.title='Zoe v5.10 primary animated character';
@@ -268,5 +346,5 @@
     win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
     return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
   }
-  return Object.freeze({start,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
+  return Object.freeze({start,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
 });
