@@ -3,7 +3,7 @@
 No model is loaded, no settings are changed, and no licence is approved.
 Budgets must come from model-specific evidence, not generic VRAM tiers.
 """
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 
 @dataclass(frozen=True)
@@ -138,14 +138,14 @@ def propose_configurations(request: Configuration, budgets: tuple[Budget, ...],
                 if getattr(request, name) != getattr(configuration, name)
             }
             alternatives.append({
-                "configuration": configuration,
+                "configuration": asdict(configuration),
                 "changes": changes,
                 "approval_required": True,
                 "resource_checks_passed": True,
             })
     return {
         "scope": "advisory_configuration_proposals",
-        "requested": request,
+        "requested": asdict(request),
         "requested_report": original,
         "status": ("requested_budget_passed" if original["status"] == "passed"
                    else "approval_required" if alternatives else original["status"]),
