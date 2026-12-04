@@ -102,7 +102,7 @@ def inspect_resources(request: Configuration, budget: Budget | None,
 
 
 def propose_configurations(request: Configuration, budgets: tuple[Budget, ...],
-                           inventory: Inventory) -> dict:
+                           inventory: Inventory, *, performance_report: dict | None = None) -> dict:
     """Return advisory alternatives, never apply a change or launch generation.
 
     Only exact budgets for the requested adapter, model revision and backend
@@ -143,7 +143,7 @@ def propose_configurations(request: Configuration, budgets: tuple[Budget, ...],
                 "approval_required": True,
                 "resource_checks_passed": True,
             })
-    return {
+    proposal = {
         "scope": "advisory_configuration_proposals",
         "requested": asdict(request),
         "requested_report": original,
@@ -154,3 +154,14 @@ def propose_configurations(request: Configuration, budgets: tuple[Budget, ...],
         "generation_ready": False,
         "state_modified": False,
     }
+
+    if performance_report is not None:
+        if (performance_report.get("scope") != "synthetic_square_matmul"
+                or performance_report.get("backend") != request.backend):
+            raise ValueError("Benchmark scope or backend mismatch")
+        rows = performance_report["results"]
+        proposal["performance_report"] = performance_report
+        original["precision_benchmark"] = rows.get(request.precision)
+        for choice in alternatives:
+            choice["precision_benchmark"] = rows.get(choice["configuration"]["precision"])
+    return proposal
