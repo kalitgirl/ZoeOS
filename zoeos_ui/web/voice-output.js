@@ -100,25 +100,29 @@
   document.addEventListener('touchend', primeAudio, true);
   document.addEventListener('keydown', primeAudio, true);
 
+  let healthSequence = 0;
   async function refreshHealth(force = false) {
     const now = Date.now();
     if (!force && now - health.checkedAt < 30000) return health;
+    const sequence = ++healthSequence;
+    const token = generation;
+    let candidate;
     try {
       const response = await fetch('/api/voice/health', { cache: 'no-store' });
       let payload = {};
       try { payload = await response.json(); } catch (_error) {}
-      health = {
-        checkedAt: now,
-        ready: response.ok && payload.ok === true,
-        payload,
-      };
+      candidate = { checkedAt: now, ready: response.ok && payload?.ok === true, payload };
     } catch (_error) {
-      health = { checkedAt: now, ready: false, payload: null };
+      candidate = { checkedAt: now, ready: false, payload: null };
     }
-    setMode(health.ready ? 'zoevoicegen' : 'browser_tts', {
-      backend: health.payload?.backend || null,
-      engine: health.payload?.engine || null,
-    });
+    if (sequence !== healthSequence || token !== generation) return health;
+    health = candidate;
+    if (!activeAudio && fallbackToken !== token) {
+      setMode(health.ready ? 'zoevoicegen' : 'browser_tts', {
+        backend: health.payload?.backend || null,
+        engine: health.payload?.engine || null,
+      });
+    }
     return health;
   }
 
@@ -157,6 +161,7 @@
       try { payload = await response.json(); } catch (_error) {}
     } catch (_error) {
       if (token !== generation) return;
+      healthSequence++;
       health.checkedAt = 0;
       health.ready = false;
       browserFallback(utterance, token);
@@ -165,6 +170,7 @@
 
     if (token !== generation) return;
     if (!response.ok || !payload.ok || !payload.audio_url) {
+      healthSequence++;
       health.checkedAt = 0;
       health.ready = false;
       browserFallback(utterance, token);
@@ -218,7 +224,8 @@
       if (token !== generation || fallbackToken === token) return;
       if (!started) {
         activeAudio = null;
-        health.checkedAt = 0;
+        healthSequence++;
+      health.checkedAt = 0;
         health.ready = false;
         browserFallback(utterance, token);
       } else {
