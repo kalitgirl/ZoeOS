@@ -157,6 +157,34 @@
     const v=[b.attention?.gaze_x,b.attention?.gaze_y,b.eyes?.left_closure,b.eyes?.right_closure,b.speech?.opening];
     return validFace(v)?v:null;
   }
+  // RC109: bounded, session-local facial sample lifetime. Never replay
+  // samples across a hidden-tab interval, re-enable or clock discontinuity.
+  function createFaceLease(now){
+    let enabled=false,value=null,at=-Infinity,disposed=false;
+    function clear(){value=null;at=-Infinity;}
+    return Object.freeze({
+      enable(next){
+        if(disposed||typeof next!=='boolean')return false;
+        if(next!==enabled){enabled=next;clear();}
+        return true;
+      },
+      publish(behaviour){
+        if(disposed||!enabled)return false;
+        const t=now(),v=faceFromBehaviour(behaviour);
+        if(!v||!Number.isFinite(t)){clear();return false;}
+        value=v;at=t;return true;
+      },
+      current(){
+        if(disposed||!enabled||!value)return null;
+        const age=now()-at;
+        if(!Number.isFinite(age)||age<0||age>1000){clear();return null;}
+        return value.slice();
+      },
+      clear,
+      dispose(){disposed=true;enabled=false;clear();},
+      enabled:()=>enabled
+    });
+  }
   function attachRegisteredFace(html,source){
     if(typeof source!=='string'||source.length>600000||/<\/script/i.test(source))throw Error('face_source_invalid');
     function replaceOnce(before,after){
@@ -206,35 +234,37 @@ function drawRegisteredHead(){
     const token=makeToken(win);
     let ready=false,alive=true,interval=null,frame=null,watchdog=null,lastSeen=0,posted=0;
     const now=()=>win.performance.now();
-    let faceAvailable=false,faceEnabled=false,faceValue=null,faceAt=-Infinity;
+    let faceAvailable=false;
+    const faceLease=createFaceLease(now);
     const faceControl=Object.freeze({
       enable(enabled){
-        if(typeof enabled!=='boolean'||!alive)return false;
-        faceEnabled=enabled;faceValue=null;faceAt=-Infinity;return true;
+        return faceLease.enable(enabled);
       },
       publish(behaviour){
-        if(!alive||!faceEnabled)return false;
-        faceValue=faceFromBehaviour(behaviour);faceAt=now();return faceValue!==null;
+        if(!alive||doc.hidden){faceLease.clear();return false;}
+        return faceLease.publish(behaviour);
       },
-      status:()=>({available:faceAvailable,enabled:faceEnabled})
+      status:()=>({available:faceAvailable,enabled:faceLease.enabled()})
     });
     win.ZoeV510RegisteredFace=faceControl;
     const stop = reason => {
       if (!alive) return;
       alive=false;
-      faceValue=null;faceEnabled=false;faceAvailable=false;
+      faceLease.dispose();faceAvailable=false;
       ready=false;
       win.ZoeV510PrimaryReady=false;
       delete doc.documentElement.dataset.zoeAvatar;
       if (avatar.dataset.rig === 'zoe-v510-primary') avatar.dataset.rig='painted-room-v0.4.2-recovery';
       win.removeEventListener('message',onMessage);
       win.removeEventListener('pagehide',onPageHide);
+      doc.removeEventListener('visibilitychange',onVisibility);
       if (interval!=null) win.clearInterval(interval);
       if (watchdog!=null) win.clearTimeout(watchdog);
       if (frame) frame.remove();
       win.ZoeV510PrimaryStatus={ready:false,recovery:true,reason:String(reason)};
     };
     const onPageHide=()=>stop('pagehide');
+    const onVisibility=()=>{if(doc.hidden)faceLease.clear();};
     const onMessage = evt => {
       if (!alive || !frame || evt.source!==frame.contentWindow) return;
       const msg=evt.data;
@@ -295,7 +325,7 @@ function drawRegisteredHead(){
       const footRoll=win.ZoeGaitFootRoll?.fromSnapshot(snap)??null;
       frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
         token,pose,contacts,targets,footRoll,
-        face:faceAvailable&&faceEnabled&&now()-faceAt<=1000?faceValue:null},'*');
+        face:faceAvailable?faceLease.current():null},'*');
       posted++;
     };
     const tick=()=>{
@@ -308,6 +338,7 @@ function drawRegisteredHead(){
     };
     win.addEventListener('message',onMessage);
     win.addEventListener('pagehide',onPageHide);
+    doc.addEventListener('visibilitychange',onVisibility);
     const initialize=async()=>{
       try {
         const verifiedHTML=await verifySource(win);
@@ -346,5 +377,5 @@ function drawRegisteredHead(){
     win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
     return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
   }
-  return Object.freeze({start,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
+  return Object.freeze({start,createFaceLease,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
 });
