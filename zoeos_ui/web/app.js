@@ -110,7 +110,10 @@ function hasFallbackPresence() {
 }
 
 function setStatus({ state, gesture, emotion, anchor, speaking, prop, metadata } = {}) {
-  if (metadata) receiveCharacterHints({metadata});
+  if (metadata) {
+    receiveCharacterHints({metadata});
+    window.ZoeV510RegisteredFace?.publish(metadata.character_behaviour);
+  }
   statusRevision += 1;
   if (state) stateLabel.textContent = state;
   if (anchor) anchorLabel.textContent = anchor;
