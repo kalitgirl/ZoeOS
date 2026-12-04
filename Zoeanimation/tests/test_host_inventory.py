@@ -40,11 +40,12 @@ class HostInventoryTests(unittest.TestCase):
         self.assertEqual(report.device_index, 2)
         self.assertIsNone(report.inventory.precisions)
 
-    def test_mps_unknown(self):
+    def test_mps_unified_memory_unknown(self):
         with tempfile.TemporaryDirectory() as directory:
-            report = inspect_local_inventory(Path(directory), backend="mps",
-                                             probe_accelerator=True)
-        self.assertIsNone(report.inventory.backend)
+            with patch("Zoeanimation.host_inventory._mps_backend", return_value="mps"):
+                report = inspect_local_inventory(Path(directory), backend="mps",
+                                                 probe_accelerator=True)
+        self.assertEqual(report.inventory.backend, "mps")
         self.assertIsNone(report.inventory.free_vram_bytes)
 
     def test_invalid_selection(self):
