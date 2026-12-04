@@ -311,6 +311,56 @@ def inspect_environment(
     return finish()
 
 
+def inspect_generation_configuration(
+    configuration,
+    budget,
+    inventory,
+    *,
+    registry_path: Path = REGISTRY,
+    profiles_path: Path = PROFILES,
+    source_root: Path | None = None,
+    version_reader: Callable[[str], str] | None = None,
+) -> dict:
+    """Combine advisory checks; never authorise generation or download weights.
+
+    Resource observations and budgets are caller supplied, not attested hardware
+    measurements. A passing result does not establish model-specific permission.
+    """
+    from .resource_budget import inspect_resources
+
+    dependency = inspect_environment(
+        configuration.adapter,
+        registry_path=registry_path,
+        profiles_path=profiles_path,
+        source_root=source_root,
+        version_reader=version_reader,
+    ).to_dict()
+    resources = inspect_resources(configuration, budget, inventory)
+    statuses = (dependency["status"], resources["status"])
+    status = next(
+        (item for item in ("blocked", "needs_setup", "needs_validation")
+         if item in statuses),
+        "passed" if all(item == "passed" for item in statuses) else "needs_validation",
+    )
+    return {
+        "schema_version": 1,
+        "scope": "dependency_and_supplied_resource_diagnostics",
+        "adapter_id": configuration.adapter,
+        "configuration": asdict(configuration),
+        "status": status,
+        "dependency": dependency,
+        "resources": resources,
+        "not_verified": [
+            "model_specific_licence_and_provenance",
+            "checkpoint_integrity_and_component_pairing",
+            "live_hardware_and_budget_evidence",
+            "workflow_execution_and_character_preservation",
+        ],
+        "generation_ready": False,
+        "state_modified": False,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Read-only ZoeOS animation dependency preflight")
     parser.add_argument("adapter", help="ltx2, diffusers or comfyui")
