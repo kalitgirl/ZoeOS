@@ -22,6 +22,8 @@
   let audioPrimed = false;
   let primeInFlight = false;
   let generation = 0;
+  let fallbackToken = -1;
+  let primeEpoch = 0;
   let mouthTrack = null;
   const mouthShapes = new Set(['REST','MBP','FV','TH','TD','KG','CH','SZ','N','R','L','A','E','I','O','U']);
   function validatedTrack(raw, token) {
@@ -60,7 +62,8 @@
   }
 
   function primeAudio() {
-    if (audioPrimed || primeInFlight) return;
+    if (audioPrimed || primeInFlight || activeAudio) return;
+    const epoch = ++primeEpoch;
     primeInFlight = true;
     zoeAudio.onplay = null;
     zoeAudio.onended = null;
@@ -78,6 +81,7 @@
       return;
     }
     attempt.then(() => {
+      if (epoch !== primeEpoch) return;
       audioPrimed = true;
       primeInFlight = false;
       zoeAudio.pause();
@@ -86,6 +90,7 @@
       detachPrimeListeners();
       dispatch('zoevoice:audio-primed');
     }).catch(() => {
+      if (epoch !== primeEpoch) return;
       primeInFlight = false;
       audioPrimed = false;
     });
@@ -117,8 +122,19 @@
     return health;
   }
 
+  function clearPlayback() {
+    primeEpoch++;
+    primeInFlight = false;
+    mouthTrack = null;
+    activeAudio = null;
+    zoeAudio.onplay = zoeAudio.onended = zoeAudio.onerror = null;
+    zoeAudio.pause();
+    try { zoeAudio.currentTime = 0; } catch (_) {}
+  }
   function browserFallback(utterance, token) {
-    if (token !== generation) return;
+    if (token !== generation || fallbackToken === token) return;
+    fallbackToken = token;
+    clearPlayback();
     setMode('browser_tts', { reason: 'zoevoicegen_not_ready' });
     originalSpeak(utterance);
   }
@@ -140,20 +156,22 @@
       });
       try { payload = await response.json(); } catch (_error) {}
     } catch (_error) {
+      if (token !== generation) return;
       health.checkedAt = 0;
       health.ready = false;
       browserFallback(utterance, token);
       return;
     }
 
-    if (!response.ok || !payload.ok || !payload.audio_url || token !== generation) {
+    if (token !== generation) return;
+    if (!response.ok || !payload.ok || !payload.audio_url) {
       health.checkedAt = 0;
       health.ready = false;
       browserFallback(utterance, token);
       return;
     }
 
-    zoeAudio.pause();
+    clearPlayback();
     zoeAudio.onplay = null;
     zoeAudio.onended = null;
     zoeAudio.onerror = null;
@@ -167,8 +185,8 @@
     let started = false;
     const finish = (kind) => {
       if (token !== generation) return;
-      if (activeAudio === zoeAudio) activeAudio = null;
-      mouthTrack = null;
+      generation += 1;
+      clearPlayback();
       if (kind === 'end') {
         if (typeof utterance.onend === 'function') utterance.onend();
         dispatch('zoevoice:end', { artifact_id: payload.artifact_id });
@@ -197,6 +215,7 @@
     };
     zoeAudio.onended = () => finish('end');
     zoeAudio.onerror = () => {
+      if (token !== generation || fallbackToken === token) return;
       if (!started) {
         activeAudio = null;
         health.checkedAt = 0;
@@ -210,6 +229,7 @@
     try {
       await zoeAudio.play();
     } catch (_error) {
+      if (token !== generation || fallbackToken === token) return;
       if (!started) {
         activeAudio = null;
         browserFallback(utterance, token);
@@ -219,12 +239,7 @@
 
   synth.cancel = () => {
     generation += 1;
-    mouthTrack = null;
-    if (activeAudio) {
-      activeAudio.pause();
-      try { activeAudio.currentTime = 0; } catch (_error) {}
-      activeAudio = null;
-    }
+    clearPlayback();
     originalCancel();
     dispatch('zoevoice:cancel');
   };
@@ -235,6 +250,8 @@
       return;
     }
     const token = ++generation;
+    clearPlayback();
+    originalCancel();
     serverSpeak(utterance, token).catch(() => browserFallback(utterance, token));
   };
 
