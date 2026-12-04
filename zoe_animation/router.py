@@ -106,9 +106,12 @@ class GeneratorRouter:
             if adapter_id in EXCLUDED_ADAPTERS:
                 continue
             spec = UPSTREAMS.get(adapter_id)
-            if spec is None or not spec.local_personal_enabled:
-                continue
-            if spec.requires_territory_confirmation and not request.territory_override_confirmed:
+            if (
+                spec is None
+                or spec.local_personal_enabled is not True
+                or spec.uk_personal_use_compatible is not True
+                or spec.requires_territory_confirmation is not False
+            ):
                 continue
             if inventory_known and adapter_id not in hardware.installed_adapters:
                 continue
@@ -122,8 +125,6 @@ class GeneratorRouter:
             if preset is not None:
                 reasons.append(f"model_preset:{preset.preset_id}")
 
-            if spec.requires_territory_confirmation:
-                reasons.append("territory_confirmed")
             if hardware.vram_gb >= min_vram and min_vram > 0:
                 score += 20
                 reasons.append("hardware_fit+20")
