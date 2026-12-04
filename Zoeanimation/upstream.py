@@ -12,11 +12,11 @@ class UpstreamSpec:
     repo_url: str
     install_mode: str
     redistribution: str
-    local_personal_enabled: bool = True
+    local_personal_enabled: bool = False
     recommended_version: str | None = None
     recommended_model_family: str | None = None
     dependency_constraints: tuple[str, ...] = ()
-    uk_personal_use_compatible: bool = True
+    uk_personal_use_compatible: bool = False
     requires_territory_confirmation: bool = False
     territory_summary: str = ""
     licence_recheck_triggers: tuple[str, ...] = ()
@@ -25,6 +25,13 @@ class UpstreamSpec:
 
 ZOEANIMATION_ROOT = Path(__file__).resolve().parent
 UPSTREAM_CONFIG_PATH = ZOEANIMATION_ROOT / "config" / "upstreams.json"
+
+
+def _policy_bool(item: dict, key: str, *, default: bool | None = None) -> bool:
+    value = item.get(key, default)
+    if type(value) is not bool:
+        raise ValueError(f"{key} must be an explicit boolean")
+    return value
 
 
 def _load_policy() -> tuple[tuple[str, ...], dict[str, UpstreamSpec], dict[str, str]]:
@@ -43,12 +50,12 @@ def _load_policy() -> tuple[tuple[str, ...], dict[str, UpstreamSpec], dict[str, 
             repo_url=str(item["repo_url"]),
             install_mode=str(item["install_mode"]),
             redistribution=str(item["redistribution"]),
-            local_personal_enabled=bool(item.get("local_personal_enabled", True)),
+            local_personal_enabled=_policy_bool(item, "local_personal_enabled"),
             recommended_version=item.get("recommended_version"),
             recommended_model_family=item.get("recommended_model_family"),
             dependency_constraints=tuple(str(value) for value in item.get("dependency_constraints", [])),
-            uk_personal_use_compatible=bool(item.get("uk_personal_use_compatible", True)),
-            requires_territory_confirmation=bool(item.get("requires_territory_confirmation", False)),
+            uk_personal_use_compatible=_policy_bool(item, "uk_personal_use_compatible"),
+            requires_territory_confirmation=_policy_bool(item, "requires_territory_confirmation", default=False),
             territory_summary=str(item.get("territory_summary", "")),
             licence_recheck_triggers=tuple(str(value) for value in item.get("licence_recheck_triggers", [])),
             notes=str(item.get("notes", "")),
