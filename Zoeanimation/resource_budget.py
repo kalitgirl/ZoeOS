@@ -16,6 +16,7 @@ class Configuration:
     height: int
     frames: int
     offload: str
+    quantization: str = "none"
 
 
 @dataclass(frozen=True)
@@ -46,7 +47,7 @@ def inspect_resources(request: Configuration, budget: Budget | None,
     blocked, unknown = [], []
     if any(not isinstance(value, str) or not value.strip() for value in
            (request.adapter, request.model_revision, request.backend,
-            request.precision, request.offload)):
+            request.precision, request.offload, request.quantization)):
         blocked.append("invalid_configuration")
     if any(type(value) is not int or value <= 0 for value in
            (request.width, request.height, request.frames)):
@@ -60,7 +61,7 @@ def inspect_resources(request: Configuration, budget: Budget | None,
                      (budget.vram_bytes, budget.ram_bytes,
                       budget.missing_weights_bytes, budget.working_bytes))
           or budget.ram_bytes == 0 or budget.working_bytes == 0
-          or (request.backend == "cuda" and budget.vram_bytes == 0)):
+          or (request.backend in {"cuda", "rocm"} and budget.vram_bytes == 0)):
         blocked.append("invalid_budget")
     else:
         for label, available, required in (
@@ -95,6 +96,61 @@ def inspect_resources(request: Configuration, budget: Budget | None,
         "resource_checks_passed": status == "passed",
         "blocked": blocked,
         "unknown": unknown,
+        "generation_ready": False,
+        "state_modified": False,
+    }
+
+
+def propose_configurations(request: Configuration, budgets: tuple[Budget, ...],
+                           inventory: Inventory) -> dict:
+    """Return advisory alternatives, never apply a change or launch generation.
+
+    Only exact budgets for the requested adapter, model revision and backend
+    are eligible. Precision, quantization, resolution, frames and offload
+    changes require approval even if they happen to preserve visual quality.
+    Input order is retained; no unmeasured quality ranking is invented.
+    """
+    by_config = {}
+    for budget in budgets:
+        if budget.configuration in by_config:
+            raise ValueError("Ambiguous duplicate resource budget")
+        by_config[budget.configuration] = budget
+
+    original = inspect_resources(request, by_config.get(request), inventory)
+    alternatives = []
+    if original["status"] != "passed" and not any(
+        reason in original["blocked"]
+        for reason in ("invalid_configuration", "invalid_dimensions_or_frames")
+    ):
+        for configuration, budget in by_config.items():
+            if configuration == request or (
+                configuration.adapter, configuration.model_revision, configuration.backend
+            ) != (request.adapter, request.model_revision, request.backend):
+                continue
+            result = inspect_resources(configuration, budget, inventory)
+            if result["status"] != "passed":
+                continue
+            fields = ("precision", "quantization", "width", "height", "frames", "offload")
+            changes = {
+                name: {"requested": getattr(request, name),
+                       "proposed": getattr(configuration, name)}
+                for name in fields
+                if getattr(request, name) != getattr(configuration, name)
+            }
+            alternatives.append({
+                "configuration": configuration,
+                "changes": changes,
+                "approval_required": True,
+                "resource_checks_passed": True,
+            })
+    return {
+        "scope": "advisory_configuration_proposals",
+        "requested": request,
+        "requested_report": original,
+        "status": ("requested_budget_passed" if original["status"] == "passed"
+                   else "approval_required" if alternatives else original["status"]),
+        "alternatives": alternatives,
+        "applied_configuration": None,
         "generation_ready": False,
         "state_modified": False,
     }
