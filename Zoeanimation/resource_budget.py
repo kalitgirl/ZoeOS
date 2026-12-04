@@ -1,0 +1,100 @@
+"""Advisory resource checks for an exact local animation configuration.
+
+No model is loaded, no settings are changed, and no licence is approved.
+Budgets must come from model-specific evidence, not generic VRAM tiers.
+"""
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Configuration:
+    adapter: str
+    model_revision: str
+    backend: str
+    precision: str
+    width: int
+    height: int
+    frames: int
+    offload: str
+
+
+@dataclass(frozen=True)
+class Budget:
+    configuration: Configuration
+    evidence: str
+    vram_bytes: int
+    ram_bytes: int
+    missing_weights_bytes: int
+    working_bytes: int
+
+
+@dataclass(frozen=True)
+class Inventory:
+    backend: str | None
+    precisions: frozenset[str] | None
+    free_vram_bytes: int | None
+    free_ram_bytes: int | None
+    free_storage_bytes: int | None
+
+
+def _byte_count(value):
+    return type(value) is int and value >= 0
+
+
+def inspect_resources(request: Configuration, budget: Budget | None,
+                      inventory: Inventory) -> dict:
+    blocked, unknown = [], []
+    if any(not isinstance(value, str) or not value.strip() for value in
+           (request.adapter, request.model_revision, request.backend,
+            request.precision, request.offload)):
+        blocked.append("invalid_configuration")
+    if any(type(value) is not int or value <= 0 for value in
+           (request.width, request.height, request.frames)):
+        blocked.append("invalid_dimensions_or_frames")
+    if budget is None:
+        unknown.append("model_specific_budget_missing")
+    elif budget.configuration != request:
+        unknown.append("budget_configuration_mismatch")
+    elif (not isinstance(budget.evidence, str) or not budget.evidence.strip()
+          or not all(_byte_count(value) for value in
+                     (budget.vram_bytes, budget.ram_bytes,
+                      budget.missing_weights_bytes, budget.working_bytes))
+          or budget.ram_bytes == 0 or budget.working_bytes == 0
+          or (request.backend == "cuda" and budget.vram_bytes == 0)):
+        blocked.append("invalid_budget")
+    else:
+        for label, available, required in (
+            ("vram", inventory.free_vram_bytes, budget.vram_bytes),
+            ("ram", inventory.free_ram_bytes, budget.ram_bytes),
+            ("storage", inventory.free_storage_bytes,
+             budget.missing_weights_bytes + budget.working_bytes),
+        ):
+            if required == 0:
+                continue
+            if available is None:
+                unknown.append(label + "_unknown")
+            elif not _byte_count(available):
+                blocked.append(label + "_invalid")
+            elif available < required:
+                blocked.append(label + "_insufficient")
+    if inventory.backend is None:
+        unknown.append("backend_unknown")
+    elif inventory.backend != request.backend:
+        blocked.append("backend_incompatible")
+    if inventory.precisions is None:
+        unknown.append("precision_unknown")
+    elif (not isinstance(inventory.precisions, frozenset)
+          or any(not isinstance(p, str) for p in inventory.precisions)):
+        blocked.append("precision_inventory_invalid")
+    elif request.precision not in inventory.precisions:
+        blocked.append("precision_unsupported")
+    status = "blocked" if blocked else "needs_validation" if unknown else "passed"
+    return {
+        "scope": "supplied_resource_budget_only",
+        "status": status,
+        "resource_checks_passed": status == "passed",
+        "blocked": blocked,
+        "unknown": unknown,
+        "generation_ready": False,
+        "state_modified": False,
+    }
