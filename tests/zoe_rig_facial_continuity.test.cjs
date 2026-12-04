@@ -77,3 +77,21 @@ test('host heartbeat allows live mouth to settle at 24, 30, 60 and 120 Hz',()=>{
     assert.ok(frames<30);
   }
 });
+
+test('direct live repeated visemes settle and recover from rest',()=>{
+  for(const hz of [24,30,60,120]){
+    const f=extract(source);f.startLiveSpeech();f.pushLiveSpeech({sequence:0,viseme:'A'});
+    let seq=0;
+    for(let i=0;i<Math.ceil(hz*.1);i++){f.step(1000/hz);f.pushLiveSpeech({sequence:++seq,viseme:'A'});}
+    assert.equal(f.mouth().jaw,.9);
+    f.pushLiveSpeech({sequence:++seq,viseme:'MBP'});f.step(25);assert.equal(f.mouth().jaw,0);
+    f.pushLiveSpeech({sequence:++seq,viseme:'A'});f.step(60);assert.equal(f.mouth().jaw,.9);
+    for(let i=0;i<32;i++)f.step(10);assert.equal(f.mouth().jaw,0);
+    f.pushLiveSpeech({sequence:++seq,viseme:'A'});f.step(60);assert.equal(f.mouth().jaw,.9);
+  }
+});
+test('short MBP cue closes for its central half without boundary jumps',()=>{
+  const f=extract(source);const clip={cues:[{start:0,end:.1,viseme:'A'},{start:.1,end:.14,viseme:'MBP'},{start:.14,end:.24,viseme:'O'}]};
+  for(const t of [.111,.12,.129])for(const k of ['jaw','upperLip','lowerLip','round'])assert.equal(f.sampleSpeech(clip,t)[k],0);
+  for(const t of [.1,.14])assert.ok(Math.abs(f.sampleSpeech(clip,t-1e-8).jaw-f.sampleSpeech(clip,t).jaw)<1e-6);
+});
