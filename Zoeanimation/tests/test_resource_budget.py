@@ -57,5 +57,38 @@ class ResourceBudgetTests(unittest.TestCase):
                 self.assertEqual(self.check(budget=replace(self.budget, **{field: value}))["status"], "blocked")
 
 
+class CombinedPreflightTests(unittest.TestCase):
+    setUp = ResourceBudgetTests.setUp
+    def test_combined_status_precedence(self):
+        from unittest.mock import patch
+        from Zoeanimation.preflight import PreflightReport, inspect_generation_configuration
+
+        for dependency_status in ("passed", "blocked", "needs_setup", "needs_validation"):
+            for resource_status, inventory in (
+                ("passed", self.inventory),
+                ("blocked", replace(self.inventory, free_ram_bytes=0)),
+                ("needs_validation", replace(self.inventory, free_ram_bytes=None)),
+            ):
+                with self.subTest(dependency=dependency_status, resources=resource_status):
+                    dependency = PreflightReport(
+                        self.request.adapter, dependency_status, (), None, None, "injected_inventory"
+                    )
+                    with patch("Zoeanimation.preflight.inspect_environment", return_value=dependency) as probe:
+                        report = inspect_generation_configuration(self.request, self.budget, inventory)
+                    probe.assert_called_once()
+                    expected = next(
+                        (s for s in ("blocked", "needs_setup", "needs_validation")
+                         if s in (dependency_status, resource_status)),
+                        "passed",
+                    )
+                    self.assertEqual(report["status"], expected)
+                    self.assertEqual(report["dependency"]["status"], dependency_status)
+                    self.assertEqual(report["resources"]["status"], resource_status)
+                    self.assertFalse(report["generation_ready"])
+                    self.assertFalse(report["state_modified"])
+                    self.assertEqual(report["configuration"]["model_revision"], self.request.model_revision)
+                    self.assertIn("model_specific_licence_and_provenance", report["not_verified"])
+
+
 if __name__ == "__main__":
     unittest.main()
