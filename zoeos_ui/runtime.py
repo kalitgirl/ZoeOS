@@ -57,6 +57,8 @@ class ZoeVisualRuntime:
         self._working_memory = WorkingMemory()
         self._personality_mode = "natural"
         self._personality_preferences = {}
+        from zoeos_integration.character_behaviour import CharacterBehaviour
+        self._character_behaviour = CharacterBehaviour()
 
     def load_character_continuity(self, project_root: str | Path) -> dict:
         """Trusted-host opt-in: replay private Chronicles into the existing avatar.
@@ -96,6 +98,44 @@ class ZoeVisualRuntime:
     def get_personality_presentation(self):
         return personality_profile.profile(self._personality_mode,
                                            preferences=self._personality_preferences)
+
+    def report_avatar_attention(self, kind, point, *, ttl=2.0, owner_authorized=False):
+        """Trusted host only; screen-space targets are session-local."""
+        if owner_authorized is not True:
+            return None
+        with self._lock:
+            self._character_behaviour.attention.report(kind, point, ttl=ttl)
+            return True
+
+    def step_avatar_behaviour(self, origin, travel, *, dt, activity="idle",
+                              expression=None, left_closure=0, right_closure=0,
+                              mouth_opening=0, speech_active=False,
+                              reduced_motion=False, owner_authorized=False):
+        """Publish opt-in parameters, not proof of renderer support."""
+        if owner_authorized is not True:
+            return None
+        from copy import deepcopy
+        with self._lock:
+            state = self._character_behaviour.step(
+                origin, travel, dt=dt, activity=activity,
+                mode=self._personality_mode, traits=self.avatar.personality_traits(),
+                expression=expression, left_closure=left_closure,
+                right_closure=right_closure, mouth_opening=mouth_opening,
+                speech_active=speech_active, reduced_motion=reduced_motion)
+            metadata = {**self.avatar.current.metadata,
+                        "character_behaviour": deepcopy(state)}
+            self.avatar._replace(metadata=metadata)
+            return state
+
+    def reset_avatar_behaviour(self, *, owner_authorized=False):
+        if owner_authorized is not True:
+            return None
+        with self._lock:
+            self._character_behaviour.reset()
+            metadata = dict(self.avatar.current.metadata)
+            metadata.pop("character_behaviour", None)
+            self.avatar._replace(metadata=metadata)
+            return True
 
     def apply_facial_expression(self, expression, *, intensity=0.5, viseme="sil", owner_authorized=False):
         """Publish renderer-neutral facial cues to the existing avatar state."""
