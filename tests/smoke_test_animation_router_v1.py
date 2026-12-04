@@ -1,4 +1,6 @@
 import json
+from dataclasses import replace
+from unittest.mock import patch
 import sys
 from pathlib import Path
 
@@ -153,7 +155,36 @@ assert set(wan_animate_2.licence_recheck_triggers) == set(FUTURE_LICENCE_RECHECK
 
 assert EXCLUDED_ADAPTERS["wav2lip"] == "excluded_until_public_license_changes_for_project_integration"
 
+# Routing must enforce UK eligibility independently and cannot grant overrides.
+from Zoeanimation.upstream import _policy_bool
+
+for key in ("local_personal_enabled", "uk_personal_use_compatible"):
+    for data in ({}, {key: "false"}, {key: 1}, {key: None}):
+        try:
+            _policy_bool(data, key)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Invalid policy flag accepted: {data!r}")
+    assert _policy_bool({key: False}, key) is False
+    assert _policy_bool({key: True}, key) is True
+
+wan_only = installed_profile(["wan22"], backend="cuda", vram_gb=24)
+for changes in (
+    {"uk_personal_use_compatible": False},
+    {"local_personal_enabled": False},
+    {"requires_territory_confirmation": True},
+):
+    with patch.dict(UPSTREAMS, {"wan22": replace(UPSTREAMS["wan22"], **changes)}):
+        for override in (False, True):
+            assert not router.candidates(
+                GenerationRequest(task="image_to_video", territory_override_confirmed=override),
+                wan_only,
+            ), f"Policy restriction bypassed: {changes!r}"
+
 print(json.dumps({
+    "strict_policy_booleans": "pass",
+    "uk_eligibility_and_no_territory_override": "pass",
     "animation_router_v1": "pass",
     "portrait_animation_comfyui_fallback": "pass",
     "liveportrait_personal_use_fallback": "pass",
