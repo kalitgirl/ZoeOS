@@ -59,6 +59,15 @@ def _cuda_memory(device_index: int) -> tuple[str | None, int | None]:
         return None, None
 
 
+def _mps_backend() -> str | None:
+    try:
+        import torch
+        mps = getattr(torch.backends, "mps", None)
+        return "mps" if mps is not None and mps.is_available() else None
+    except Exception:
+        return None
+
+
 def inspect_local_inventory(
     storage_root: Path,
     *,
@@ -98,6 +107,8 @@ def inspect_local_inventory(
     selected_index = device_index if backend in {"cuda", "rocm"} else None
     if selected_index is not None and probe_accelerator:
         observed_backend, vram = _cuda_memory(device_index)
+    elif backend == "mps" and probe_accelerator:
+        observed_backend = _mps_backend()
     elif backend != "cpu":
         notes.append("accelerator_not_probed")
     if observed_backend is None:
