@@ -47,3 +47,33 @@ test('live speech times out safely without further viseme packets',()=>{
   for(let i=0;i<120;i++)f.step(10);
   assert.equal(f.mouth(),null);
 });
+
+test('host heartbeat allows live mouth to settle at 24, 30, 60 and 120 Hz',()=>{
+  const {create}=require('../macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js');
+  for(const hz of [24,30,60,120]){
+    const f=extract(source);let t=0,frames=0;
+    const state={active:false,session:0,lastSequence:-1,voice:false};
+    const engine={status:()=>({...state}),start(){state.active=true;state.session++;return this.status()},
+      stop(){state.active=false},dispatch(e){
+        state.lastSequence=e.sequence;
+        if(e.type==='voiceStart'){state.voice=true;f.startLiveSpeech()}
+        if(e.type==='voiceFrame'){frames++;f.pushLiveSpeech(e)}
+        if(e.type==='voiceStop'){state.voice=false;f.stopLiveSpeech()}
+      }};
+    const link=create(engine,{setContext(){},focus(){}},null,null,()=>t);
+    const packet={ready:true,context:'speaking',mood:'calm',visemeSource:'timed-cues',viseme:'A'};
+    const tick=p=>{t+=1000/hz;f.step(1000/hz);link.apply(p)};
+    link.apply(packet);
+    for(let i=0;i<Math.ceil(hz*.1);i++)tick(packet);
+    assert.equal(f.mouth().jaw,.9);
+    for(let i=0;i<hz*2;i++)tick(packet);
+    assert.equal(f.mouth().jaw,.9);
+    const next={...packet,viseme:'MBP'};
+    link.apply(next);
+    for(let i=0;i<Math.ceil(hz*.1);i++)tick(next);
+    assert.equal(f.mouth().jaw,0);
+    link.apply({...packet,context:'idle'});
+    assert.equal(f.mouth(),null);
+    assert.ok(frames<30);
+  }
+});
