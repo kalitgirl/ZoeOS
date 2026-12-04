@@ -134,9 +134,10 @@
     }
     return {apply,reset};
   }
-  function create(engine, cognitive, controls = null, geometry = null) {
+  function create(engine, cognitive, controls = null, geometry = null, now = () => performance.now()) {
     let owned = null, previous = null, blocked = false, voiceOwned = false;
     let travel = null, seen = null;
+    let lastVoiceShape = null, lastVoiceAt = -Infinity;
     function releaseTravel() { if (travel) controls?.restore(travel.gait); travel = null; }
     function stop() {
       if (owned !== null && engine.status().active && engine.status().session === owned) engine.stop();
@@ -185,8 +186,16 @@
         if (voiceOwned && !engine.status().voice) voiceOwned = false;
         if (!voiceOwned && !engine.status().voice) {
           dispatch('voiceStart',{}); voiceOwned = true;
+          lastVoiceShape = null; lastVoiceAt = -Infinity;
         }
-        if (voiceOwned) dispatch('voiceFrame',{viseme:shape});
+        // Send changes immediately; identical shapes only need a heartbeat.
+        // The existing renderer settles in 55 ms and rests after 250 ms.
+        // This is a delivery throttle, not a replacement audio clock.
+        const at = now();
+        if (voiceOwned && (shape !== lastVoiceShape || at - lastVoiceAt >= 100)) {
+          dispatch('voiceFrame',{viseme:shape});
+          lastVoiceShape = shape; lastVoiceAt = at;
+        }
       } else if (voiceOwned) {
         if (engine.status().voice) dispatch('voiceStop',{});
         voiceOwned = false;
