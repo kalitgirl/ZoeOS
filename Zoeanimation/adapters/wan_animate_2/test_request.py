@@ -55,7 +55,7 @@ class RequestPlanTests(unittest.TestCase):
             prepare_request(self.request(reference_image=other))
 
     def test_frame_convention_rejected(self):
-        with self.assertRaisesRegex(ValueError, "4k+1"):
+        with self.assertRaisesRegex(ValueError, r"4k\+1"):
             prepare_request(self.request(segment_frame_length=80))
 
     def test_unknown_preset_rejected(self):
