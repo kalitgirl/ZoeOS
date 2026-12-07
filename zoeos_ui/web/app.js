@@ -97,6 +97,7 @@ function listeningCommand(clean) {
 
 function holdAttention(source, value) {
   if (window.ZoeMotionRig) window.ZoeMotionRig.setFaceViewer(value, source);
+  window.ZoeV510RegisteredFace?.setAttentionActivity(source, value);
 }
 
 function hasPaintedRig() {
