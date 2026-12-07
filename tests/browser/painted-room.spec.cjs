@@ -478,3 +478,83 @@ test('six gait modes draw during real movement and settle at their destinations'
     expect(arrived.depth).toBeCloseTo(goal.depth, 3);
   }
 });
+
+
+/* RC114: actual browser media clock and registered sprite draw path, with
+ * synthetic local WAV. Not a ZoeVoiceGen inference or hair-physics test. */
+function rc114Wav(seconds=8){
+  const rate=16000,n=seconds*rate,b=Buffer.alloc(44+n*2);
+  b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);
+  b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);
+  b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);
+  b.write('data',36);b.writeUInt32LE(n*2,40);
+  for(let i=0;i<n;i++)b.writeInt16LE(Math.round(900*Math.sin(2*Math.PI*220*i/rate)),44+2*i);
+  return b;
+}
+test('registered face uses a real local media clock while the primary rig walks',async({page},testInfo)=>{
+  const wav=rc114Wav(),requests=[];
+  await page.route('**/api/voice/health',route=>route.fulfill({json:{ok:true,backend:'synthetic_acceptance'}}));
+  await page.route('**/api/voice/tts',route=>{
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({json:{ok:true,artifact_id:'rc114_local',audio_url:'/api/voice/audio?artifact_id=rc114_local',
+      backend:'synthetic_acceptance',engine:'pcm_fixture',model:'none',
+      mouth_envelope:{version:1,kind:'rms_mouth_open',frame_ms:40,duration_ms:8000,levels:Array(200).fill(.9)}}});
+  });
+  await page.route('**/api/voice/audio?artifact_id=rc114_local',route=>route.fulfill({status:200,contentType:'audio/wav',body:wav}));
+  const toggle=page.locator('#registeredFaceToggle');
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).not.toBeChecked();
+  await page.evaluate(async()=>{await window.ZoeVoiceOutput.refreshHealth(true);});
+  const canvas=page.frameLocator('.zoe-v510-primary-frame').locator('#c');
+  // Instrument the actual drawImage call, not a separate diagnostic renderer.
+  // Keep only small hashes and joint parameters, never raw pixels or audio.
+  await canvas.evaluate(c=>{
+    const ctx=c.getContext('2d'),draw=ctx.drawImage.bind(ctx),samples=[];
+    window.__rc114Samples=samples;
+    ctx.drawImage=function(image,...args){
+      const result=draw(image,...args);
+      if(image instanceof HTMLCanvasElement&&image.width===136&&image.height===147
+          &&args[0]===282&&args[1]===72&&Array.isArray(registeredFaceState)&&samples.length<500){
+        const rgba=image.getContext('2d').getImageData(45,113,47,27).data;
+        let hash=2166136261;for(const x of rgba)hash=Math.imul(hash^x,16777619)>>>0;
+        samples.push({face:registeredFaceState.slice(),mouthHash:hash,
+          pose:['sl','el','sr','er','hl','kl','hr','kr'].map(k=>vals[k])});
+      }
+      return result;
+    };
+  });
+  await toggle.check();
+  // A user gesture initiates ordinary speechSynthesis playback through the
+  // actual voice-output.js wrapper; no simulated playing event.
+  await page.evaluate(()=>{
+    const b=document.createElement('button');b.id='rc114Play';b.textContent='Play local fixture';
+    b.onclick=()=>{window.ZoeVoiceOutput.primeAudio();speechSynthesis.speak(new SpeechSynthesisUtterance('Local test fixture'));};
+    document.getElementById('registeredFaceToggle').parentElement.after(b);
+  });
+  await page.locator('#rc114Play').click();
+  const frames=()=>canvas.evaluate(()=>window.__rc114Samples.slice());
+  await expect.poll(async()=> (await frames()).some(s=>s.face[4]>.75),{timeout:15000}).toBe(true);
+  expect(requests).toHaveLength(1);expect(requests[0].mouth_envelope).toBe(true);
+  await enterRoom(page);
+  // Observe actual pose changes while an audio-driven registered mouth
+  // is drawn. This explicitly exercises motion ownership, not chat auto-pause.
+  await page.evaluate(()=>{
+    const s=window.ZoeMotionRig.snapshot();
+    const x=s.motion.position.x<.5?.76:.24;
+    void window.ZoeMotionRig.moveToPoint({x,depth:.23},{gait:'walk',pace:1});
+    window.ZoeV510RegisteredFace.reportAttention('owner_focus',[innerWidth*.9,innerHeight*.1],6000);
+  });
+  await expect.poll(async()=>{
+    const moving=(await frames()).filter(s=>s.face[4]>.75);
+    return new Set(moving.map(s=>s.pose.join(','))).size;
+  },{timeout:6000}).toBeGreaterThan(2);
+  await expect.poll(async()=> (await frames()).some(s=>s.face[4]>.75&&s.face[2]>.5&&s.face[3]>.5),{timeout:6500}).toBe(true);
+  await page.evaluate(()=>speechSynthesis.cancel());
+  await expect.poll(async()=> (await frames()).at(-1)?.face[4]).toBe(0);
+  const samples=await frames(),open=samples.find(s=>s.face[4]>.75),closed=samples.at(-1);
+  expect(open.mouthHash).not.toBe(closed.mouthHash);
+  await capture(page,testInfo,'rc114-registered-conversation');
+  await testInfo.attach('rc114-sample-evidence',{body:JSON.stringify({fixture:'synthetic PCM',samples},null,2),contentType:'application/json'});
+  await toggle.uncheck();
+  await expect.poll(()=>canvas.evaluate(()=>registeredFaceState===null)).toBe(true);
+});
