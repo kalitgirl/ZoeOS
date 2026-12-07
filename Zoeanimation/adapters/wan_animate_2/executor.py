@@ -6,7 +6,10 @@ call execute_plan() with confirm_model_load=True after its own preflight/consent
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
+from time import perf_counter_ns
+
+from ...execution_telemetry import completed_artifact_telemetry
 
 from .request import MODEL_IDS, WanAnimate2Plan
 from .artifact_validation import validate_video_artifact
@@ -18,11 +21,14 @@ def execute_plan(
     *,
     device: str = "cuda",
     confirm_model_load: bool = False,
+    telemetry_sink: Callable[[dict], None] | None = None,
 ) -> Path:
     """Run a planned generation using only model files already present locally.
 
     No automatic download is allowed. Heavy model loading requires explicit
     confirmation. A hardware-specific smoke render remains a required validation.
+    Optional telemetry is delivered only after artifact validation succeeds;
+    a telemetry error can propagate after the output file has been written.
     """
     if not confirm_model_load:
         raise RuntimeError("model loading requires explicit confirm_model_load=True")
@@ -40,6 +46,9 @@ def execute_plan(
     target = target.resolve()
     if target.suffix.lower() not in {".mp4", ".webm"}:
         raise ValueError("output_path must end in .mp4 or .webm")
+    if telemetry_sink is not None and not callable(telemetry_sink):
+        raise ValueError("telemetry_sink must be callable")
+    started_ns = perf_counter_ns() if telemetry_sink is not None else None
     target.parent.mkdir(parents=True, exist_ok=True)
 
     # Heavy dependencies are imported only after the caller has confirmed loading.
@@ -87,4 +96,6 @@ def execute_plan(
     validate_video_artifact(
         target, width=plan.width, height=plan.height, fps=plan.fps,
     )
+    if telemetry_sink is not None:
+        telemetry_sink(completed_artifact_telemetry(target, started_ns, backend=device))
     return target
