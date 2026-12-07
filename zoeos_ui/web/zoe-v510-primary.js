@@ -185,6 +185,41 @@
       enabled:()=>enabled
     });
   }
+  // RC110: playback owns only mouth opening; never renew the eye/gaze lease.
+  function createSpeechFace(now){
+    let artifact=null,opening=0,at=-Infinity,active=false,owned=false;
+    const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,256}$/.test(id);
+    function neutral(){opening=0;at=-Infinity;active=false;}
+    function clear(){artifact=null;owned=false;neutral();}
+    function event(type,d){
+      if(type==='cancel'||type==='error'){artifact=null;owned=true;neutral();return true;}
+      if(type==='start'){
+        if(!validId(d?.artifact_id))return false;
+        artifact=d.artifact_id;owned=true;neutral();return true;
+      }
+      if(!artifact||d?.artifact_id!==artifact)return false;
+      if(type==='end'){artifact=null;neutral();return true;}
+      if(type!=='mouth')return false;
+      if(typeof d.active!=='boolean'||typeof d.opening!=='number'||!Number.isFinite(d.opening)||d.opening<0||d.opening>1){
+        neutral();return false;
+      }
+      if(!d.active){neutral();return true;}
+      const t=now();
+      if(!Number.isFinite(t)){neutral();return false;}
+      opening=d.opening;at=t;active=true;return true;
+    }
+    function compose(base){
+      if(!owned)return base;
+      if(active){const age=now()-at;if(!Number.isFinite(age)||age<0||age>250)neutral();}
+      // With no fresh behavioural pose, active speech uses neutral eyes.
+      // A stopped sample must never restore an earlier metadata mouth pose.
+      if(!base&&!active)return null;
+      const frame=base?base.slice():[0,0,0,0,0];
+      frame[4]=active?opening:0;
+      return frame;
+    }
+    return Object.freeze({event,compose,clear});
+  }
   function attachRegisteredFace(html,source){
     if(typeof source!=='string'||source.length>600000||/<\/script/i.test(source))throw Error('face_source_invalid');
     function replaceOnce(before,after){
@@ -236,9 +271,15 @@ function drawRegisteredHead(){
     const now=()=>win.performance.now();
     let faceAvailable=false;
     const faceLease=createFaceLease(now);
+    const speechFace=createSpeechFace(now);
+    const voiceEvents=['start','mouth','end','cancel','error'];
+    const onVoice=evt=>{if(alive&&!doc.hidden&&faceLease.enabled())speechFace.event(evt.type.slice('zoevoice:'.length),evt.detail);};
     const faceControl=Object.freeze({
       enable(enabled){
-        return faceLease.enable(enabled);
+        const wasEnabled=faceLease.enabled();
+        const accepted=faceLease.enable(enabled);
+        if(accepted&&wasEnabled!==enabled)speechFace.clear();
+        return accepted;
       },
       publish(behaviour){
         if(!alive||doc.hidden){faceLease.clear();return false;}
@@ -250,7 +291,7 @@ function drawRegisteredHead(){
     const stop = reason => {
       if (!alive) return;
       alive=false;
-      faceLease.dispose();faceAvailable=false;
+      faceLease.dispose();speechFace.clear();faceAvailable=false;
       ready=false;
       win.ZoeV510PrimaryReady=false;
       delete doc.documentElement.dataset.zoeAvatar;
@@ -258,13 +299,14 @@ function drawRegisteredHead(){
       win.removeEventListener('message',onMessage);
       win.removeEventListener('pagehide',onPageHide);
       doc.removeEventListener('visibilitychange',onVisibility);
+      for(const type of voiceEvents)win.removeEventListener('zoevoice:'+type,onVoice);
       if (interval!=null) win.clearInterval(interval);
       if (watchdog!=null) win.clearTimeout(watchdog);
       if (frame) frame.remove();
       win.ZoeV510PrimaryStatus={ready:false,recovery:true,reason:String(reason)};
     };
     const onPageHide=()=>stop('pagehide');
-    const onVisibility=()=>{if(doc.hidden)faceLease.clear();};
+    const onVisibility=()=>{if(doc.hidden){faceLease.clear();speechFace.clear();}};
     const onMessage = evt => {
       if (!alive || !frame || evt.source!==frame.contentWindow) return;
       const msg=evt.data;
@@ -325,7 +367,7 @@ function drawRegisteredHead(){
       const footRoll=win.ZoeGaitFootRoll?.fromSnapshot(snap)??null;
       frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
         token,pose,contacts,targets,footRoll,
-        face:faceAvailable?faceLease.current():null},'*');
+        face:faceAvailable&&faceLease.enabled()?speechFace.compose(faceLease.current()):null},'*');
       posted++;
     };
     const tick=()=>{
@@ -339,6 +381,7 @@ function drawRegisteredHead(){
     win.addEventListener('message',onMessage);
     win.addEventListener('pagehide',onPageHide);
     doc.addEventListener('visibilitychange',onVisibility);
+    for(const type of voiceEvents)win.addEventListener('zoevoice:'+type,onVoice);
     const initialize=async()=>{
       try {
         const verifiedHTML=await verifySource(win);
@@ -377,5 +420,5 @@ function drawRegisteredHead(){
     win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
     return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
   }
-  return Object.freeze({start,createFaceLease,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
+  return Object.freeze({start,createSpeechFace,createFaceLease,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
 });
