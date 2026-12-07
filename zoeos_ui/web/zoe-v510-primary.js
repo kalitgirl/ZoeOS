@@ -362,7 +362,7 @@ function drawRegisteredHead(){
         const wasEnabled=faceLease.enabled();
         const accepted=faceLease.enable(enabled);
         if(accepted&&wasEnabled!==enabled){speechFace.clear();autoBlink.clear();attention.clear();}
-        return accepted;
+        syncToggle();return accepted;
       },
       publish(behaviour){
         if(!alive||doc.hidden){faceLease.clear();return false;}
@@ -382,12 +382,22 @@ function drawRegisteredHead(){
       },
       status:()=>({available:faceAvailable,enabled:faceLease.enabled(),autoBlink:autoBlinkEnabled})
     });
+    const toggle=doc.getElementById('registeredFaceToggle');
+    function syncToggle(){
+      if(!toggle)return;
+      toggle.disabled=!alive||!ready||!faceAvailable;
+      toggle.checked=faceLease.enabled();
+    }
+    const onToggle=()=>{if(alive&&ready&&faceAvailable)faceControl.enable(toggle.checked===true);syncToggle();};
+    toggle?.addEventListener('change',onToggle);
+    syncToggle();
     win.ZoeV510RegisteredFace=faceControl;
     const stop = reason => {
       if (!alive) return;
       alive=false;
       faceLease.dispose();speechFace.clear();autoBlink.clear();attention.clear();activitySources.clear();faceAvailable=false;
       ready=false;
+      syncToggle();toggle?.removeEventListener('change',onToggle);
       win.ZoeV510PrimaryReady=false;
       delete doc.documentElement.dataset.zoeAvatar;
       if (avatar.dataset.rig === 'zoe-v510-primary') avatar.dataset.rig='painted-room-v0.4.2-recovery';
@@ -413,6 +423,7 @@ function drawRegisteredHead(){
       const snap=win.ZoeMotionRig?.snapshot?.();
       if (!snap || !snap.ready) return;
       ready=true;
+      syncToggle();
       lastSeen=now();
       win.ZoeV510PrimaryReady=true;
       doc.documentElement.dataset.zoeAvatar='v510';
