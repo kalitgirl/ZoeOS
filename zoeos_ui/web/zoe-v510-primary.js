@@ -255,6 +255,45 @@
     }
     return Object.freeze({compose,clear});
   }
+  // RC112: browser adapter of visual_attention.py and gaze_tracking.py.
+  // Screen-space targets stay in this session; no camera or network.
+  const ATTENTION_PRIORITY=Object.freeze({pointer:10,conversation_text:20,task:30,interaction:40,owner_focus:50});
+  function createVisualAttention(now){
+    const targets=new Map();let last=null,gaze=[0,0],engaged=false;
+    const point=p=>Array.isArray(p)&&p.length===2&&[0,1].every(i=>typeof p[i]==='number'&&Number.isFinite(p[i])&&Math.abs(p[i])<=100000);
+    function clear(){targets.clear();last=null;gaze=[0,0];engaged=false;}
+    function report(kind,p,ttl=2000){
+      const t=now();
+      if(!Object.hasOwn(ATTENTION_PRIORITY,kind)||!point(p)||!Number.isFinite(ttl)||ttl<=0||ttl>15000||!Number.isFinite(t))return false;
+      targets.set(kind,{point:p.slice(),expiry:t+ttl});return true;
+    }
+    function release(kind){targets.delete(kind);}
+    function compose(base,origin,travel,activity='idle',reduced=false){
+      const t=now();
+      if(!Number.isFinite(t)||!point(origin)||!point(travel)||Math.min(...travel)<=0){clear();return base;}
+      if(last!==null&&(t<last||t-last>500))clear();
+      const dt=last===null?0:Math.min(1,(t-last)/1000);last=t;
+      for(const [k,v] of targets)if(v.expiry<=t)targets.delete(k);
+      if(reduced||!['idle','listening','thinking','speaking','working'].includes(activity)){
+        clear();if(!base)return null;const f=base.slice();f[0]=f[1]=0;return f;
+      }
+      const kind=[...targets.keys()].filter(k=>activity==='idle'||k!=='pointer').sort((a,b)=>ATTENTION_PRIORITY[b]-ATTENTION_PRIORITY[a])[0];
+      if(!kind&&!engaged)return base;
+      if(!engaged){gaze=base?base.slice(0,2):[0,0];engaged=true;}
+      let goal=base?base.slice(0,2):[0,0];
+      if(kind){
+        const p=targets.get(kind).point;
+        const x=(p[0]-origin[0])/travel[0],y=(p[1]-origin[1])/travel[1],norm=Math.max(1,Math.hypot(x,y));
+        if(!Number.isFinite(norm)){clear();return base;}
+        goal=[x/norm,y/norm];
+      }
+      const alpha=1-Math.exp(-dt/.12);
+      gaze=gaze.map((v,i)=>v+alpha*(goal[i]-v));
+      if(!kind&&Math.hypot(gaze[0]-goal[0],gaze[1]-goal[1])<.01){engaged=false;return base;}
+      const f=base?base.slice():[0,0,0,0,0];f[0]=gaze[0];f[1]=gaze[1];return f;
+    }
+    return Object.freeze({report,release,compose,clear});
+  }
   function attachRegisteredFace(html,source){
     if(typeof source!=='string'||source.length>600000||/<\/script/i.test(source))throw Error('face_source_invalid');
     function replaceOnce(before,after){
@@ -308,6 +347,12 @@ function drawRegisteredHead(){
     const faceLease=createFaceLease(now);
     const speechFace=createSpeechFace(now);
     const autoBlink=createAutoBlink(now);
+    const attention=createVisualAttention(now);
+    const activitySources=new Set();
+    const attentionSources=['speech','speech-replacement','chat-request','input','drag','microphone'];
+    const activity=()=>activitySources.has('speech')||activitySources.has('speech-replacement')?'speaking':activitySources.has('chat-request')?'thinking':activitySources.has('microphone')||activitySources.has('input')?'listening':activitySources.has('drag')?'working':'idle';
+    const onPointer=evt=>{if(alive&&!doc.hidden&&faceLease.enabled()&&evt.isTrusted===true&&evt.pointerType==='mouse')attention.report('pointer',[evt.clientX,evt.clientY]);};
+    const onPointerOut=evt=>{if(evt.relatedTarget==null)attention.release('pointer');};
     let autoBlinkEnabled=true;
     const reducedMotion=()=>win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
     const voiceEvents=['start','mouth','end','cancel','error'];
@@ -316,13 +361,20 @@ function drawRegisteredHead(){
       enable(enabled){
         const wasEnabled=faceLease.enabled();
         const accepted=faceLease.enable(enabled);
-        if(accepted&&wasEnabled!==enabled){speechFace.clear();autoBlink.clear();}
+        if(accepted&&wasEnabled!==enabled){speechFace.clear();autoBlink.clear();attention.clear();}
         return accepted;
       },
       publish(behaviour){
         if(!alive||doc.hidden){faceLease.clear();return false;}
         return faceLease.publish(behaviour);
       },
+      setAttentionActivity(source,on){
+        if(!alive||!attentionSources.includes(source)||typeof on!=='boolean')return false;
+        if(on)activitySources.add(source);else activitySources.delete(source);
+        return true;
+      },
+      reportAttention(kind,point,ttl){return alive&&!doc.hidden&&faceLease.enabled()&&attention.report(kind,point,ttl);},
+      releaseAttention(kind){attention.release(kind);},
       setAutoBlink(enabled){
         if(!alive||typeof enabled!=='boolean')return false;
         if(autoBlinkEnabled!==enabled){autoBlinkEnabled=enabled;autoBlink.clear();}
@@ -334,7 +386,7 @@ function drawRegisteredHead(){
     const stop = reason => {
       if (!alive) return;
       alive=false;
-      faceLease.dispose();speechFace.clear();autoBlink.clear();faceAvailable=false;
+      faceLease.dispose();speechFace.clear();autoBlink.clear();attention.clear();activitySources.clear();faceAvailable=false;
       ready=false;
       win.ZoeV510PrimaryReady=false;
       delete doc.documentElement.dataset.zoeAvatar;
@@ -342,6 +394,8 @@ function drawRegisteredHead(){
       win.removeEventListener('message',onMessage);
       win.removeEventListener('pagehide',onPageHide);
       doc.removeEventListener('visibilitychange',onVisibility);
+      doc.removeEventListener('pointermove',onPointer);
+      doc.removeEventListener('pointerout',onPointerOut);
       for(const type of voiceEvents)win.removeEventListener('zoevoice:'+type,onVoice);
       if (interval!=null) win.clearInterval(interval);
       if (watchdog!=null) win.clearTimeout(watchdog);
@@ -349,7 +403,7 @@ function drawRegisteredHead(){
       win.ZoeV510PrimaryStatus={ready:false,recovery:true,reason:String(reason)};
     };
     const onPageHide=()=>stop('pagehide');
-    const onVisibility=()=>{if(doc.hidden){faceLease.clear();speechFace.clear();autoBlink.clear();}};
+    const onVisibility=()=>{if(doc.hidden){faceLease.clear();speechFace.clear();autoBlink.clear();attention.clear();}};
     const onMessage = evt => {
       if (!alive || !frame || evt.source!==frame.contentWindow) return;
       const msg=evt.data;
@@ -408,9 +462,23 @@ function drawRegisteredHead(){
       // Forward bounded gait roll for future calibrated ankle retargeting.
       // The current sandbox receiver ignores this optional metadata.
       const footRoll=win.ZoeGaitFootRoll?.fromSnapshot(snap)??null;
+      let face=null;
+      if(faceAvailable&&faceLease.enabled()){
+        const act=activity(), reduced=reducedMotion();
+        let base=speechFace.compose(faceLease.current());
+        if(frameRect){
+          // Original source eye centre is (350,166) on the 700x1000 canvas.
+          const target=act==='speaking'?doc.getElementById('speechBubble'):(act==='listening'||act==='thinking')?doc.getElementById('chatInput'):null;
+          const rect=target?.getBoundingClientRect();
+          if(rect&&rect.width>0&&rect.height>0&&!reduced)attention.report('conversation_text',[rect.left+rect.width/2,rect.top+rect.height/2],200);
+          else attention.release('conversation_text');
+          base=attention.compose(base,[frameRect.left+350*frameRect.scale,frameRect.top+166*frameRect.scale],[Math.max(80,win.innerWidth*.35),Math.max(80,win.innerHeight*.35)],act,reduced);
+        }
+        face=autoBlink.compose(base,autoBlinkEnabled&&!reduced);
+      }
       frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
         token,pose,contacts,targets,footRoll,
-        face:faceAvailable&&faceLease.enabled()?autoBlink.compose(speechFace.compose(faceLease.current()),autoBlinkEnabled&&!reducedMotion()):null},'*');
+        face},'*');
       posted++;
     };
     const tick=()=>{
@@ -424,6 +492,8 @@ function drawRegisteredHead(){
     win.addEventListener('message',onMessage);
     win.addEventListener('pagehide',onPageHide);
     doc.addEventListener('visibilitychange',onVisibility);
+    doc.addEventListener('pointermove',onPointer,{passive:true});
+    doc.addEventListener('pointerout',onPointerOut,{passive:true});
     for(const type of voiceEvents)win.addEventListener('zoevoice:'+type,onVoice);
     const initialize=async()=>{
       try {
@@ -463,5 +533,5 @@ function drawRegisteredHead(){
     win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
     return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
   }
-  return Object.freeze({start,createAutoBlink,blinkAt,createSpeechFace,createFaceLease,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
+  return Object.freeze({start,createVisualAttention,createAutoBlink,blinkAt,createSpeechFace,createFaceLease,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
 });
