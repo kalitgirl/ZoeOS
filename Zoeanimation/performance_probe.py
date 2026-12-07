@@ -14,6 +14,11 @@ from time import perf_counter_ns
 
 from .precision_probe import PRECISIONS
 
+MAX_SIZE = 1024
+MAX_WARMUP = 20
+MAX_ITERATIONS = 100
+MAX_WORK = 3 * 1024**3 * 30
+
 
 def _p95(samples):
     ordered = sorted(samples)
@@ -70,12 +75,19 @@ def benchmark(backend="cpu", *, device_index=0, size=256, warmup=5, iterations=2
                                  ("warmup", warmup, 0), ("iterations", iterations, 1)):
         if type(value) is not int or value < minimum:
             raise ValueError(f"Invalid {name}")
-    diagnostics = {"machine": platform.machine(), "os": platform.platform()}
+    if size > MAX_SIZE or warmup > MAX_WARMUP or iterations > MAX_ITERATIONS:
+        raise ValueError("Benchmark exceeds diagnostic limits")
+    if 3 * size**3 * (warmup + iterations) > MAX_WORK:
+        raise ValueError("Benchmark exceeds combined work limit")
+    diagnostics = {"machine": platform.machine(), "os": platform.platform(),
+                   "system_ram_peak_measured": False,
+                   "model_inference_measured": False}
     report = {
         "scope": "synthetic_square_matmul", "backend": backend,
         "device_index": device_index if backend in ("cuda", "rocm") else None,
         "size": size, "warmup": warmup, "iterations": iterations, "seed": 67,
         "reference": "cpu_fp32", "diagnostics": diagnostics,
+        "generation_ready": False, "state_modified": False,
         "results": {p: {"status": "not_tested"} for p in PRECISIONS},
     }
     try:
@@ -102,7 +114,7 @@ def benchmark(backend="cpu", *, device_index=0, size=256, warmup=5, iterations=2
             device = torch.device("cpu")
             diagnostics.update(threads=torch.get_num_threads(), memory_method="no_gpu")
         generator = torch.Generator(device="cpu").manual_seed(67)
-        with torch.inference_mode(), torch.autocast("cpu", enabled=False):
+        with torch.inference_mode(), torch.autocast("cpu", enabled=False), torch.autocast(device.type, enabled=False):
             inputs = [torch.randn(size, size, generator=generator, dtype=torch.float32,
                                   device="cpu") for _ in range(2)]
             reference = torch.mm(*inputs)
