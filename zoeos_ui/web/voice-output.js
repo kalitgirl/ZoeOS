@@ -232,7 +232,16 @@
     active = job;
     serverSpeak(job).catch(() => browserFallback(job,'server_request_failed'));
   }
-  synth.speak = utterance => speak(utterance);
+  // RC113: ordinary conversation requests envelopes only for the opted-in,
+  // available registered face. Native browser fallback remains unchanged.
+  synth.speak = utterance => {
+    let requestMouth=false;
+    try {
+      const status=window.ZoeV510RegisteredFace?.status();
+      requestMouth=status?.available===true&&status?.enabled===true;
+    } catch (_) {}
+    return speak(utterance,false,requestMouth);
+  };
 
   window.ZoeVoiceOutput = {available:true,mode:'checking',serverReady:false,
     audioPrimed:()=>audioPrimed,primeAudio,refreshHealth,cancel:()=>synth.cancel(),
