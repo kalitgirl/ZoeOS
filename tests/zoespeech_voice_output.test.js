@@ -165,3 +165,33 @@ test('ended or invalid playback clock immediately resets mouth',async()=>{
   f.audio.currentTime=.06;f.audio.onplaying();f.audio.currentTime=.12;f.fire(33);
   assert.equal(f.mouths.at(-1).active,false);f.audio.onended();assert.equal(f.timers.size,0);
 });
+
+test('ordinary conversation requests mouth envelopes only when registered face is available and enabled',async()=>{
+  for(const status of [{available:true,enabled:true},{available:false,enabled:true},{available:true,enabled:false},{available:1,enabled:true},null]){
+    const f=fixture(envelope);await f.flush();
+    f.window.ZoeV510RegisteredFace={status:()=>status};
+    const {u,calls}=f.utterance();f.synth.speak(u);await f.flush();
+    const expected=status?.available===true&&status?.enabled===true;
+    assert.equal(f.bodies[0].mouth_envelope,expected?true:undefined);
+    const audio=f.audios.at(-1);audio.currentTime=.06;audio.onplaying();
+    assert.equal(f.mouths.length,expected?1:0);
+    if(expected)assert.equal(f.mouths.at(-1).opening,1);
+    audio.onended();assert.deepEqual(calls,{start:1,end:1,error:0});
+  }
+});
+test('opted-in conversational voice retains browser fallback and emits no fake mouth cues',async()=>{
+  const f=fixture(envelope);await f.flush();f.failAudio();
+  f.window.ZoeV510RegisteredFace={status:()=>({available:true,enabled:true})};
+  const {u,calls}=f.utterance();f.synth.speak(u);await f.flush();
+  assert.equal(f.bodies[0].mouth_envelope,true);assert.equal(f.native.length,1);
+  u.onstart();u.onend();assert.deepEqual(calls,{start:1,end:1,error:0});
+  assert.equal(f.mouths.length,0);
+});
+test('unavailable face status cannot break an ordinary reply',async()=>{
+  const f=fixture(envelope);await f.flush();
+  f.window.ZoeV510RegisteredFace={status(){throw Error('unavailable')}};
+  const {u,calls}=f.utterance();f.synth.speak(u);await f.flush();
+  assert.equal(f.bodies[0].mouth_envelope,undefined);
+  const audio=f.audios.at(-1);audio.onplaying();audio.onended();
+  assert.deepEqual(calls,{start:1,end:1,error:0});
+});
