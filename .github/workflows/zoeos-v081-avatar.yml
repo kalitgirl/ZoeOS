@@ -134,6 +134,7 @@ jobs:
           node --test tests/chat_attachments.test.js
           node --test tests/zoespeech_live_deadline.test.js tests/zoespeech_voice_output.test.js tests/zoespeech_avatar_events.test.js
           node --test tests/live2d_facial_parameters.test.js
+          node --test tests/zoe_v510_registered_face.test.js tests/zoe_v510_face_lease.test.js tests/zoe_v510_speech_face.test.js tests/zoe_v510_auto_blink.test.js tests/zoe_v510_visual_attention.test.js
           node --test tests/animation_setup.test.js
 
       - name: Check painted avatar integration
