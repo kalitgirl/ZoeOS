@@ -220,6 +220,41 @@
     }
     return Object.freeze({event,compose,clear});
   }
+  // RC111: reuse the RC100 review's exact closure curve. The existing
+  // primary pose tick is the only scheduler; no separate audio or RAF loop.
+  function blinkAt(elapsed){
+ if(typeof elapsed!=="number"||!Number.isFinite(elapsed))throw Error("invalid_blink_time");
+ const ease=x=>x*x*(3-2*x);
+ if(elapsed<=0||elapsed>=275)return 0;
+ if(elapsed<100)return ease(elapsed/100);
+ if(elapsed<=135)return 1;
+ return 1-ease((elapsed-135)/140);
+}
+  function createAutoBlink(now,random=Math.random){
+    let due=null,started=null,last=null;
+    function clear(){due=started=last=null;}
+    function delay(){const n=random();return Math.round(2500+3000*(Number.isFinite(n)?Math.max(0,Math.min(1,n)):.5));}
+    function compose(base,allowed){
+      if(!allowed){clear();return base;}
+      const t=now();
+      if(!Number.isFinite(t)){clear();return base;}
+      if(last!==null&&(t<last||t-last>500))clear();
+      last=t;
+      // An externally supplied wink/closure owns the eyes, not this clock.
+      if(base&&(base[2]!==0||base[3]!==0)){due=started=null;return base;}
+      if(due===null&&started===null)due=t+delay();
+      if(started===null&&t>=due){started=t;due=null;}
+      if(started===null)return base;
+      const elapsed=t-started;
+      if(elapsed>=275){started=null;due=t+delay();return base;}
+      const amount=blinkAt(elapsed);
+      if(amount===0)return base;
+      const frame=base?base.slice():[0,0,0,0,0];
+      frame[2]=amount;frame[3]=amount;
+      return frame;
+    }
+    return Object.freeze({compose,clear});
+  }
   function attachRegisteredFace(html,source){
     if(typeof source!=='string'||source.length>600000||/<\/script/i.test(source))throw Error('face_source_invalid');
     function replaceOnce(before,after){
@@ -272,26 +307,34 @@ function drawRegisteredHead(){
     let faceAvailable=false;
     const faceLease=createFaceLease(now);
     const speechFace=createSpeechFace(now);
+    const autoBlink=createAutoBlink(now);
+    let autoBlinkEnabled=true;
+    const reducedMotion=()=>win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
     const voiceEvents=['start','mouth','end','cancel','error'];
     const onVoice=evt=>{if(alive&&!doc.hidden&&faceLease.enabled())speechFace.event(evt.type.slice('zoevoice:'.length),evt.detail);};
     const faceControl=Object.freeze({
       enable(enabled){
         const wasEnabled=faceLease.enabled();
         const accepted=faceLease.enable(enabled);
-        if(accepted&&wasEnabled!==enabled)speechFace.clear();
+        if(accepted&&wasEnabled!==enabled){speechFace.clear();autoBlink.clear();}
         return accepted;
       },
       publish(behaviour){
         if(!alive||doc.hidden){faceLease.clear();return false;}
         return faceLease.publish(behaviour);
       },
-      status:()=>({available:faceAvailable,enabled:faceLease.enabled()})
+      setAutoBlink(enabled){
+        if(!alive||typeof enabled!=='boolean')return false;
+        if(autoBlinkEnabled!==enabled){autoBlinkEnabled=enabled;autoBlink.clear();}
+        return true;
+      },
+      status:()=>({available:faceAvailable,enabled:faceLease.enabled(),autoBlink:autoBlinkEnabled})
     });
     win.ZoeV510RegisteredFace=faceControl;
     const stop = reason => {
       if (!alive) return;
       alive=false;
-      faceLease.dispose();speechFace.clear();faceAvailable=false;
+      faceLease.dispose();speechFace.clear();autoBlink.clear();faceAvailable=false;
       ready=false;
       win.ZoeV510PrimaryReady=false;
       delete doc.documentElement.dataset.zoeAvatar;
@@ -306,7 +349,7 @@ function drawRegisteredHead(){
       win.ZoeV510PrimaryStatus={ready:false,recovery:true,reason:String(reason)};
     };
     const onPageHide=()=>stop('pagehide');
-    const onVisibility=()=>{if(doc.hidden){faceLease.clear();speechFace.clear();}};
+    const onVisibility=()=>{if(doc.hidden){faceLease.clear();speechFace.clear();autoBlink.clear();}};
     const onMessage = evt => {
       if (!alive || !frame || evt.source!==frame.contentWindow) return;
       const msg=evt.data;
@@ -367,7 +410,7 @@ function drawRegisteredHead(){
       const footRoll=win.ZoeGaitFootRoll?.fromSnapshot(snap)??null;
       frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
         token,pose,contacts,targets,footRoll,
-        face:faceAvailable&&faceLease.enabled()?speechFace.compose(faceLease.current()):null},'*');
+        face:faceAvailable&&faceLease.enabled()?autoBlink.compose(speechFace.compose(faceLease.current()),autoBlinkEnabled&&!reducedMotion()):null},'*');
       posted++;
     };
     const tick=()=>{
@@ -420,5 +463,5 @@ function drawRegisteredHead(){
     win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
     return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
   }
-  return Object.freeze({start,createSpeechFace,createFaceLease,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
+  return Object.freeze({start,createAutoBlink,blinkAt,createSpeechFace,createFaceLease,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
 });
