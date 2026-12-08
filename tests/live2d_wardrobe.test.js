@@ -1277,3 +1277,33 @@ test('stable contact feedback keeps frictionless materials and coverage failure 
  const j=stableFrictionFixture(3);j.frames[1].masks={Left:new Uint8Array(j.width*j.height),Right:new Uint8Array(j.width*j.height)};
  const r=replayMultiGarmentAuthoringPipeline(j);assert.equal(r.passed,false);assert.equal(r.failure.stage,'coverage');
 });
+
+test('continuous interaction sweep certifies 59 linear intervals in accepted motion',()=>{
+ const i=layeredInteractionFixture(60);i.interactionSweep={maxDepth:8};const q=replayMultiGarmentAuthoringPipeline(i);
+ assert.equal(q.passed,true);assert.equal(q.productionReady,false);assert.equal(q.frames.length,60);
+ assert.equal(q.frames.reduce((n,f)=>n+(f.interactionSweep?.intervals??0),0),944);
+ assert.ok(q.frames.slice(1).every(f=>f.interactionSweep.model==='linear-endpoint-conservative'));
+});
+test('continuous sweep rejects tunnelling missed by endpoint checks',()=>{
+ const i=layeredInteractionFixture(2,0,false);i.frames[1].snapshot.transforms.Spine.e=-8;
+ for(const f of i.frames){const r=f.targets[0].required;r.fill(0);for(let y=4;y<12;y++)for(let x=4;x<8;x++)r[y*i.width+x]=255;}
+ assert.equal(replayMultiGarmentAuthoringPipeline(i).passed,true);
+ i.interactionSweep={maxDepth:8};const q=replayMultiGarmentAuthoringPipeline(i);
+ assert.equal(q.passed,false);assert.equal(q.frames.length,1);assert.equal(q.failure.error,'garment_interaction_sweep_collision');
+});
+test('continuous sweep rejects unresolved depth proof rather than assuming clearance',()=>{
+ const i=layeredInteractionFixture(2,3);i.interactionSweep={maxDepth:0};
+ for(const f of i.frames)f.vertexDepthOffsets={Left:Array(6).fill(0),Right:[0,-2,-2,0,-2,0]};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.error,'garment_interaction_sweep_unverified');
+});
+test('continuous sweep validates policy and requires interaction geometry',()=>{
+ for(const maxDepth of [-1,13,1.5]){const i=layeredInteractionFixture(1);i.interactionSweep={maxDepth};assert.throws(()=>replayMultiGarmentAuthoringPipeline(i),/garment_interaction_sweep_policy/);}
+ const i=layeredInteractionFixture(1);delete i.interactions;i.interactionSweep={maxDepth:8};
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(i),/garment_interaction_sweep_policy/);
+});
+test('continuous sweep keeps endpoint and coverage gates intact',()=>{
+ const i=layeredInteractionFixture(2,3);i.interactionSweep={maxDepth:8};i.frames[1].masks={Left:new Uint8Array(i.width*i.height),Right:new Uint8Array(i.width*i.height)};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.stage,'coverage');
+ const j=layeredInteractionFixture(2,0);j.interactionSweep={maxDepth:8};
+ const r=replayMultiGarmentAuthoringPipeline(j);assert.equal(r.passed,false);assert.equal(r.failure.stage,'interaction');
+});
