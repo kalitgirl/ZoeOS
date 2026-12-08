@@ -80,5 +80,40 @@
    one('    for (const k of jointKeys) vals[k]=msg.pose[k];','    registeredExpressionState=validFace(msg.face)&&globalThis.ZoeExpressionCandidate.valid(msg.expression)?msg.expression.slice():[0,0,0,0];\n    registeredBrows=validFace(msg.face)&&globalThis.ZoeExpressionCandidate.validBrows(msg.brows)?msg.brows.slice():[0,0];\n    for (const k of jointKeys) vals[k]=msg.pose[k];');
    return h.slice(0,idx)+'<script>'+source+'</'+'script>\n'+body;
  }
- return Object.freeze({valid,warp,validBrows,warpBrows,emotionalPreset,createMood,create,attach});
+ // RC123: animation-only mapping of existing app activity and affect signals.
+ function createConversationMood(now){
+   const mood=createMood(now);
+   const mapping=Object.freeze({calm:'neutral',curious:'curious',playful:'happy',excited:'happy',concerned:'concerned',tired:'neutral'});
+   let affect=null,expires=-Infinity,last=null;
+   function clear(){affect=null;expires=-Infinity;last=null;mood.reset();}
+   function report(value){const t=now();if(!Object.hasOwn(mapping,value)||!Number.isFinite(t)){affect=null;expires=-Infinity;return false;}affect=mapping[value];expires=t+5000;return true;}
+   function step(activity,enabled){
+     const t=now();
+     if(!enabled||!Number.isFinite(t)){clear();return {expression:[0,0,0,0],brows:[0,0]};}
+     if(last!==null&&(t<last||t-last>500))clear();
+     last=t;
+     if(t>=expires){affect=null;expires=-Infinity;}
+     const base={idle:'neutral',listening:'curious',thinking:'focused',working:'focused',speaking:'neutral'};
+     const name=affect??(Object.hasOwn(base,activity)?base[activity]:'neutral');
+     return mood.step(name,activity==='speaking'?.35:.55,true);
+   }
+   return Object.freeze({report,step,clear});
+ }
+ function attachLive(h){
+   const marker='<script>\nconst layers=',idx=h.indexOf(marker);
+   if(idx<0||h.split(marker).length!==2)throw Error('rc123_main_missing');
+   let body=h.slice(idx);
+   function one(a,b){if(body.split(a).length!==2)throw Error('rc123_anchor '+a);body=body.replace(a,b);}
+   one('let registeredFace=null, registeredFaceState=null;',
+       'let registeredFace=null, registeredFaceState=null, liveExpression=null, liveExpressionState=[0,0,0,0],liveBrows=[0,0];');
+   one('const image=registeredFace.render(imgs[1],...registeredFaceState);',
+       'let image=registeredFace.render(imgs[1],...registeredFaceState);\n  if(globalThis.ZoeExpressionCandidate&&(liveExpressionState.some(x=>x!==0)||liveBrows.some(x=>x!==0))){try{if(!liveExpression)liveExpression=globalThis.ZoeExpressionCandidate.create();image=liveExpression.render(image,liveExpressionState,registeredFaceState[4],liveBrows);}catch(_){liveExpression=null;}}');
+   one('    for (const k of jointKeys) vals[k]=msg.pose[k];',
+       '    const ex=globalThis.ZoeExpressionCandidate;\n    liveExpressionState=validFace(msg.face)&&ex?.valid(msg.expression)?msg.expression.slice():[0,0,0,0];\n    liveBrows=validFace(msg.face)&&ex?.validBrows(msg.brows)?msg.brows.slice():[0,0];\n    for (const k of jointKeys) vals[k]=msg.pose[k];');
+   const ready="type:'ready',token";
+   if(body.split(ready).length!==3)throw Error('rc123_ready_anchor');
+   body=body.replaceAll(ready,ready+",expressionReady:typeof globalThis.ZoeExpressionCandidate?.create==='function'");
+   return h.slice(0,idx)+'<script src="/web/zoe-expression-candidate.js"></'+'script>\n'+body;
+ }
+ return Object.freeze({valid,warp,validBrows,warpBrows,emotionalPreset,createMood,createConversationMood,create,attach,attachLive});
 });
