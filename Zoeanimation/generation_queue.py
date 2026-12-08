@@ -1,4 +1,4 @@
-"""Persistent advisory queue; no dispatch, automatic retry or resource reservation."""
+"""Persistent queue with advisory scheduling and a cooperative exclusive claim."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import secrets
 
 from .job_journal import _job_path, inspect_job
 from .resource_budget import Configuration, inspect_resources
@@ -24,6 +25,9 @@ class GenerationQueue:
                 configuration TEXT NOT NULL, priority INTEGER NOT NULL,
                 retry_of TEXT UNIQUE REFERENCES jobs(job_id))""")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS initial_output ON jobs(output) WHERE retry_of IS NULL")
+            db.execute("""CREATE TABLE IF NOT EXISTS generation_claim (
+                slot INTEGER PRIMARY KEY CHECK(slot=1), job_id TEXT UNIQUE NOT NULL REFERENCES jobs(job_id),
+                token TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN (\'claimed\',\'dispatching\')))""")
 
     def _connect(self):
         if self.database.is_symlink():
@@ -80,13 +84,17 @@ class GenerationQueue:
 
     def review_schedule(self, budgets, inventory):
         """Rank waiting jobs, checking exact budgets against supplied inventory."""
+        with closing(self._connect()) as db:
+            return self._review_schedule(db, budgets, inventory)
+
+    def _review_schedule(self, db, budgets, inventory):
         by_config = {}
         for budget in budgets:
             if budget.configuration in by_config:
                 raise ValueError("Duplicate budget configuration")
             by_config[budget.configuration] = budget
-        with closing(self._connect()) as db:
-            rows = db.execute("SELECT * FROM jobs ORDER BY priority DESC, seq ASC").fetchall()
+        rows = db.execute("SELECT * FROM jobs ORDER BY priority DESC, seq ASC").fetchall()
+        claim = db.execute("SELECT job_id, state FROM generation_claim WHERE slot=1").fetchone()
         superseded = {row["retry_of"] for row in rows if row["retry_of"] is not None}
         jobs = []
         candidate = None
@@ -95,7 +103,9 @@ class GenerationQueue:
             path = _job_path(self.root, job_id)
             output = Path(row["output"])
             item = {"job_id": job_id, "priority": row["priority"], "retry_of": row["retry_of"]}
-            if job_id in superseded:
+            if claim is not None and job_id == claim["job_id"]:
+                item["status"] = claim["state"]
+            elif job_id in superseded:
                 item["status"] = "superseded"
             elif path.exists() or path.is_symlink():
                 item["status"] = "journal_exists"
@@ -107,11 +117,12 @@ class GenerationQueue:
                 config = Configuration(**json.loads(row["configuration"]))
                 result = inspect_resources(config, by_config.get(config), inventory)
                 item.update(status=result["status"], resource_report=result)
-                if candidate is None and result["status"] == "passed":
+                if claim is None and candidate is None and result["status"] == "passed":
                     candidate = job_id
             jobs.append(item)
         return {"scope": "advisory_generation_schedule", "jobs": jobs, "candidate_job_id": candidate,
-                "resources_reserved": False, "automatic_retry": False, "generation_ready": False}
+                "resources_reserved": False, "exclusive_slot_occupied": claim is not None,
+                "automatic_retry": False, "generation_ready": False}
 
     def _retry_still_allowed(self, row):
         try:
