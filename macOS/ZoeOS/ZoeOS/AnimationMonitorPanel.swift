@@ -564,7 +564,7 @@ private struct AnimationHistoryPanel: View {
                             Text(item.jobID).font(.headline)
                             Text(item.recordedStatus.replacingOccurrences(of: "_", with: " ").capitalized).font(.caption)
                             if item.artifactCandidate {
-                                Button("Verify and view video") { Task { await viewVideo(item.jobID) } }.disabled(busy)
+                                Button("Prepare verified playback copy") { Task { await viewVideo(item.jobID) } }.disabled(busy)
                             }
                         }
                         Divider()
@@ -576,7 +576,7 @@ private struct AnimationHistoryPanel: View {
                 if let video {
                     Text(video.jobID).font(.headline)
                     if let player { VideoPlayer(player: player).frame(minHeight: 160) }
-                    Text("Verified when retrieved; file may change afterwards.").font(.caption)
+                    Text("Verified private playback copy; continuous integrity is not guaranteed.").font(.caption)
                     Text(video.artifactSHA256).font(.caption.monospaced()).textSelection(.enabled)
                 }
                 if let message { Text(message).font(.caption) }
@@ -606,7 +606,7 @@ private struct AnimationHistoryPanel: View {
         player?.pause(); player = nil; video = nil; message = nil
         do {
             guard let ownerURL else { throw AnimationMonitorError.unavailable }
-            let result = try await AnimationControlClient(ownerURL: ownerURL).retrieveVideo(jobID: jobID)
+            let result = try await AnimationControlClient(ownerURL: ownerURL).preparePlayback(jobID: jobID)
             let url = try result.localURL()
             guard !Task.isCancelled else { return }
             video = result
