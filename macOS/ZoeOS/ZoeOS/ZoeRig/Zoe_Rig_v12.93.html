@@ -691,7 +691,7 @@ function garment89Pose(anchors,shift,spine,arms,legs,ik){
  }catch{return null;}
  if(!Object.values(transforms).every(matrix)||!Object.values(joints).every(point))return null;
  for(const name of unsupported)delete transforms[name];
- return {space:'rig-canvas-before-scene-composite',transforms,joints,unsupported,ik:!!ik};
+ return {space:'rig-canvas-before-scene-composite',transforms,joints,unsupported,ik:!!ik,bindAnchors:Object.fromEntries(Object.keys(anchors).map(k=>[k,{...anchors[k]}]))};
 }
 function garment89Read(){return garment89Frame?JSON.parse(JSON.stringify(garment89Frame)):null;}
 window.ZoeGarmentSkeleton=Object.freeze({frame:garment89Read});

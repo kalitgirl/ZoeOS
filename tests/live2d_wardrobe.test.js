@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -716,4 +716,42 @@ test('actual painted renderer skeletal export feeds garment adapter at four fram
  for(let i=0;i<=hz;i++){const time=i/hz,x=time*3,p=pose(anchors,{x,y:0},null,arms,legs,true);
  const q=c.update({...p,sequence:i},skeletalClock(time));assert.ok(q.ok&&q.sweepVerified);assert.equal(q.vertices[0].x,x);assert.equal(q.colliders[0].ax,x-6);}
  }
+});
+
+const bindingAnchors=()=>Object.fromEntries(['L','R'].flatMap((side,i)=>['shoulder','elbow','wrist','hip','knee','ankle'].map((key,j)=>[key+side,{x:i*20,y:j*10}])));
+const bindingFixture=()=>({schema:'zoe-garment-binding-v1',space:'rig-canvas-before-scene-composite',garmentId:'TestGarment',artworkSha256:'a'.repeat(64),rigSha256:'b'.repeat(64),bindingSha256:'c'.repeat(64),bindAnchors:bindingAnchors(),mesh:boundFixture(),material:fabric(),boneIds:['ShoulderL','ShoulderR'],regions:[skeletalRegion()]});
+const bindingReceipt=b=>({garmentId:b.garmentId,artworkSha256:b.artworkSha256,rigSha256:b.rigSha256,bindingSha256:b.bindingSha256,artworkBytesVerified:true,rigBytesVerified:true,bindingBytesVerified:true,independentArtworkReviewed:true,bindGeometryReviewed:true});
+test('calibrated garment contract accepts matching reviewed bind coordinates',()=>{
+ const b=bindingFixture(),c=createCalibratedGarmentController(b,bindingReceipt(b));assert.ok(c.begin(1));
+ assert.ok(c.update(skeletalSnapshot(1,{}, {bindAnchors:bindingAnchors()}),skeletalClock()).sweepVerified);
+});
+test('mismatched artwork rig or binding receipts cannot create calibrated controller',()=>{
+ const b=bindingFixture(),r=bindingReceipt(b);
+ for(const k of ['artworkSha256','rigSha256','bindingSha256','garmentId'])assert.throws(()=>createCalibratedGarmentController(b,{...r,[k]:'different'}),/calibrated_garment_receipt/);
+ for(const k of ['artworkBytesVerified','rigBytesVerified','bindingBytesVerified','independentArtworkReviewed','bindGeometryReviewed'])assert.throws(()=>createCalibratedGarmentController(b,{...r,[k]:false}),/calibrated_garment_receipt/);
+});
+test('anchor changes and missing calibration reject without advancing garment clock',()=>{
+ const b=bindingFixture(),c=createCalibratedGarmentController(b,bindingReceipt(b));c.begin(1);
+ const a=bindingAnchors();a.kneeR.x+=1;
+ assert.equal(c.update(skeletalSnapshot(1,{}, {bindAnchors:a}),skeletalClock()).error,'garment_calibration_mismatch');
+ assert.equal(c.update(skeletalSnapshot(1),skeletalClock()).error,'garment_calibration_mismatch');
+ assert.equal(c.status().lastSequence,null);assert.ok(c.update(skeletalSnapshot(1,{}, {bindAnchors:bindingAnchors()}),skeletalClock()).ok);
+ b.bindAnchors.kneeR.x+=2;assert.ok(c.update(skeletalSnapshot(2,{}, {bindAnchors:bindingAnchors()}),skeletalClock(.01)).ok);
+});
+test('invalid calibration coordinates and malformed hashes reject before controller creation',()=>{
+ const b=bindingFixture();b.bindAnchors.kneeL.x=NaN;assert.throws(()=>createCalibratedGarmentController(b,bindingReceipt(b)),/calibrated_garment_binding/);
+ const q=bindingFixture();q.artworkSha256='not-a-hash';assert.throws(()=>createCalibratedGarmentController(q,bindingReceipt(q)),/calibrated_garment_binding/);
+});
+test('actual renderer exports independent bind anchors for calibrated garment admission',()=>{
+ const fs=require('node:fs'),path=require('node:path'),source=fs.readFileSync(path.join(__dirname,'../macOS/ZoeOS/ZoeOS/ZoeRig/Zoe_Rig_v12.93.html'),'utf8');
+ const i=source.indexOf('function garment89Pose('),j=source.indexOf('function garment89Read(',i);assert.ok(i>=0&&j>i);
+ const pose=new Function(source.slice(i,j)+'\nreturn garment89Pose;')(),anchors=bindingAnchors(),arms={},legs={};
+ for(const side of ['L','R']){
+ arms[side]={elbow:anchors['elbow'+side],wrist:anchors['wrist'+side],upper:0,lower:0,hand:0};
+ legs[side]={knee:anchors['knee'+side],foot:anchors['ankle'+side],upperAngle:0,lowerAngle:0,footAngle:0};
+ }
+ const b=bindingFixture(),c=createCalibratedGarmentController(b,bindingReceipt(b));c.begin(1);
+ const frame=pose(anchors,{x:0,y:0},null,arms,legs,true);assert.deepEqual(frame.bindAnchors,anchors);assert.ok(c.update({...frame,sequence:1},skeletalClock()).ok);
+ anchors.kneeR.x+=2;assert.equal(frame.bindAnchors.kneeR.x,20);
+ const changed=pose(anchors,{x:0,y:0},null,arms,legs,true);assert.equal(c.update({...changed,sequence:2},skeletalClock(.02)).error,'garment_calibration_mismatch');
 });

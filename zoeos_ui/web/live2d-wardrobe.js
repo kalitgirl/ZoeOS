@@ -699,5 +699,23 @@
     }
     return Object.freeze({begin:controller.begin,stop:controller.stop,status:controller.status,update});
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController});
+  // Admission contract for reviewed artwork and calibrated geometry.
+  // The trusted host must verify bytes and review receipts before calling.
+  // bindingSha256 identifies the canonical binding payload excluding that field.
+  function createCalibratedGarmentController(binding,receipt){
+    const sha=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+    const keys=['shoulderL','elbowL','wristL','shoulderR','elbowR','wristR','hipL','kneeL','ankleL','hipR','kneeR','ankleR'];
+    const anchorsValid=a=>record(a)&&Object.keys(a).length===keys.length&&keys.every(k=>Object.hasOwn(a,k)&&record(a[k])&&Number.isFinite(a[k].x)&&Number.isFinite(a[k].y)&&a[k].x>=0&&a[k].x<=700&&a[k].y>=0&&a[k].y<=1000);
+    const sameAnchors=(a,b)=>anchorsValid(a)&&anchorsValid(b)&&keys.every(k=>a[k].x===b[k].x&&a[k].y===b[k].y);
+    if(!record(binding)||binding.schema!=='zoe-garment-binding-v1'||binding.space!=='rig-canvas-before-scene-composite'||!id(binding.garmentId)||!sha(binding.artworkSha256)||!sha(binding.rigSha256)||!sha(binding.bindingSha256)||!anchorsValid(binding.bindAnchors))fail('calibrated_garment_binding');
+    if(!record(receipt)||receipt.garmentId!==binding.garmentId||receipt.artworkSha256!==binding.artworkSha256||receipt.rigSha256!==binding.rigSha256||receipt.bindingSha256!==binding.bindingSha256||receipt.artworkBytesVerified!==true||receipt.rigBytesVerified!==true||receipt.bindingBytesVerified!==true||receipt.independentArtworkReviewed!==true||receipt.bindGeometryReviewed!==true)fail('calibrated_garment_receipt');
+    const saved=copy(binding.bindAnchors);
+    const controller=createSkeletalGarmentController(binding.mesh,binding.material,binding.boneIds,binding.regions);
+    function update(snapshot,clock){
+      if(!sameAnchors(snapshot?.bindAnchors,saved))return {ok:false,error:'garment_calibration_mismatch'};
+      return controller.update(snapshot,clock);
+    }
+    return Object.freeze({begin:controller.begin,stop:controller.stop,status:controller.status,update});
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController});
 });
