@@ -43,5 +43,48 @@
   if(minAreaRatio<.6||maxEdgeStrain>.4||a*d-b*c<=0)throw Error('jaw_draft_geometry_limit');
   return {schema:'zoe-jaw-draft-v1',status:'authoring-only',productionReady:false,space:'rig-canvas-before-scene-composite',texture:{width:136,height:147,origin:{...origin}},vertices,triangles,metrics:{maxDisplacement,minAreaRatio,maxEdgeStrain,pinned}};
  }
- return Object.freeze({prepareJawDraft});
+
+ // Reference raster in head-local coordinates. The host applies its shared
+ // head transform afterwards; projected world vertices are not used twice.
+ // A fresh original is supplied for every frame. Existing mouth rendering
+ // runs exactly once before this bounded secondary lower-face warp.
+ function renderJawDraft(pose,original,articulate){
+  const mesh=prepareJawDraft(pose),w=mesh.texture.width,h=mesh.texture.height;
+  if(!(original instanceof Uint8Array||original instanceof Uint8ClampedArray)||original.length!==w*h*4||
+    (articulate!==undefined&&typeof articulate!=='function'))throw TypeError('invalid_jaw_draft_texture');
+  const src=new Uint8ClampedArray(original),base=src.slice();
+  if(articulate)articulate(src,base,w,h);
+  if(src.some((v,i)=>v!==original[i]))throw Error('jaw_draft_source_mutated');
+  const dst=base.slice(),seen=new Uint8Array(w*h),mappedX=new Float64Array(w*h),mappedY=new Float64Array(w*h);
+  const sample=(x,y,o)=>{
+   x=Math.max(0,Math.min(w-1,x-.5));y=Math.max(0,Math.min(h-1,y-.5));
+   const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,jx=Math.min(w-1,ix+1),jy=Math.min(h-1,iy+1);
+   const ids=[(iy*w+ix)*4,(iy*w+jx)*4,(jy*w+ix)*4,(jy*w+jx)*4],weights=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy];
+   let alpha=0;const rgb=[0,0,0];
+   for(let k=0;k<4;k++){const a=base[ids[k]+3]*weights[k];alpha+=a;for(let c=0;c<3;c++)rgb[c]+=base[ids[k]+c]*a;}
+   // Preserve the articulated input alpha mask exactly. This is an
+   // interior texture experiment, not a moving chin silhouette.
+   if(alpha>1e-8)for(let c=0;c<3;c++)dst[o+c]=rgb[c]/alpha;
+  };
+  let shared=0,covered=0,changed=0;
+  for(const tri of mesh.triangles){
+   const v=tri.map(i=>mesh.vertices[i]),q=v.map(p=>({x:p.localX,y:p.localY}));
+   // Raster only the interior rectangular deformation domain.
+   if(v.some(p=>p.restX<44||p.restX>92||p.restY<124||p.restY>139))continue;
+   const d=area(...q);
+   for(let y=Math.max(124,Math.floor(Math.min(...q.map(p=>p.y))));y<Math.min(139,Math.ceil(Math.max(...q.map(p=>p.y))));y++)
+    for(let x=Math.max(44,Math.floor(Math.min(...q.map(p=>p.x))));x<Math.min(92,Math.ceil(Math.max(...q.map(p=>p.x))));x++){
+     const p={x:x+.5,y:y+.5},b=area(q[0],p,q[2])/d,c=area(q[0],q[1],p)/d,a=1-b-c;
+     if(Math.min(a,b,c)<-1e-9)continue;
+     const u=a*v[0].restX+b*v[1].restX+c*v[2].restX,z=a*v[0].restY+b*v[1].restY+c*v[2].restY,i=y*w+x;
+     if(seen[i]){if(Math.hypot(mappedX[i]-u,mappedY[i]-z)>1e-7)throw Error('jaw_draft_raster_seam');shared++;continue;}
+     seen[i]=1;mappedX[i]=u;mappedY[i]=z;covered++;
+     if(Math.hypot(u-p.x,z-p.y)>1e-8)sample(u,z,i*4);
+    }
+  }
+  if(covered!==48*15)throw Error('jaw_draft_raster_gap');
+  for(let i=0;i<dst.length;i+=4)if(dst[i]!==base[i]||dst[i+1]!==base[i+1]||dst[i+2]!==base[i+2])changed++;
+  return {schema:'zoe-jaw-texture-draft-v1',status:'authoring-only',productionReady:false,pixels:dst,metrics:{covered,shared,changed,warpPasses:1,articulationPasses:articulate?1:0}};
+ }
+ return Object.freeze({prepareJawDraft,renderJawDraft});
 });
