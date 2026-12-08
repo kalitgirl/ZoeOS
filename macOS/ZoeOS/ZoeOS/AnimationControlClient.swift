@@ -15,6 +15,7 @@ struct AnimationControlAttempt: Decodable, Sendable {
 enum AnimationControlCommand: Sendable {
     case inspect
     case queue
+    case profiles
     case cancel(jobID: String, attemptID: String)
     case priority(jobID: String, expected: Int, new: Int)
 
@@ -23,6 +24,7 @@ enum AnimationControlCommand: Sendable {
             switch self {
             case .inspect: return ["action": "inspect"]
             case .queue: return ["action": "queue"]
+            case .profiles: return ["action": "profiles"]
             case let .cancel(jobID, attemptID):
                 guard AnimationMonitorClient.validJobID(jobID), attemptID.range(of: "^[a-f0-9]{32}$", options: .regularExpression) != nil else {
                     throw AnimationMonitorError.invalidSelection
@@ -68,6 +70,10 @@ struct AnimationControlClient: Sendable {
         try AnimationQueueEnvelope.decode(await send(.queue), expectedScope: "owned_queue_monitor")
     }
 
+    func profiles() async throws -> AnimationProfileCatalogue {
+        try AnimationProfileCatalogue.decode(await send(.profiles))
+    }
+
     func send(_ command: AnimationControlCommand) async throws -> Data {
         var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 4)
         request.httpMethod = "POST"
@@ -91,5 +97,94 @@ struct AnimationControlClient: Sendable {
             throw AnimationMonitorError.unavailable
         }
         return try JSONSerialization.data(withJSONObject: result)
+    }
+}
+
+
+struct AnimationApprovedProfile: Decodable, Equatable, Sendable, Identifiable {
+    let profileID: String
+    let approvalSHA256: String
+    let preset: String
+    let width: Int
+    let height: Int
+    let frames: Int
+    let fps: Int
+    let steps: Int
+    let backend: String
+    let precision: String
+    let deviceIndex: Int?
+    var id: String { profileID }
+
+    enum CodingKeys: String, CodingKey {
+        case profileID = "profile_id", approvalSHA256 = "approval_sha256"
+        case preset, width, height, frames, fps, steps, backend, precision
+        case deviceIndex = "device_index"
+    }
+
+    var valid: Bool {
+        guard AnimationMonitorClient.validJobID(profileID),
+              approvalSHA256.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
+              ["base", "distilled"].contains(preset), (1...2048).contains(width),
+              (1...2048).contains(height), (5...241).contains(frames), (frames - 1) % 4 == 0,
+              (1...60).contains(fps), (1...100).contains(steps) else { return false }
+        switch backend {
+        case "cpu": return precision == "fp32" && deviceIndex == nil
+        case "mps": return ["fp32", "fp16"].contains(precision) && deviceIndex == nil
+        case "cuda", "rocm": return ["fp32", "fp16", "bf16"].contains(precision) && (deviceIndex.map { (0...65535).contains($0) } ?? false)
+        default: return false
+        }
+    }
+}
+
+struct AnimationProfileCatalogue: Decodable, Sendable {
+    let schemaVersion: Int
+    let scope: String
+    let profiles: [AnimationApprovedProfile]
+    let truncated: Bool
+    let legacyProfilesPresent: Bool
+    let generationReady: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case schemaVersion = "schema_version", scope, profiles, truncated
+        case legacyProfilesPresent = "legacy_profiles_present", generationReady = "generation_ready"
+    }
+
+    static func decode(_ data: Data) throws -> Self {
+        guard data.count <= 65536 else { throw AnimationMonitorError.invalidResponse }
+        let result = try JSONDecoder().decode(Self.self, from: data)
+        guard result.schemaVersion == 1, result.scope == "approved_profile_catalogue",
+              !result.generationReady, result.profiles.count <= 100,
+              Set(result.profiles.map(\.profileID)).count == result.profiles.count,
+              result.profiles.allSatisfy(\.valid) else { throw AnimationMonitorError.invalidResponse }
+        return result
+    }
+}
+
+// Local draft only. No approval token, submission or network transfer is produced.
+struct AnimationRequestDraft: Equatable, Sendable {
+    let profile: AnimationApprovedProfile
+    let referenceImage: URL
+    let drivingVideo: URL
+    let prompt: String
+
+    init(profile: AnimationApprovedProfile, referenceImage: URL, drivingVideo: URL, prompt: String) throws {
+        let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard profile.valid, !text.isEmpty, text.utf8.count <= 4096 else { throw AnimationMonitorError.invalidSelection }
+        self.profile = profile
+        self.referenceImage = try Self.media(referenceImage, extensions: ["png", "jpg", "jpeg", "webp"])
+        self.drivingVideo = try Self.media(drivingVideo, extensions: ["mp4", "mov", "mkv", "webm"])
+        self.prompt = text
+    }
+
+    private static func media(_ url: URL, extensions: Set<String>) throws -> URL {
+        guard url.isFileURL, url.path.hasPrefix("/"), extensions.contains(url.pathExtension.lowercased()) else {
+            throw AnimationMonitorError.invalidSelection
+        }
+        let resolved = url.resolvingSymlinksInPath()
+        guard extensions.contains(resolved.pathExtension.lowercased()),
+              (try? resolved.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else {
+            throw AnimationMonitorError.invalidSelection
+        }
+        return resolved
     }
 }
