@@ -394,7 +394,8 @@ test('continuous independent shoulder animation retains cloth offsets and exact 
   const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);let peak=0;
   for(let i=0;i<hz*3;i++){
    const t=i/hz,deg=8*Math.sin(t*2),d=.3*Math.sin(t*3),l=rigid(deg,-d),r=rigid(deg+d,d),q=s.step({dt:1/hz,x:.3,y:.1,transforms:boneTransforms(l,r)});
-   assert.ok(q.ok);assert.deepEqual(q.vertices[0],{x:-d,y:0});assert.deepEqual(q.vertices[1],{x:20*r.a+d,y:20*r.b});
+   assert.ok(q.ok);// Geometric equality treats +0 and -0 as the same coordinate.
+   assert.ok(q.vertices[0].x===-d&&q.vertices[0].y===0);assert.ok(q.vertices[1].x===20*r.a+d&&q.vertices[1].y===20*r.b);
    assert.ok(q.maxEdgeStrain<=.12001);if(i)assert.ok(q.transported);
    const targetX=20*(l.c+r.c)/2;peak=Math.max(peak,Math.abs(q.vertices[2].x-targetX));
   }assert.ok(peak>.3);
