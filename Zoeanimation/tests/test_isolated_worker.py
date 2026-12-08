@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import tempfile
@@ -48,7 +49,7 @@ class IsolatedWorkerTests(unittest.TestCase):
                 self.assertEqual(kwargs["env"]["HF_HUB_OFFLINE"], "1")
                 self.assertTrue(kwargs["start_new_session"])
                 Path(command[-1]).write_bytes(b"fixture")
-                (work / "telemetry.json").write_text(json.dumps({"generation_ready": False}))
+                (work / "telemetry.json").write_text(json.dumps({"scope": "executor_wall_time_and_artifact", "generation_ready": False, "artifact_bytes": 7, "artifact_sha256": hashlib.sha256(b"fixture").hexdigest()}))
                 (work / "exit.json").write_text(json.dumps({"returncode": code}))
                 return process
             with patch.object(worker.subprocess, "Popen", side_effect=spawn):
