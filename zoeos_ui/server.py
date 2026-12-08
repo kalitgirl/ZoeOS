@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlparse
 
 from Zoeanimation.runner import AnimationRunner
 from Zoeanimation.backend_manager import BackendManager
+from Zoeanimation.control_http import PATH as JOB_CONTROL_PATH, handle_control
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.voicegen.studio import create_voice_studio_handler
 from skills.zoeforge.runner import ZoeForgeRunner
@@ -448,6 +449,8 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path == JOB_CONTROL_PATH:
+            return handle_control(self, OWNER_SESSION, getattr(self.server, "animation_job_control", None), _json)
         if parsed.path == "/api/chat/attachments" or parsed.path.startswith("/api/animation/"):
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
