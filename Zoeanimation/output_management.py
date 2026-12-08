@@ -63,6 +63,8 @@ def inspect_cache(queue):
     _job_path(root, 'validation')
     with _cache_lock(root):
         count, total = _cache_entries(root)
+        from .playback_leases import counts_locked
+        leases = counts_locked(queue)
         entries = []
         for folder in sorted(root.iterdir()):
             if not folder.name.startswith(PREFIX):
@@ -70,9 +72,9 @@ def inspect_cache(queue):
             digest, fmt = folder.name[len(PREFIX):].rsplit('-', 1)
             size = (folder / ('video.'+fmt)).lstat().st_size
             entries.append(dict(artifact_sha256=digest, format=fmt, artifact_bytes=size,
-                                safe_to_delete=False))
+                                safe_to_delete=False, lease_count=leases.get((digest,fmt), 0)))
     return dict(scope='playback_cache_inventory', entries=entries, count=count, total_bytes=total,
-                max_copies=MAX_COPIES, max_total_bytes=MAX_TOTAL_BYTES,
+                max_copies=MAX_COPIES, max_total_bytes=MAX_TOTAL_BYTES, active_leases=sum(leases.values()),
                 content_integrity_verified=False, automatic_cleanup=False, generation_ready=False)
 
 
@@ -85,6 +87,9 @@ def remove_cache_copy(queue, digest, fmt, *, approved=False, playback_stopped=Fa
     _job_path(root, 'validation')
     with _cache_lock(root):
         _cache_entries(root)
+        from .playback_leases import counts_locked
+        if counts_locked(queue).get((digest,fmt), 0):
+            raise ValueError("Playback copy has active leases")
         folder = root / (PREFIX+digest+'-'+fmt)
         target = folder / ('video.'+fmt)
         size = target.lstat().st_size
