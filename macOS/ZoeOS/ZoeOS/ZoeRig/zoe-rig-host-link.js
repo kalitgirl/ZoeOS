@@ -149,17 +149,39 @@
     }
     return {apply,reset};
   }
-  function create(engine, cognitive, controls = null, geometry = null, now = () => performance.now()) {
+
+  // The two local WebViews share the system wall clock, not their performance
+  // time origins. Estimated media progression is bounded, never a new cue.
+  function resolveVoiceDelivery(timing,wallTime){
+    const d=timing.delivery;
+    if(!d||!Number.isFinite(wallTime)||!Number.isFinite(d.sampledAtMs)||!Number.isFinite(d.rate)||
+      d.rate<.25||d.rate>4||!Number.isFinite(d.through)||!Number.isFinite(timing.audioTime)||
+      d.through<=timing.audioTime||d.through>timing.audioTime+.2*d.rate+1e-8||
+      !Array.isArray(d.cues)||d.cues.length>16)return {status:'invalid',shape:null};
+    const age=wallTime-d.sampledAtMs;
+    if(age<0||age>150)return {status:'stale',shape:null,ageMs:age};
+    let last=-Infinity;
+    for(const c of d.cues){
+      if(!c||![c.start,c.end].every(Number.isFinite)||c.start<0||c.start<last||c.end<=c.start||c.end>600||
+        c.end<=timing.audioTime||c.start>=d.through||!visemes.has(c.viseme))return {status:'invalid',shape:null};
+      last=c.end;
+    }
+    const estimated=timing.audioTime+age*d.rate/1000;
+    if(estimated>=d.through)return {status:'expired-window',shape:null,ageMs:age};
+    const cue=d.cues.find(c=>c.start<=estimated&&estimated<c.end);
+    return {status:'estimated',shape:cue?.viseme??'REST',ageMs:age,estimatedAudioTime:estimated};
+  }
+  function create(engine, cognitive, controls = null, geometry = null, now = () => performance.now(), wallNow = () => Date.now()) {
     let owned = null, previous = null, blocked = false, voiceOwned = false;
     let travel = null, seen = null;
-    let lastVoiceShape = null, lastVoiceAt = -Infinity, voiceTiming = null;
+    let lastVoiceShape = null, lastVoiceAt = -Infinity, voiceTiming = null, voiceDelivery = null;
     function releaseTravel() { if (travel) controls?.restore(travel.gait); travel = null; }
     function stop() {
       if (owned !== null && engine.status().active && engine.status().session === owned) engine.stop();
       releaseTravel(); seen = null; geometry?.reset();
       owned = null; previous = null; voiceOwned = false;
     }
-    function begin() { stop(); blocked = false; voiceTiming = null; }
+    function begin() { stop(); blocked = false; voiceTiming = null; voiceDelivery = null; }
     function apply(packet) {
       const timing=packet?.voiceTiming;
       if(timing!==undefined&&timing!==null){
@@ -212,7 +234,11 @@
           voiceOwned=false;
         }
         voiceTiming={generation:timing.generation,sequence:timing.sequence,audioTime:timing.audioTime};
-        if(timing.audioTime===null)shape=null;
+        if(timing.audioTime===null){shape=null;voiceDelivery={status:'inactive'};}
+        else if(Object.hasOwn(timing,'delivery')){
+          const result=resolveVoiceDelivery(timing,wallNow());voiceDelivery=result;
+          if(shape!==null)shape=result.shape;
+        }else voiceDelivery={status:'uncompensated'};
       }else if(voiceTiming){shape=null;} // no downgrade to unversioned cues
       if (shape !== null) {
         if (voiceOwned && !engine.status().voice) voiceOwned = false;
@@ -259,7 +285,7 @@
       previous = {context:packet.context, emotion, gesture, focus, geometryMode};
       return true;
     }
-    return Object.freeze({begin,apply,stop});
+    return Object.freeze({begin,apply,stop,voiceDeliveryStatus:()=>voiceDelivery?{...voiceDelivery}:null});
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = {create,movementTarget,createSurfaceController,protectedRegions,createGeometryMirror,fitRegions,overlayFrame,createFrameReader};
   else if (root.ZoeCharacterEngine && root.ZoeCognitiveBehaviour) {
