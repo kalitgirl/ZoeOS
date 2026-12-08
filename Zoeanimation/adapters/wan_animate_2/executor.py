@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Callable
 from time import perf_counter_ns
 
-from ...execution_telemetry import completed_artifact_telemetry
+from ...execution_telemetry import completed_artifact_telemetry, StageTelemetry
 
 from .request import MODEL_IDS, WanAnimate2Plan
 from .artifact_validation import validate_video_artifact
@@ -67,6 +67,8 @@ def execute_plan(
     if device == "cpu":
         dtype = torch.float32
 
+    stages = StageTelemetry(torch, device) if telemetry_sink is not None else None
+
     # local_files_only is the hard network/download gate. Do not set trust_remote_code.
     pipeline = ModularPipeline.from_pretrained(
         plan.model_id,
@@ -74,9 +76,13 @@ def execute_plan(
     )
     pipeline.load_components(dtype=dtype, local_files_only=True)
     pipeline.to(device)
+    if stages is not None:
+        stages.mark("model_loading")
 
     image = load_image(plan.reference_image)
     driving_video, driving_fps = load_video(plan.driving_video, return_fps=True)
+    if stages is not None:
+        stages.mark("input_preparation")
     result: Any = pipeline(
         prompt=plan.prompt,
         image=image,
@@ -89,13 +95,20 @@ def execute_plan(
         num_inference_steps=plan.num_inference_steps,
         output_type="np",
     )
+    if stages is not None:
+        stages.mark("inference")
     videos = getattr(result, "videos", None)
     if not videos or videos[0] is None:
         raise RuntimeError("pipeline returned no video frames")
     export_to_video(videos[0], str(target), fps=plan.fps)
+    if stages is not None:
+        stages.mark("video_encoding")
     validate_video_artifact(
         target, width=plan.width, height=plan.height, fps=plan.fps,
     )
     if telemetry_sink is not None:
-        telemetry_sink(completed_artifact_telemetry(target, started_ns, backend=device))
+        stages.mark("video_validation")
+        report = completed_artifact_telemetry(target, started_ns, backend=device)
+        report.update(stages.report())
+        telemetry_sink(report)
     return target
