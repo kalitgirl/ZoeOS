@@ -744,5 +744,38 @@
     if(semantic!==approved.bindingSha256)fail('garment_binding_digest_mismatch');
     return createCalibratedGarmentController(binding,{...approved,artworkBytesVerified:true,rigBytesVerified:true,bindingBytesVerified:true});
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController});
+  // Authoring-only topology from a decoded transparent garment overlay.
+  // Occupied grid cells bound the visible alpha; the original texture masks
+  // subcell transparency. Never infer anatomy, weights or pin approval.
+  function prepareGarmentMeshDraft(input){
+    if(!record(input))fail('garment_draft_input');
+    const {rgba,width,height,x=0,y=0,cellSize=16}=input;
+    if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>2048||height>2048||
+      !(rgba instanceof Uint8Array||rgba instanceof Uint8ClampedArray)||rgba.length!==width*height*4||
+      ![x,y].every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)||Math.abs(x+width)>10000||Math.abs(y+height)>10000||
+      !Number.isInteger(cellSize)||cellSize<4||cellSize>128)fail('garment_draft_input');
+    let minX=width,minY=height,maxX=-1,maxY=-1,count=0;
+    for(let j=0;j<height;j++)for(let i=0;i<width;i++)if(rgba[(j*width+i)*4+3]){
+      minX=Math.min(minX,i);minY=Math.min(minY,j);maxX=Math.max(maxX,i);maxY=Math.max(maxY,j);count++;
+    }
+    if(!count)fail('garment_draft_empty');
+    const vertices=[],triangles=[],lookup=new Map(),edges=new Map();
+    const vertex=(px,py)=>{const k=px+':'+py;if(!lookup.has(k)){
+      lookup.set(k,vertices.length);vertices.push({x:x+px,y:y+py,u:px/width,v:py/height,pinned:null,weights:[]});
+    }return lookup.get(k);};
+    const triangle=(a,b,c)=>{triangles.push([a,b,c]);for(const [i,j] of [[a,b],[b,c],[c,a]]){const k=i<j?i+':'+j:j+':'+i;const old=edges.get(k);if(old)old.count++;else edges.set(k,{i,j,count:1});}};
+    for(let py=minY;py<=maxY;py+=cellSize)for(let px=minX;px<=maxX;px+=cellSize){
+      const right=Math.min(px+cellSize,maxX+1),bottom=Math.min(py+cellSize,maxY+1);let occupied=false;
+      for(let j=py;j<bottom&&!occupied;j++)for(let i=px;i<right;i++)if(rgba[(j*width+i)*4+3]){occupied=true;break;}
+      if(!occupied)continue;
+      const a=vertex(px,py),b=vertex(right,py),c=vertex(right,bottom),d=vertex(px,bottom);
+      triangle(a,b,c);triangle(a,c,d);
+      if(vertices.length>512||triangles.length>1024)fail('garment_draft_mesh_budget');
+    }
+    return {schema:'zoe-garment-mesh-draft-v1',space:'rig-canvas-before-scene-composite',status:'authoring-only',productionReady:false,
+      texture:{width,height,x,y},alphaBounds:{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1},visiblePixels:count,cellSize,vertices,triangles,
+      boundaryEdges:[...edges.values()].filter(e=>e.count===1).map(({i,j})=>[i,j]),
+      required:['review independent artwork','author pin and skeletal weights','review seams and collision regions','validate rendered deformation']};
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft});
 });

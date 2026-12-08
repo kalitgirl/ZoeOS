@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -798,4 +798,31 @@ test('verification owns byte copies before asynchronous digest and ignores later
  const pending=loadCalibratedGarmentController(bytes,review,verificationPlatform);
  bytes.bindingBytes.fill(0);review.bindGeometryReviewed=false;
  const c=await pending;assert.ok(c.begin(1));
+});
+
+function alphaFixture(w,h,visible){const rgba=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;rgba[i]=77;rgba[i+3]=visible(x,y)?128:0;}return rgba;}
+test('mesh draft crops to visible alpha and retains exact source UV and canvas coordinates',()=>{
+ const rgba=alphaFixture(20,24,(x,y)=>x>=3&&x<15&&y>=5&&y<21),original=rgba.slice(),q=prepareGarmentMeshDraft({rgba,width:20,height:24,x:100,y:200,cellSize:4});
+ assert.deepEqual(q.alphaBounds,{x:3,y:5,w:12,h:16});assert.equal(q.visiblePixels,192);assert.equal(q.triangles.length,24);assert.equal(q.vertices.length,20);assert.equal(q.boundaryEdges.length,14);
+ for(const v of q.vertices){assert.ok(Math.abs(v.x-(100+v.u*20))<1e-9);assert.ok(Math.abs(v.y-(200+v.v*24))<1e-9);assert.equal(v.pinned,null);assert.deepEqual(v.weights,[]);}
+ assert.ok(rgba.every((v,i)=>v===original[i]));assert.equal(q.productionReady,false);
+});
+test('mesh draft skips transparent cells and retains interior hole boundaries',()=>{
+ const rgba=alphaFixture(12,12,(x,y)=>!(x>=4&&x<8&&y>=4&&y<8)),q=prepareGarmentMeshDraft({rgba,width:12,height:12,cellSize:4});
+ assert.equal(q.triangles.length,16);assert.equal(q.boundaryEdges.length,16);
+ for(const tri of q.triangles){const points=tri.map(i=>q.vertices[i]);const cx=points.reduce((a,p)=>a+p.x,0)/3,cy=points.reduce((a,p)=>a+p.y,0)/3;assert.ok(!(cx>4&&cx<8&&cy>4&&cy<8));}
+});
+test('partial edge cells and one-pixel alpha produce nondegenerate triangles',()=>{
+ const q=prepareGarmentMeshDraft({rgba:alphaFixture(9,11,(x,y)=>x===8&&y===10),width:9,height:11,cellSize:4});
+ assert.equal(q.vertices.length,4);assert.equal(q.triangles.length,2);assert.deepEqual(q.alphaBounds,{x:8,y:10,w:1,h:1});
+ for(const tri of q.triangles){const [a,b,c]=tri.map(i=>q.vertices[i]);assert.ok((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)>0);}
+});
+test('mesh draft refuses empty overlays, malformed data and excessive topology',()=>{
+ assert.throws(()=>prepareGarmentMeshDraft({rgba:new Uint8Array(64),width:4,height:4}),/garment_draft_empty/);
+ assert.throws(()=>prepareGarmentMeshDraft({rgba:new Uint8Array(3),width:4,height:4}),/garment_draft_input/);
+ assert.throws(()=>prepareGarmentMeshDraft({rgba:alphaFixture(128,128,()=>true),width:128,height:128,cellSize:4}),/garment_draft_mesh_budget/);
+});
+test('unreviewed mesh draft cannot directly activate bound garment physics',()=>{
+ const q=prepareGarmentMeshDraft({rgba:alphaFixture(12,12,()=>true),width:12,height:12,cellSize:4});
+ assert.throws(()=>createBoundGarmentMesh(q,fabric(),['ShoulderL']),/invalid_live2d_wardrobe/);
 });
