@@ -14,6 +14,7 @@ struct AnimationControlAttempt: Decodable, Sendable {
 
 enum AnimationControlCommand: Sendable {
     case inspect
+    case queue
     case cancel(jobID: String, attemptID: String)
     case priority(jobID: String, expected: Int, new: Int)
 
@@ -21,6 +22,7 @@ enum AnimationControlCommand: Sendable {
         get throws {
             switch self {
             case .inspect: return ["action": "inspect"]
+            case .queue: return ["action": "queue"]
             case let .cancel(jobID, attemptID):
                 guard AnimationMonitorClient.validJobID(jobID), attemptID.range(of: "^[a-f0-9]{32}$", options: .regularExpression) != nil else {
                     throw AnimationMonitorError.invalidSelection
@@ -60,6 +62,10 @@ struct AnimationControlClient: Sendable {
         parts.path = "/api/animation/jobs/control"
         guard let url = parts.url else { throw AnimationMonitorError.invalidSelection }
         endpoint = url
+    }
+
+    func ownedQueue() async throws -> AnimationQueueEnvelope {
+        try AnimationQueueEnvelope.decode(await send(.queue), expectedScope: "owned_queue_monitor")
     }
 
     func send(_ command: AnimationControlCommand) async throws -> Data {
