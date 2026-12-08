@@ -249,3 +249,39 @@ test('missing IK and inactive alignment block diagnostics readiness',()=>{
   const a=characterFixture();a.document.getElementById=()=>({checked:false});a.ZoeLiveAlignment.status=()=>({ready:true,active:false});
   assert.equal(reviewGate(characterSnapshot(a)).status,'blocked');
 });
+
+test('frame reader retries blank and failed encodes at the same clock without publishing stale pixels',()=>{
+  let state={active:true,session:1,animation:{time:0}},mode='blank',encodes=0;
+  const read=createFrameReader(()=>state,()=>{encodes++;if(mode==='error')throw Error('private encoder failure');return mode==='blank'?null:'png';});
+  assert.equal(read().status,'blank');mode='error';assert.deepEqual(read(),{status:'unavailable'});
+  mode='ready';assert.deepEqual(read(),{status:'frame',png:'png',session:1,clock:0});
+  assert.equal(read().status,'unchanged');assert.equal(encodes,3);
+});
+test('frame reader refuses pixels when ownership or clock changes during encoding',()=>{
+  let state={active:true,session:1,animation:{time:0}},change=null;
+  const read=createFrameReader(()=>state,()=>{if(change){const fn=change;change=null;fn();}return 'png';});
+  change=()=>{state.session=2;state.animation.time=0;};
+  assert.deepEqual(read(),{status:'unavailable'});
+  assert.deepEqual(read(),{status:'frame',png:'png',session:2,clock:0});
+  state.animation.time=.1;change=()=>{state.animation.time=.2;};
+  assert.deepEqual(read(),{status:'unavailable'});
+  state.animation.time=.15;assert.equal(read().status,'unchanged');
+  state.animation.time=.2;assert.deepEqual(read(),{status:'frame',png:'png',session:2,clock:.2});
+});
+test('frame reader rejects regressing sessions and clocks after blank observations',()=>{
+  let state={active:true,session:4,animation:{time:3}},png=null,encodes=0;
+  const read=createFrameReader(()=>state,()=>{encodes++;return png;});
+  assert.equal(read().status,'blank');png='png';state.animation.time=2;
+  assert.equal(read().status,'unchanged');state.session=3;assert.equal(read().status,'unchanged');
+  assert.equal(encodes,1);state.session=4;state.animation.time=3;
+  assert.equal(read().status,'frame');state.session=5;state.animation.time=0;
+  assert.deepEqual(read(),{status:'frame',png:'png',session:5,clock:0});
+});
+test('frame reader rejects stopped owners, invalid sessions and failed status providers',()=>{
+  let state={active:true,session:1,animation:{time:1}},fail=false,stop=false;
+  const read=createFrameReader(()=>{if(fail)throw Error('private state');return state;},()=>{if(stop)state.active=false;return 'png';});
+  fail=true;assert.deepEqual(read(),{status:'unavailable'});fail=false;
+  state.session=-1;assert.equal(read().status,'unavailable');state.session=1;stop=true;
+  assert.deepEqual(read(),{status:'unavailable'});state.active=true;stop=false;
+  assert.equal(read().status,'frame');
+});
