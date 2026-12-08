@@ -896,5 +896,50 @@
       collisionModel:'planar-exclusion-only',clearance,regions,
       required:['review garment-specific silhouette exclusions','calibrate radii against actual artwork','validate overlapping fabric and depth separately','verify rendered motion and calibrated binding']};
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft});
+
+  // Authoring-only painter ordering for split clothing and hair. Overlap
+  // relationships are explicit; this does not establish pixel coverage.
+  function prepareGarmentDepthDraft(input){
+    if(!record(input)||input.space!=='rig-canvas-before-scene-composite'||
+      !Array.isArray(input.parts)||!input.parts.length||input.parts.length>128||
+      !Array.isArray(input.overlaps)||input.overlaps.length>2048||
+      !Array.isArray(input.poses)||!input.poses.length||input.poses.length>64)fail('garment_depth_draft');
+    const parts=new Map();
+    for(const p of input.parts){
+      if(!record(p)||!id(p.id)||parts.has(p.id)||!['body','hair','garment'].includes(p.kind)||
+        !Number.isSafeInteger(p.order)||Math.abs(p.order)>10000||
+        (p.kind==='garment'&&(!id(p.garmentId)||!['front','rear','sleeve','panel'].includes(p.section))))fail('garment_depth_part');
+      parts.set(p.id,{id:p.id,kind:p.kind,order:p.order,...(p.kind==='garment'?{garmentId:p.garmentId,section:p.section}:{})});
+    }
+    if(![...parts.values()].some(p=>p.kind==='body')||![...parts.values()].some(p=>p.kind==='garment'))fail('garment_depth_part');
+    const key=(a,b)=>[a,b].sort().join(':');
+    const overlaps=new Map();
+    for(const pair of input.overlaps){
+      if(!Array.isArray(pair)||pair.length!==2||pair[0]===pair[1]||!pair.every(k=>parts.has(k)))fail('garment_depth_overlap');
+      const k=key(...pair);if(overlaps.has(k))fail('garment_depth_overlap');overlaps.set(k,pair);
+    }
+    const names=new Set();
+    const poses=input.poses.map(p=>{
+      if(!record(p)||!id(p.id)||names.has(p.id)||!Array.isArray(p.relations)||p.relations.length!==overlaps.size)fail('garment_depth_pose');
+      names.add(p.id);
+      const edges=new Map([...parts.keys()].map(k=>[k,[]])),incoming=new Map([...parts.keys()].map(k=>[k,0])),used=new Set();
+      for(const r of p.relations){
+        if(!record(r)||!parts.has(r.behind)||!parts.has(r.inFront)||r.behind===r.inFront)fail('garment_depth_relation');
+        const k=key(r.behind,r.inFront);
+        if(!overlaps.has(k)||used.has(k))fail('garment_depth_relation');
+        used.add(k);edges.get(r.behind).push(r.inFront);incoming.set(r.inFront,incoming.get(r.inFront)+1);
+      }
+      const compare=(a,b)=>parts.get(a).order-parts.get(b).order||(a<b?-1:a>b?1:0);
+      const queue=[...parts.keys()].filter(k=>incoming.get(k)===0).sort(compare),drawOrder=[];
+      while(queue.length){
+        const a=queue.shift();drawOrder.push(a);
+        for(const b of edges.get(a)){incoming.set(b,incoming.get(b)-1);if(incoming.get(b)===0){queue.push(b);queue.sort(compare);}}
+      }
+      if(drawOrder.length!==parts.size)fail('garment_depth_cycle');
+      return {id:p.id,drawOrder,relations:p.relations.map(r=>({behind:r.behind,inFront:r.inFront}))};
+    });
+    return {schema:'zoe-garment-depth-draft-v1',space:input.space,status:'authoring-only',productionReady:false,
+      parts:[...parts.values()],poses,required:['review actual overlap pairs and alpha coverage','review order changes and silhouette at transitions','validate renderer masks and original body visibility','verify calibrated binding and rendered motion']};
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft});
 });
