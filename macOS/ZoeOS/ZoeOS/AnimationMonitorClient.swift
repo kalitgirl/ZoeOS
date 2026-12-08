@@ -5,6 +5,25 @@ import Darwin
 import Glibc
 #endif
 
+struct AnimationResourceSample: Decodable, Equatable, Sendable {
+    let scope: String
+    let rssBytes: Int64?
+    let cpuTimeNS: Int64?
+    let torchAllocatedBytes: Int64?
+
+    enum CodingKeys: String, CodingKey {
+        case scope
+        case rssBytes = "rss_bytes"
+        case cpuTimeNS = "cpu_time_ns"
+        case torchAllocatedBytes = "torch_allocated_bytes"
+    }
+
+    var valid: Bool {
+        scope == "worker_stage_boundary" &&
+        [rssBytes, cpuTimeNS, torchAllocatedBytes].compactMap { $0 }.allSatisfy { $0 >= 0 }
+    }
+}
+
 struct AnimationJobSnapshot: Decodable, Equatable, Sendable {
     let jobID: String
     let status: String
@@ -17,6 +36,7 @@ struct AnimationJobSnapshot: Decodable, Equatable, Sendable {
     let gpuIndex: Int?
     let claimState: String?
     let batchState: String?
+    let resources: AnimationResourceSample?
 
     enum CodingKeys: String, CodingKey {
         case jobID = "job_id", status, stage
@@ -27,6 +47,7 @@ struct AnimationJobSnapshot: Decodable, Equatable, Sendable {
         case gpuIndex = "gpu_index"
         case claimState = "claim_state"
         case batchState = "batch_state"
+        case resources
     }
 }
 
@@ -44,6 +65,7 @@ struct AnimationMonitorEnvelope: Decodable, Sendable {
         let envelope = try JSONDecoder().decode(Self.self, from: data)
         guard envelope.schemaVersion == 1, envelope.scope == "read_only_job_monitor",
               envelope.job.jobID == expectedJobID, !envelope.job.generationReady,
+              envelope.job.resources?.valid != false,
               [envelope.job.elapsedSecondsAtStage, envelope.job.totalElapsedSeconds]
                 .compactMap({ $0 }).allSatisfy({ $0.isFinite && $0 >= 0 }) else {
             throw AnimationMonitorError.invalidResponse
@@ -72,6 +94,7 @@ struct AnimationQueueEnvelope: Decodable, Sendable {
               Set(envelope.jobs.map(\.jobID)).count == envelope.jobs.count,
               envelope.jobs.allSatisfy({ job in
                   AnimationMonitorClient.validJobID(job.jobID) && !job.generationReady &&
+                  job.resources?.valid != false &&
                   [job.elapsedSecondsAtStage, job.totalElapsedSeconds].compactMap({ $0 }).allSatisfy({ $0.isFinite && $0 >= 0 }) &&
                   ["cpu", "cuda", "rocm", "mps"].contains(job.backend ?? "") &&
                   ["fp32", "fp16", "bf16"].contains(job.precision ?? "") &&
