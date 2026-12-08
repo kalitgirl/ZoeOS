@@ -550,6 +550,7 @@ private struct AnimationHistoryPanel: View {
     @State private var video: AnimationVerifiedVideo?
     @State private var player: AVPlayer?
     @State private var busy = false
+    @State private var visible = false
     @State private var message: String?
 
     var body: some View {
@@ -557,11 +558,12 @@ private struct AnimationHistoryPanel: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Generation history").font(.headline)
                 Text("Recorded job states; select a completed job to verify its output.").font(.caption)
-                Button("Refresh latest jobs") { Task { await load(nil) } }.disabled(busy)
+                Button("Refresh latest jobs") { Task { await load(nil) } }.disabled(busy || video != nil)
                 Button("Inspect playback cache") { Task { await inspectCache() } }.disabled(busy)
                 if let cache {
                     Text("Playback copies: \(cache.count) / \(cache.maxCopies)").font(.caption)
                     Text(ByteCountFormatter.string(fromByteCount: cache.totalBytes, countStyle: .file) + " retained").font(.caption)
+                    Text("Outstanding playback leases: \(cache.activeLeases)").font(.caption)
                     Text("Automatic cleanup disabled. Stop all viewers before trusted-host cleanup.").font(.caption)
                 }
                 if let page {
@@ -571,26 +573,27 @@ private struct AnimationHistoryPanel: View {
                             Text(item.jobID).font(.headline)
                             Text(item.recordedStatus.replacingOccurrences(of: "_", with: " ").capitalized).font(.caption)
                             if item.artifactCandidate {
-                                Button("Prepare verified playback copy") { Task { await viewVideo(item.jobID) } }.disabled(busy)
+                                Button("Prepare verified playback copy") { Task { await viewVideo(item.jobID) } }.disabled(busy || video != nil)
                             }
                         }
                         Divider()
                     }
                     if let next = page.nextBeforeSeq {
-                        Button("Older jobs") { Task { await load(next) } }.disabled(busy)
+                        Button("Older jobs") { Task { await load(next) } }.disabled(busy || video != nil)
                     }
                 }
                 if let video {
                     Text(video.jobID).font(.headline)
                     if let player { VideoPlayer(player: player).frame(minHeight: 160) }
                     Text("Verified private playback copy; continuous integrity is not guaranteed.").font(.caption)
+                    Button("Stop playback and release copy") { Task { await stopPlayback() } }.disabled(busy)
                     Text(video.artifactSHA256).font(.caption.monospaced()).textSelection(.enabled)
                 }
                 if let message { Text(message).font(.caption) }
             }.padding(12)
         }
-        .task { await load(nil) }
-        .onDisappear { player?.pause(); player = nil }
+        .task { visible = true; await load(nil) }
+        .onDisappear { visible = false; player?.pause(); player?.replaceCurrentItem(with: nil); player = nil }
     }
 
     @MainActor private func inspectCache() async {
@@ -605,7 +608,7 @@ private struct AnimationHistoryPanel: View {
     }
 
     @MainActor private func load(_ before: Int64?) async {
-        guard !busy else { return }
+        guard !busy, video == nil else { return }
         busy = true
         defer { busy = false }
         player?.pause(); player = nil; video = nil; message = nil
@@ -617,17 +620,30 @@ private struct AnimationHistoryPanel: View {
         } catch { page = nil; message = "Generation history unavailable." }
     }
 
+    @MainActor private func stopPlayback() async {
+        guard !busy, let leaseID = video?.leaseID, let ownerURL else { return }
+        busy = true
+        defer { busy = false }
+        player?.pause(); player?.replaceCurrentItem(with: nil); player = nil
+        do {
+            try await AnimationControlClient(ownerURL: ownerURL).releasePlayback(leaseID: leaseID, stopped: true)
+            video = nil; cache = nil
+            message = "Playback lease released."
+        } catch { message = "Release unconfirmed; lease retained for recovery." }
+    }
+
     @MainActor private func viewVideo(_ jobID: String) async {
-        guard !busy else { return }
+        guard !busy, video == nil else { return }
         busy = true
         defer { busy = false }
         player?.pause(); player = nil; video = nil; message = nil
         do {
             guard let ownerURL else { throw AnimationMonitorError.unavailable }
-            let result = try await AnimationControlClient(ownerURL: ownerURL).preparePlayback(jobID: jobID)
-            let url = try result.localURL()
-            guard !Task.isCancelled else { return }
+            let result = try await AnimationControlClient(ownerURL: ownerURL).acquirePlayback(jobID: jobID)
             video = result
+            cache = nil
+            guard visible, !Task.isCancelled else { return }
+            let url = try result.localURL()
             if result.format == "mp4" { player = AVPlayer(url: url) }
             else { message = "WebM verified; native playback is not enabled for this format." }
         } catch { message = "Video missing, changed or not available for verified playback." }
