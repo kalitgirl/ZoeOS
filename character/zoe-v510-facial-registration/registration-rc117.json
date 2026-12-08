@@ -1,0 +1,60 @@
+{
+  "schema": "zoeos.head-neck-alpha-audit.v1",
+  "sourceCommit": "f9a87873f173331ee8d7376f15803121a0de7e94",
+  "sourceHeadLayer": 1,
+  "sourceTorsoLayer": 2,
+  "threshold": 128,
+  "roi": [
+    280,
+    195,
+    420,
+    240
+  ],
+  "baseline": {
+    "overlap": 426,
+    "rows": 14,
+    "first": 205,
+    "last": 218,
+    "det": 1
+  },
+  "pivots": [
+    {
+      "pivotY": 214,
+      "count": 125,
+      "minimumRows": 14,
+      "worst": {
+        "roll": -2,
+        "yaw": 12,
+        "pitch": -8,
+        "overlap": 416,
+        "rows": 14,
+        "first": 205,
+        "last": 218,
+        "det": 0.9686283355228665,
+        "retention": 0.9765258215962441
+      }
+    },
+    {
+      "pivotY": 230,
+      "count": 125,
+      "minimumRows": 14,
+      "worst": {
+        "roll": -2,
+        "yaw": 12,
+        "pitch": 0,
+        "overlap": 405,
+        "rows": 14,
+        "first": 205,
+        "last": 218,
+        "det": 0.9781476007338058,
+        "retention": 0.9507042253521126
+      }
+    }
+  ],
+  "assertions": 758,
+  "limitations": [
+    "Nearest-neighbour alpha-mask overlap only; not visual seam quality, perspective geometry, hair occlusion or actual browser rendering.",
+    "No live activation; source artwork and existing head roll remain unchanged."
+  ],
+  "productionReady": false
+}
