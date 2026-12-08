@@ -210,7 +210,7 @@ function resetJointControls(){const ids=['sl','el','sr','er','hl','kl','hr','kr'
 function knee115Angle(v){return Number.isFinite(v)?-Math.min(120,Math.abs(v)):0;}
 function knee115Key(k){return k==='kl'||k==='kr';}
 function rad(k){return (knee115Key(k)?knee115Angle(vals[k]):vals[k])*Math.PI/180}
-function piece(idx,x,y,px,py,angle){ctx.save();ctx.translate(px,py);ctx.rotate(angle);let l=layers[idx];if(!drawTexturedLimb(idx,l.x-px,l.y-py))ctx.drawImage(imgs[idx],l.x-px,l.y-py);ctx.restore()}
+function piece(idx,x,y,px,py,angle){ctx.save();try{ctx.translate(px,py);ctx.rotate(angle);let l=layers[idx];if(!drawTexturedLimb(idx,l.x-px,l.y-py))ctx.drawImage(imgs[idx],l.x-px,l.y-py);}finally{ctx.restore()}}
 // Each limb texture is triangulated in local sprite coordinates, then rendered inside
 // the existing joint transform. This is a pixel warp, not linear blend skinning.
 function drawTexturedLimb(idx,ox,oy,targetCtx=ctx){
@@ -671,7 +671,7 @@ function drawCore(){const strengthOut=document.getElementById('adaptiveStrengthO
  const appliedShift=motion910.rendering?motion910.frame.motion.root:((walkInitial&&walkSmoothedRoot)?walkSmoothedRoot:appliedRootOffset());updateScreenReach(appliedShift);ctx.setTransform(1,0,0,1,appliedShift.x,appliedShift.y);
  const footStatus=document.getElementById("footLockStatus");if(footStatus)footStatus.textContent=footLockAnchor?`Planted ${footLockAnchor.side}: root shift (${appliedShift.x.toFixed(1)}, ${appliedShift.y.toFixed(1)}) px`:"Not planted";
  // bottom/back hair layers
- ctx.save();spineTransformContext(ctx,"upper");drawBehaviourRearHair(appliedShift);ctx.restore();
+ ctx.save();try{spineTransformContext(ctx,"upper");drawBehaviourRearHair(appliedShift);}finally{ctx.restore();}
  // v2.30: transform downstream pivots with their parent bone rather than
  // rotating a distal sprite around an unmoving canvas-space anchor.
  // The original artwork remains sprite-based; this corrects joint alignment,
@@ -872,7 +872,7 @@ function drawCore(){const strengthOut=document.getElementById('adaptiveStrengthO
  // body, head, fringe front
  if(!drawTexturedTorso())piece(2,0,0,0,0,0);
  if(!spineFrame){refreshTorsoTransition();renderProximalTransitions();drawProximalConnectors();}else if(meshRefineOn()){refreshTorsoTransition();drawProximalConnectors();}
- ctx.save();spineTransformContext(ctx,"upper");drawAttentionHead(appliedShift);ctx.restore();
+ ctx.save();try{spineTransformContext(ctx,"upper");drawAttentionHead(appliedShift);}finally{ctx.restore();}
  if(motion910.rendering)motionPaint();else rig9Capture(evaluatedFeet,appliedShift); if(typeof balanceCapture==='function')balanceCapture(); if(typeof envCapture==='function')envCapture();
  ctx.save();spineTransformContext(ctx,'upper');drawFingerGuide('L',wristLW,handLA);drawFingerGuide('R',wristRW,handRA);drawHandContactGuide('L',wristLW,handLA);drawHandContactGuide('R',wristRW,handRA);ctx.restore();
  ctx.save();spineTransformContext(ctx,"upper");applyAttentionHeadTransform(attentionState(appliedShift));drawExpressionOverlay(); drawEyelidGuides();ctx.restore(); drawMeshGuide(); drawBodyMeshGuide(); drawSkeletonGuide(); if(calibrate.checked)for(const k in anchors)anchorDot(k);
@@ -1513,7 +1513,7 @@ function attentionHeadImage(a){const im=imgs[1];if(!im?.complete||!im.naturalWid
  for(let y=53;y<=100;y++)for(let x=18;x<=117;x++){const [u,v]=attentionUV(x,y,q);const ix=attentionClamp(Math.floor(u),0,w-2),iy=attentionClamp(Math.floor(v),0,h-2),fx=attentionClamp(u-ix,0,1),fy=attentionClamp(v-iy,0,1),weights=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy],indices=[(iy*w+ix)*4,(iy*w+ix+1)*4,((iy+1)*w+ix)*4,((iy+1)*w+ix+1)*4],o=(y*w+x)*4;let alpha=0;for(let k=0;k<4;k++)alpha+=weights[k]*src[indices[k]+3];dst[o+3]=alpha;for(let c=0;c<3;c++){let sum=0;for(let k=0;k<4;k++)sum+=weights[k]*src[indices[k]+c]*src[indices[k]+3];dst[o+c]=alpha?sum/alpha:0}const i=x<68?0:1,closure=i?q.rb:q.lb,mix=uiEase((closure-.62)/.38),lid=mix?closedLidPixel(x,y,i,src,w,closure):null;if(lid){const m=mix*lid.edge;for(let c=0;c<3;c++)dst[o+c]=dst[o+c]*(1-m)+lid.rgb[c]*m}const lash=transportedLashPixel(x,y,i,closure,src,w);if(lash){for(let c=0;c<3;c++)dst[o+c]=dst[o+c]*(1-lash.alpha)+lash.rgb[c]*lash.alpha}}
  deformMouth(q,src,dst,w,h);
  attentionCanvas.getContext('2d').putImageData(attentionOutput,0,0);attentionCachedKey=key;return attentionCanvas}
-function drawAttentionHead(shift){const a=attentionState(shift),status=uiEl('attentionStatus');if(status)status.textContent=`Head roll ${a.tilt.toFixed(1)}° · eye offset ${a.eyeX.toFixed(1)}, ${a.eyeY.toFixed(1)} px · eyelids L ${Math.round((a.lb??a.blink)*100)}% / R ${Math.round((a.rb??a.blink)*100)}%`;ctx.save();applyAttentionHeadTransform(a);const im=attentionHeadImage(a);if(im)ctx.drawImage(im,layers[1].x,layers[1].y);piece(0,0,0,0,0,0);ctx.restore()}
+function drawAttentionHead(shift){const a=attentionState(shift),status=uiEl('attentionStatus');if(status)status.textContent=`Head roll ${a.tilt.toFixed(1)}° · eye offset ${a.eyeX.toFixed(1)}, ${a.eyeY.toFixed(1)} px · eyelids L ${Math.round((a.lb??a.blink)*100)}% / R ${Math.round((a.rb??a.blink)*100)}%`;ctx.save();try{applyAttentionHeadTransform(a);const im=attentionHeadImage(a);if(im)ctx.drawImage(im,layers[1].x,layers[1].y);piece(0,0,0,0,0,0);}finally{ctx.restore()}}
 
 
 // v7.80 mouth and external timed phoneme support.
@@ -1617,9 +1617,10 @@ function behaviourSample(t,mode,style,weight,posture,base,voice=0){
  return {pose,chest:breath*w, hair:.65*Math.sin(t*1.35-.4)*w*gain,mode,style};
 }
 function drawBehaviourRearHair(shift){
+ const a=attentionState(shift);ctx.save();try{applyAttentionHeadTransform(a);
  if(!behaviourRender?.hairOn){piece(16,0,0,0,0,0);piece(15,0,0,0,0,0);return;}
- const a=attentionState(shift);ctx.save();applyAttentionHeadTransform(a);
- for(const [idx,weight] of [[16,.55],[15,1]]){ctx.save();try{ctx.transform(...secondary1090HairWarp(behaviourRender.hairYaw,behaviourRender.hairPitch,weight));piece(idx,0,0,350,100,behaviourRender.hair*Math.PI/180*weight);}finally{ctx.restore();}}ctx.restore();
+ for(const [idx,weight] of [[16,.55],[15,1]]){ctx.save();try{ctx.transform(...secondary1090HairWarp(behaviourRender.hairYaw,behaviourRender.hairPitch,weight));piece(idx,0,0,350,100,behaviourRender.hair*Math.PI/180*weight);}finally{ctx.restore();}}
+ }finally{ctx.restore();}
 }
 function behaviourFrame(now){
  const b=behaviour; if(!b||!b.enabled)return;
