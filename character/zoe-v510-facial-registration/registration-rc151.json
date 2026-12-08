@@ -1,0 +1,144 @@
+{
+  "baseline": "1c23d7028a20f599db141f26b75aaebf0f0c1a54",
+  "assertions": 12066,
+  "certified": 32,
+  "direct": 24,
+  "viaNeutral": 8,
+  "totalPairs": 255360,
+  "totalNodes": 2608,
+  "minProvenGap": 0.00006236259681576084,
+  "motionChecks": 12000,
+  "witness": null,
+  "results": [
+    {
+      "from": "open",
+      "to": "open",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 1,
+      "minimumProvenGap": 0.04939117814504347
+    },
+    {
+      "from": "open",
+      "to": "point",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 79,
+      "minimumProvenGap": 0.00006236259681576084
+    },
+    {
+      "from": "open",
+      "to": "grasp",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 55,
+      "minimumProvenGap": 0.0005550112142490546
+    },
+    {
+      "from": "open",
+      "to": "pinch",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 133,
+      "minimumProvenGap": 0.0001581004773201757
+    },
+    {
+      "from": "point",
+      "to": "open",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 79,
+      "minimumProvenGap": 0.00006236259681576084
+    },
+    {
+      "from": "point",
+      "to": "point",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 1,
+      "minimumProvenGap": 0.0027230960559905407
+    },
+    {
+      "from": "point",
+      "to": "grasp",
+      "legs": 2,
+      "direct": "collision",
+      "nodes": 134,
+      "minimumProvenGap": 0.00006236259681576084
+    },
+    {
+      "from": "point",
+      "to": "pinch",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 61,
+      "minimumProvenGap": 0.00011674252928185587
+    },
+    {
+      "from": "grasp",
+      "to": "open",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 55,
+      "minimumProvenGap": 0.0005550112142490546
+    },
+    {
+      "from": "grasp",
+      "to": "point",
+      "legs": 2,
+      "direct": "collision",
+      "nodes": 134,
+      "minimumProvenGap": 0.00006236259681576084
+    },
+    {
+      "from": "grasp",
+      "to": "grasp",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 1,
+      "minimumProvenGap": 0.0019444709516666114
+    },
+    {
+      "from": "grasp",
+      "to": "pinch",
+      "legs": 2,
+      "direct": "collision",
+      "nodes": 188,
+      "minimumProvenGap": 0.0001581004773201757
+    },
+    {
+      "from": "pinch",
+      "to": "open",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 133,
+      "minimumProvenGap": 0.0001581004773201757
+    },
+    {
+      "from": "pinch",
+      "to": "point",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 61,
+      "minimumProvenGap": 0.00011674252928185587
+    },
+    {
+      "from": "pinch",
+      "to": "grasp",
+      "legs": 2,
+      "direct": "collision",
+      "nodes": 188,
+      "minimumProvenGap": 0.0001581004773201757
+    },
+    {
+      "from": "pinch",
+      "to": "pinch",
+      "legs": 1,
+      "direct": "clear",
+      "nodes": 1,
+      "minimumProvenGap": 0.0011267432798846022
+    }
+  ],
+  "activationAllowed": false,
+  "method": "analytic joint-motion bounds, numerical margin, offline capsule proxy only"
+}
