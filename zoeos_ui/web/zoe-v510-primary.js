@@ -463,7 +463,8 @@ function drawRegisteredHead(){
     const token=makeToken(win);
     let ready=false,alive=true,interval=null,frame=null,watchdog=null,lastSeen=0,posted=0;
     const now=()=>win.performance.now();
-    let faceAvailable=false;
+    let faceAvailable=false,emotionAvailable=false,emotionEnabled=false;
+    const conversationMood=win.ZoeExpressionCandidate?.createConversationMood?.(now);
     const faceLease=createFaceLease(now);
     const speechFace=createSpeechFace(now);
     const autoBlink=createAutoBlink(now);
@@ -483,7 +484,7 @@ function drawRegisteredHead(){
       enable(enabled){
         const wasEnabled=faceLease.enabled();
         const accepted=faceLease.enable(enabled);
-        if(accepted&&wasEnabled!==enabled){speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();headRoll.clear();}
+        if(accepted&&wasEnabled!==enabled){speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();headRoll.clear();conversationMood?.clear();emotionEnabled=false;}
         syncToggle();return accepted;
       },
       publish(behaviour){
@@ -498,29 +499,31 @@ function drawRegisteredHead(){
       reportAttention(kind,point,ttl){return alive&&!doc.hidden&&faceLease.enabled()&&attention.report(kind,point,ttl);},
       releaseAttention(kind){attention.release(kind);},
       reportHeadRoll(degrees,ttl){return alive&&ready&&faceAvailable&&faceLease.enabled()&&!doc.hidden&&!reducedMotion()&&headRoll.report(degrees,ttl);},
+      reportAffect(value){return alive&&ready&&faceLease.enabled()&&emotionEnabled&&!doc.hidden&&conversationMood?.report(value)===true;},
       setAutoBlink(enabled){
         if(!alive||typeof enabled!=='boolean')return false;
         if(autoBlinkEnabled!==enabled){autoBlinkEnabled=enabled;autoBlink.clear();}
         return true;
       },
-      status:()=>({available:faceAvailable,enabled:faceLease.enabled(),autoBlink:autoBlinkEnabled})
+      status:()=>({available:faceAvailable,enabled:faceLease.enabled(),autoBlink:autoBlinkEnabled,emotionAvailable,emotionEnabled})
     });
-    const toggle=doc.getElementById('registeredFaceToggle');
+    const toggle=doc.getElementById('registeredFaceToggle'), emotionToggle=doc.getElementById('registeredEmotionToggle');
     function syncToggle(){
-      if(!toggle)return;
-      toggle.disabled=!alive||!ready||!faceAvailable;
-      toggle.checked=faceLease.enabled();
+      if(toggle){toggle.disabled=!alive||!ready||!faceAvailable;toggle.checked=faceLease.enabled();}
+      if(emotionToggle){emotionToggle.disabled=!alive||!ready||!emotionAvailable||!faceLease.enabled();emotionToggle.checked=emotionEnabled;}
     }
     const onToggle=()=>{if(alive&&ready&&faceAvailable)faceControl.enable(toggle.checked===true);syncToggle();};
+    const onEmotion=()=>{emotionEnabled=!!(alive&&ready&&emotionAvailable&&faceLease.enabled()&&emotionToggle.checked);conversationMood?.clear();syncToggle();};
     toggle?.addEventListener('change',onToggle);
+    emotionToggle?.addEventListener('change',onEmotion);
     syncToggle();
     win.ZoeV510RegisteredFace=faceControl;
     const stop = reason => {
       if (!alive) return;
       alive=false;
-      faceLease.dispose();speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();headRoll.clear();activitySources.clear();faceAvailable=false;
+      faceLease.dispose();speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();headRoll.clear();activitySources.clear();conversationMood?.clear();emotionAvailable=emotionEnabled=false;faceAvailable=false;
       ready=false;
-      syncToggle();toggle?.removeEventListener('change',onToggle);
+      syncToggle();toggle?.removeEventListener('change',onToggle);emotionToggle?.removeEventListener('change',onEmotion);
       win.ZoeV510PrimaryReady=false;
       delete doc.documentElement.dataset.zoeAvatar;
       if (avatar.dataset.rig === 'zoe-v510-primary') avatar.dataset.rig='painted-room-v0.4.2-recovery';
@@ -536,7 +539,7 @@ function drawRegisteredHead(){
       win.ZoeV510PrimaryStatus={ready:false,recovery:true,reason:String(reason)};
     };
     const onPageHide=()=>stop('pagehide');
-    const onVisibility=()=>{if(doc.hidden){faceLease.clear();speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();headRoll.clear();}};
+    const onVisibility=()=>{if(doc.hidden){faceLease.clear();speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();headRoll.clear();conversationMood?.clear();}};
     const onMessage = evt => {
       if (!alive || !frame || evt.source!==frame.contentWindow) return;
       const msg=evt.data;
@@ -546,6 +549,8 @@ function drawRegisteredHead(){
       const snap=win.ZoeMotionRig?.snapshot?.();
       if (!snap || !snap.ready) return;
       ready=true;
+      emotionAvailable=faceAvailable&&!!conversationMood&&msg.expressionReady===true;
+      if(!emotionAvailable)emotionEnabled=false;
       syncToggle();
       lastSeen=now();
       win.ZoeV510PrimaryReady=true;
@@ -611,13 +616,15 @@ function drawRegisteredHead(){
         face=autoBlink.compose(base,autoBlinkEnabled&&!reduced);
       }
       const secondaryAllowed=faceAvailable&&faceLease.enabled()&&!reducedMotion()&&!snap.paused&&!snap.suspended;
+      const emotional=conversationMood?.step(activity(),secondaryAllowed&&emotionEnabled&&emotionAvailable);
+      if(!face&&emotional&&[...emotional.expression,...emotional.brows].some(v=>v!==0))face=[0,0,0,0,0];
       const head=headRoll.step(secondaryAllowed);
       // The native lag is an angular deflection; the existing rear-hair shear
       // uses the opposite sign. Keep both contributions within its safe bound.
       const hair=secondary1090Clamp(rearHair.step(snap,secondaryAllowed)-head.hairLag,-3,3);
       frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
         token,pose,contacts,targets,footRoll,
-        face,hair,headRoll:head.roll},'*');
+        face,hair,headRoll:head.roll,expression:emotional?.expression??null,brows:emotional?.brows??null},'*');
       posted++;
     };
     const tick=()=>{
@@ -648,6 +655,7 @@ function drawRegisteredHead(){
           if(!alive)return;
           verifiedFaceHTML=attachHeadRoll(attachRearHair(attachRegisteredFace(ikAlignedHTML,faceSource)));
           faceAvailable=true;
+          if(conversationMood){try{verifiedFaceHTML=win.ZoeExpressionCandidate.attachLive(verifiedFaceHTML);}catch(_){/* base face remains usable */}}
         }catch(_){faceAvailable=false;}
         if(!alive)return;
         const stagedHTML=attachFootLockSource(verifiedFaceHTML);
