@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -671,4 +671,49 @@ test('live frame bridge requires unique anatomical identities and authored bindi
  for(const colliders of [[capsule(-5,0,-5,10,1)],[{...capsule(-5,0,-5,10,1),id:'x'},{...capsule(-9,0,-9,10,1),id:'x'}]])assert.equal(c.update(garmentFrame(0,0,{colliders})).error,'invalid_mesh_collider_identity');
  assert.equal(c.status().lastSequence,null);assert.ok(c.update(garmentFrame(0,0)).ok);
  const mesh=boundFixture();mesh.vertices[0].weights=[];assert.throws(()=>createGarmentFrameController(mesh,fabric(),['ShoulderL','ShoulderR']),/invalid_live2d_wardrobe/);
+});
+
+const skeletalRegion=()=>({id:'leftArm',a:{bone:'ShoulderL',x:-6,y:5},b:{bone:'ElbowL',x:-6,y:15},radius:1});
+const skeletalSnapshot=(sequence,transforms={},extra={})=>({space:'rig-canvas-before-scene-composite',sequence,unsupported:[],transforms:{...boneTransforms(),ElbowL:rigid(),...transforms},...extra});
+const skeletalClock=(time=0)=>({session:1,time,x:0,y:0});
+const skeletalController=(regions=[skeletalRegion()])=>createSkeletalGarmentController(boundFixture(),fabric(),['ShoulderL','ShoulderR'],regions);
+test('authored capsule endpoints track different evaluated bones and preserve final garment pins',()=>{
+ const c=skeletalController();assert.ok(c.begin(1));
+ const m=rigid(0,3,2),e=rigid(0,1,4),q=c.update(skeletalSnapshot(1,{ShoulderL:m,ShoulderR:m,ElbowL:e}),skeletalClock());
+ assert.ok(q.ok&&q.sweepVerified);assert.deepEqual(q.vertices[0],{x:3,y:2});
+ assert.deepEqual(q.colliders,[{kind:'capsule',id:'leftArm',ax:-3,ay:7,bx:-5,by:19,radius:1,resolveEdges:false}]);
+});
+test('skeletal adapter refuses unsupported or missing required joints and wrong coordinate space',()=>{
+ const c=skeletalController();c.begin(1);
+ assert.equal(c.update(skeletalSnapshot(1,{}, {unsupported:['ElbowL']}),skeletalClock()).error,'unsupported_garment_bone');
+ assert.equal(c.update(skeletalSnapshot(1,{ElbowL:null}),skeletalClock()).error,'unsupported_garment_bone');
+ assert.equal(c.update(skeletalSnapshot(1,{}, {space:'scene-composite'}),skeletalClock()).error,'invalid_skeletal_garment_frame');
+ assert.equal(c.status().lastSequence,null);assert.ok(c.update(skeletalSnapshot(1),skeletalClock()).ok);
+});
+test('skeletal adapter rejects duplicate samples and a crossing anatomical collider transactionally',()=>{
+ const c=skeletalController(),d=skeletalController();c.begin(1);d.begin(1);
+ const a=skeletalSnapshot(1);assert.deepEqual(c.update(a,skeletalClock()),d.update(a,skeletalClock()));
+ assert.equal(c.update(a,skeletalClock(.01)).error,'stale_garment_frame');
+ const b=skeletalSnapshot(2,{ElbowL:rigid(0,35)});assert.equal(c.update(b,skeletalClock(.02)).ok,false);
+ assert.equal(c.status().lastSequence,1);const next=skeletalSnapshot(2);assert.deepEqual(c.update(next,skeletalClock(.02)),d.update(next,skeletalClock(.02)));
+});
+test('authored region is copied and malformed or unknown geometry is rejected',()=>{
+ const r=skeletalRegion(),c=skeletalController([r]);r.a.x=100;c.begin(1);
+ const q=c.update(skeletalSnapshot(1),skeletalClock());assert.ok(q.ok);assert.equal(q.colliders[0].ax,-6);
+ for(const regions of [[],[skeletalRegion(),skeletalRegion()],[{...skeletalRegion(),radius:0}],[{...skeletalRegion(),a:{bone:'Unknown',x:0,y:0}}]])assert.throws(()=>skeletalController(regions),/invalid_live2d_wardrobe/);
+});
+test('actual painted renderer skeletal export feeds garment adapter at four frame rates',()=>{
+ const fs=require('node:fs'),path=require('node:path'),source=fs.readFileSync(path.join(__dirname,'../macOS/ZoeOS/ZoeOS/ZoeRig/Zoe_Rig_v12.93.html'),'utf8');
+ const i=source.indexOf('function garment89Pose('),j=source.indexOf('function garment89Read(',i);assert.ok(i>=0&&j>i);
+ const pose=new Function(source.slice(i,j)+'\nreturn garment89Pose;')();
+ const anchors={},arms={},legs={};
+ for(const [k,side] of ['L','R'].entries()){
+ const x=20*k;Object.assign(anchors,{['shoulder'+side]:{x,y:0},['elbow'+side]:{x,y:10},['wrist'+side]:{x,y:20},['hip'+side]:{x,y:30},['knee'+side]:{x,y:40},['ankle'+side]:{x,y:50}});
+ arms[side]={elbow:{x,y:10},wrist:{x,y:20},upper:0,lower:0,hand:0};legs[side]={knee:{x,y:40},foot:{x,y:50},upperAngle:0,lowerAngle:0,footAngle:0};
+ }
+ for(const hz of [24,30,60,120]){
+ const c=skeletalController();c.begin(1);
+ for(let i=0;i<=hz;i++){const time=i/hz,x=time*3,p=pose(anchors,{x,y:0},null,arms,legs,true);
+ const q=c.update({...p,sequence:i},skeletalClock(time));assert.ok(q.ok&&q.sweepVerified);assert.equal(q.vertices[0].x,x);assert.equal(q.colliders[0].ax,x-6);}
+ }
 });

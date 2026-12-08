@@ -668,5 +668,36 @@
     function status(){return {session,lastSequence,lastTime};}
     return Object.freeze({begin,stop,update,status});
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController});
+  // Adapter for the painted renderer's evaluated rig-space snapshot. Geometry
+  // is authored in bind space, not inferred from pixels or joint distances.
+  function createSkeletalGarmentController(mesh,material,boneIds,regions){
+    const known=new Set(['Root','Pelvis','Spine','Chest',...['L','R'].flatMap(side=>['Shoulder','Elbow','Wrist','Hip','Knee','Ankle'].map(k=>k+side))]);
+    const binding=ids(boneIds,'skeletal_garment_bones');
+    if([...binding].some(b=>!known.has(b)))fail('skeletal_garment_bones');
+    if(!Array.isArray(regions)||!regions.length||regions.length>64)fail('skeletal_garment_regions');
+    const endpoint=p=>record(p)&&known.has(p.bone)&&[p.x,p.y].every(v=>Number.isFinite(v)&&Math.abs(v)<=10000);
+    const names=new Set();
+    const authored=regions.map(r=>{
+      if(!record(r)||!id(r.id)||names.has(r.id)||!endpoint(r.a)||!endpoint(r.b)||!Number.isFinite(r.radius)||r.radius<=0||r.radius>10000||
+        (r.resolveEdges!==undefined&&typeof r.resolveEdges!=='boolean'))fail('skeletal_garment_region');
+      names.add(r.id);return copy(r);
+    });
+    const required=new Set([...binding,...authored.flatMap(r=>[r.a.bone,r.b.bone])]);
+    const controller=createGarmentFrameController(mesh,material,boneIds);
+    const rigid=m=>record(m)&&['a','b','c','d','e','f'].every(k=>Number.isFinite(m[k]))&&
+      Math.abs(m.a*m.a+m.b*m.b-1)<=1e-6&&Math.abs(m.c*m.c+m.d*m.d-1)<=1e-6&&
+      Math.abs(m.a*m.c+m.b*m.d)<=1e-6&&Math.abs(m.a*m.d-m.b*m.c-1)<=1e-6;
+    function update(snapshot,clock){
+      if(!record(snapshot)||snapshot.space!=='rig-canvas-before-scene-composite'||!Number.isSafeInteger(snapshot.sequence)||snapshot.sequence<0||
+        !record(snapshot.transforms)||!Array.isArray(snapshot.unsupported)||snapshot.unsupported.some(b=>typeof b!=='string')||!record(clock))return {ok:false,error:'invalid_skeletal_garment_frame'};
+      for(const b of required)if(snapshot.unsupported.includes(b)||!Object.hasOwn(snapshot.transforms,b)||!rigid(snapshot.transforms[b]))return {ok:false,error:'unsupported_garment_bone',bone:b};
+      const project=p=>{const m=snapshot.transforms[p.bone];return {x:m.a*p.x+m.c*p.y+m.e,y:m.b*p.x+m.d*p.y+m.f};};
+      const colliders=authored.map(r=>{const a=project(r.a),b=project(r.b);return {kind:'capsule',id:r.id,ax:a.x,ay:a.y,bx:b.x,by:b.y,radius:r.radius,resolveEdges:r.resolveEdges??false};});
+      const transforms=Object.fromEntries([...binding].map(b=>[b,{...snapshot.transforms[b]}]));
+      const q=controller.update({session:clock.session,time:clock.time,x:clock.x,y:clock.y,sequence:snapshot.sequence,transforms,colliders});
+      return q.ok?{...q,space:snapshot.space,colliders}:q;
+    }
+    return Object.freeze({begin:controller.begin,stop:controller.stop,status:controller.status,update});
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController});
 });
