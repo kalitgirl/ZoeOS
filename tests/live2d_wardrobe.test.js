@@ -857,3 +857,31 @@ test('attachment drafts retain at most four deterministic influences',()=>{
  const q=prepareGarmentAttachmentDraft(d,a),r=prepareGarmentAttachmentDraft(d,a);
  assert.deepEqual(q,r);assert.ok(q.mesh.vertices.slice(5).every(v=>v.weights.length===4));
 });
+
+const seamFixture=()=>({vertices:[{x:0,y:0,pinned:true},{x:10,y:0,pinned:false},{x:10,y:10,pinned:false},{x:10,y:0,pinned:true},{x:20,y:0,pinned:false},{x:10,y:10,pinned:false}],triangles:[[0,1,2],[3,4,5]],seams:[[1,3],[2,5]]});
+test('split garment seams remain coincident under 120 changing force frames',()=>{
+ const m=seamFixture(),s=createGarmentMesh(m,fabric());
+ for(let i=0;i<120;i++){const q=s.step({dt:1/60,x:Math.sin(i/15)*.5,y:Math.cos(i/15)*.5});assert.ok(q.ok);
+ for(const [a,b] of m.seams)assert.deepEqual(q.vertices[a],q.vertices[b]);assert.ok(q.maxEdgeStrain<=.12001);}
+});
+test('bound seams remain coincident during adaptive rotation and translation',()=>{
+ const m=seamFixture();m.vertices.forEach((v,i)=>v.weights=[{bone:i===4?'ElbowR':'Chest',weight:1}]);
+ const s=createBoundGarmentMesh(m,fabric(),['Chest','ElbowR']);
+ for(let i=0;i<120;i++){const base=rigid(10*Math.sin(i/20),i/10,2);
+ const q=s.step({dt:1/60,x:.3,y:.1,transforms:{Chest:base,ElbowR:base},colliders:[],continuousCollision:true,adaptiveMovement:true});
+ assert.ok(q.ok);for(const [a,b] of m.seams)assert.deepEqual(q.vertices[a],q.vertices[b]);assert.ok(q.maxEdgeStrain<=.12001);}
+});
+test('seam pairing rejects gaps, repeated indices and malformed inputs',()=>{
+ for(const seams of [[[0,1]],[[1,3],[1,5]],[[1,1]],[[1,99]],null])assert.throws(()=>createGarmentMesh({...seamFixture(),seams},fabric()),/mesh_seam/);
+});
+test('conflicting skeletal seam targets fail closed rather than tearing',()=>{
+ const m=seamFixture();m.vertices.forEach((v,i)=>v.weights=[{bone:i===3?'ElbowR':'Chest',weight:1}]);
+ const s=createBoundGarmentMesh(m,fabric(),['Chest','ElbowR']);
+ const q=s.step({dt:0,x:0,y:0,transforms:{Chest:rigid(),ElbowR:rigid(0,1,0)}});
+ assert.equal(q.ok,false);assert.equal(q.error,'invalid_garment_pose');assert.equal(q.vertices,undefined);
+});
+test('seam constraints do not bypass body collision rejection',()=>{
+ const s=createGarmentMesh(seamFixture(),fabric());
+ const q=s.step({dt:0,x:0,y:0,colliders:[{x:10,y:0,radius:2}]});
+ assert.equal(q.ok,false);assert.equal(q.vertices,undefined);
+});
