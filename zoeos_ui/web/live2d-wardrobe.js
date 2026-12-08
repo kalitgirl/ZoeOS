@@ -380,6 +380,8 @@
       if(!record(input)||![input.dt,input.x,input.y].every(finite)||input.dt<0||input.dt>.1
         ||Math.abs(input.x)>1||Math.abs(input.y)>1
         ||(input.colliders!==undefined&&!Array.isArray(input.colliders)))return {ok:false,error:'invalid_mesh_input'};
+      const localLoads=input.vertexLoads;
+      if(localLoads!==undefined&&(!Array.isArray(localLoads)||localLoads.length!==rest.length||Array.from(localLoads).some(v=>!record(v)||![v.x,v.y].every(finite)||Math.hypot(v.x,v.y)>.50000001)))return {ok:false,error:'invalid_mesh_vertex_loads'};
       const raw=input.colliders??[];
       if(raw.length>64)return {ok:false,error:'invalid_mesh_collider'};
       const colliders=raw.map(garmentCollider);
@@ -459,8 +461,8 @@
         if(h>0)for(let i=0;i<next.length;i++){
           const v=next[i],r=rest[i];if(r.pinned)continue;
           const decay=Math.exp(-damping*h),force=80;
-          v.vx=(v.vx+(elasticity*(r.x-v.x)+force*input.x)*h)*decay;
-          v.vy=(v.vy+(elasticity*(r.y-v.y)+force*input.y)*h)*decay;
+          v.vx=(v.vx+(elasticity*(r.x-v.x)+force*(input.x+(localLoads?.[i].x??0)))*h)*decay;
+          v.vy=(v.vy+(elasticity*(r.y-v.y)+force*(input.y+(localLoads?.[i].y??0)))*h)*decay;
           v.x+=v.vx*h;v.y+=v.vy*h;
         }
         for(let j=0;j<32;j++)project();
@@ -647,7 +649,7 @@
         const n=Math.hypot(c,s);return n>1e-8?{c:c/n,s:s/n}:{c:1,s:0};
       });
       if(!sameRelative)solver.retarget(local,rotations);
-      const q=solver.step({dt:input.dt,x:input.x,y:input.y,colliders});
+      const q=solver.step({dt:input.dt,x:input.x,y:input.y,colliders,vertexLoads:input.vertexLoads});
       if(!q.ok){reset();return q;}
       const result=q.vertices.map((v,i)=>target[i].pinned?{x:target[i].x,y:target[i].y}:{x:v.x+root.e,y:v.y+root.f});
       // Check combined skeletal and physical deformation against original mesh.
@@ -693,7 +695,7 @@
       const checked=frame.colliders.map(garmentCollider);
       if(checked.some(c=>!c||c.id===undefined)||new Set(checked.map(c=>c.id)).size!==checked.length)return reject('invalid_mesh_collider_identity');
       const colliders=[...frame.colliders].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
-      const q=solver.step({dt:Math.min(dt,.1),x,y,transforms:frame.transforms,colliders,continuousCollision:true,adaptiveMovement:true});
+      const q=solver.step({dt:Math.min(dt,.1),x,y,transforms:frame.transforms,colliders,vertexLoads:frame.vertexLoads,continuousCollision:true,adaptiveMovement:true});
       if(!q.ok)return q;
       lastSequence=sequence;lastTime=time;
       return {...q,session,sequence,time};
@@ -727,7 +729,7 @@
       const project=p=>{const m=snapshot.transforms[p.bone];return {x:m.a*p.x+m.c*p.y+m.e,y:m.b*p.x+m.d*p.y+m.f};};
       const colliders=authored.map(r=>{const a=project(r.a),b=project(r.b);return {kind:'capsule',id:r.id,ax:a.x,ay:a.y,bx:b.x,by:b.y,radius:r.radius,resolveEdges:r.resolveEdges??false};});
       const transforms=Object.fromEntries([...binding].map(b=>[b,{...snapshot.transforms[b]}]));
-      const q=controller.update({session:clock.session,time:clock.time,x:clock.x,y:clock.y,sequence:snapshot.sequence,transforms,colliders});
+      const q=controller.update({session:clock.session,time:clock.time,x:clock.x,y:clock.y,sequence:snapshot.sequence,transforms,colliders,vertexLoads:clock.vertexLoads});
       return q.ok?{...q,space:snapshot.space,colliders}:q;
     }
     return Object.freeze({begin:controller.begin,stop:controller.stop,status:controller.status,update});
@@ -1262,6 +1264,7 @@
       if(!record(m)||![m.static,m.dynamic].every(Number.isFinite)||m.dynamic<0||m.static<m.dynamic||m.static>2)fail('garment_friction_material');
       materials.set(k,{static:m.static,dynamic:m.dynamic});
     }
+    if(raw.mode!==undefined&&!['centroid','local'].includes(raw.mode))fail('garment_friction_policy');
     return {...raw,materials};
   }
   function garmentFrictionFeedback(policy,contact,posed,time,previous){
@@ -1297,6 +1300,52 @@
     const peak=Math.max(0,...[...loads.values()].map(v=>Math.hypot(v.x,v.y))),scale=peak>policy.maxLoad?policy.maxLoad/peak:1;
     for(const v of loads.values()){v.x*=scale;v.y*=scale;}
     return {time,centroids,loads,active:new Set(pairs.filter(p=>p.active).map(p=>p.inner+':'+p.outer)),pairs:pairs.map(p=>({...p,load:p.load*scale}))};
+  }
+
+  // One quadrature point per overlapping triangle pair. At the current
+  // point, compare the motion of the same barycentric material coordinates
+  // in the previous accepted frame, not the motion of the overlap polygon.
+  function garmentLocalFriction(policy,plan,poseId,sections,posed,offsets,time,previous,budget){
+    const pose=plan.poses.find(p=>p.id===poseId),positions=new Map(),loads=new Map(),active=new Set(),pairs=[];
+    for(const [k,q] of posed){positions.set(k,q.vertices.map(v=>({...v})));loads.set(k,q.vertices.map(()=>({x:0,y:0})));}
+    const dt=previous?time-previous.time:0;
+    const weights=(t,p)=>{const a=garmentCross(t[0],t[1],t[2]);if(a<=1e-8)fail('garment_interaction_degenerate');
+      const b=garmentCross(t[0],p,t[2])/a,c=garmentCross(t[0],t[1],p)/a;return [1-b-c,b,c];};
+    for(const pair of plan.pairs){
+      const inner=pair.inner,outer=pair.outer,triA=sections.get(inner).attachment.mesh.triangles,triB=sections.get(outer).attachment.mesh.triangles;
+      budget.left-=triA.length*triB.length;if(budget.left<0)fail('garment_interaction_budget');
+      let contacts=0,stick=0,slide=0,newContacts=0,maxCompression=0,maxSpeed=0;
+      const geom=(k,t)=>t.map(i=>({...positions.get(k)[i],z:pose.depths[k]+(offsets?.get(k)[i]??0)}));
+      const patches=[];
+      for(let i=0;i<triA.length;i++)for(let j=0;j<triB.length;j++){
+        const a=geom(inner,triA[i]),b=geom(outer,triB[j]);if(!garmentTriangleOverlap(a,b))continue;
+        const poly=garmentOverlapPolygon(a,b);if(poly.length<3)fail('garment_interaction_overlap_polygon');
+        const point={x:poly.reduce((n,p)=>n+p.x,0)/poly.length,y:poly.reduce((n,p)=>n+p.y,0)/poly.length};
+        const compression=Math.max(0,(plan.thickness[inner]+plan.thickness[outer])/2-(garmentDepthAt(b,point)-garmentDepthAt(a,point)));
+        if(compression<=1e-8)continue;
+        const key=inner+':'+outer+':'+i+':'+j;active.add(key);contacts++;maxCompression=Math.max(maxCompression,compression);
+        if(!previous?.active.has(key)||dt<=0){newContacts++;continue;}
+        const wa=weights(a,point),wb=weights(b,point);
+        const motion=(k,t,w)=>t.reduce((v,index,n)=>{const p=positions.get(k)[index],q=previous.positions.get(k)[index];return {x:v.x+w[n]*(p.x-q.x)/dt,y:v.y+w[n]*(p.y-q.y)/dt};},{x:0,y:0});
+        const u=motion(inner,triA[i],wa),v=motion(outer,triB[j],wb),dx=v.x-u.x,dy=v.y-u.y,speed=Math.hypot(dx,dy);
+        maxSpeed=Math.max(maxSpeed,speed);
+        const mi=policy.materials.get(inner),mo=policy.materials.get(outer),normal=Math.min(1,compression*policy.normalGain),demand=speed*policy.slipGain;
+        const sticking=speed<=policy.staticSpeed&&demand<=Math.min(mi.static,mo.static)*normal;
+        if(sticking)stick++;else slide++;
+        const magnitude=Math.min(policy.maxLoad,sticking?demand:Math.min(demand,Math.min(mi.dynamic,mo.dynamic)*normal));
+        if(speed>1e-10)patches.push({a:triA[i],b:triB[j],wa,wb,x:dx/speed*magnitude,y:dy/speed*magnitude});
+      }
+      // Average patch loads to avoid contact-count amplification. Pinned
+      // vertices receive no force; their reaction is absorbed by the host.
+      for(const p of patches)for(const [k,t,w,sign] of [[inner,p.a,p.wa,1],[outer,p.b,p.wb,-1]])t.forEach((index,j)=>{
+        if(sections.get(k).attachment.mesh.vertices[index].pinned)return;
+        const l=loads.get(k)[index];l.x+=sign*p.x*w[j]/contacts;l.y+=sign*p.y*w[j]/contacts;
+      });
+      pairs.push({inner,outer,contacts,stick,slide,newContacts,maxCompression,maxSpeed});
+    }
+    const peak=Math.max(0,...[...loads.values()].flat().map(v=>Math.hypot(v.x,v.y))),scale=peak>policy.maxLoad?policy.maxLoad/peak:1;
+    for(const list of loads.values())for(const v of list){v.x*=scale;v.y*=scale;}
+    return {time,positions,active,vertexLoads:loads,loads:new Map(),pairs};
   }
   function replayMultiGarmentAuthoringPipeline(input){
     if(!record(input)||!Number.isInteger(input.width)||!Number.isInteger(input.height)||
@@ -1377,7 +1426,7 @@
         !Array.isArray(frame.targets)||!frame.targets.length||
         frame.targets.some(t=>!record(t)||!Array.isArray(t.garmentIds)||!t.garmentIds.length||t.garmentIds.some(k=>!sections.has(k)))||
         (frame.masks!==undefined&&(!record(frame.masks)||Object.keys(frame.masks).some(k=>!sections.has(k)))))fail('multi_garment_frame');
-      const posed=new Map(),appliedFriction=[];
+      const posed=new Map(),appliedFriction=[],localApplied=[];
       for(const g of groups){
         const load=g.members.reduce((a,k)=>{const v=previousFriction?.loads.get(k);return {x:a.x+(v?.x??0),y:a.y+(v?.y??0)};},{x:0,y:0});
         load.x/=g.members.length;load.y/=g.members.length;
@@ -1386,7 +1435,9 @@
         // Preserve original input validation; do not clamp invalid host loads.
         const ax=friction&&valid?Math.max(-1,Math.min(1,x+load.x)):x,ay=friction&&valid?Math.max(-1,Math.min(1,y+load.y)):y;
         if(friction&&valid)appliedFriction.push({members:[...g.members],x:ax-x,y:ay-y});
-        const q=g.controller.update(frame.snapshot,{...frame.clock,x:ax,y:ay,session:1});
+        const vertexLoads=friction?.mode==='local'?g.members.flatMap(k=>previousFriction?.vertexLoads.get(k)??sections.get(k).attachment.mesh.vertices.map(()=>({x:0,y:0}))):undefined;
+        if(vertexLoads)localApplied.push({members:[...g.members],loadedVertices:vertexLoads.filter(v=>Math.hypot(v.x,v.y)>1e-10).length,maxLoad:Math.max(0,...vertexLoads.map(v=>Math.hypot(v.x,v.y)))});
+        const q=g.controller.update(frame.snapshot,{...frame.clock,x:ax,y:ay,vertexLoads,session:1});
         if(!q.ok)return report(false,{index:i,stage:'physics',partId:g.members[0],...(g.members.length>1?{group:[...g.members]}:{}),error:q.error});
         for(const partId of g.members){
           const offset=g.offsets?.get(partId)??0,count=sections.get(partId).draft.vertices.length;
@@ -1418,8 +1469,8 @@
         targets:frame.targets,minCoverage:input.minCoverage,minBodyAlpha:input.minBodyAlpha});
       if(!coverage.passed)return report(false,{index:i,stage:'coverage',error:'garment_coverage_failed',targets:coverage.targets.map(({gapMask,...t})=>t)});
       if(adjustment)previousCorrection=adjustment.delta;
-      if(friction)previousFriction=garmentFrictionFeedback(friction,contact,posed,frame.clock.time,previousFriction);
-      frames.push({index:i,sequence:frame.snapshot.sequence,time:frame.clock.time,maxSeamGap,coveragePassed:true,...(contact?{interactions:contact.pairs}:{}),...(adjustment?{depthCorrection:adjustment.stats}:{}),...(friction?{friction:{pairs:previousFriction.pairs,applied:appliedFriction}}:{}),
+      if(friction)previousFriction=friction.mode==='local'?garmentLocalFriction(friction,interaction,frame.poseId,sections,posed,offsets,frame.clock.time,previousFriction,interactionBudget):garmentFrictionFeedback(friction,contact,posed,frame.clock.time,previousFriction);
+      frames.push({index:i,sequence:frame.snapshot.sequence,time:frame.clock.time,maxSeamGap,coveragePassed:true,...(contact?{interactions:contact.pairs}:{}),...(adjustment?{depthCorrection:adjustment.stats}:{}),...(friction?{friction:{pairs:previousFriction.pairs,applied:appliedFriction,...(friction.mode==='local'?{localApplied}: {})}}:{}),
         sections:[...posed].map(([partId,q])=>({partId,substeps:q.substeps,maxEdgeStrain:q.maxEdgeStrain})),
         targets:coverage.targets.map(({gapMask,...t})=>t)});
     }
