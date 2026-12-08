@@ -17,11 +17,13 @@ def _telemetry(digest, size):
                 artifact_sha256=digest, artifact_bytes=size)
 
 
-def export_video(queue, job_id, destination, *, approved=False):
+def export_video(queue, job_id, destination, *, approved=False, expected_sha256=None):
     """Export exact recorded bytes to a new host-selected path, never overwrite."""
     if approved is not True or not isinstance(destination, Path) or not destination.is_absolute():
         raise ValueError('Explicit absolute export destination required')
     receipt = retrieve_video(queue, job_id)
+    if expected_sha256 is not None and expected_sha256 != receipt['artifact_sha256']:
+        raise ValueError('Approved export digest changed')
     parent = destination.parent.resolve(strict=True)
     root = queue.root.resolve()
     destination = parent / destination.name
