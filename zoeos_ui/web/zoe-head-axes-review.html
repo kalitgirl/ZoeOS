@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RC118 · Zoe head articulation review</title>
+<title>RC120 · Zoe head and facial mesh review</title>
 <style>
 body{font:15px system-ui,sans-serif;background:#211b2b;color:#f1e8ff;margin:20px}main{display:grid;grid-template-columns:minmax(0,700px) minmax(240px,320px);gap:20px;align-items:start}#frame{height:min(72vh,900px);overflow:hidden;background:#31273e;position:relative}iframe{border:0;width:700px;height:1000px;transform-origin:top left;position:absolute;top:0;left:0}label{display:block;margin:12px 0}input[type=range]{width:100%}button{padding:9px;margin:4px}small{color:#cab9df} @media(max-width:800px){main{grid-template-columns:1fr}#frame{height:55vh}}
 </style></head><body>
-<h1>RC118 · Three-axis head candidate</h1>
-<p>Original v5.10 artwork. Experimental affine approximation only; not a native rig or verified perspective turn.</p>
+<h1>RC120 · Three-axis head and facial mesh review</h1>
+<p>Original v5.10 artwork. Experimental affine motion with optional local depth proxy; not verified perspective reconstruction.</p>
 <p id="status" role="status">Not loaded</p><main><div id="frame"></div><section>
 <button id="start">Load verified artwork</button><button id="reset" disabled>Return to neutral</button>
 <fieldset id="controls" disabled><legend>Independent review controls</legend>
+<label><input type="checkbox" id="depthEnabled"> Experimental local depth warp (off by default)</label>
 <label>Head roll <input id="roll" type="range" min="-2" max="2" step=".1" value="0"></label>
 <label>Head yaw approximation <input id="yaw" type="range" min="-12" max="12" step=".5" value="0"></label>
 <label>Head pitch approximation <input id="pitch" type="range" min="-8" max="8" step=".5" value="0"></label>
@@ -19,7 +20,7 @@ body{font:15px system-ui,sans-serif;background:#211b2b;color:#f1e8ff;margin:20px
 <label>Jaw opening <input id="mouth" type="range" min="0" max="1" step=".1" value="0"></label>
 </fieldset><small>Manual sampled facial controls, no speech synthesis. Hair lag uses the candidate's motion clock. Main ZoeOS remains unchanged.</small>
 </section></main>
-<script src="/web/zoe-v510-primary.js"></script><script src="/web/zoe-head-axes-candidate.js"></script>
+<script src="/web/zoe-v510-primary.js"></script><script src="/web/zoe-head-axes-candidate.js"></script><script src="/web/zoe-face-depth-composition.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),status=$('status'),ids=['roll','yaw','pitch','gx','gy','left','right','mouth'];
@@ -34,7 +35,7 @@ function tick(){
  if(!ready){if(performance.now()-started>20000){stop('Artwork startup timed out');return;}frame.contentWindow.postMessage({channel:primary.CHANNEL,version:1,type:'init',token},'*');return;}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const sample=motion.step(['roll','yaw','pitch'].map(value),!reduced);
- frame.contentWindow.postMessage({channel:primary.CHANNEL,version:1,type:'pose',token,pose:Object.fromEntries(['sl','el','sr','er','hl','kl','hr','kr'].map(k=>[k,0])),face:['gx','gy','left','right','mouth'].map(value),hair:0,headAxes:sample.axes,hairLag:sample.lag},'*');
+ frame.contentWindow.postMessage({channel:primary.CHANNEL,version:1,type:'pose',token,pose:Object.fromEntries(['sl','el','sr','er','hl','kl','hr','kr'].map(k=>[k,0])),face:['gx','gy','left','right','mouth'].map(value),hair:0,headAxes:sample.axes,hairLag:sample.lag,depthEnabled:!reduced&&$('depthEnabled').checked},'*');
 }
 window.addEventListener('message',e=>{
  if(!frame||e.source!==frame.contentWindow||e.data?.channel!==primary.CHANNEL||e.data?.version!==1||e.data?.token!==token)return;
@@ -45,13 +46,15 @@ $('start').onclick=async()=>{
  $('start').disabled=true;status.textContent='Verifying source checksums…';
  try{
  const source=await primary.verifySource(window),distal=await primary.repairAndVerifyDistalHierarchy(window,source),ik=await primary.repairAndVerifyIKConnectors(window,distal),face=await primary.verifyFaceSource(window);
- const staged=candidate.attach(primary.attachHeadRoll(primary.attachRearHair(primary.attachRegisteredFace(ik,face))));
+ const load=async path=>{const res=await fetch(path,{cache:'no-store'});if(!res.ok)throw Error('candidate_source_unavailable');return res.text();};
+ const depthSource=await load('/web/zoe-head-depth-candidate.js'),compositionSource=await load('/web/zoe-face-depth-composition.js');
+ const staged=window.ZoeFaceDepthComposition.attach(candidate.attach(primary.attachHeadRoll(primary.attachRearHair(primary.attachRegisteredFace(ik,face)))),depthSource,compositionSource);
  token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
  frame=document.createElement('iframe');frame.title='Zoe original artwork head review';frame.setAttribute('sandbox','allow-scripts');frame.srcdoc=staged;$('frame').append(frame);fit();started=performance.now();timer=setInterval(tick,80);
  }catch(e){stop('Unable to load verified artwork: '+String(e?.message||e));}
 };
 $('reset').onclick=()=>{neutral();motion.reset();};
 window.addEventListener('resize',fit);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){neutral();motion.reset();}else if(!ready)started=performance.now();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){neutral();$('depthEnabled').checked=false;motion.reset();}else if(!ready)started=performance.now();});
 window.addEventListener('pagehide',()=>stop('Review closed'));
 </script></body></html>
