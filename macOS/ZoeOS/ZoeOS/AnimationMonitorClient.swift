@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 struct AnimationJobSnapshot: Decodable, Equatable, Sendable {
     let jobID: String
@@ -109,42 +114,70 @@ enum AnimationMonitorClient {
     }
 
     private static func read(repository: URL, journal: URL, arguments: [String]) async throws -> Data {
-        // A background process only reads the selected journal. Never pass through shell text.
-        return try await Task.detached(priority: .utility) {
+        // One owned subprocess, one bounded nonblocking pipe, and one deadline.
+        let operation = Task.detached(priority: .utility) { () throws -> Data in
+            try Task.checkCancellation()
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-            process.arguments = ["python3", "-m", "Zoeanimation.monitor_cli", "--journal-root", journal.path] + arguments
+            // Swift's subprocess may inherit a blocked SIGTERM (notably on Linux).
+            // Restore normal termination before importing any monitor modules.
+            let launcher = "import signal,runpy;signal.signal(signal.SIGTERM,signal.SIG_DFL);signal.pthread_sigmask(signal.SIG_UNBLOCK,{signal.SIGTERM});runpy.run_module('Zoeanimation.monitor_cli',run_name='__main__')"
+            process.arguments = ["python3", "-B", "-c", launcher, "--journal-root", journal.path] + arguments
             process.currentDirectoryURL = repository
             let output = Pipe()
             process.standardOutput = output
             process.standardError = FileHandle.nullDevice
             process.standardInput = FileHandle.nullDevice
-            let completed = DispatchSemaphore(value: 0)
-            process.terminationHandler = { _ in completed.signal() }
-            // The Python contract produces one small JSON object. Drain concurrently so
-            // a pipe buffer cannot deadlock the monitor process.
             let reader = output.fileHandleForReading
-            let readTask = Task.detached(priority: .utility) { () -> Data in
-                var data = Data()
-                var overflow = false
-                while let bytes = try? reader.read(upToCount: 4096), !bytes.isEmpty {
-                    if overflow || data.count + bytes.count > 65536 { overflow = true; continue }
-                    data.append(bytes)
-                }
-                return overflow ? Data() : data
-            }
-            do { try process.run() } catch {
+            let fd = reader.fileDescriptor
+            defer {
+                if process.isRunning { process.terminate() }
                 try? output.fileHandleForWriting.close()
+                try? reader.close()
+            }
+            let flags = fcntl(fd, F_GETFL)
+            guard flags >= 0, fcntl(fd, F_SETFL, flags | O_NONBLOCK) == 0 else {
                 throw AnimationMonitorError.unavailable
             }
+            let clock = ContinuousClock()
+            let deadline = clock.now.advanced(by: .seconds(8))
+            do { try process.run() } catch { throw AnimationMonitorError.unavailable }
             try? output.fileHandleForWriting.close()
-            if completed.wait(timeout: .now() + 8) == .timedOut {
-                if process.isRunning { process.terminate() }
-                throw AnimationMonitorError.timedOut
+            var data = Data()
+            var bytes = [UInt8](repeating: 0, count: 4096)
+            var eof = false
+            while true {
+                try Task.checkCancellation()
+                guard clock.now < deadline else { throw AnimationMonitorError.timedOut }
+                if !eof {
+                    let count = bytes.withUnsafeMutableBytes { buffer in
+                        #if canImport(Darwin)
+                        Darwin.read(fd, buffer.baseAddress!, buffer.count)
+                        #else
+                        Glibc.read(fd, buffer.baseAddress!, buffer.count)
+                        #endif
+                    }
+                    if count > 0 {
+                        guard data.count + count <= 65536 else { throw AnimationMonitorError.invalidResponse }
+                        data.append(contentsOf: bytes.prefix(count))
+                        continue
+                    } else if count == 0 {
+                        eof = true
+                    } else if errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR {
+                        throw AnimationMonitorError.unavailable
+                    }
+                }
+                if eof && !process.isRunning {
+                    guard process.terminationStatus == 0 else { throw AnimationMonitorError.unavailable }
+                    return data
+                }
+                try await Task.sleep(for: .milliseconds(50))
             }
-            guard process.terminationStatus == 0 else { throw AnimationMonitorError.unavailable }
-            let data = await readTask.value
-            return data
-        }.value
+        }
+        return try await withTaskCancellationHandler(operation: {
+            try await operation.value
+        }, onCancel: {
+            operation.cancel()
+        })
     }
 }
