@@ -16,6 +16,7 @@ enum AnimationControlCommand: Sendable {
     case inspect
     case queue
     case profiles
+    case launchPreflight(jobID: String)
     case preparedMedia
     case beginNativeMedia(profile: AnimationApprovedProfile, imageExtension: String, videoExtension: String)
     case finishNativeMedia(grant: String, prompt: String)
@@ -30,6 +31,9 @@ enum AnimationControlCommand: Sendable {
             case .inspect: return ["action": "inspect"]
             case .queue: return ["action": "queue"]
             case .profiles: return ["action": "profiles"]
+            case let .launchPreflight(jobID):
+                guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "launch_preflight", "job_id": jobID, "approved": true]
             case .preparedMedia: return ["action": "prepared_media"]
             case let .beginNativeMedia(profile, imageExtension, videoExtension):
                 guard profile.valid, ["png", "jpg", "jpeg", "webp"].contains(imageExtension), ["mp4", "mov", "mkv", "webm"].contains(videoExtension) else { throw AnimationMonitorError.invalidSelection }
@@ -88,6 +92,13 @@ struct AnimationControlClient: Sendable {
 
     func ownedQueue() async throws -> AnimationQueueEnvelope {
         try AnimationQueueEnvelope.decode(await send(.queue), expectedScope: "owned_queue_monitor")
+    }
+
+    func launchPreflight(jobID: String, approved: Bool) async throws -> AnimationLaunchPreflight {
+        guard approved else { throw AnimationMonitorError.invalidSelection }
+        let result = try JSONDecoder().decode(AnimationLaunchPreflight.self, from: await send(.launchPreflight(jobID: jobID), timeout: 300))
+        guard result.valid, result.jobID == jobID else { throw AnimationMonitorError.invalidResponse }
+        return result
     }
 
     func profiles() async throws -> AnimationProfileCatalogue {
@@ -352,5 +363,29 @@ private struct AnimationNativeGrant: Decodable, Sendable {
         }
         guard count == size else { throw AnimationMonitorError.invalidSelection }
         try output.synchronize()
+    }
+}
+
+struct AnimationLaunchPreflight: Decodable, Sendable {
+    let scope: String
+    let jobID: String
+    let approvalSHA256: String
+    let backend: String
+    let precision: String
+    let status: String
+    let reasons: [String]
+    let generationReady: Bool
+    let modelLoaded: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, jobID = "job_id", approvalSHA256 = "approval_sha256"
+        case backend, precision, status, reasons
+        case generationReady = "generation_ready", modelLoaded = "model_loaded"
+    }
+    var valid: Bool {
+        scope == "owned_launch_preflight" && AnimationMonitorClient.validJobID(jobID) &&
+        AnimationPreparedReview.validDigest(approvalSHA256) && ["cpu", "cuda", "rocm", "mps"].contains(backend) &&
+        ["fp32", "fp16", "bf16"].contains(precision) && ["blocked", "preflight_passed"].contains(status) &&
+        reasons.count <= 32 && reasons.allSatisfy { $0.utf8.count <= 128 } &&
+        (status == "preflight_passed" ? reasons.isEmpty : !reasons.isEmpty) && !generationReady && !modelLoaded
     }
 }
