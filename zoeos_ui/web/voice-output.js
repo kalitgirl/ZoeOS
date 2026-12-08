@@ -37,9 +37,8 @@
     }
     return {token,cues};
   }
-  function animationSnapshot() {
+  function animationSnapshot(time = zoeAudio.currentTime) {
     if (!mouthTrack || mouthTrack.token !== generation || activeAudio !== zoeAudio || zoeAudio.paused || zoeAudio.ended || zoeAudio.seeking) return null;
-    const time = zoeAudio.currentTime;
     if (!Number.isFinite(time) || time < 0) return null;
     const cues=mouthTrack.cues;let lo=0,hi=cues.length;
     while(lo<hi){const mid=(lo+hi)>>1;if(cues[mid].end<=time)lo=mid+1;else hi=mid;}
@@ -47,9 +46,22 @@
     return {viseme:cue ? cue.viseme : 'REST',source:'timed-cues'};
   }
   function animationPacket() {
-    const snapshot=animationSnapshot();
-    return {viseme:snapshot?.viseme??null,source:snapshot?.source??null,
-      timing:{generation,sequence:++animationSequence,audioTime:snapshot?zoeAudio.currentTime:null}};
+    const sampledAtMs=Date.now(),time=zoeAudio.currentTime,snapshot=animationSnapshot(time),rate=zoeAudio.playbackRate;
+    const usable=snapshot&&Number.isFinite(rate)&&rate>=.25&&rate<=4;
+    let delivery=null;
+    if(usable){
+      const end=time+.2*rate,cues=mouthTrack.cues;
+      let lo=0,hi=cues.length;
+      while(lo<hi){const mid=(lo+hi)>>1;if(cues[mid].end<=time)lo=mid+1;else hi=mid;}
+      const window=[];let through=end;
+      for(let i=lo;i<cues.length&&cues[i].start<end;i++){
+        if(window.length===16){through=cues[i].start;break;}
+        window.push({...cues[i]});
+      }
+      delivery={sampledAtMs,rate,through,cues:window};
+    }
+    return {viseme:usable?snapshot.viseme:null,source:usable?snapshot.source:null,
+      timing:{generation,sequence:++animationSequence,audioTime:usable?time:null,delivery}};
   }
   let health = { checkedAt: 0, ready: false, payload: null };
 
