@@ -1241,3 +1241,39 @@ test('local friction retains coverage gates and refuses unknown mode',()=>{
  const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.stage,'coverage');
  const j=frictionFixture(1);j.friction.mode='unknown';assert.throws(()=>replayMultiGarmentAuthoringPipeline(j),/garment_friction_policy/);
 });
+
+const stableFrictionFixture=(count=60)=>{
+ const i=frictionFixture(count);i.friction.mode='local';i.friction.stability={enterCompression:.05,exitCompression:.02,speedHysteresis:.2,pressureTime:.08,maxRisePerSecond:.12};return i;
+};
+test('stable local contact bounds force increases and preserves coverage across sixty frames',()=>{
+ const i=stableFrictionFixture(),q=replayMultiGarmentAuthoringPipeline(i);
+ assert.equal(q.passed,true);assert.equal(q.frames.length,60);assert.equal(q.productionReady,false);
+ assert.equal(q.frames.reduce((n,f)=>n+f.friction.pairs[0].contacts,0),360);
+ assert.ok(q.frames.every(f=>f.friction.pairs[0].maxRise<=.12/60+1e-8));
+ assert.equal(q.frames.reduce((n,f)=>n+f.targets[0].coveredPixels,0),2880);
+});
+test('compression hysteresis retains established contacts and releases below exit threshold',()=>{
+ const i=stableFrictionFixture(12);
+ for(let n=0;n<12;n++)i.frames[n].vertexDepthOffsets={Left:Array(6).fill(0),Right:Array(6).fill(n===0?0:n<5?.17:n<8?.19:0)};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,true);
+ assert.deepEqual(q.frames.map(f=>f.friction.pairs[0].contacts),[6,6,6,6,6,0,0,0,6,6,6,6]);
+ assert.equal(q.frames[5].friction.pairs[0].released,6);
+ assert.ok(q.frames[6].friction.localApplied.every(l=>l.loadedVertices===0));
+});
+test('small friction rise budgets remain enforced throughout accepted motion',()=>{
+ const i=stableFrictionFixture(12);i.friction.stability.maxRisePerSecond=.001;
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,true);
+ assert.ok(q.frames.every(f=>f.friction.pairs[0].maxRise<=.001/60+1e-8));
+});
+test('stability rejects invalid pressure and hysteresis settings or nonlocal modes',()=>{
+ for(const patch of [{enterCompression:.01},{speedHysteresis:.6},{pressureTime:0},{maxRisePerSecond:0}]){
+ const i=stableFrictionFixture(1);Object.assign(i.friction.stability,patch);
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(i),/garment_friction_stability/);}
+ const i=stableFrictionFixture(1);i.friction.mode='centroid';assert.throws(()=>replayMultiGarmentAuthoringPipeline(i),/garment_friction_stability/);
+});
+test('stable contact feedback keeps frictionless materials and coverage failure safeguards',()=>{
+ const i=stableFrictionFixture(12);i.friction.materials={Left:{static:0,dynamic:0},Right:{static:0,dynamic:0}};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,true);assert.ok(q.frames.every(f=>f.friction.localApplied.every(l=>l.loadedVertices===0)));
+ const j=stableFrictionFixture(3);j.frames[1].masks={Left:new Uint8Array(j.width*j.height),Right:new Uint8Array(j.width*j.height)};
+ const r=replayMultiGarmentAuthoringPipeline(j);assert.equal(r.passed,false);assert.equal(r.failure.stage,'coverage');
+});
