@@ -18,13 +18,17 @@ from threading import Event
 
 from .adapters.wan_animate_2.request import WanAnimate2Request, prepare_request
 from .checkpoint_selection import CheckpointSelection
+from .reviewed_component_loader import ComponentReview
+from .reviewed_job import encode_reviewed_job, decode_reviewed_job
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_load=False,
                  device="cpu", timeout=3600, cancel: Event | None = None,
-                 checkpoint: CheckpointSelection | None = None) -> dict:
+                 checkpoint: CheckpointSelection | None = None,
+                 external_components: dict[str, CheckpointSelection] | None = None,
+                 component_review: ComponentReview | None = None) -> dict:
     if confirm_model_load is not True:
         raise ValueError("Explicit model loading consent required")
     if os.name != "posix":
@@ -38,6 +42,7 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
     plan = prepare_request(request)
     if checkpoint is not None and (not isinstance(checkpoint, CheckpointSelection) or checkpoint.model_id != plan.model_id):
         raise ValueError("Checkpoint model mismatch")
+    reviewed = encode_reviewed_job(checkpoint, external_components, component_review)
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     if cancel is not None and cancel.is_set():
@@ -48,7 +53,7 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
         payload = asdict(request)
         payload.update(reference_image=plan.reference_image,
                        driving_video=plan.driving_video)
-        (work / "request.json").write_text(json.dumps({"request": payload, "device": device, "checkpoint": asdict(checkpoint) if checkpoint is not None else None}))
+        (work / "request.json").write_text(json.dumps({"request": payload, "device": device, "checkpoint": asdict(checkpoint) if checkpoint is not None else None, "reviewed_job": reviewed}))
         staged = work / ("output" + output.suffix.lower())
         result = work / "exit.json"
         read_fd, write_fd = os.pipe()
@@ -111,6 +116,7 @@ def _child(work: Path, staged: Path) -> None:
     backend = payload["device"]
     selected = payload.get("checkpoint")
     checkpoint = CheckpointSelection(**selected) if selected is not None else None
+    external, review = decode_reviewed_job(checkpoint, payload.get("reviewed_job"))
     torch = None
     if backend == "cuda":
         import torch
@@ -118,7 +124,8 @@ def _child(work: Path, staged: Path) -> None:
     memory = WorkerMemory(backend, torch)
     reports = []
     execute_plan(plan, staged, device=backend, confirm_model_load=True,
-                 telemetry_sink=reports.append, synchronize_accelerator=True, checkpoint=checkpoint)
+                 telemetry_sink=reports.append, synchronize_accelerator=True, checkpoint=checkpoint,
+                 external_components=external, component_review=review)
     if len(reports) != 1:
         raise RuntimeError("Expected one validated execution report")
     reports[0]["isolated_worker_memory"] = memory.finish()
