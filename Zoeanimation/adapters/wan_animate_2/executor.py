@@ -10,6 +10,7 @@ from typing import Any, Callable
 from time import perf_counter_ns
 
 from ...execution_telemetry import completed_artifact_telemetry, StageTelemetry
+from ...worker_evidence import execution_identity
 
 from .request import MODEL_IDS, WanAnimate2Plan
 from .artifact_validation import validate_video_artifact
@@ -107,12 +108,13 @@ def execute_plan(
     export_to_video(videos[0], str(target), fps=plan.fps)
     if stages is not None:
         stages.mark("video_encoding")
-    validate_video_artifact(
+    validation = validate_video_artifact(
         target, width=plan.width, height=plan.height, fps=plan.fps,
     )
     if telemetry_sink is not None:
         stages.mark("video_validation")
         report = completed_artifact_telemetry(target, started_ns, backend=device)
         report.update(stages.report())
+        report["execution_identity"] = execution_identity(plan, torch, device, dtype, validation)
         telemetry_sink(report)
     return target
