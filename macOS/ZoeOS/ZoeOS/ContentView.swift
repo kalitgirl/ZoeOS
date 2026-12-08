@@ -11,7 +11,7 @@ struct ContentView: View {
             mainSurface
             if showAnimationMonitor {
                 Divider()
-                AnimationMonitorPanel()
+                AnimationMonitorPanel(ownerURL: backend.webURL)
             }
         }
         .toolbar {
