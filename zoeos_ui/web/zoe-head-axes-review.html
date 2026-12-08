@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RC134 · Ground-contact animation review</title>
+<title>RC135 · Pelvic stability and weight-transfer review</title>
 <style>
 body{font:15px system-ui,sans-serif;background:#211b2b;color:#f1e8ff;margin:20px}main{display:grid;grid-template-columns:minmax(0,700px) minmax(240px,320px);gap:20px;align-items:start}#frame{height:min(72vh,900px);overflow:hidden;background:#31273e;position:relative}iframe{border:0;width:700px;height:1000px;transform-origin:top left;position:absolute;top:0;left:0}label{display:block;margin:12px 0}input[type=range]{width:100%}button{padding:9px;margin:4px}small{color:#cab9df} @media(max-width:800px){main{grid-template-columns:1fr}#frame{height:55vh}}
 </style></head><body>
-<h1>RC134 · Ground-contact animation review</h1>
+<h1>RC135 · Pelvic stability and weight-transfer review</h1>
 <p>Original v5.10 artwork. Experimental affine motion with optional local depth proxy; not verified perspective reconstruction.</p>
 <p id="status" role="status">Not loaded</p><main><div id="frame"></div><section>
 <button id="start">Load verified artwork</button><button id="reset" disabled>Return to neutral</button>
-<fieldset id="controls" disabled><legend>Independent review controls</legend><label><input type="checkbox" id="walking"> In-place alternating gait (experimental)</label><label><input type="checkbox" id="groundContact"> Calibrated ankle anchor and level support foot (experimental)</label><label><input type="checkbox" id="autoBlink"> Autonomous blinking</label>
+<fieldset id="controls" disabled><legend>Independent review controls</legend><label><input type="checkbox" id="walking"> In-place alternating gait (experimental)</label><label><input type="checkbox" id="groundContact"> Reduced lateral sway, calibrated ankle anchor and level support foot (experimental)</label><label><input type="checkbox" id="autoBlink"> Autonomous blinking</label>
 <label><input type="checkbox" id="depthEnabled"> Experimental local depth warp (off by default)</label>
 <label>Head roll <input id="roll" type="range" min="-2" max="2" step=".1" value="0"></label>
 <label>Head yaw approximation <input id="yaw" type="range" min="-12" max="12" step=".5" value="0"></label>
@@ -57,7 +57,7 @@ function tick(){
  const sequence=frameGate.next(now,fast);if(sequence===null)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const sample=motion.step(['roll','yaw','pitch'].map(value),!reduced),emotion=mood.step($('mood').value,value('moodStrength'),!reduced);
- const body=whole.step(now,{walking:$('walking').checked,reduced,face:['gx','gy','left','right','mouth'].map(value),autoBlink:$('autoBlink').checked});
+ const body=whole.step(now,{walking:$('walking').checked,reduced,face:['gx','gy','left','right','mouth'].map(value),autoBlink:$('autoBlink').checked,balanced:$('groundContact').checked});
  const mix=(ids,offsets)=>ids.map((id,i)=>Math.max(-1,Math.min(1,value(id)+offsets[i])));
  frame.contentWindow.postMessage({channel:primary.CHANNEL,version:1,type:'pose',token,sequence,pose:body.pose,groundContact:body.active&&!reduced&&$('groundContact').checked,face:body.face,viseme:timedActive?null:($('viseme').value||null),timedSample:timedActive?sampler.sample(clipRevision):null,hair:body.hair,headAxes:sample.axes,hairLag:sample.lag,depthEnabled:!reduced&&$('depthEnabled').checked,expression:reduced?[0,0,0,0]:mix(['lc','rc','ls','rs'],emotion.expression),brows:reduced?[0,0]:mix(['lb','rb'],emotion.brows)},'*');
 }
