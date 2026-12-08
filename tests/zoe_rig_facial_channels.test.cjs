@@ -131,10 +131,10 @@ test('head cache separates changing mouth and eyelid channels, reuses identical 
 const decodeBase64=s=>Uint8Array.from(Buffer.from(s,'base64'));
 const inflateBytes=b=>require('node:zlib').inflateSync(b);
 
-function embeddedHeadPixels(source){
+function embeddedLayerPixels(source,index=1){
  const line=source.split('\n').find(l=>l.startsWith('const layers='));
  assert.ok(line);const layers=JSON.parse(line.slice('const layers='.length).replace(/;$/,''));
- const head=layers[1];assert.equal(head.src,'data/layer_15.png');assert.equal(head.w,136);assert.equal(head.h,147);
+ const head=layers[index];assert.ok(head&&head.w>0&&head.h>0&&head.w*head.h<=700000);
  const bytes=decodeBase64(head.data.split(',')[1]),u32=i=>bytes[i]*16777216+bytes[i+1]*65536+bytes[i+2]*256+bytes[i+3];
  assert.equal(u32(16),head.w);assert.equal(u32(20),head.h);assert.equal(bytes[24],8);assert.equal(bytes[25],6);assert.equal(bytes[28],0);
  const idat=[];for(let i=8;i+12<=bytes.length;){const n=u32(i),tag=String.fromCharCode(...bytes.slice(i+4,i+8));assert.ok(i+12+n<=bytes.length);if(tag==='IDAT')idat.push(bytes.slice(i+8,i+8+n));i+=n+12;}
@@ -144,8 +144,9 @@ function embeddedHeadPixels(source){
  for(let y=0;y<head.h;y++){const filter=raw[y*(stride+1)];assert.ok(filter<=4);for(let x=0;x<stride;x++){
  const i=y*stride+x,a=x>=4?out[i-4]:0,b=y?out[i-stride]:0,c=y&&x>=4?out[i-stride-4]:0;
  out[i]=(raw[y*(stride+1)+1+x]+[0,a,b,(a+b)>>1,paeth(a,b,c)][filter])&255;
- }}return out;
+ }}return {layer:head,pixels:out};
 }
+function embeddedHeadPixels(source){const {layer,pixels}=embeddedLayerPixels(source,1);assert.equal(layer.src,'data/layer_15.png');assert.equal(layer.w,136);assert.equal(layer.h,147);return pixels;}
 
 test('original embedded head preserves separate eye regions and mouth silhouette across all visemes',()=>{
  const pixels=embeddedHeadPixels(source),f=headPixelHarness(source,pixels),neutral=f.neutralFaceState();
@@ -243,4 +244,49 @@ test('teeth and tongue overlays stay within their respective original-artwork ap
  }
  assert.equal(poses,192);assert.ok(toothPixels>0&&tonguePixels>0&&closed>0);
  return {poses,toothPixels,tonguePixels,closed};
+});
+
+
+function neckGeometry(source){
+ const lines=source.split('\n'),line=p=>{const found=lines.filter(l=>l.startsWith(p));assert.equal(found.length,1,p);return found[0];};
+ const f=new Function('ctx',line('const attentionPivot=')+'\n'+line('function applyAttentionHeadTransform(')+'\nreturn {attentionPivot,applyAttentionHeadTransform};');
+ function matrix(pose){
+  let m=[1,0,0,1,0,0];
+  const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+  const ctx={translate:(x,y)=>m=mul(m,[1,0,0,1,x,y]),rotate:a=>m=mul(m,[Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),0,0]),transform:(...v)=>m=mul(m,v)};
+  const api=f(ctx);api.applyAttentionHeadTransform(pose);return {m,pivot:api.attentionPivot};
+ }
+ const head=embeddedLayerPixels(source,1),torso=embeddedLayerPixels(source,2);
+ assert.equal(head.layer.src,'data/layer_15.png');assert.equal(torso.layer.src,'data/layer_14.png');
+ function alpha(asset,x,y){const l=asset.layer,u=Math.floor(x-l.x),v=Math.floor(y-l.y);return u<0||v<0||u>=l.w||v>=l.h?0:asset.pixels[(v*l.w+u)*4+3];}
+ function overlap(m){const [a,b,c,d,e,f]=m,det=a*d-b*c;let opaque=0,connected=0;
+  for(let y=190;y<230;y++)for(let x=300;x<400;x++){
+   if(alpha(torso,x+.5,y+.5)<128)continue;
+   const u=x+.5-e,v=y+.5-f,px=(d*u-c*v)/det,py=(-b*u+a*v)/det;
+   if(alpha(head,px,py)>=128){opaque++;if(x>=340&&x<360)connected++;}
+  }return {opaque,connected};
+ }
+ return {matrix,overlap};
+}
+test('original head and torso retain overlapping central neck support across bounded head axes',()=>{
+ const g=neckGeometry(source),neutral=g.overlap(g.matrix({tilt:0,yaw:0,pitch:0}).m);
+ assert.ok(neutral.opaque>0&&neutral.connected>0,'neutral neck has no overlap');
+ let minimum=Infinity,central=Infinity,poses=0,maxPivotError=0;
+ for(const tilt of [-7,0,7])for(const yaw of [-8,0,8])for(const pitch of [-6,0,6]){
+  const {m,pivot}=g.matrix({tilt,yaw,pitch}),[a,b,c,d,e,f]=m;
+  const error=Math.hypot(a*pivot.x+c*pivot.y+e-pivot.x,b*pivot.x+d*pivot.y+f-pivot.y);maxPivotError=Math.max(maxPivotError,error);
+  assert.ok(error<1e-9);assert.ok(a*d-b*c>.98);
+  const q=g.overlap(m);minimum=Math.min(minimum,q.opaque);central=Math.min(central,q.connected);
+  assert.ok(q.opaque>0&&q.connected>0,'neck overlap lost');poses++;
+ }
+ assert.equal(poses,27);return {poses,neutral,minimum,central,maxPivotError};
+});
+test('jaw articulation leaves the original lower head attachment strip pixel-identical',()=>{
+ const f=headPixelHarness(source,embeddedHeadPixels(source)),neutral=f.neutralFaceState(),base=f.render(neutral);let comparisons=0;
+ // Global rows 211–218 are below the mouth warp, above the head crop end.
+ for(const shape of Object.keys(mouthAnatomyHarness(source).visemeRows)){
+  const out=f.render({...neutral,...f.visemeState(shape)});
+  for(let y=139;y<f.h;y++)for(let x=0;x<f.w;x++){const o=(y*f.w+x)*4;for(let c=0;c<4;c++){assert.equal(out[o+c],base[o+c]);comparisons++;}}
+ }
+ return {shapes:16,comparisons};
 });
