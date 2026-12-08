@@ -777,5 +777,56 @@
       boundaryEdges:[...edges.values()].filter(e=>e.count===1).map(({i,j})=>[i,j]),
       required:['review independent artwork','author pin and skeletal weights','review seams and collision regions','validate rendered deformation']};
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft});
+  // Explicit authoring anchors; geodesic weights never cross disconnected cloth.
+  function prepareGarmentAttachmentDraft(draft, anchors) {
+    if(!record(draft)||draft.schema!=='zoe-garment-mesh-draft-v1'||draft.space!=='rig-canvas-before-scene-composite'||draft.productionReady!==false||
+      !Array.isArray(draft.vertices)||draft.vertices.length<3||draft.vertices.length>512||!Array.isArray(draft.triangles)||!draft.triangles.length||draft.triangles.length>1024||
+      !Array.isArray(anchors)||!anchors.length||anchors.length>64)fail('garment_attachment_draft');
+    const known=new Set(['Root','Pelvis','Spine','Chest',...['L','R'].flatMap(s=>['Shoulder','Elbow','Wrist','Hip','Knee','Ankle'].map(k=>k+s))]);
+    const vertices=draft.vertices.map(v=>{
+      if(!record(v)||![v.x,v.y,v.u,v.v].every(Number.isFinite)||Math.abs(v.x)>10000||Math.abs(v.y)>10000||v.u<0||v.u>1||v.v<0||v.v>1||v.pinned!==null||!Array.isArray(v.weights)||v.weights.length)fail('garment_attachment_vertex');
+      return {x:v.x,y:v.y,u:v.u,v:v.v,pinned:false,weights:[]};
+    });
+    const n=vertices.length,adj=vertices.map(()=>new Map()),seen=new Set(),edgeCounts=new Map();
+    const index=i=>Number.isInteger(i)&&i>=0&&i<n;
+    const triangles=draft.triangles.map(t=>{
+      if(!Array.isArray(t)||t.length!==3||!t.every(index)||new Set(t).size!==3)fail('garment_attachment_triangle');
+      const key=[...t].sort((a,b)=>a-b).join(':');if(seen.has(key))fail('garment_attachment_triangle');seen.add(key);
+      const [a,b,c]=t.map(i=>vertices[i]);if((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)<1e-5)fail('garment_attachment_triangle');
+      for(let k=0;k<3;k++){const i=t[k],j=t[(k+1)%3],d=Math.hypot(vertices[i].x-vertices[j].x,vertices[i].y-vertices[j].y);
+        adj[i].set(j,d);adj[j].set(i,d);const e=i<j?i+':'+j:j+':'+i;edgeCounts.set(e,(edgeCounts.get(e)||0)+1);if(edgeCounts.get(e)>2)fail('garment_attachment_nonmanifold');}
+      return [...t];
+    });
+    const pins=new Map(),sources=new Map();
+    for(const a of anchors){
+      if(!record(a)||!index(a.vertex)||!known.has(a.bone)||typeof a.pinned!=='boolean'||pins.has(a.vertex))fail('garment_attachment_anchor');
+      pins.set(a.vertex,a);if(!sources.has(a.bone))sources.set(a.bone,[]);sources.get(a.bone).push(a.vertex);
+    }
+    const components=[],visited=new Set();
+    for(let i=0;i<n;i++)if(!visited.has(i)){
+      const group=[i];visited.add(i);
+      for(let j=0;j<group.length;j++)for(const k of adj[group[j]].keys())if(!visited.has(k)){visited.add(k);group.push(k);}
+      if(group.length<3||!group.some(k=>pins.get(k)?.pinned===true)||group.every(k=>pins.get(k)?.pinned===true))fail('garment_attachment_component');
+      components.push(group);
+    }
+    const fields=[...sources].map(([bone,seeds])=>{
+      const dist=Array(n).fill(Infinity),done=new Set();for(const i of seeds)dist[i]=0;
+      for(let step=0;step<n;step++){let i=-1,best=Infinity;for(let j=0;j<n;j++)if(!done.has(j)&&dist[j]<best){i=j;best=dist[j];}
+        if(i<0)break;done.add(i);for(const [j,d] of adj[i])if(best+d<dist[j])dist[j]=best+d;}
+      return {bone,dist};
+    });
+    for(let i=0;i<n;i++){
+      const a=pins.get(i);
+      if(a){vertices[i].pinned=a.pinned;vertices[i].weights=[{bone:a.bone,weight:1}];continue;}
+      const local=fields.filter(f=>Number.isFinite(f.dist[i])).sort((a,b)=>a.dist[i]-b.dist[i]||(a.bone<b.bone?-1:a.bone>b.bone?1:0)).slice(0,4);
+      if(!local.length)fail('garment_attachment_component');
+      const raw=local.map(f=>1/Math.max(1e-5,f.dist[i])**2),sum=raw.reduce((a,b)=>a+b,0);
+      vertices[i].weights=local.map((f,j)=>({bone:f.bone,weight:raw[j]/sum}));
+    }
+    return {schema:'zoe-garment-attachment-draft-v1',space:draft.space,status:'authoring-only',productionReady:false,
+      mesh:{vertices,triangles},boneIds:[...sources.keys()],components,
+      boundaryEdges:[...edgeCounts].filter(([,c])=>c===1).map(([e])=>e.split(':').map(Number)),
+      required:['review attachment landmarks and seam deformation','review collision regions and material','verify calibrated binding and rendered motion']};
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft});
 });
