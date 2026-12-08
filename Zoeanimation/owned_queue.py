@@ -4,13 +4,15 @@ from pathlib import Path
 from .generation_queue import GenerationQueue
 from .job_control import JobControlSession
 from .job_journal import _job_path
+from .media_handover import MediaHandover
 
 
 class OwnedQueue:
     def __init__(self, root: Path):
         _job_path(root, 'validation')
         self.queue = GenerationQueue(root)
-        self.session = JobControlSession(self.queue)
+        self.media = MediaHandover(self)
+        self.session = JobControlSession(self.queue, media_handover=self.media)
 
     def attach(self, server):
         if server.server_address[0] != '127.0.0.1' or getattr(server, 'animation_job_control', None) is not None:
