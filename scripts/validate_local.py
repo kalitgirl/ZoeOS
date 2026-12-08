@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import shlex
 import signal
 import socket
 import subprocess
@@ -69,6 +70,31 @@ def port_free():
             return False
 
 
+def browser_config(config, name):
+    """Preserve suite settings while giving each run its own evidence paths."""
+    artifacts = OUT / name
+    artifacts.mkdir()
+    wrapper = artifacts / 'playwright.config.cjs'
+    base = json.dumps(str(BROWSER / config))
+    dest = json.dumps(str(artifacts))
+    command = json.dumps(shlex.join([sys.executable, 'tests/browser/serve.py']))
+    wrapper.write_text(
+        "const path = require('node:path');\n"
+        f"const base = require({base});\n"
+        f"const artifacts = {dest};\n"
+        "module.exports = {...base,\n"
+        "  outputDir: path.join(artifacts, 'results'),\n"
+        "  reporter: base.reporter.map(entry => {\n"
+        "    if (entry[0] === 'html') return ['html', {...entry[1], outputFolder: path.join(artifacts, 'report')}];\n"
+        "    if (entry[0] === 'json') return ['json', {...entry[1], outputFile: path.join(artifacts, 'results.json')}];\n"
+        "    return entry;\n"
+        "  }),\n"
+        f"  webServer: {{...base.webServer, command: {command}}},\n"
+        "};\n"
+    )
+    return wrapper
+
+
 def browser_checks():
     cli = BROWSER / 'node_modules/.bin/playwright'
     names = ['painted-avatar', 'chat-attachments', 'animation-setup', 'primary-artwork', 'rendered-sole']
@@ -78,7 +104,7 @@ def browser_checks():
         return
     for name, config in zip(names[:3], ['playwright.config.cjs', 'chat-attachments.config.cjs', 'animation-setup.config.cjs']):
         if port_free():
-            run(name, [str(cli), 'test', '--config', config], BROWSER, 1200)
+            run(name, [str(cli), 'test', '--config', str(browser_config(config, name))], BROWSER, 1200)
         else:
             record(name, 'blocked', reason='port 8876 occupied')
     if not port_free():
@@ -141,11 +167,11 @@ def main():
         return 2
     try:
         with (OUT / 'checkout.txt').open('w') as stream:
-            for args in (['git', 'rev-parse', 'HEAD'], ['git', 'status', '--porcelain', '--untracked-files=no']):
+            for args in (['git', 'rev-parse', 'HEAD'], ['git', 'status', '--porcelain']):
                 subprocess.run(args, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=10, check=False)
         browser_checks()
         native_checks()
-    except (OSError, KeyboardInterrupt) as exc:
+    except (OSError, subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
         record('runner', 'failed', reason=str(exc) or 'interrupted')
     return 1 if any(r['status'] == 'failed' for r in RESULTS) else 2 if any(r['status'] == 'blocked' for r in RESULTS) else 0
 
