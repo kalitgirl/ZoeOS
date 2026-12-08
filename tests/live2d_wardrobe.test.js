@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -289,3 +289,47 @@ test('returned plans and caller metadata cannot modify committed motion bindings
  const a=s.secondaryMotionPlan({x:1,y:1});a.parameters[0].value=99;input.catalog.items[0].secondary_motion[0].gain=0;
  assert.equal(s.secondaryMotionPlan({x:1,y:1}).parameters[0].value,3);
 });
+
+const meshFixture=()=>({vertices:[{x:0,y:0,pinned:true},{x:20,y:0,pinned:true},{x:0,y:20,pinned:false},{x:20,y:20,pinned:false}],triangles:[[0,1,2],[1,3,2]]});
+const fabric=(overrides={})=>({elasticity:25,damping:8,maxStretch:.12,maxDisplacement:6,...overrides});
+test('garment solver maintains exact pins and bounded edge strain across 24–120 Hz',()=>{
+ for(const hz of [24,30,60,120]){
+  const solver=createGarmentMesh(meshFixture(),fabric());let peak=0;
+  for(let i=0;i<hz*2;i++){
+   const q=solver.step({dt:1/hz,x:Math.sin(i/hz*4),y:Math.cos(i/hz*4)});
+   assert.ok(q.ok);assert.deepEqual(q.vertices.slice(0,2),[{x:0,y:0},{x:20,y:0}]);assert.ok(q.maxEdgeStrain<=.12001);
+   peak=Math.max(peak,Math.hypot(q.vertices[2].x,q.vertices[2].y-20));
+  }
+  assert.ok(peak>.1&&peak<=6.00001);
+  for(let i=0;i<hz*4;i++){const q=solver.step({dt:1/hz,x:0,y:0});assert.ok(q.ok);if(i===hz*4-1)assert.ok(Math.hypot(q.vertices[2].x,q.vertices[2].y-20)<.01);}
+ }
+});
+test('material elasticity controls free fabric displacement without moving pins',()=>{
+ const soft=createGarmentMesh(meshFixture(),fabric({elasticity:20})),stiff=createGarmentMesh(meshFixture(),fabric({elasticity:120}));let a,b;
+ for(let i=0;i<180;i++){a=soft.step({dt:1/60,x:1,y:0});b=stiff.step({dt:1/60,x:1,y:0});assert.ok(a.ok&&b.ok);}
+ assert.ok(a.vertices[2].x>b.vertices[2].x+.1);assert.deepEqual(a.vertices.slice(0,2),b.vertices.slice(0,2));
+});
+test('body-local circular boundary excludes movable vertices',()=>{
+ const solver=createGarmentMesh(meshFixture(),fabric()),c={x:0,y:21,radius:2};
+ for(let i=0;i<30;i++){const q=solver.step({dt:1/60,x:0,y:1,colliders:[c]});assert.ok(q.ok);assert.ok(q.vertices.every(v=>Math.hypot(v.x-c.x,v.y-c.y)>=c.radius-1e-5));}
+});
+test('impossible pinned collision rejects frame and resets instead of moving attachment',()=>{
+ const solver=createGarmentMesh(meshFixture(),fabric());
+ const q=solver.step({dt:1/60,x:0,y:0,colliders:[{x:0,y:0,radius:3}]});
+ assert.deepEqual(q,{ok:false,error:'mesh_constraints_unsatisfied'});
+ const r=solver.step({dt:0,x:0,y:0});assert.ok(r.ok);assert.deepEqual(r.vertices,[{x:0,y:0},{x:20,y:0},{x:0,y:20},{x:20,y:20}]);
+});
+test('garment mesh input and returned vertex copies do not mutate authored geometry',()=>{
+ const m=meshFixture(),solver=createGarmentMesh(m,fabric());m.vertices[0].x=999;
+ const q=solver.step({dt:0,x:0,y:0});q.vertices[0].x=100;
+ assert.equal(solver.step({dt:0,x:0,y:0}).vertices[0].x,0);
+ for(const input of [{dt:NaN,x:0,y:0},{dt:.2,x:0,y:0},{dt:.01,x:2,y:0},{dt:.01,x:0,y:0,colliders:[{x:0,y:0,radius:0}]}])assert.equal(solver.step(input).ok,false);
+});
+for(const [name,mutate] of [
+ ['missing pins',m=>m.vertices.forEach(v=>v.pinned=false)],
+ ['invalid index',m=>m.triangles[0][2]=99],
+ ['duplicate triangle',m=>m.triangles.push([2,0,1])],
+ ['degenerate triangle',m=>{m.vertices[2].x=10;m.vertices[2].y=0;}],
+ ['isolated vertex',m=>m.vertices.push({x:9,y:9,pinned:false})]
+])test('mesh rejects '+name,()=>{const m=meshFixture();mutate(m);assert.throws(()=>createGarmentMesh(m,fabric()),/invalid_live2d_wardrobe/);});
+test('invalid fabric constants are rejected',()=>{for(const m of [fabric({maxStretch:1}),fabric({damping:0}),fabric({elasticity:Infinity})])assert.throws(()=>createGarmentMesh(meshFixture(),m),/invalid_live2d_wardrobe/);});

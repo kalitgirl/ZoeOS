@@ -262,5 +262,106 @@
       },
     };
   }
-  return Object.freeze({SLOTS, validateCatalog, createController});
+  // Body-local development solver. Authored mesh coordinates and body colliders
+  // must be supplied by the renderer; this does not generate or load wardrobe art.
+  function createGarmentMesh(mesh, material) {
+    const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+    const finite = Number.isFinite;
+    if (!record(mesh) || !Array.isArray(mesh.vertices) || !Array.isArray(mesh.triangles)
+      || mesh.vertices.length < 3 || mesh.vertices.length > 512
+      || !mesh.triangles.length || mesh.triangles.length > 1024 || !record(material))
+      fail('mesh_schema');
+    const {elasticity,damping,maxStretch,maxDisplacement} = material;
+    if (![elasticity,damping,maxStretch,maxDisplacement].every(finite)
+      || elasticity < 1 || elasticity > 200 || damping < 1 || damping > 40
+      || maxStretch < 0.01 || maxStretch > .25 || maxDisplacement <= 0 || maxDisplacement > 100)
+      fail('mesh_material');
+    const rest = mesh.vertices.map(v => {
+      if (!record(v) || ![v.x,v.y].every(finite) || Math.abs(v.x)>10000 || Math.abs(v.y)>10000
+        || typeof v.pinned !== 'boolean') fail('mesh_vertex');
+      return {x:v.x,y:v.y,pinned:v.pinned};
+    });
+    if (!rest.some(v=>v.pinned) || !rest.some(v=>!v.pinned)) fail('mesh_attachment');
+    const area = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+    const edges = new Map(), adjacency = rest.map(()=>new Set()), seenTriangles=new Set();
+    const triangles = mesh.triangles.map(tri => {
+      if (!Array.isArray(tri) || tri.length!==3 || new Set(tri).size!==3
+        || tri.some(i=>!Number.isInteger(i)||i<0||i>=rest.length)) fail('mesh_triangle');
+      const key=[...tri].sort((a,b)=>a-b).join(':');
+      if(seenTriangles.has(key)) fail('mesh_duplicate_triangle');seenTriangles.add(key);
+      const a=area(...tri.map(i=>rest[i]));if(Math.abs(a)<1e-5)fail('mesh_degenerate_triangle');
+      for(let k=0;k<3;k++){
+        const i=tri[k],j=tri[(k+1)%3],key=[i,j].sort((a,b)=>a-b).join(':');
+        adjacency[i].add(j);adjacency[j].add(i);
+        if(!edges.has(key)){const length=Math.hypot(rest[i].x-rest[j].x,rest[i].y-rest[j].y);if(length<1e-5)fail('mesh_edge');edges.set(key,{i,j,length});}
+      }
+      return {indices:[...tri],area:a};
+    });
+    const connected=new Set(rest.map((v,i)=>v.pinned?i:-1).filter(i=>i>=0)),queue=[...connected];
+    while(queue.length){for(const j of adjacency[queue.shift()])if(!connected.has(j)){connected.add(j);queue.push(j);}}
+    if(connected.size!==rest.length||adjacency.some(a=>!a.size))fail('mesh_unattached_component');
+    const resetVertices=()=>rest.map(v=>({x:v.x,y:v.y,vx:0,vy:0}));
+    let state=resetVertices();
+    function reset(){state=resetVertices();}
+    function step(input){
+      if(!record(input)||![input.dt,input.x,input.y].every(finite)||input.dt<0||input.dt>.1
+        ||Math.abs(input.x)>1||Math.abs(input.y)>1
+        ||(input.colliders!==undefined&&!Array.isArray(input.colliders)))return {ok:false,error:'invalid_mesh_input'};
+      const colliders=input.colliders??[];
+      if(colliders.length>64||colliders.some(c=>!record(c)||![c.x,c.y,c.radius].every(finite)
+        ||Math.abs(c.x)>10000||Math.abs(c.y)>10000||c.radius<=0||c.radius>10000))return {ok:false,error:'invalid_mesh_collider'};
+      const next=state.map(v=>({...v})), steps=Math.max(1,Math.ceil(input.dt*120)),h=input.dt/steps,eps=1e-5;
+      const pin=()=>{rest.forEach((r,i)=>{if(r.pinned){next[i].x=r.x;next[i].y=r.y;}});};
+      function project(){
+        for(const {i,j,length} of edges.values()){
+          const a=next[i],b=next[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+          if(d<1e-10)continue;
+          const target=clamp(d,length*(1-maxStretch),length*(1+maxStretch)),w1=rest[i].pinned?0:1,w2=rest[j].pinned?0:1;
+          if(w1+w2===0)continue;
+          const f=(d-target)/(d*(w1+w2));a.x+=dx*f*w1;a.y+=dy*f*w1;b.x-=dx*f*w2;b.y-=dy*f*w2;
+        }
+        for(let i=0;i<next.length;i++){
+          if(rest[i].pinned)continue;const v=next[i],r=rest[i];
+          for(const c of colliders){const dx=v.x-c.x,dy=v.y-c.y,d=Math.hypot(dx,dy);if(d<c.radius){v.x=c.x+(d>1e-10?dx/d:1)*c.radius;v.y=c.y+(d>1e-10?dy/d:0)*c.radius;}}
+          const dx=v.x-r.x,dy=v.y-r.y,d=Math.hypot(dx,dy);
+          if(d>maxDisplacement){v.x=r.x+dx*maxDisplacement/d;v.y=r.y+dy*maxDisplacement/d;}
+        }
+        pin();
+      }
+      function verify(){
+        let stretch=0;
+        for(let i=0;i<next.length;i++){
+          const v=next[i],r=rest[i];
+          if(![v.x,v.y,v.vx,v.vy].every(finite)||Math.hypot(v.x-r.x,v.y-r.y)>maxDisplacement+eps
+            ||(r.pinned&&(v.x!==r.x||v.y!==r.y)))return null;
+          if(colliders.some(c=>Math.hypot(v.x-c.x,v.y-c.y)<c.radius-eps))return null;
+        }
+        for(const {i,j,length} of edges.values()){
+          const d=Math.hypot(next[i].x-next[j].x,next[i].y-next[j].y),ratio=Math.abs(d/length-1);
+          stretch=Math.max(stretch,ratio);if(ratio>maxStretch+eps)return null;
+        }
+        for(const tri of triangles){if(area(...tri.indices.map(i=>next[i]))/tri.area<.2)return null;}
+        return stretch;
+      }
+      let stretch=0;
+      for(let n=0;n<steps;n++){
+        const before=next.map(v=>({x:v.x,y:v.y}));
+        if(h>0)for(let i=0;i<next.length;i++){
+          const v=next[i],r=rest[i];if(r.pinned)continue;
+          const decay=Math.exp(-damping*h),force=80;
+          v.vx=(v.vx+(elasticity*(r.x-v.x)+force*input.x)*h)*decay;
+          v.vy=(v.vy+(elasticity*(r.y-v.y)+force*input.y)*h)*decay;
+          v.x+=v.vx*h;v.y+=v.vy*h;
+        }
+        for(let j=0;j<32;j++)project();
+        if(h>0)for(let i=0;i<next.length;i++){const v=next[i];v.vx=rest[i].pinned?0:(v.x-before[i].x)/h;v.vy=rest[i].pinned?0:(v.y-before[i].y)/h;}
+        stretch=verify();
+        if(stretch===null){reset();return {ok:false,error:'mesh_constraints_unsatisfied'};}
+      }
+      state=next;
+      return {ok:true,vertices:next.map(({x,y})=>({x,y})),maxEdgeStrain:stretch};
+    }
+    return Object.freeze({step,reset});
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh});
 });
