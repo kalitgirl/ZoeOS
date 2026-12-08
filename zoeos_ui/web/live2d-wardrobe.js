@@ -1116,20 +1116,68 @@
     }
     return true;
   }
-  function checkGarmentInteractions(plan,poseId,sections,posed,budget){
+
+  // Clip projected triangles, then evaluate the affine depth difference at
+  // every overlap polygon vertex. An affine minimum occurs at a vertex.
+  function garmentOverlapPolygon(a,b){
+    let poly=a.map(p=>({x:p.x,y:p.y}));
+    for(let j=0;j<3&&poly.length;j++){
+      const u=b[j],v=b[(j+1)%3],next=[];
+      for(let i=0;i<poly.length;i++){
+        const p=poly[i],q=poly[(i+1)%poly.length],dp=garmentCross(u,v,p),dq=garmentCross(u,v,q);
+        if(dp>=0)next.push(p);
+        if((dp<0&&dq>0)||(dp>0&&dq<0)){
+          const t=dp/(dp-dq);next.push({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});
+        }
+      }
+      poly=next;
+    }
+    return poly;
+  }
+  function garmentDepthAt(t,p){
+    const area=garmentCross(t[0],t[1],t[2]);
+    if(!Number.isFinite(area)||area<=1e-8)fail('garment_interaction_degenerate');
+    const b=garmentCross(t[0],p,t[2])/area,c=garmentCross(t[0],t[1],p)/area;
+    return (1-b-c)*t[0].z+b*t[1].z+c*t[2].z;
+  }
+  function garmentFrameDepthOffsets(raw,sections){
+    if(!record(raw)||Object.keys(raw).length!==sections.size)fail('garment_interaction_vertex_depth');
+    const offsets=new Map();
+    for(const [k,s] of sections){
+      const values=Object.hasOwn(raw,k)?raw[k]:null;
+      if(!Array.isArray(values)||values.length!==s.attachment.mesh.vertices.length||
+        Array.from(values).some(v=>!Number.isFinite(v)||Math.abs(v)>1000))fail('garment_interaction_vertex_depth');
+      offsets.set(k,[...values]);
+    }
+    return offsets;
+  }
+  function checkGarmentInteractions(plan,poseId,sections,posed,budget,offsets=null){
     const pose=plan.poses.find(p=>p.id===poseId);if(!pose)fail('garment_interaction_pose');
     const stats=[];
     for(const p of plan.pairs){
-      const geometry=k=>sections.get(k).attachment.mesh.triangles.map(t=>t.map(i=>posed.get(k).vertices[i]));
+      const geometry=k=>sections.get(k).attachment.mesh.triangles.map(t=>t.map(i=>({
+        ...posed.get(k).vertices[i],z:pose.depths[k]+(offsets?.get(k)[i]??0)})));
       const a=geometry(p.inner),b=geometry(p.outer);
       budget.left-=a.length*b.length;if(budget.left<0)fail('garment_interaction_budget');
-      let overlap=false;
-      outer:for(const u of a)for(const v of b)if(garmentTriangleOverlap(u,v)){overlap=true;break outer;}
-      const separation=pose.depths[p.outer]-pose.depths[p.inner]-(plan.thickness[p.inner]+plan.thickness[p.outer])/2;
+      let overlap=false,minimum=Infinity,samples=0;
+      if(offsets){
+        for(const u of a)for(const v of b)if(garmentTriangleOverlap(u,v)){
+          overlap=true;
+          const poly=garmentOverlapPolygon(u,v);
+          if(poly.length<3)fail('garment_interaction_overlap_polygon');
+          for(const point of poly){
+            minimum=Math.min(minimum,garmentDepthAt(v,point)-garmentDepthAt(u,point));samples++;
+          }
+        }
+      }else{
+        outer:for(const u of a)for(const v of b)if(garmentTriangleOverlap(u,v)){overlap=true;break outer;}
+      }
+      const difference=offsets&&overlap?minimum:pose.depths[p.outer]-pose.depths[p.inner];
+      const separation=difference-(plan.thickness[p.inner]+plan.thickness[p.outer])/2;
       const compression=Math.max(0,-separation);
-      const ordered=pose.drawOrder.indexOf(p.inner)<pose.drawOrder.indexOf(p.outer)&&pose.depths[p.outer]>pose.depths[p.inner];
+      const ordered=pose.drawOrder.indexOf(p.inner)<pose.drawOrder.indexOf(p.outer)&&difference>0;
       const ok=!overlap||(ordered&&separation+1e-8>=p.clearance-p.maxCompression);
-      const result={inner:p.inner,outer:p.outer,overlap,separation,compression,ok};stats.push(result);
+      const result={inner:p.inner,outer:p.outer,overlap,separation,compression,ok,...(offsets?{depthModel:'vertex-affine',overlapSamples:samples,minimumCenterDepth:overlap?minimum:null}:{})};stats.push(result);
       if(!ok)return {ok:false,error:ordered?'garment_interaction_clearance':'garment_interaction_depth_order',pair:result};
     }
     return {ok:true,pairs:stats};
@@ -1223,7 +1271,9 @@
         const gap=Math.hypot(u.x-v.x,u.y-v.y);maxSeamGap=Math.max(maxSeamGap,gap);
         if(gap>1e-5)return report(false,{index:i,stage:'seam',error:'multi_garment_seam_gap',parts:[a.partId,b.partId],gap});
       }
-      const contact=interaction?checkGarmentInteractions(interaction,frame.poseId,sections,posed,interactionBudget):null;
+      if(frame.vertexDepthOffsets!==undefined&&!interaction)fail('garment_interaction_vertex_depth');
+      const offsets=frame.vertexDepthOffsets===undefined?null:garmentFrameDepthOffsets(frame.vertexDepthOffsets,sections);
+      const contact=interaction?checkGarmentInteractions(interaction,frame.poseId,sections,posed,interactionBudget,offsets):null;
       if(contact&&!contact.ok)return report(false,{index:i,stage:'interaction',error:contact.error,pair:contact.pair});
       const layers=[...frame.layers];
       for(const [partId,s] of sections){
