@@ -49,6 +49,9 @@ class GenerationQueue:
                 state TEXT NOT NULL CHECK(state IN ('dispatching','terminal','uncertain')),
                 outcome TEXT)""")
 
+            db.execute("""CREATE TABLE IF NOT EXISTS reviewed_submission (
+                job_id TEXT PRIMARY KEY REFERENCES jobs(job_id), approval_sha256 TEXT NOT NULL)""")
+
     def _connect(self):
         if self.database.is_symlink():
             raise ValueError("Linked queue database")
@@ -62,8 +65,10 @@ class GenerationQueue:
         if _job_path(self.root, job_id).exists() or _job_path(self.root, job_id).is_symlink():
             raise ValueError("Job already has a journal")
 
-    def enqueue(self, job_id, output: Path, workload_sha256, configuration: Configuration, *, priority=0):
+    def enqueue(self, job_id, output: Path, workload_sha256, configuration: Configuration, *, priority=0, approval_sha256=None):
         self._new_id(job_id)
+        if approval_sha256 is not None and (not isinstance(approval_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", approval_sha256)):
+            raise ValueError("Invalid review digest")
         if (not isinstance(output, Path) or not output.is_absolute()
                 or output.suffix.lower() not in (".mp4", ".webm") or output.is_symlink()
                 or output.exists() or not output.parent.is_dir()):
@@ -82,6 +87,8 @@ class GenerationQueue:
             db.execute("INSERT INTO jobs(job_id,output,workload,configuration,priority) VALUES(?,?,?,?,?)",
                        (job_id, str(output.parent.resolve() / output.name), workload_sha256,
                         json.dumps(asdict(configuration), sort_keys=True), priority))
+            if approval_sha256 is not None:
+                db.execute("INSERT INTO reviewed_submission VALUES(?,?)", (job_id, approval_sha256))
 
     def approve_retry(self, prior_id, new_id, *, approved=False):
         if approved is not True:
