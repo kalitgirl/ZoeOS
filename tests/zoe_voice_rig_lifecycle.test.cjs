@@ -192,3 +192,36 @@ test('canonical live articulation reaches short consonant closure and anticipate
  now=60;api.push({sequence:2,viseme:'E',remainingMs:100,nextViseme:'U'});assert.ok(api.sample(159).round>api.sample(120).round);
  assert.equal(api.valid({remainingMs:0}),false);assert.equal(api.valid({remainingMs:30,nextViseme:'fake'}),false);
 });
+
+function articulationHarness(){
+ const source=fs.readFileSync(path.join(__dirname,'../macOS/ZoeOS/ZoeOS/ZoeRig/Zoe_Rig_v12.93.html'),'utf8');
+ const prefixes=['const mouthKeys=','const mouthNeutral=','const visemeRows=','function visemeState(','function mouthMix(','function uiEase(','function liveArticulationValid(','function liveArticulationSample(','function pushLiveSpeech('];
+ const code=prefixes.map(p=>{const l=source.split('\n').filter(v=>v.startsWith(p));assert.equal(l.length,1);return l[0];}).join('\n');
+ let now=0,seq=0;const api=new Function('performance','uiEl',code+'\nlet liveVoiceRun={seq:-1,from:mouthNeutral(),to:mouthNeutral(),at:0,last:0};return {push:pushLiveSpeech,sample:now=>liveArticulationSample(liveVoiceRun,now),state:()=>liveVoiceRun};')({now:()=>now},()=>({}));
+ return {...api,pushAt:(time,viseme,remainingMs,nextViseme)=>{now=time;api.push({sequence:seq++,viseme,remainingMs,nextViseme});}};
+}
+test('anticipation is continuous at the cue boundary and handover',()=>{
+ const a=articulationHarness();a.pushAt(0,'E',100,'U');
+ const before=a.sample(99.999),boundary=a.sample(100);
+ assert.ok(Math.abs(before.round-boundary.round)<1e-7);
+ a.pushAt(100,'U',80);for(const k of Object.keys(boundary))assert.equal(a.sample(100)[k],boundary[k]);
+ assert.ok(Math.abs(a.sample(132).round-.95)<1e-8);
+});
+test('missing successor releases anticipatory shaping smoothly and within twenty milliseconds',()=>{
+ const a=articulationHarness();a.pushAt(0,'E',100,'U');
+ assert.ok(a.sample(100).round>a.sample(110).round);
+ assert.ok(a.sample(110).round>a.sample(120).round);
+ assert.equal(a.sample(120).round,0);assert.equal(a.sample(121).round,0);
+});
+test('revised same-shape cue deadline preserves pose without restarting identical heartbeats',()=>{
+ const a=articulationHarness();a.pushAt(0,'E',100,'U');a.pushAt(50,'E',50,'U');
+ assert.equal(a.state().at,0);
+ const before=a.sample(90);a.pushAt(90,'E',60,'O');
+ for(const k of Object.keys(before))assert.equal(a.sample(90)[k],before[k]);
+ assert.ok(a.sample(149).round>0);
+});
+test('shortened same-shape consonant cue reaches closure within revised deadline',()=>{
+ const a=articulationHarness();a.pushAt(0,'A',100);a.pushAt(55,'MBP',100);
+ const before=a.sample(57);a.pushAt(57,'MBP',5);
+ assert.equal(a.sample(57).jaw,before.jaw);assert.equal(a.sample(58).jaw,0);assert.equal(a.sample(62).jaw,0);
+});
