@@ -225,3 +225,41 @@ test('shortened same-shape consonant cue reaches closure within revised deadline
  const before=a.sample(57);a.pushAt(57,'MBP',5);
  assert.equal(a.sample(57).jaw,before.jaw);assert.equal(a.sample(58).jaw,0);assert.equal(a.sample(62).jaw,0);
 });
+
+test('same-shape revised cue deadline is forwarded without waiting for heartbeat',async()=>{
+ const h=await harness(true,true);await h.request('speech');await h.deliver(0,[{start:0,end:.1,viseme:'MBP'}]);h.sample();
+ h.advanceTimers(20);h.audio.currentTime=.02;h.sample();
+ assert.equal(h.commands.filter(x=>x.type==='voiceFrame').length,1);
+ const p=timedPacket(h.output.animationPacket());p.voiceTiming.delivery.cues[0].end=.03;
+ h.link.apply(p);const frames=h.commands.filter(x=>x.type==='voiceFrame');assert.equal(frames.length,2);
+ assert.ok(Math.abs(frames.at(-1).remainingMs-10)<1e-8);
+});
+test('repeated identical consonant shapes retain distinct deadlines',async()=>{
+ const h=await harness(true,true);await h.request('speech');await h.deliver(0,[{start:0,end:.02,viseme:'MBP'},{start:.02,end:.04,viseme:'MBP'},{start:.04,end:.06,viseme:'MBP'}]);h.sample();
+ h.advanceTimers(40);const frames=h.commands.filter(x=>x.type==='voiceFrame');assert.equal(frames.length,3);
+ assert.ok(frames.every(x=>x.viseme==='MBP'&&Math.abs(x.remainingMs-20)<1e-8));
+});
+test('playback speed revision updates current articulation deadline',async()=>{
+ const h=await harness(true,true);await h.request('speech');await h.deliver(0,[{start:0,end:.1,viseme:'A'}]);h.sample();
+ h.advanceTimers(20);h.audio.currentTime=.02;h.audio.playbackRate=2;h.sample();
+ const frames=h.commands.filter(x=>x.type==='voiceFrame');assert.equal(frames.length,2);assert.ok(Math.abs(frames.at(-1).remainingMs-40)<1e-8);
+});
+test('live articulation and cognitive expression preserve mouth closure, eye tracking and blink across 16 shapes',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../macOS/ZoeOS/ZoeOS/ZoeRig/Zoe_Rig_v12.93.html'),'utf8');
+ const prefixes=['function faceBounds(','function neutralFaceState(','function attentionClamp(','const mouthKeys=','const mouthNeutral=','const visemeRows=','function visemeState(','function mouthMix(','function uiEase(','function liveArticulationValid(','function liveArticulationSample(','function pushLiveSpeech(','const cog970Expressions=','function blendCognitiveFace('];
+ const code=prefixes.map(p=>{const l=source.split('\n').filter(v=>v.startsWith(p));assert.equal(l.length,1);return l[0];}).join('\n');
+ const api=new Function(code+'\nreturn {neutralFaceState,faceBounds,visemeRows,blendCognitiveFace,cog970Expressions};')();
+ let checked=0;
+ for(const shape of Object.keys(api.visemeRows)){
+  const a=articulationHarness();a.pushAt(0,'A',40);a.pushAt(40,shape,40,'U');
+  for(const time of [40,44,56,79,80])for(const emotion of Object.values(api.cog970Expressions)){
+   const mouth=a.sample(time),base={...api.neutralFaceState(),...mouth,lx:1,rx:-1,lb:1,rb:.3};
+   const f=api.blendCognitiveFace({...base},emotion,true);
+   for(const k of ['jaw','upperLip','lowerLip','spread','round','tongue','teeth','lx','rx','lb','rb'])assert.equal(f[k],base[k]);
+   for(const [k,[lo,hi]] of Object.entries(api.faceBounds()))assert.ok(Number.isFinite(f[k])&&f[k]>=lo&&f[k]<=hi);
+   if(shape==='MBP'&&time>=56)assert.equal(f.jaw,0);
+   checked++;
+  }
+ }
+ assert.ok(checked>=80);
+});
