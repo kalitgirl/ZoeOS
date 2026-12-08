@@ -1341,3 +1341,60 @@ test('captured sweep keeps coverage and seam validation',()=>{
  const i=layeredInteractionFixture(2);i.interactionSweep={maxDepth:8,substeps:4};i.frames[1].masks={Left:new Uint8Array(i.width*i.height),Right:new Uint8Array(i.width*i.height)};
  const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.stage,'coverage');
 });
+
+const locomotionModes=['walk','run','skip','tiptoe','turn','bend'];
+// Synthetic articulated fixture only. No Zoe artwork or actual gait clips.
+const locomotionFixture=(mode,count=24)=>{
+ const space='rig-canvas-before-scene-composite',width=64,height=64,n=width*height;
+ const defs=[
+  {id:'Sleeve',garmentId:'Shirt',section:'sleeve',bone:'Chest',x:16,y:12,w:4,h:8,cx:23,cy:16,z:0},
+  {id:'Shirt',garmentId:'Shirt',section:'front',bone:'Chest',x:20,y:12,w:4,h:8,cx:23,cy:16,z:0},
+  {id:'Coat',garmentId:'Coat',section:'front',bone:'Spine',x:22,y:12,w:4,h:8,cx:23,cy:16,z:1.8},
+  {id:'LegL',garmentId:'TrouserL',section:'front',bone:'HipL',x:16,y:28,w:8,h:12,cx:20,cy:29,z:5},
+  {id:'LegR',garmentId:'TrouserR',section:'front',bone:'HipR',x:28,y:28,w:8,h:12,cx:32,cy:29,z:8}
+ ];
+ const parts=[{id:'Body',kind:'body',order:0},...defs.map((d,i)=>({id:d.id,kind:'garment',garmentId:d.garmentId,section:d.section,order:i+1})),{id:'Hair',kind:'hair',order:6}];
+ const overlaps=parts.flatMap((a,i)=>parts.slice(i+1).map(b=>[a.id,b.id]));
+ const depth={space,parts,overlaps,poses:[{id:'Neutral',relations:overlaps.map(([behind,inFront])=>({behind,inFront}))}]};
+ const collision={space,landmarks:{chestL:{x:100,y:100},chestR:{x:120,y:100}},selected:['chest'],radii:{chest:2}};
+ // The collider is authored far from this synthetic fabric, not anatomy-calibrated.
+ const sections=defs.map(d=>{const rgba=new Uint8Array(d.w*d.h*4);for(let i=3;i<rgba.length;i+=4)rgba[i]=255;
+ return {partId:d.id,texture:{rgba,width:d.w,height:d.h,x:d.x,y:d.y,cellSize:4},anchors:[{vertex:0,bone:d.bone,pinned:true}],material:fabric(),collision};});
+ const pairs=defs.flatMap((a,i)=>defs.slice(i+1).filter(b=>a.garmentId!==b.garmentId).map(b=>({inner:a.id,outer:b.id,clearance:.25,maxCompression:.5})));
+ const pivot=(deg,cx,cy,dx,dy)=>{const m=rigid(deg);return {...m,e:cx-m.a*cx-m.c*cy+dx,f:cy-m.b*cx-m.d*cy+dy};};
+ const spec={walk:[1,5,14,1],run:[2,9,24,2],skip:[1.5,7,20,3],tiptoe:[1,3,6,1],turn:[.5,18,10,1],bend:[.5,22,12,2]}[mode];
+ if(!spec)throw Error('unknown locomotion fixture');
+ const frames=Array.from({length:count},(_,i)=>{
+  const [freq,upper,lower,bob]=spec,t=2*Math.PI*i/24*freq,w=Math.sin(t),v=Math.cos(t);
+  const dx=2*w,dy=bob*v,angle=upper*w,transforms={
+   Chest:pivot(angle,23,16,dx,dy),Spine:pivot(angle+.8*v,23,16,dx,dy),
+   HipL:pivot(lower*w,20,29,dx,dy),HipR:pivot(-lower*w,32,29,dx,dy)};
+  // Required coverage is generated independently from the inverse rigid
+  // pose of each authored rectangle, inset by 1.25 units for the fixture.
+  const body=new Uint8Array(n),required=new Uint8Array(n);
+  for(const d of defs){const m=transforms[d.bone];
+   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const px=x+.5-m.e,py=y+.5-m.f,u=m.a*px+m.b*py,v=m.c*px+m.d*py;
+    if(u>=d.x+1.25&&u<d.x+d.w-1.25&&v>=d.y+1.25&&v<d.y+d.h-1.25)body[y*width+x]=required[y*width+x]=255;
+   }}
+  return {snapshot:{space,sequence:i,transforms,unsupported:[]},clock:{time:i/60,x:.08*w,y:.08*v},poseId:'Neutral',layers:[{id:'Body',alpha:body},{id:'Hair',alpha:new Uint8Array(n)}],targets:[{id:'Body',required,garmentIds:defs.map(d=>d.id)}]};
+ });
+ return {width,height,depth,sections,coupled:true,seams:[[{partId:'Sleeve',vertex:1},{partId:'Shirt',vertex:0}],[{partId:'Sleeve',vertex:2},{partId:'Shirt',vertex:3}],[{partId:'Sleeve',vertex:4},{partId:'Shirt',vertex:5}]],frames,
+  interactions:{thickness:Object.fromEntries(defs.map(d=>[d.id,2])),pairs,poseDepths:{Neutral:Object.fromEntries(defs.map(d=>[d.id,d.z]))}},
+  interactionSweep:{maxDepth:8,substeps:16},
+  friction:{mode:'local',materials:Object.fromEntries(defs.map(d=>[d.id,{static:.6,dynamic:.3}])),normalGain:1,slipGain:.03,staticSpeed:1,maxLoad:.15,stability:{enterCompression:.05,exitCompression:.02,speedHysteresis:.2,pressureTime:.08,maxRisePerSecond:.12}}};
+};
+test('articulated synthetic locomotion modes preserve seams, depth and required coverage',()=>{
+ for(const mode of locomotionModes){
+  const i=locomotionFixture(mode),q=replayMultiGarmentAuthoringPipeline(i);
+  assert.ok(q.passed,mode+': '+JSON.stringify(q.failure));assert.equal(q.frames.length,24);assert.equal(q.productionReady,false);
+  assert.ok(q.frames.every(f=>f.coveragePassed&&f.maxSeamGap<=1e-5));
+  assert.ok(q.frames.slice(1).every(f=>f.interactionSweep.capturedSubsteps===16&&f.interactionSweep.maxSeamGap<=1e-5));
+ }
+});
+test('locomotion rejects unsupported lower-body articulation and missing coverage',()=>{
+ const i=locomotionFixture('walk',3);i.frames[1].snapshot.unsupported=['HipR'];
+ const a=replayMultiGarmentAuthoringPipeline(i);assert.equal(a.passed,false);assert.equal(a.failure.stage,'physics');assert.equal(a.failure.partId,'LegR');
+ const j=locomotionFixture('run',3);j.frames[1].masks=Object.fromEntries(j.sections.map(s=>[s.partId,new Uint8Array(j.width*j.height)]));
+ const b=replayMultiGarmentAuthoringPipeline(j);assert.equal(b.passed,false);assert.equal(b.failure.stage,'coverage');
+});
