@@ -1072,3 +1072,35 @@ test('coupling retains rejection of failed coverage and invalid policy',()=>{
  const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.frames.length,1);assert.equal(q.failure.stage,'coverage');
  assert.throws(()=>replayMultiGarmentAuthoringPipeline({...i,coupled:'yes'}),/multi_garment_coupling_policy/);
 });
+
+const layeredInteractionFixture=(count=60,depth=3,overlap=true)=>{
+ const i=multiPipelineFixture(count);i.seams=[];i.depth.parts.find(p=>p.id==='Right').garmentId='Jacket';
+ if(overlap){i.sections[1].texture.x=6;
+ for(const f of i.frames){const required=f.targets[0].required,dx=Math.floor(f.snapshot.sequence/10);
+ for(let y=4;y<12;y++)for(let x=10+dx;x<12+dx;x++)required[y*i.width+x]=0;}}
+ i.interactions={thickness:{Left:2,Right:2},pairs:[{inner:'Left',outer:'Right',clearance:.25,maxCompression:.5}],poseDepths:{Neutral:{Left:0,Right:depth}}};return i;
+};
+test('layered interaction allows projected overlap with verified depth clearance through sixty frames',()=>{
+ const q=replayMultiGarmentAuthoringPipeline(layeredInteractionFixture());
+ assert.equal(q.passed,true);assert.equal(q.productionReady,false);assert.equal(q.frames.length,60);assert.equal(q.interactionPairCount,1);
+ assert.ok(q.frames.every(f=>f.interactions[0].overlap&&f.interactions[0].separation===1));
+ assert.equal(q.frames.reduce((s,f)=>s+f.targets[0].coveredPixels,0),2880);
+});
+test('layered interaction bounds compression and rejects excessive penetration',()=>{
+ const a=replayMultiGarmentAuthoringPipeline(layeredInteractionFixture(3,1.8));assert.equal(a.passed,true);assert.ok(Math.abs(a.frames[0].interactions[0].compression-.2)<1e-8);
+ const b=replayMultiGarmentAuthoringPipeline(layeredInteractionFixture(3,1.5));assert.equal(b.passed,false);assert.equal(b.frames.length,0);assert.equal(b.failure.error,'garment_interaction_clearance');
+});
+test('layered interaction rejects reversed depth ordering for overlapping layers',()=>{
+ const q=replayMultiGarmentAuthoringPipeline(layeredInteractionFixture(3,-3));assert.equal(q.passed,false);assert.equal(q.failure.stage,'interaction');assert.equal(q.failure.error,'garment_interaction_depth_order');
+});
+test('touching fabric boundaries are not positive-area overlap',()=>{
+ const q=replayMultiGarmentAuthoringPipeline(layeredInteractionFixture(3,0,false));assert.equal(q.passed,true);assert.ok(q.frames.every(f=>!f.interactions[0].overlap));
+});
+test('interaction authoring rejects missing depth, excessive compression and same garment pairs',()=>{
+ const i=layeredInteractionFixture(1);delete i.interactions.poseDepths.Neutral.Right;
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(i),/garment_interaction_depth/);
+ const j=layeredInteractionFixture(1);j.interactions.pairs[0].maxCompression=2;
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(j),/garment_interaction_pair/);
+ const k=layeredInteractionFixture(1);k.depth.parts.find(p=>p.id==='Right').garmentId='Shirt';
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(k),/garment_interaction_pair/);
+});
