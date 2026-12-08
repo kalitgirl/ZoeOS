@@ -23,6 +23,7 @@ from .reviewed_component_loader import ComponentReview
 from .reviewed_job import encode_reviewed_job, decode_reviewed_job
 from .worker_publication import verify_staged_artifact
 from .runtime_selection import RuntimeSelection, select_runtime
+from .gpu_identity import GPUIdentity, verify_gpu_identity
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -33,6 +34,7 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
                  external_components: dict[str, CheckpointSelection] | None = None,
                  component_review: ComponentReview | None = None,
                  runtime_selection: RuntimeSelection | None = None,
+                 gpu_identity: GPUIdentity | None = None,
                  _journal_event=None) -> dict:
     if confirm_model_load is not True:
         raise ValueError("Explicit model loading consent required")
@@ -45,6 +47,10 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
     if runtime_selection is not None and (not isinstance(runtime_selection, RuntimeSelection)
             or runtime_selection.torch_device != device):
         raise ValueError("Runtime selection does not match device")
+    if gpu_identity is not None and (not isinstance(gpu_identity, GPUIdentity)
+            or runtime_selection is None or gpu_identity.backend != runtime_selection.backend
+            or gpu_identity.device_index != runtime_selection.device_index):
+        raise ValueError("GPU identity does not match runtime selection")
     if not isinstance(output, Path) or not output.is_absolute() or output.suffix.lower() not in (".mp4", ".webm"):
         raise ValueError("Expected absolute MP4/WebM output")
     plan = prepare_request(request)
@@ -61,7 +67,7 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
         payload = asdict(request)
         payload.update(reference_image=plan.reference_image,
                        driving_video=plan.driving_video)
-        (work / "request.json").write_text(json.dumps({"request": payload, "device": device, "checkpoint": asdict(checkpoint) if checkpoint is not None else None, "reviewed_job": reviewed, "runtime_selection": asdict(runtime_selection) if runtime_selection is not None else None}))
+        (work / "request.json").write_text(json.dumps({"request": payload, "device": device, "checkpoint": asdict(checkpoint) if checkpoint is not None else None, "reviewed_job": reviewed, "runtime_selection": asdict(runtime_selection) if runtime_selection is not None else None, "gpu_identity": asdict(gpu_identity) if gpu_identity is not None else None}))
         if _journal_event is not None:
             _journal_event("staging", work, None)
         staged = work / ("output" + output.suffix.lower())
@@ -121,6 +127,10 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
                 raise ValueError("Worker telemetry exceeds limit")
             telemetry = json.loads(raw)
             verify_staged_artifact(staged, telemetry)
+            if gpu_identity is not None:
+                evidence = telemetry.get("gpu_identity_boundary_check", {})
+                if evidence.get("identity") != asdict(gpu_identity) or evidence.get("matched") is not True:
+                    raise ValueError("Missing matching GPU identity evidence")
             if _journal_event is not None:
                 _journal_event("prepared", work, telemetry)
                 verify_staged_artifact(staged, telemetry)
@@ -154,6 +164,12 @@ def _child(work: Path, staged: Path) -> None:
         import torch
     if runtime is not None:
         select_runtime(torch, runtime, bind_device=True)
+    expected_gpu = payload.get("gpu_identity")
+    identity = GPUIdentity(**expected_gpu) if expected_gpu is not None else None
+    if identity is not None:
+        if runtime is None:
+            raise ValueError("GPU identity requires explicit runtime selection")
+        verify_gpu_identity(torch, runtime, identity)
     before = workload_fingerprint(plan)
     memory = WorkerMemory(backend, torch)
     reports = []
@@ -162,6 +178,12 @@ def _child(work: Path, staged: Path) -> None:
                  external_components=external, component_review=review, runtime_selection=runtime)
     if len(reports) != 1:
         raise RuntimeError("Expected one validated execution report")
+    if identity is not None:
+        verify_gpu_identity(torch, runtime, identity)
+        reports[0]["gpu_identity_boundary_check"] = {
+            "identity": asdict(identity), "scope": "worker_before_and_after_execution",
+            "matched": True, "continuous_identity_verified": False,
+        }
     reports[0]["isolated_worker_memory"] = memory.finish()
     after = workload_fingerprint(plan)
     reports[0]["model_performance_evidence"] = review_worker_evidence(plan, before, after, reports[0])
