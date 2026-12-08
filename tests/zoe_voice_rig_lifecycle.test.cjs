@@ -6,7 +6,7 @@ const path=require('node:path');
 const voiceSource=fs.readFileSync(path.join(__dirname,'../zoeos_ui/web/voice-output.js'),'utf8');
 const {create}=require('../macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js');
 const flush = async () => { for (let i=0;i<40;i++) await Promise.resolve(); };
-async function harness() {
+async function harness(localScheduling=false) {
   let audio, pending=[], spoken=[], events=[], commands=[], contexts=[], clock=100000;
   const window={speechSynthesis:{speak(u){spoken.push(u.text)},cancel(){}},dispatchEvent(){}};
   class Audio {
@@ -24,7 +24,18 @@ async function harness() {
   const engine={status:()=>({...state}),start(){state.active=true;state.session++;return this.status();},
     stop(){state.active=false;state.voice=false;},
     dispatch(e){state.lastSequence=e.sequence;commands.push(e);if(e.type==='voiceStart')state.voice=true;if(e.type==='voiceStop')state.voice=false;}};
-  const link=create(engine,{setContext:c=>contexts.push(c),focus(){}},null,null,()=>clock,()=>clock);
+  let serial=0;const jobs=new Map();
+  const timers={set(fn,delay){const id=++serial;jobs.set(id,{fn,at:clock+delay});return id;},clear(id){jobs.delete(id);}};
+  function advanceTimers(ms,late=false){
+    const end=clock+ms;if(late)clock=end;
+    for(let n=0;n<1000;n++){
+      const next=[...jobs].sort((a,b)=>a[1].at-b[1].at)[0];
+      if(!next||next[1].at>end){clock=end;return;}
+      jobs.delete(next[0]);if(!late)clock=next[1].at;next[1].fn();
+    }
+    throw Error('timer budget exceeded');
+  }
+  const link=create(engine,{setContext:c=>contexts.push(c),focus(){}},null,null,()=>clock,()=>clock,localScheduling?timers:null);
   const output=window.ZoeVoiceOutput;
   const sample=(context='speaking',mood='calm')=>{
     const snap=output.animationPacket();
@@ -35,7 +46,7 @@ async function harness() {
     pending.splice(index,1)[0]({ok:true,json:async()=>({ok:true,audio_url:'mock',viseme_cues:cues})});
     await flush(); audio.onplay?.();
   }
-  return {audio,output,window,commands,contexts,state,spoken,sample,request,deliver,link,advanceClock:ms=>clock+=ms};
+  return {audio,output,window,commands,contexts,state,spoken,sample,request,deliver,link,advanceClock:ms=>clock+=ms,advanceTimers,jobs};
 }
 test('audio-clock cues and emotions share the existing host session',async()=>{
   const h=await harness();await h.request('hello');await h.deliver();
@@ -128,4 +139,35 @@ test('invalid or future timestamp metadata cannot start a voice stream',async()=
  assert.equal(h.state.voice,false);assert.equal(h.link.voiceDeliveryStatus().status,'stale');
  const q=h.output.animationPacket();q.timing.delivery.cues[0].viseme='fake';h.link.apply(timedPacket(q));
  assert.equal(h.state.voice,false);assert.equal(h.link.voiceDeliveryStatus().status,'invalid');
+});
+
+test('local speech scheduling advances short cues without new native samples',async()=>{
+ const h=await harness(true);await h.request('speech');await h.deliver(0,[{start:0,end:.04,viseme:'A'},{start:.04,end:.08,viseme:'MBP'},{start:.08,end:.12,viseme:'E'}]);h.sample();
+ h.advanceTimers(130);assert.equal(h.commands.filter(x=>x.type==='voiceFrame').map(x=>x.viseme).join(','),'A,MBP,E,REST');
+ h.advanceTimers(21);assert.equal(h.state.voice,false);assert.equal(h.jobs.size,0);
+});
+test('late local callback skips expired intermediate cues',async()=>{
+ const h=await harness(true);await h.request('speech');await h.deliver(0,[{start:0,end:.04,viseme:'A'},{start:.04,end:.08,viseme:'MBP'},{start:.08,end:.2,viseme:'E'}]);h.sample();
+ h.advanceTimers(90,true);assert.equal(h.commands.filter(x=>x.type==='voiceFrame').map(x=>x.viseme).join(','),'A,E');
+ h.advanceTimers(100,true);assert.equal(h.state.voice,false);assert.equal(h.jobs.size,0);
+});
+test('replacement and cancellation invalidate previous scheduled callback',async()=>{
+ const h=await harness(true);await h.request('first');await h.deliver();h.sample();
+ const old=[...h.jobs.values()][0].fn;
+ await h.request('next');await h.deliver(0,[{start:0,end:1,viseme:'U'}]);h.sample();
+ const n=h.commands.length;old();assert.equal(h.commands.length,n);assert.equal(h.jobs.size,1);
+ h.output.cancel();h.sample('idle');assert.equal(h.jobs.size,0);assert.equal(h.state.voice,false);
+ h.advanceTimers(200);assert.equal(h.state.voice,false);
+});
+test('local scheduler cannot reacquire manually stopped engine or dispatch to new owner',async()=>{
+ const h=await harness(true);await h.request('first');await h.deliver();h.sample();
+ h.state.session++;h.state.voice=false;const n=h.commands.length;h.advanceTimers(200);
+ assert.equal(h.commands.length,n);assert.equal(h.jobs.size,0);
+});
+test('fresh packets keep a single timer and duplicate packets cannot displace it',async()=>{
+ const h=await harness(true);await h.request('first');await h.deliver();const p=timedPacket(h.output.animationPacket());h.link.apply(p);
+ assert.equal(h.jobs.size,1);const n=h.commands.length;
+ assert.equal(h.link.apply(p),false);assert.equal(h.jobs.size,1);assert.equal(h.commands.length,n);
+ h.advanceTimers(20);h.audio.currentTime=.02;h.sample();assert.equal(h.jobs.size,1);
+ h.link.stop();assert.equal(h.jobs.size,0);
 });
