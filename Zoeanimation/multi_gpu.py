@@ -95,4 +95,7 @@ def release_batch(queue, token, *, approved=False):
         raise ValueError("Explicit release approval required")
     with closing(queue._connect()) as db, db:
         db.execute("BEGIN IMMEDIATE")
+        if db.execute("""SELECT 1 FROM gpu_batch_execution e JOIN gpu_batch_reservation r
+                ON e.job_id=r.job_id WHERE r.token=?""", (token,)).fetchone():
+            raise ValueError("Dispatched batch requires terminal reconciliation")
         return db.execute("DELETE FROM gpu_batch_reservation WHERE token=?", (token,)).rowcount
