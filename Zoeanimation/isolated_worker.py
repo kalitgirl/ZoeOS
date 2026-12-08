@@ -97,13 +97,24 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
 
 def _child(work: Path, staged: Path) -> None:
     from .adapters.wan_animate_2.executor import execute_plan
+    from .worker_memory import WorkerMemory
     payload = json.loads((work / "request.json").read_text())
     args = payload["request"]
     for key in ("reference_image", "driving_video"):
         args[key] = Path(args[key])
     plan = prepare_request(WanAnimate2Request(**args))
-    execute_plan(plan, staged, device=payload["device"], confirm_model_load=True,
-                 telemetry_sink=lambda report: (work / "telemetry.json").write_text(json.dumps(report)))
+    backend = payload["device"]
+    torch = None
+    if backend == "cuda":
+        import torch
+    memory = WorkerMemory(backend, torch)
+    reports = []
+    execute_plan(plan, staged, device=backend, confirm_model_load=True,
+                 telemetry_sink=reports.append)
+    if len(reports) != 1:
+        raise RuntimeError("Expected one validated execution report")
+    reports[0]["isolated_worker_memory"] = memory.finish()
+    (work / "telemetry.json").write_text(json.dumps(reports[0], allow_nan=False))
 
 
 if __name__ == "__main__":
