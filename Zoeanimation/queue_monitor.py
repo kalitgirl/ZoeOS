@@ -24,7 +24,7 @@ def snapshot_queue(root: Path, *, limit=100):
     with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True, timeout=2)) as db:
         db.row_factory = sqlite3.Row
         db.execute('PRAGMA query_only=ON')
-        rows = db.execute('''SELECT j.job_id,j.configuration,c.state AS claim_state,
+        rows = db.execute('''SELECT j.job_id,j.configuration,j.priority,c.state AS claim_state,
             CASE WHEN r.job_id IS NULL THEN NULL ELSE COALESCE(e.state,'reserved') END AS batch_state,
             COALESCE(r.identity_json,g.identity_json) AS identity_json
             FROM jobs j LEFT JOIN generation_claim c ON c.job_id=j.job_id
@@ -45,6 +45,6 @@ def snapshot_queue(root: Path, *, limit=100):
                 raise ValueError('Invalid GPU assignment')
         progress = inspect_progress(root, row['job_id'])
         result['jobs'].append(dict(progress, backend=backend, precision=precision,
-                                   gpu_index=index, claim_state=row['claim_state'], batch_state=row['batch_state']))
+                                   gpu_index=index, priority=row['priority'], claim_state=row['claim_state'], batch_state=row['batch_state']))
     result['truncated'] = len(rows) > limit
     return result
