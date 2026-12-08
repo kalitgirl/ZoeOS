@@ -14,6 +14,7 @@ from ...worker_evidence import execution_identity
 from ...checkpoint_selection import CheckpointSelection, resolve_checkpoint
 from ...reviewed_component_loader import ComponentReview, load_reviewed_components
 from ...reviewed_job import encode_reviewed_job
+from ...runtime_selection import RuntimeSelection, select_runtime
 
 from .request import MODEL_IDS, WanAnimate2Plan
 from .artifact_validation import validate_video_artifact
@@ -30,6 +31,7 @@ def execute_plan(
     checkpoint: CheckpointSelection | None = None,
     external_components: dict[str, CheckpointSelection] | None = None,
     component_review: ComponentReview | None = None,
+    runtime_selection: RuntimeSelection | None = None,
 ) -> Path:
     """Run a planned generation using only model files already present locally.
 
@@ -48,6 +50,9 @@ def execute_plan(
         raise ValueError("model ID does not match the selected preset")
     if device not in {"cuda", "mps", "cpu"}:
         raise ValueError("device must be cuda, mps, or cpu")
+    if runtime_selection is not None and (not isinstance(runtime_selection, RuntimeSelection)
+            or runtime_selection.torch_device != device):
+        raise ValueError("Runtime selection does not match device")
     target = Path(output_path).expanduser()
     if not target.is_absolute():
         raise ValueError("output_path must be an absolute local path")
@@ -80,11 +85,14 @@ def execute_plan(
             "Wan-Animate-2 runtime dependencies are missing; run dependency preflight first"
         ) from exc
 
-    if device == "cuda" and not torch.cuda.is_available():
-        raise RuntimeError("CUDA was selected but torch reports no available CUDA device")
-    dtype = torch.bfloat16 if device == "cuda" and torch.cuda.is_bf16_supported() else torch.float16
-    if device == "cpu":
-        dtype = torch.float32
+    if runtime_selection is not None:
+        dtype = select_runtime(torch, runtime_selection)
+    else:
+        if device == "cuda" and not torch.cuda.is_available():
+            raise RuntimeError("CUDA was selected but torch reports no available CUDA device")
+        dtype = torch.bfloat16 if device == "cuda" and torch.cuda.is_bf16_supported() else torch.float16
+        if device == "cpu":
+            dtype = torch.float32
 
     stages = (StageTelemetry(torch, device, synchronize_accelerator=synchronize_accelerator)
               if telemetry_sink is not None else None)
@@ -146,6 +154,9 @@ def execute_plan(
         report = completed_artifact_telemetry(target, started_ns, backend=device)
         report.update(stages.report())
         report["execution_identity"] = execution_identity(plan, torch, device, dtype, validation)
+        if runtime_selection is not None:
+            from dataclasses import asdict
+            report["explicit_runtime_selection"] = asdict(runtime_selection)
         if integrity is not None:
             report["checkpoint_selection"] = integrity
         if reviewed_report is not None:
