@@ -27,15 +27,15 @@ async function harness() {
   const link=create(engine,{setContext:c=>contexts.push(c),focus(){}});
   const output=window.ZoeVoiceOutput;
   const sample=(context='speaking',mood='calm')=>{
-    const snap=output.animationSnapshot();
-    link.apply({ready:true,context,mood,viseme:snap?.viseme,visemeSource:snap?.source});
+    const snap=output.animationPacket();
+    link.apply({ready:true,context,mood,viseme:snap?.viseme,visemeSource:snap?.source,voiceTiming:snap?.timing});
   };
   async function request(text){window.speechSynthesis.speak({text});await flush();}
   async function deliver(index=0,cues=[{start:0,end:.5,viseme:'A'},{start:.5,end:1,viseme:'MBP'}]){
     pending.splice(index,1)[0]({ok:true,json:async()=>({ok:true,audio_url:'mock',viseme_cues:cues})});
     await flush(); audio.onplay?.();
   }
-  return {audio,output,window,commands,contexts,state,spoken,sample,request,deliver};
+  return {audio,output,window,commands,contexts,state,spoken,sample,request,deliver,link};
 }
 test('audio-clock cues and emotions share the existing host session',async()=>{
   const h=await harness();await h.request('hello');await h.deliver();
@@ -64,4 +64,34 @@ test('cancelled pending response cannot start a rig voice',async()=>{
 test('invalid timing cannot start a rig voice',async()=>{
   const h=await harness();await h.request('bad');await h.deliver(0,[{start:0,end:1,viseme:'unknown'}]);h.sample();
   assert.equal(h.commands.filter(x=>x.type==='voiceStart').length,0);assert.equal(h.output.animationSnapshot(),null);
+});
+
+test('replacement without intermediate idle sample restarts voice ownership',async()=>{
+ const h=await harness();await h.request('first');await h.deliver();h.sample();
+ await h.request('replacement');await h.deliver();h.sample();
+ assert.equal(h.commands.filter(x=>x.type==='voiceStart').length,2);
+ assert.equal(h.commands.filter(x=>x.type==='voiceStop').length,1);
+});
+test('old versioned cues cannot restart cancelled speech or interrupt replacement',async()=>{
+ const h=await harness();await h.request('first');await h.deliver();const old=h.output.animationPacket();h.sample();
+ const packet={ready:true,context:'speaking',viseme:old.viseme,visemeSource:old.source,voiceTiming:old.timing};
+ h.output.cancel();h.sample('idle');
+ assert.equal(h.link.apply(packet),false);assert.equal(h.state.voice,false);
+ await h.request('next');await h.deliver();h.sample();assert.equal(h.state.voice,true);
+ const n=h.commands.length;assert.equal(h.link.apply(packet),false);assert.equal(h.commands.length,n);assert.equal(h.state.voice,true);
+});
+test('seek suspends cue delivery and resumes at the real media clock',async()=>{
+ const h=await harness();await h.request('hello');await h.deliver();h.audio.currentTime=.75;h.sample();
+ h.audio.seeking=true;h.sample();assert.equal(h.state.voice,false);
+ h.audio.currentTime=.1;h.audio.seeking=false;h.sample();assert.equal(h.state.voice,true);
+ assert.equal(h.commands.filter(x=>x.type==='voiceFrame').map(x=>x.viseme).join(','),'MBP,A');
+ h.audio.currentTime=.75;h.sample();h.audio.currentTime=.1;h.sample();
+ assert.equal(h.commands.filter(x=>x.type==='voiceStart').length,3);
+});
+test('cue lookup preserves exact boundaries and silence gaps',async()=>{
+ const h=await harness();await h.request('hello');await h.deliver(0,[{start:0,end:.25,viseme:'A'},{start:.5,end:1,viseme:'MBP'}]);
+ for(const [time,shape] of [[0,'A'],[.25,'REST'],[.499,'REST'],[.5,'MBP'],[1,'REST']]){
+  h.audio.currentTime=time;assert.equal(h.output.animationPacket().viseme,shape);
+ }
+ h.audio.currentTime=-1;assert.equal(h.output.animationPacket().timing.audioTime,null);
 });
