@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {prepareJawDraft}=require('../zoeos_ui/web/live2d-jaw-draft.js');
+const {prepareJawDraft,renderJawDraft}=require('../zoeos_ui/web/live2d-jaw-draft.js');
 const neutral={jaw:0,tilt:0,yaw:0,pitch:0};
 test('jaw draft has fixed UVs and preserves upper face and neck strip across all sampled poses',()=>{
  const base=prepareJawDraft(neutral);let min=Infinity,max=0,poses=0;
@@ -27,4 +27,31 @@ test('vertical opening is bounded and inherited lateral movement matches shared 
 test('jaw draft rejects nonfinite or unsupported poses and returns independent snapshots',()=>{
  for(const patch of [{jaw:NaN},{jaw:1.1},{tilt:90},{yaw:-9},{pitch:Infinity}])assert.throws(()=>prepareJawDraft({...neutral,...patch}),/invalid_jaw_draft_pose/);
  const a=prepareJawDraft(neutral);a.vertices[0].x=999;assert.equal(prepareJawDraft(neutral).vertices[0].x,282);
+});
+
+const texture=()=>Uint8ClampedArray.from({length:136*147*4},(_,i)=>i%4===3?255:(i*17)%251);
+test('jaw texture raster covers every interior pixel and is exact at neutral',()=>{
+ const src=texture(),q=renderJawDraft(neutral,src);
+ assert.deepEqual(q.pixels,src);assert.equal(q.metrics.covered,720);assert.equal(q.metrics.changed,0);
+ for(const jaw of [.2,.4,.6,.8,1]){
+  const a=renderJawDraft({...neutral,jaw},src);
+  assert.equal(a.metrics.covered,720);assert.ok(a.metrics.changed>0);assert.equal(a.productionReady,false);
+  for(let y=0;y<147;y++)for(let x=0;x<136;x++){
+   const o=(y*136+x)*4;assert.equal(a.pixels[o+3],src[o+3]);
+   if(y<124||y>=139||x<44||x>=92)for(let k=0;k<4;k++)assert.equal(a.pixels[o+k],src[o+k]);
+  }
+ }
+});
+test('one articulation pass and one local warp with no accumulation or double head transform',()=>{
+ const src=texture(),copy=src.slice();let calls=0;
+ const paint=(original,out)=>{calls++;out[120*136*4+68*4]=99;};
+ const pose={...neutral,jaw:1},a=renderJawDraft(pose,src,paint),b=renderJawDraft({...pose,tilt:7,yaw:8,pitch:-6},src,paint);
+ assert.equal(calls,2);assert.equal(a.metrics.articulationPasses,1);assert.equal(a.metrics.warpPasses,1);
+ assert.deepEqual(a.pixels,b.pixels);assert.deepEqual(src,copy);
+ assert.equal(a.pixels[120*136*4+68*4],99);
+});
+test('invalid texture and mutating articulation callback fail closed',()=>{
+ assert.throws(()=>renderJawDraft(neutral,new Uint8Array(1)),/invalid_jaw_draft_texture/);
+ assert.throws(()=>renderJawDraft(neutral,texture(),true),/invalid_jaw_draft_texture/);
+ assert.throws(()=>renderJawDraft(neutral,texture(),src=>src[0]=99),/jaw_draft_source_mutated/);
 });
