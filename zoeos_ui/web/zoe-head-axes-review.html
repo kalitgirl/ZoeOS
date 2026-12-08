@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RC122 · Zoe emotional expression review</title>
+<title>RC124 · Zoe speech articulation review</title>
 <style>
 body{font:15px system-ui,sans-serif;background:#211b2b;color:#f1e8ff;margin:20px}main{display:grid;grid-template-columns:minmax(0,700px) minmax(240px,320px);gap:20px;align-items:start}#frame{height:min(72vh,900px);overflow:hidden;background:#31273e;position:relative}iframe{border:0;width:700px;height:1000px;transform-origin:top left;position:absolute;top:0;left:0}label{display:block;margin:12px 0}input[type=range]{width:100%}button{padding:9px;margin:4px}small{color:#cab9df} @media(max-width:800px){main{grid-template-columns:1fr}#frame{height:55vh}}
 </style></head><body>
-<h1>RC122 · Emotional expression and eyebrow review</h1>
+<h1>RC124 · Speech articulation and expression review</h1>
 <p>Original v5.10 artwork. Experimental affine motion with optional local depth proxy; not verified perspective reconstruction.</p>
 <p id="status" role="status">Not loaded</p><main><div id="frame"></div><section>
 <button id="start">Load verified artwork</button><button id="reset" disabled>Return to neutral</button>
@@ -18,9 +18,9 @@ body{font:15px system-ui,sans-serif;background:#211b2b;color:#f1e8ff;margin:20px
 <label>Left eyelid <input id="left" type="range" min="0" max="1" step=".1" value="0"></label>
 <label>Right eyelid <input id="right" type="range" min="0" max="1" step=".1" value="0"></label>
 <label>Jaw opening <input id="mouth" type="range" min="0" max="1" step=".1" value="0"></label>
-<label>Image-left cheek <input id="lc" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-right cheek <input id="rc" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-left lip corner <input id="ls" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-right lip corner <input id="rs" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-left brow <input id="lb" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-right brow <input id="rb" type="range" min="-1" max="1" step=".1" value="0"></label><label>Expression preset <select id="mood"><option>neutral</option><option>happy</option><option>curious</option><option>concerned</option><option>focused</option></select></label><label>Preset strength <input id="moodStrength" type="range" min="0" max="1" step=".1" value="1"></label></fieldset><small>Manual sampled facial controls, no speech synthesis. Hair lag uses the candidate's motion clock. Main ZoeOS remains unchanged.</small>
+<label>Image-left cheek <input id="lc" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-right cheek <input id="rc" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-left lip corner <input id="ls" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-right lip corner <input id="rs" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-left brow <input id="lb" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-right brow <input id="rb" type="range" min="-1" max="1" step=".1" value="0"></label><label>Expression preset <select id="mood"><option>neutral</option><option>happy</option><option>curious</option><option>concerned</option><option>focused</option></select></label><label>Preset strength <input id="moodStrength" type="range" min="0" max="1" step=".1" value="1"></label><label>Speech shape <select id="viseme"><option value="">Manual opening</option><option>REST</option><option>MBP</option><option>FV</option><option>TH</option><option>TD</option><option>KG</option><option>CH</option><option>SZ</option><option>N</option><option>R</option><option>L</option><option>A</option><option>E</option><option>I</option><option>O</option><option>U</option></select></label></fieldset><small>Manual sampled facial controls, no speech synthesis. Hair lag uses the candidate's motion clock. Main ZoeOS remains unchanged.</small>
 </section></main>
-<script src="/web/zoe-v510-primary.js"></script><script src="/web/zoe-head-axes-candidate.js"></script><script src="/web/zoe-face-depth-composition.js"></script><script src="/web/zoe-expression-candidate.js"></script>
+<script src="/web/zoe-v510-primary.js"></script><script src="/web/zoe-head-axes-candidate.js"></script><script src="/web/zoe-face-depth-composition.js"></script><script src="/web/zoe-expression-candidate.js"></script><script src="/web/zoe-viseme-candidate.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),status=$('status'),ids=['roll','yaw','pitch','gx','gy','left','right','mouth','lc','rc','ls','rs','lb','rb'];
@@ -28,7 +28,7 @@ const value=id=>Number($(id).value),neutral=()=>ids.forEach(id=>{$(id).value='0'
 let frame=null,token=null,timer=null,ready=false,started=0;
 const primary=window.ZoeV510Primary,candidate=window.ZoeHeadAxesCandidate;
 const motion=candidate.create(()=>performance.now()),mood=window.ZoeExpressionCandidate.createMood(()=>performance.now());
-const resetMood=()=>{$('mood').value='neutral';mood.reset();};
+const resetMood=()=>{$('mood').value='neutral';$('viseme').value='';mood.reset();};
 function fit(){if(frame){const scale=Math.min($('frame').clientWidth/700,$('frame').clientHeight/1000);frame.style.transform='scale('+scale+')';}}
 function stop(reason){clearInterval(timer);timer=null;ready=false;motion.reset();if(frame)frame.remove();frame=null;token=null;$('controls').disabled=true;$('reset').disabled=true;$('start').disabled=false;status.textContent=reason;}
 function tick(){
@@ -37,7 +37,7 @@ function tick(){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const sample=motion.step(['roll','yaw','pitch'].map(value),!reduced),emotion=mood.step($('mood').value,value('moodStrength'),!reduced);
  const mix=(ids,offsets)=>ids.map((id,i)=>Math.max(-1,Math.min(1,value(id)+offsets[i])));
- frame.contentWindow.postMessage({channel:primary.CHANNEL,version:1,type:'pose',token,pose:Object.fromEntries(['sl','el','sr','er','hl','kl','hr','kr'].map(k=>[k,0])),face:['gx','gy','left','right','mouth'].map(value),hair:0,headAxes:sample.axes,hairLag:sample.lag,depthEnabled:!reduced&&$('depthEnabled').checked,expression:reduced?[0,0,0,0]:mix(['lc','rc','ls','rs'],emotion.expression),brows:reduced?[0,0]:mix(['lb','rb'],emotion.brows)},'*');
+ frame.contentWindow.postMessage({channel:primary.CHANNEL,version:1,type:'pose',token,pose:Object.fromEntries(['sl','el','sr','er','hl','kl','hr','kr'].map(k=>[k,0])),face:['gx','gy','left','right','mouth'].map(value),viseme:$('viseme').value||null,hair:0,headAxes:sample.axes,hairLag:sample.lag,depthEnabled:!reduced&&$('depthEnabled').checked,expression:reduced?[0,0,0,0]:mix(['lc','rc','ls','rs'],emotion.expression),brows:reduced?[0,0]:mix(['lb','rb'],emotion.brows)},'*');
 }
 window.addEventListener('message',e=>{
  if(!frame||e.source!==frame.contentWindow||e.data?.channel!==primary.CHANNEL||e.data?.version!==1||e.data?.token!==token)return;
@@ -51,7 +51,8 @@ $('start').onclick=async()=>{
  const load=async path=>{const res=await fetch(path,{cache:'no-store'});if(!res.ok)throw Error('candidate_source_unavailable');return res.text();};
  const depthSource=await load('/web/zoe-head-depth-candidate.js'),compositionSource=await load('/web/zoe-face-depth-composition.js');
  const expressionSource=await load('/web/zoe-expression-candidate.js');
- const staged=window.ZoeExpressionCandidate.attach(window.ZoeFaceDepthComposition.attach(candidate.attach(primary.attachHeadRoll(primary.attachRearHair(primary.attachRegisteredFace(ik,face)))),depthSource,compositionSource),expressionSource);
+ const visemeSource=await load('/web/zoe-viseme-candidate.js');
+ const staged=window.ZoeVisemeCandidate.attach(window.ZoeExpressionCandidate.attach(window.ZoeFaceDepthComposition.attach(candidate.attach(primary.attachHeadRoll(primary.attachRearHair(primary.attachRegisteredFace(ik,face)))),depthSource,compositionSource),expressionSource),visemeSource);
  token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
  frame=document.createElement('iframe');frame.title='Zoe original artwork head review';frame.setAttribute('sandbox','allow-scripts');frame.srcdoc=staged;$('frame').append(frame);fit();started=performance.now();timer=setInterval(tick,80);
  }catch(e){stop('Unable to load verified artwork: '+String(e?.message||e));}
