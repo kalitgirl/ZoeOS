@@ -32,6 +32,7 @@ def execute_plan(
     external_components: dict[str, CheckpointSelection] | None = None,
     component_review: ComponentReview | None = None,
     runtime_selection: RuntimeSelection | None = None,
+    progress_sink: Callable[[str], None] | None = None,
 ) -> Path:
     """Run a planned generation using only model files already present locally.
 
@@ -63,6 +64,12 @@ def execute_plan(
         raise ValueError("telemetry_sink must be callable")
     if type(synchronize_accelerator) is not bool or (synchronize_accelerator and telemetry_sink is None):
         raise ValueError("Synchronization requires an explicit boolean and telemetry sink")
+    if progress_sink is not None and not callable(progress_sink):
+        raise ValueError("Invalid progress sink")
+    def progress(stage):
+        if progress_sink is not None:
+            progress_sink(stage)
+    progress("model_loading")
     started_ns = perf_counter_ns() if telemetry_sink is not None else None
     reviewed = encode_reviewed_job(checkpoint, external_components, component_review)
     source = plan.model_id
@@ -122,10 +129,12 @@ def execute_plan(
     if stages is not None:
         stages.mark("model_loading")
 
+    progress("input_preparation")
     image = load_image(plan.reference_image)
     driving_video, driving_fps = load_video(plan.driving_video, return_fps=True)
     if stages is not None:
         stages.mark("input_preparation")
+    progress("inference")
     result: Any = pipeline(
         prompt=plan.prompt,
         image=image,
@@ -143,9 +152,11 @@ def execute_plan(
     videos = getattr(result, "videos", None)
     if not videos or videos[0] is None:
         raise RuntimeError("pipeline returned no video frames")
+    progress("video_encoding")
     export_to_video(videos[0], str(target), fps=plan.fps)
     if stages is not None:
         stages.mark("video_encoding")
+    progress("video_validation")
     validation = validate_video_artifact(
         target, width=plan.width, height=plan.height, fps=plan.fps,
     )
