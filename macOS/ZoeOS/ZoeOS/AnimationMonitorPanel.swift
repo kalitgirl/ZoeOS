@@ -5,12 +5,14 @@ struct AnimationMonitorPanel: View {
     @State private var journal: URL?
     @State private var jobID = ""
     @State private var selection: Selection?
-    @State private var snapshot: AnimationJobSnapshot?
+    @State private var snapshots: [AnimationJobSnapshot] = []
+    @State private var allJobs = true
+    @State private var truncated = false
     @State private var message: String?
 
     private struct Selection: Equatable {
         let journal: URL
-        let jobID: String
+        let jobID: String?
     }
 
     var body: some View {
@@ -24,25 +26,38 @@ struct AnimationMonitorPanel: View {
                 Text(journal.lastPathComponent).font(.caption)
                     .lineLimit(1)
             }
-            TextField("Job ID", text: $jobID)
-                .textFieldStyle(.roundedBorder)
-                .disabled(selection != nil)
+            Toggle("All queued jobs", isOn: $allJobs).disabled(selection != nil)
+            if !allJobs {
+                TextField("Job ID", text: $jobID)
+                    .textFieldStyle(.roundedBorder)
+                    .disabled(selection != nil)
+            }
             HStack {
                 Button("Monitor") {
                     guard let journal else { return }
-                    snapshot = nil
+                    snapshots = []
+                    truncated = false
                     message = nil
-                    selection = Selection(journal: journal, jobID: jobID)
+                    selection = Selection(journal: journal, jobID: allJobs ? nil : jobID)
                 }
-                .disabled(selection != nil || journal == nil || !AnimationMonitorClient.validJobID(jobID))
+                .disabled(selection != nil || journal == nil || (!allJobs && !AnimationMonitorClient.validJobID(jobID)))
                 Button("Stop") { selection = nil }
                     .disabled(selection == nil)
             }
             Divider()
-            if let snapshot {
+            if truncated { Text("Showing first 100 jobs").font(.caption) }
+            ScrollView {
+                ForEach(snapshots, id: \.jobID) { snapshot in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(snapshot.jobID).font(.headline).lineLimit(2)
                     LabeledContent("Status", value: readable(snapshot.status))
+                    if let backend = snapshot.backend, let precision = snapshot.precision {
+                        LabeledContent("Requested runtime", value: "\(backend.uppercased()) · \(precision.uppercased())")
+                    }
+                    if let index = snapshot.gpuIndex { LabeledContent("Reserved GPU", value: String(index)) }
+                    if let state = snapshot.batchState ?? snapshot.claimState {
+                        LabeledContent("Reservation", value: readable(state))
+                    }
                     LabeledContent("Last observed stage", value: snapshot.stage.map(readable) ?? "Unavailable")
                     if let elapsed = snapshot.totalElapsedSeconds {
                         LabeledContent("Total elapsed", value: duration(elapsed))
@@ -55,6 +70,9 @@ struct AnimationMonitorPanel: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .font(.callout)
+                .padding(8)
+                Divider()
+                }
             }
             if let message {
                 Text(message).font(.caption).foregroundStyle(.secondary)
@@ -76,7 +94,8 @@ struct AnimationMonitorPanel: View {
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url {
             selection = nil
-            snapshot = nil
+            snapshots = []
+            truncated = false
             message = nil
             journal = url
         }
@@ -86,13 +105,20 @@ struct AnimationMonitorPanel: View {
         do {
             let repository = try RuntimeLocator.locateRepository()
             while !Task.isCancelled && selection == current {
-                let latest = try await AnimationMonitorClient.snapshot(repository: repository,
-                    journal: current.journal, jobID: current.jobID)
-                guard !Task.isCancelled, selection == current else { return }
-                snapshot = latest
-                if !["active", "not_started", "uninitialised"].contains(latest.status) {
-                    selection = nil
-                    return
+                if let jobID = current.jobID {
+                    let latest = try await AnimationMonitorClient.snapshot(repository: repository,
+                        journal: current.journal, jobID: jobID)
+                    guard !Task.isCancelled, selection == current else { return }
+                    snapshots = [latest]
+                    if !["active", "not_started", "uninitialised"].contains(latest.status) {
+                        selection = nil
+                        return
+                    }
+                } else {
+                    let latest = try await AnimationMonitorClient.queueSnapshot(repository: repository, journal: current.journal)
+                    guard !Task.isCancelled, selection == current else { return }
+                    snapshots = latest.jobs
+                    truncated = latest.truncated
                 }
                 try await Task.sleep(for: .seconds(2))
             }
