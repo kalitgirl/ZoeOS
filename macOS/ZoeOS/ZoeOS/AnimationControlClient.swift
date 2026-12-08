@@ -19,6 +19,7 @@ enum AnimationControlCommand: Sendable {
     case generationHistory(before: Int64?)
     case retrieveVideo(jobID: String)
     case preparePlayback(jobID: String)
+    case playbackCache
     case launchPreflight(jobID: String)
     case startGeneration(jobID: String, approvalSHA256: String)
     case managedLaunchStatus
@@ -40,6 +41,7 @@ enum AnimationControlCommand: Sendable {
             case let .generationHistory(before):
                 guard before.map({ $0 > 0 }) ?? true else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "generation_history", "before_seq": before.map { $0 as Any } ?? NSNull()]
+            case .playbackCache: return ["action": "playback_cache"]
             case let .preparePlayback(jobID):
                 guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "prepare_playback", "job_id": jobID]
@@ -148,6 +150,12 @@ struct AnimationControlClient: Sendable {
         let video = try JSONDecoder().decode(AnimationVerifiedVideo.self, from: await send(.retrieveVideo(jobID: jobID), timeout: 300))
         guard video.valid, video.scope == "verified_local_video", video.jobID == jobID else { throw AnimationMonitorError.invalidResponse }
         return video
+    }
+
+    func playbackCache() async throws -> AnimationPlaybackCache {
+        let result = try JSONDecoder().decode(AnimationPlaybackCache.self, from: await send(.playbackCache))
+        guard result.valid else { throw AnimationMonitorError.invalidResponse }
+        return result
     }
 
     func preparePlayback(jobID: String) async throws -> AnimationVerifiedVideo {
@@ -544,5 +552,40 @@ struct AnimationVerifiedVideo: Decodable, Sendable {
             }
         }
         return url
+    }
+}
+
+struct AnimationPlaybackCache: Decodable, Sendable {
+    struct Entry: Decodable, Sendable {
+        let artifactSHA256: String
+        let format: String
+        let artifactBytes: Int64
+        let safeToDelete: Bool
+        enum CodingKeys: String, CodingKey {
+            case artifactSHA256 = "artifact_sha256", format, artifactBytes = "artifact_bytes", safeToDelete = "safe_to_delete"
+        }
+        var valid: Bool {
+            AnimationPreparedReview.validDigest(artifactSHA256) && ["mp4", "webm"].contains(format) &&
+            (1...2147483648).contains(artifactBytes) && !safeToDelete
+        }
+    }
+    let scope: String
+    let entries: [Entry]
+    let count: Int
+    let totalBytes: Int64
+    let maxCopies: Int
+    let maxTotalBytes: Int64
+    let contentIntegrityVerified: Bool
+    let automaticCleanup: Bool
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, entries, count, totalBytes = "total_bytes", maxCopies = "max_copies", maxTotalBytes = "max_total_bytes"
+        case contentIntegrityVerified = "content_integrity_verified", automaticCleanup = "automatic_cleanup", generationReady = "generation_ready"
+    }
+    var valid: Bool {
+        scope == "playback_cache_inventory" && maxCopies == 8 && maxTotalBytes == 2147483648 &&
+        count == entries.count && (0...8).contains(count) && entries.allSatisfy(\.valid) &&
+        entries.reduce(Int64(0), { $0 + $1.artifactBytes }) == totalBytes &&
+        !contentIntegrityVerified && !automaticCleanup && !generationReady
     }
 }
