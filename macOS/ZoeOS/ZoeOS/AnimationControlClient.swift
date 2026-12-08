@@ -17,6 +17,8 @@ enum AnimationControlCommand: Sendable {
     case queue
     case profiles
     case preparedMedia
+    case beginNativeMedia(profile: AnimationApprovedProfile, imageExtension: String, videoExtension: String)
+    case finishNativeMedia(grant: String, prompt: String)
     case preparedDetail(ticket: String)
     case submitPrepared(ticket: String, approvalSHA256: String)
     case cancel(jobID: String, attemptID: String)
@@ -29,6 +31,12 @@ enum AnimationControlCommand: Sendable {
             case .queue: return ["action": "queue"]
             case .profiles: return ["action": "profiles"]
             case .preparedMedia: return ["action": "prepared_media"]
+            case let .beginNativeMedia(profile, imageExtension, videoExtension):
+                guard profile.valid, ["png", "jpg", "jpeg", "webp"].contains(imageExtension), ["mp4", "mov", "mkv", "webm"].contains(videoExtension) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "begin_native_media", "profile_id": profile.profileID, "approval_sha256": profile.approvalSHA256, "image_extension": imageExtension, "video_extension": videoExtension, "approved": true]
+            case let .finishNativeMedia(grant, prompt):
+                guard AnimationPreparedReview.validDigest(grant), !prompt.isEmpty, prompt.utf8.count <= 4096 else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "finish_native_media", "grant": grant, "prompt": prompt, "approved": true]
             case let .preparedDetail(ticket):
                 guard AnimationPreparedReview.validDigest(ticket) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "prepared_detail", "ticket": ticket]
@@ -86,6 +94,19 @@ struct AnimationControlClient: Sendable {
         try AnimationProfileCatalogue.decode(await send(.profiles))
     }
 
+    func handover(_ draft: AnimationRequestDraft, approved: Bool) async throws -> AnimationPreparedReview {
+        guard approved else { throw AnimationMonitorError.invalidSelection }
+        let imageExtension = draft.referenceImage.pathExtension.lowercased()
+        let videoExtension = draft.drivingVideo.pathExtension.lowercased()
+        let data = try await send(.beginNativeMedia(profile: draft.profile, imageExtension: imageExtension, videoExtension: videoExtension), timeout: 300)
+        let grant = try JSONDecoder().decode(AnimationNativeGrant.self, from: data)
+        try await Task.detached(priority: .utility) { try grant.copy(draft) }.value
+        try Task.checkCancellation()
+        let review = try JSONDecoder().decode(AnimationPreparedReview.self, from: await send(.finishNativeMedia(grant: grant.grant, prompt: draft.prompt), timeout: 300))
+        guard review.valid, review.profileID == draft.profile.profileID else { throw AnimationMonitorError.invalidResponse }
+        return review
+    }
+
     func preparedMedia() async throws -> AnimationPreparedReviews {
         try AnimationPreparedReviews.decode(await send(.preparedMedia))
     }
@@ -109,8 +130,8 @@ struct AnimationControlClient: Sendable {
         return result
     }
 
-    func send(_ command: AnimationControlCommand) async throws -> Data {
-        var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 4)
+    func send(_ command: AnimationControlCommand, timeout: TimeInterval = 4) async throws -> Data {
+        var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(token, forHTTPHeaderField: "X-ZoeOS-Owner-Token")
@@ -121,7 +142,7 @@ struct AnimationControlClient: Sendable {
         config.urlCache = nil
         config.urlCredentialStorage = nil
         config.connectionProxyDictionary = [:]
-        config.timeoutIntervalForResource = 5
+        config.timeoutIntervalForResource = timeout + 1
         let session = URLSession(configuration: config, delegate: NoControlRedirect(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         let (data, response) = try await session.data(for: request)
@@ -285,5 +306,51 @@ struct AnimationPreparedDetail: Decodable, Sendable {
     init(from decoder: Decoder) throws {
         review = try AnimationPreparedReview(from: decoder)
         prompt = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .prompt)
+    }
+}
+
+private struct AnimationNativeGrant: Decodable, Sendable {
+    let scope: String
+    let grant: String
+    let directory: String
+    let referenceName: String
+    let drivingName: String
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, grant, directory
+        case referenceName = "reference_name", drivingName = "driving_name", generationReady = "generation_ready"
+    }
+
+    func copy(_ draft: AnimationRequestDraft) throws {
+        let folder = URL(fileURLWithPath: directory, isDirectory: true)
+        guard scope == "native_media_grant", !generationReady, AnimationPreparedReview.validDigest(grant),
+              directory.hasPrefix("/"), folder.lastPathComponent == ".native-media-" + grant,
+              referenceName == "reference." + draft.referenceImage.pathExtension.lowercased(),
+              drivingName == "driving." + draft.drivingVideo.pathExtension.lowercased(),
+              (try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])).isDirectory == true,
+              (try folder.resourceValues(forKeys: [.isSymbolicLinkKey])).isSymbolicLink == false else {
+            throw AnimationMonitorError.invalidResponse
+        }
+        try Self.copyFile(draft.referenceImage, to: folder.appendingPathComponent(referenceName), limit: 64 * 1024 * 1024)
+        try Self.copyFile(draft.drivingVideo, to: folder.appendingPathComponent(drivingName), limit: 512 * 1024 * 1024)
+    }
+
+    private static func copyFile(_ source: URL, to destination: URL, limit: Int) throws {
+        let values = try source.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard values.isRegularFile == true, let size = values.fileSize, (1...limit).contains(size),
+              !FileManager.default.fileExists(atPath: destination.path) else { throw AnimationMonitorError.invalidSelection }
+        let input = try FileHandle(forReadingFrom: source)
+        defer { try? input.close() }
+        guard FileManager.default.createFile(atPath: destination.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw AnimationMonitorError.unavailable }
+        let output = try FileHandle(forWritingTo: destination)
+        defer { try? output.close() }
+        var count = 0
+        while let chunk = try input.read(upToCount: 1024 * 1024), !chunk.isEmpty {
+            count += chunk.count
+            guard count <= limit, count <= size else { throw AnimationMonitorError.invalidSelection }
+            try output.write(contentsOf: chunk)
+        }
+        guard count == size else { throw AnimationMonitorError.invalidSelection }
+        try output.synchronize()
     }
 }
