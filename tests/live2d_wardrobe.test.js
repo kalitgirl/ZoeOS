@@ -1307,3 +1307,37 @@ test('continuous sweep keeps endpoint and coverage gates intact',()=>{
  const j=layeredInteractionFixture(2,0);j.interactionSweep={maxDepth:8};
  const r=replayMultiGarmentAuthoringPipeline(j);assert.equal(r.passed,false);assert.equal(r.failure.stage,'interaction');
 });
+
+test('captured sweep certifies synchronized actual adaptive states over sixty frames',()=>{
+ const i=layeredInteractionFixture(60);i.interactionSweep={maxDepth:8,substeps:4};const q=replayMultiGarmentAuthoringPipeline(i);
+ assert.equal(q.passed,true);assert.equal(q.productionReady,false);assert.equal(q.frames.length,60);
+ assert.equal(q.frames.reduce((n,f)=>n+(f.interactionSweep?.capturedSubsteps??0),0),236);
+ assert.equal(q.frames.reduce((n,f)=>n+(f.interactionSweep?.intervals??0),0),3776);
+ assert.ok(q.frames.slice(1).every(f=>f.interactionSweep.model==='captured-substeps-piecewise-linear'&&f.sections.every(s=>s.substeps===4)));
+});
+test('captured sweep detects contact in actual intermediate solver state',()=>{
+ const i=layeredInteractionFixture(2,0,false);i.interactionSweep={maxDepth:8,substeps:4};i.frames[1].snapshot.transforms.Spine.e=-8;
+ for(const f of i.frames){const r=f.targets[0].required;r.fill(0);for(let y=4;y<12;y++)for(let x=4;x<8;x++)r[y*i.width+x]=255;}
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.frames.length,1);
+ assert.equal(q.failure.error,'garment_captured_contact_collision');assert.equal(q.failure.substep,1);
+});
+test('synchronized count refuses insufficient subdivisions and malformed policy',()=>{
+ const i=layeredInteractionFixture(2);i.interactionSweep={maxDepth:8,substeps:1};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.error,'mesh_synchronized_budget_exceeded');
+ for(const substeps of [0,33,2.5]){i.interactionSweep.substeps=substeps;assert.throws(()=>replayMultiGarmentAuthoringPipeline(i),/garment_interaction_sweep_policy/);}
+});
+test('actual rotation trace differs from endpoint chord and contains independent snapshots',()=>{
+ const mesh={vertices:[{x:4,y:4,pinned:true,weights:[{bone:'Root',weight:1}]},{x:8,y:4,pinned:false,weights:[{bone:'Root',weight:1}]},{x:4,y:8,pinned:false,weights:[{bone:'Root',weight:1}]}],triangles:[[0,1,2]]};
+ const controller=createSkeletalGarmentController(mesh,fabric(),['Root'],[{id:'Far',a:{bone:'Chest',x:100,y:100},b:{bone:'Chest',x:120,y:100},radius:2}]);controller.begin(1);
+ const snap=(sequence,deg)=>({space:'rig-canvas-before-scene-composite',sequence,transforms:{Root:rigid(deg),Chest:rigid()},unsupported:[]});
+ const a=controller.update(snap(0,0),{session:1,time:0,x:0,y:0,synchronizedSubsteps:12});
+ const b=controller.update(snap(1,45),{session:1,time:.05,x:0,y:0,synchronizedSubsteps:12});
+ assert.equal(a.ok,true);assert.equal(b.ok,true);assert.equal(b.substepTrace.length,12);
+ const p=b.substepTrace[5][0],chord={x:(a.vertices[0].x+b.vertices[0].x)/2,y:(a.vertices[0].y+b.vertices[0].y)/2};
+ assert.ok(Math.abs(Math.hypot(p.x-chord.x,p.y-chord.y)-.43060238998687433)<1e-8);
+ b.substepTrace[11][0].x=999;assert.ok(b.vertices[0].x!==999);
+});
+test('captured sweep keeps coverage and seam validation',()=>{
+ const i=layeredInteractionFixture(2);i.interactionSweep={maxDepth:8,substeps:4};i.frames[1].masks={Left:new Uint8Array(i.width*i.height),Right:new Uint8Array(i.width*i.height)};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.stage,'coverage');
+});
