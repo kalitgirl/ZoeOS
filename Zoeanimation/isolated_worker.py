@@ -1,0 +1,111 @@
+"""POSIX one-job worker using the existing animation backend lifetime guard.
+
+No UI routing, downloads or automatic retries. Only a host-authorized caller
+may invoke this worker. A private staging directory prevents partial promotion.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+from dataclasses import asdict
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+from threading import Event
+
+from .adapters.wan_animate_2.request import WanAnimate2Request, prepare_request
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_load=False,
+                 device="cpu", timeout=3600, cancel: Event | None = None) -> dict:
+    if confirm_model_load is not True:
+        raise ValueError("Explicit model loading consent required")
+    if os.name != "posix":
+        raise RuntimeError("Isolated worker currently requires POSIX")
+    if type(timeout) not in (int, float) or not 0 < timeout <= 86400 or not math.isfinite(timeout):
+        raise ValueError("Invalid timeout")
+    if device not in ("cpu", "cuda", "mps"):
+        raise ValueError("Invalid device")
+    if not isinstance(output, Path) or not output.is_absolute() or output.suffix.lower() not in (".mp4", ".webm"):
+        raise ValueError("Expected absolute MP4/WebM output")
+    prepare_request(request)
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    if cancel is not None and cancel.is_set():
+        return {"status": "cancelled", "generation_ready": False}
+    # Staging and final output share a filesystem for no-clobber publication.
+    with tempfile.TemporaryDirectory(prefix=".zoe-animation-", dir=output.parent) as directory:
+        work = Path(directory)
+        payload = asdict(request)
+        payload.update(reference_image=str(request.reference_image.resolve()),
+                       driving_video=str(request.driving_video.resolve()))
+        (work / "request.json").write_text(json.dumps({"request": payload, "device": device}))
+        staged = work / ("output" + output.suffix.lower())
+        result = work / "exit.json"
+        read_fd, write_fd = os.pipe()
+        try:
+            try:
+                process = subprocess.Popen(
+                    [sys.executable, "-u", str(ROOT / "Zoeanimation/backend_manager.py"),
+                     "--guard", str(read_fd), str(result), "--",
+                     sys.executable, "-m", "Zoeanimation.isolated_worker", "--child", str(work), str(staged)],
+                    cwd=ROOT, pass_fds=(read_fd,), start_new_session=True,
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    env=dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1"),
+                )
+            finally:
+                os.close(read_fd)
+            deadline = time.monotonic() + timeout
+            status = "failed"
+            while True:
+                if cancel is not None and cancel.is_set():
+                    status = "cancelled"
+                    break
+                if time.monotonic() >= deadline:
+                    status = "timed_out"
+                    break
+                if result.is_file():
+                    status = "completed" if json.loads(result.read_text())["returncode"] == 0 else "failed"
+                    break
+                if process.poll() is not None:
+                    break
+                time.sleep(.05)
+        finally:
+            os.close(write_fd)
+            if "process" in locals():
+                # The existing guardian kills its own group on parent-pipe EOF.
+                # Do not publish output if shutdown cannot be confirmed.
+                process.wait(timeout=10)
+        report = {"status": status, "generation_ready": False}
+        if status == "completed":
+            if cancel is not None and cancel.is_set():
+                report["status"] = "cancelled"
+                return report
+            telemetry = json.loads((work / "telemetry.json").read_text())
+            if not staged.is_file() or staged.is_symlink():
+                raise RuntimeError("Worker output missing or invalid")
+            os.link(staged, output)  # fails rather than overwriting an existing output
+            report.update(output=str(output), telemetry=telemetry)
+        return report
+
+
+def _child(work: Path, staged: Path) -> None:
+    from .adapters.wan_animate_2.executor import execute_plan
+    payload = json.loads((work / "request.json").read_text())
+    args = payload["request"]
+    for key in ("reference_image", "driving_video"):
+        args[key] = Path(args[key])
+    plan = prepare_request(WanAnimate2Request(**args))
+    execute_plan(plan, staged, device=payload["device"], confirm_model_load=True,
+                 telemetry_sink=lambda report: (work / "telemetry.json").write_text(json.dumps(report)))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4 or sys.argv[1] != "--child":
+        raise SystemExit("Internal worker entrypoint")
+    _child(Path(sys.argv[2]), Path(sys.argv[3]))
