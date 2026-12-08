@@ -1044,3 +1044,31 @@ test('multi-garment replay rejects external garment alpha and invalid seam pairi
  const j=multiPipelineFixture(1);j.seams[0][1].vertex=1;assert.throws(()=>replayMultiGarmentAuthoringPipeline(j),/multi_garment_seam_rest_gap/);
  const k=multiPipelineFixture(1);k.depth.parts.find(p=>p.id==='Right').garmentId='Other';assert.throws(()=>replayMultiGarmentAuthoringPipeline(k),/multi_garment_seam/);
 });
+
+test('coupled sections solve shared seams during differential skeletal movement and changing force',()=>{
+ const i=multiPipelineFixture(60);i.coupled=true;
+ for(let n=0;n<i.frames.length;n++){i.frames[n].snapshot.transforms.Spine.e+=.12*Math.sin(n/8);i.frames[n].clock.x=.1*Math.sin(n/7);}
+ const q=replayMultiGarmentAuthoringPipeline(i);
+ assert.equal(q.passed,true);assert.equal(q.productionReady,false);assert.deepEqual(q.solverGroups,[['Left','Right']]);
+ assert.equal(q.frames.length,60);assert.ok(q.frames.every(f=>f.maxSeamGap===0));
+ assert.equal(q.frames.reduce((n,f)=>n+f.targets[0].coveredPixels,0),3840);
+});
+test('coupled solver rejects conflicting pinned seam targets',()=>{
+ const i=multiPipelineFixture(3);i.coupled=true;i.sections[0].anchors=[{vertex:1,bone:'Chest',pinned:true}];i.frames[1].snapshot.transforms.Spine.e=.2;
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.frames.length,1);assert.equal(q.failure.stage,'physics');assert.equal(q.failure.error,'invalid_garment_pose');
+});
+test('coupled seam groups reject incompatible materials and collision regions',()=>{
+ const i=multiPipelineFixture(1);i.coupled=true;i.sections[1].material={...i.sections[1].material,damping:9};
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(i),/multi_garment_coupled_material_or_regions/);
+ const j=multiPipelineFixture(1);j.coupled=true;j.sections[1].collision={...j.sections[1].collision,radii:{hips:3}};
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(j),/multi_garment_coupled_material_or_regions/);
+});
+test('uncoupled clothing remains independently solved with different materials',()=>{
+ const i=multiPipelineFixture(3);i.coupled=true;i.seams=[];i.sections[1].material={...i.sections[1].material,damping:9};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,true);assert.deepEqual(q.solverGroups,[['Left'],['Right']]);
+});
+test('coupling retains rejection of failed coverage and invalid policy',()=>{
+ const i=multiPipelineFixture(3);i.coupled=true;i.frames[1].masks={Right:new Uint8Array(i.width*i.height)};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.frames.length,1);assert.equal(q.failure.stage,'coverage');
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline({...i,coupled:'yes'}),/multi_garment_coupling_policy/);
+});
