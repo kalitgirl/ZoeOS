@@ -58,6 +58,12 @@ class JobControlSession:
             raise ValueError('Invalid command')
         action = command.get('action')
         # Media verification may read large files; never hold the worker-control lock.
+        if action == 'generation_history' and set(command) == {'action', 'before_seq'}:
+            from .output_history import history
+            return history(self._queue, before_seq=command['before_seq'])
+        if action == 'retrieve_video' and set(command) == {'action', 'job_id'}:
+            from .output_history import retrieve_video
+            return retrieve_video(self._queue, command['job_id'])
         if action == 'launch_preflight' and set(command) == {'action', 'job_id', 'approved'} and self._launch is not None:
             if self._managed is not None:
                 return self._managed.preflight(command['job_id'], approved=command['approved'])
