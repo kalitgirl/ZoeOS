@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from .checkpoint_integrity import inspect_snapshot, _hex
+from .component_inventory import inspect_components, MAX_INDEX_BYTES
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,12 @@ def resolve_checkpoint(selection: CheckpointSelection, model_id: str) -> tuple[P
     snapshot = root.resolve(strict=True) / ("models--" + model_id.replace("/", "--")) / "snapshots" / selection.revision
     if "modular_model_index.json" not in expected:
         raise ValueError("Missing modular pipeline index")
+    with (snapshot / "modular_model_index.json").open("rb") as stream:
+        index_bytes = stream.read(MAX_INDEX_BYTES + 1)
+    report["component_inventory"] = inspect_components(
+        index_bytes, expected_sha256=expected["modular_model_index.json"],
+        model_id=model_id, revision=selection.revision, files=expected,
+    )
     report["manifest_sha256"] = selection.manifest_sha256
     report["manifest_digest_matched"] = True
     return snapshot, report
