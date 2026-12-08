@@ -546,6 +546,7 @@ private struct PreparedSubmissionPanel: View {
 private struct AnimationHistoryPanel: View {
     let ownerURL: URL?
     @State private var page: AnimationHistoryPage?
+    @State private var cache: AnimationPlaybackCache?
     @State private var video: AnimationVerifiedVideo?
     @State private var player: AVPlayer?
     @State private var busy = false
@@ -557,6 +558,12 @@ private struct AnimationHistoryPanel: View {
                 Text("Generation history").font(.headline)
                 Text("Recorded job states; select a completed job to verify its output.").font(.caption)
                 Button("Refresh latest jobs") { Task { await load(nil) } }.disabled(busy)
+                Button("Inspect playback cache") { Task { await inspectCache() } }.disabled(busy)
+                if let cache {
+                    Text("Playback copies: \(cache.count) / \(cache.maxCopies)").font(.caption)
+                    Text(ByteCountFormatter.string(fromByteCount: cache.totalBytes, countStyle: .file) + " retained").font(.caption)
+                    Text("Automatic cleanup disabled. Stop all viewers before trusted-host cleanup.").font(.caption)
+                }
                 if let page {
                     if page.items.isEmpty { Text("No recorded jobs.").font(.caption) }
                     ForEach(page.items) { item in
@@ -584,6 +591,17 @@ private struct AnimationHistoryPanel: View {
         }
         .task { await load(nil) }
         .onDisappear { player?.pause(); player = nil }
+    }
+
+    @MainActor private func inspectCache() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        cache = nil
+        do {
+            guard let ownerURL else { throw AnimationMonitorError.unavailable }
+            cache = try await AnimationControlClient(ownerURL: ownerURL).playbackCache()
+        } catch { message = "Playback cache inspection unavailable." }
     }
 
     @MainActor private func load(_ before: Int64?) async {
