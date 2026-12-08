@@ -174,3 +174,73 @@ test('actual painted lash sampling remains visible through partial and complete 
   assert.ok(visible>0&&peak>.2,'painted lash '+side+' '+closure);scores.push({side,closure,visible,peak});
  }return scores;
 });
+
+
+function mouthAnatomyHarness(source){
+ const prefixes=['function uiEase(','function attentionClamp(','const mouthKeys=','const mouthNeutral=','const visemeRows=','function visemeState(','function mouthMix(','function bilinearMouth('];
+ const code=prefixes.map(p=>{const l=source.split('\n').filter(v=>v.startsWith(p));assert.equal(l.length,1,p);return l[0];}).join('\n');
+ const a=source.indexOf('function deformMouth('),b=source.indexOf('function validateSpeechClip(',a);
+ assert.ok(a>=0&&b>a);
+ return new Function(code+'\n'+source.slice(a,b)+'\nreturn {deformMouth,visemeRows,visemeState,mouthMix};')();
+}
+// Independent geometric aperture oracle, using the documented rig-space
+// lip seam and the current shape parameters. This is not a new renderer.
+function mouthAperture(f,x,y){
+ const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
+ const dx=x-67.8,edge=(1-ease((Math.abs(dx)-16)/8))*ease((y-114)/4)*ease((139-y)/4);
+ const nx=dx/(1+(.24*f.spread-.23*f.round)*edge)/15.5;
+ const lip=Math.sqrt(Math.max(0,1-nx*nx))*edge;
+ const corner=Math.max(-1,Math.min(1,f.smile+(dx<0?f.lCorner:f.rCorner)));
+ const seam=124.1-2.3*corner*Math.min(1,nx*nx)*edge*(1-ease((Math.abs(dx)-15)/7));
+ const upper=seam-(2.6*f.jaw+2.7*f.upperLip+.75*f.round)*lip;
+ const lower=seam+(4.1*f.jaw+3.1*f.lowerLip+.7*f.round)*lip;
+ const gap=lower-upper;
+ return {gap,nx,z:gap>0?(y-upper)/gap:0,inside:edge>0&&gap>.05&&y>upper&&y<lower&&Math.abs(nx)<1};
+}
+test('original mouth artwork retains attachment borders and alpha through all ordered speech transitions',()=>{
+ const f=mouthAnatomyHarness(source),src=embeddedHeadPixels(source),w=136,h=147;
+ let poses=0,changed=0,closed=0;
+ for(const from of Object.keys(f.visemeRows))for(const to of Object.keys(f.visemeRows))for(const u of [0,.25,.5,.75,1]){
+  const face=f.mouthMix(f.visemeState(from),f.visemeState(to),u),dst=src.slice();
+  f.deformMouth(face,src,dst,w,h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const o=(y*w+x)*4;assert.equal(dst[o+3],src[o+3]);
+   // The outer boundary of the mouth warp has zero deformation weight.
+   if(y<=114||y>=139||x<44||x>92)for(let c=0;c<3;c++)assert.equal(dst[o+c],src[o+c]);
+   if(dst[o]!==src[o])changed++;
+  }
+  if(face.jaw===0&&face.upperLip===0&&face.lowerLip===0&&face.round===0){
+   for(let y=114;y<=139;y++)for(let x=44;x<=92;x++)assert.equal(mouthAperture(face,x,y).inside,false);
+   closed++;
+  }
+  poses++;
+ }
+ assert.equal(poses,1280);assert.ok(changed>0&&closed>0);
+ return {poses,pixels:poses*w*h,closed,changed};
+});
+test('teeth and tongue overlays stay within their respective original-artwork aperture regions',()=>{
+ const f=mouthAnatomyHarness(source),src=embeddedHeadPixels(source),w=136,h=147;
+ let toothPixels=0,tonguePixels=0,closed=0,poses=0;
+ for(const shape of Object.keys(f.visemeRows))for(const u of [.25,.5,.75,1])for(const corner of [-1,0,1]){
+  const base=f.mouthMix(f.visemeState('REST'),f.visemeState(shape),u);
+  Object.assign(base,{smile:corner,lCorner:-corner*.5,rCorner:corner*.5,tongue:0,teeth:0});
+  // Suppress implicit spread-driven teeth so the isolated tooth difference
+  // measures the explicit upper dental overlay.
+  base.spread=Math.min(.4,base.spread);
+  const a=src.slice(),b=src.slice(),c=src.slice();
+  f.deformMouth(base,src,a,w,h);
+  f.deformMouth({...base,teeth:1},src,b,w,h);
+  f.deformMouth({...base,tongue:1},src,c,w,h);
+  let inside=0;
+  for(let y=114;y<=139;y++)for(let x=44;x<=92;x++){
+   const o=(y*w+x)*4,g=mouthAperture(base,x,y);if(g.inside)inside++;
+   const tooth=[0,1,2].some(i=>a[o+i]!==b[o+i]),tongue=[0,1,2].some(i=>a[o+i]!==c[o+i]);
+   if(tooth){assert.ok(g.inside&&g.gap>1.1&&g.z<.32&&Math.abs(g.nx)<.8);toothPixels++;}
+   if(tongue){assert.ok(g.inside&&g.gap>1&&g.z>.38&&Math.abs(g.nx)<.65);tonguePixels++;}
+   assert.equal(a[o+3],b[o+3]);assert.equal(a[o+3],c[o+3]);
+  }
+  if(!inside)closed++;poses++;
+ }
+ assert.equal(poses,192);assert.ok(toothPixels>0&&tonguePixels>0&&closed>0);
+ return {poses,toothPixels,tonguePixels,closed};
+});
