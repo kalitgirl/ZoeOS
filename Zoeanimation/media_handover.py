@@ -128,6 +128,13 @@ class MediaHandover:
         with self._lock:
             return {'scope': 'prepared_media_reviews', 'reviews': [entry.summary(ticket) for ticket, entry in self._pending.items()], 'generation_ready': False}
 
+    def detail(self, ticket):
+        with self._lock:
+            entry = self._pending.get(ticket) if isinstance(ticket, str) else None
+            if entry is None:
+                raise ValueError("Unknown prepared review")
+            return dict(entry.summary(ticket), prompt=entry.submission.request.prompt)
+
     def submit(self, ticket, approval_sha256, *, approved=False):
         if approved is not True or not isinstance(ticket, str) or not re.fullmatch(r'[a-f0-9]{64}', ticket):
             raise ValueError('Explicit valid ticket approval required')
@@ -137,6 +144,10 @@ class MediaHandover:
                 raise ValueError('Unknown, consumed or changed review')
             _verify_media(entry.submission.request.reference_image, entry.reference_sha256, entry.reference_bytes)
             _verify_media(entry.submission.request.driving_video, entry.driving_sha256, entry.driving_bytes)
-            result = submit_reviewed(self.owner, entry.submission, approval_sha256=approval_sha256, approved=True)
+            binding = dict(folder_id=ticket, reference_name=entry.submission.request.reference_image.name,
+                           reference_sha256=entry.reference_sha256, reference_bytes=entry.reference_bytes,
+                           driving_name=entry.submission.request.driving_video.name,
+                           driving_sha256=entry.driving_sha256, driving_bytes=entry.driving_bytes)
+            result = submit_reviewed(self.owner, entry.submission, approval_sha256=approval_sha256, approved=True, media_binding=binding)
             del self._pending[ticket]
             return result
