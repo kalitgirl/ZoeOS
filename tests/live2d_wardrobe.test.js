@@ -1168,3 +1168,44 @@ test('depth correction refuses discontinuous authored depth across a sewn seam',
  i.frames[0].vertexDepthOffsets={Left:Array(6).fill(0),Right:Array(6).fill(1),Outer:Array(6).fill(0)};
  const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.error,'garment_depth_correction_seam');
 });
+
+const frictionFixture=(count=60,depth=1.8)=>{
+ const i=layeredInteractionFixture(count,depth);
+ i.friction={materials:{Left:{static:.8,dynamic:.4},Right:{static:.6,dynamic:.3}},normalGain:1,slipGain:.03,staticSpeed:1,maxLoad:.15};
+ for(let n=0;n<count;n++)i.frames[n].snapshot.transforms.Spine.e+=.08*Math.sin(n/8);return i;
+};
+test('persistent friction feeds bounded opposing solver loads through sixty frames',()=>{
+ const i=frictionFixture(),q=replayMultiGarmentAuthoringPipeline(i);
+ assert.equal(q.passed,true);assert.equal(q.productionReady,false);assert.equal(q.frames.length,60);
+ assert.equal(q.frames[0].friction.pairs[0].mode,'new-contact');
+ assert.equal(q.frames.filter(f=>f.friction.pairs[0].mode==='stick').length,59);
+ assert.ok(q.frames.some(f=>f.friction.applied.some(a=>Math.abs(a.x)>0)));
+ for(const f of q.frames){const a=f.friction.applied;assert.ok(a.every(v=>Math.hypot(v.x,v.y)<=.15+1e-8));assert.ok(Math.abs(a[0].x+a[1].x)<1e-8);}
+ assert.equal(q.frames.reduce((s,f)=>s+f.targets[0].coveredPixels,0),2880);
+});
+test('sliding uses bounded dynamic friction and separated fabric has no feedback',()=>{
+ const i=frictionFixture(12);i.friction.staticSpeed=.01;
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,true);assert.equal(q.frames.filter(f=>f.friction.pairs[0].mode==='slide').length,11);
+ assert.ok(q.frames.every(f=>f.friction.pairs[0].load<=.06+1e-8));
+ const a=replayMultiGarmentAuthoringPipeline(frictionFixture(12,3));assert.equal(a.passed,true);
+ assert.ok(a.frames.every(f=>!f.friction.pairs[0].active&&f.friction.applied.every(v=>v.x===0&&v.y===0)));
+});
+test('friction validates coefficient ordering, missing materials and load limits',()=>{
+ const i=frictionFixture(1);i.friction.materials.Left.dynamic=1;
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(i),/garment_friction_material/);
+ const j=frictionFixture(1);delete j.friction.materials.Right;
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(j),/garment_friction_policy/);
+ const k=frictionFixture(1);k.friction.maxLoad=.6;
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(k),/garment_friction_policy/);
+});
+test('friction does not bypass host input or coverage rejection',()=>{
+ const i=frictionFixture(3);i.frames[1].clock.x=2;
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.stage,'physics');assert.equal(q.frames.length,1);
+ const j=frictionFixture(3);j.frames[1].masks={Left:new Uint8Array(j.width*j.height),Right:new Uint8Array(j.width*j.height)};
+ const r=replayMultiGarmentAuthoringPipeline(j);assert.equal(r.passed,false);assert.equal(r.failure.stage,'coverage');assert.equal(r.frames.length,1);
+});
+test('zero friction coefficients produce zero feedback without changing coverage',()=>{
+ const i=frictionFixture(12);i.friction.materials={Left:{static:0,dynamic:0},Right:{static:0,dynamic:0}};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,true);
+ assert.ok(q.frames.every(f=>f.friction.pairs[0].load===0&&f.friction.applied.every(a=>a.x===0&&a.y===0)));
+});
