@@ -1182,6 +1182,70 @@
     }
     return {ok:true,pairs:stats};
   }
+
+  // Bounded depth-only contact projection. Paired seam vertices share a
+  // correction degree of freedom; pinned vertices never receive correction.
+  function correctGarmentDepth(plan,poseId,sections,posed,seams,offsets,policy,budget,previous){
+    const pose=plan.poses.find(p=>p.id===poseId);if(!pose)fail('garment_interaction_pose');
+    const nodes=new Map(),groups=[];
+    for(const [k,s] of sections)nodes.set(k,s.attachment.mesh.vertices.map((v,i)=>{
+      const g={members:[{k,i}],pinned:v.pinned,delta:0};groups.push(g);return g;
+    }));
+    for(const [a,b] of seams){
+      const u=nodes.get(a.partId)[a.vertex],v=nodes.get(b.partId)[b.vertex];
+      if(Math.abs(pose.depths[a.partId]+offsets.get(a.partId)[a.vertex]-pose.depths[b.partId]-offsets.get(b.partId)[b.vertex])>1e-8)
+        return {ok:false,error:'garment_depth_correction_seam'};
+      u.members.push(...v.members);u.pinned||=v.pinned;nodes.get(b.partId)[b.vertex]=u;v.members=[];
+    }
+    for(const g of groups)if(g.members.length){
+      g.lo=g.pinned?0:-policy.maxCorrection;g.hi=g.pinned?0:policy.maxCorrection;
+      for(const {k,i} of g.members)if(previous){
+        const p=previous.get(k)[i];g.lo=Math.max(g.lo,p-policy.maxFrameChange);g.hi=Math.min(g.hi,p+policy.maxFrameChange);
+      }
+      if(g.lo>g.hi)return {ok:false,error:'garment_depth_correction_rate'};
+      g.delta=Math.max(g.lo,Math.min(g.hi,0));
+    }
+    const constraints=[];
+    const weights=(t,p)=>{
+      const area=garmentCross(t[0],t[1],t[2]);if(area<=1e-8)fail('garment_interaction_degenerate');
+      const b=garmentCross(t[0],p,t[2])/area,c=garmentCross(t[0],t[1],p)/area;return [1-b-c,b,c];
+    };
+    for(const p of plan.pairs){
+      const geometry=k=>sections.get(k).attachment.mesh.triangles.map(t=>t.map(i=>({...posed.get(k).vertices[i],z:pose.depths[k]+offsets.get(k)[i],group:nodes.get(k)[i]})));
+      const a=geometry(p.inner),b=geometry(p.outer);budget.left-=a.length*b.length;if(budget.left<0)fail('garment_interaction_budget');
+      for(const u of a)for(const v of b)if(garmentTriangleOverlap(u,v)){
+        if(pose.drawOrder.indexOf(p.inner)>=pose.drawOrder.indexOf(p.outer))return {ok:false,error:'garment_interaction_depth_order'};
+        const poly=garmentOverlapPolygon(u,v);if(poly.length<3)fail('garment_interaction_overlap_polygon');
+        for(const point of poly){
+          const base=garmentDepthAt(v,point)-garmentDepthAt(u,point);
+          const required=Math.max(1e-6,(plan.thickness[p.inner]+plan.thickness[p.outer])/2+p.clearance-p.maxCompression);
+          const terms=new Map();
+          for(const [tri,sign] of [[u,-1],[v,1]]){const w=weights(tri,point);tri.forEach((t,j)=>terms.set(t.group,(terms.get(t.group)??0)+sign*w[j]));}
+          constraints.push({base,required,terms:[...terms].filter(([g,w])=>!g.pinned&&Math.abs(w)>1e-10)});
+          if(constraints.length>32768)fail('garment_depth_correction_budget');
+        }
+      }
+    }
+    let iterations=0;
+    for(;iterations<policy.iterations;iterations++){
+      let changed=false;
+      for(const c of constraints){
+        const deficit=c.required-c.base-c.terms.reduce((n,[g,w])=>n+w*g.delta,0);if(deficit<=1e-8)continue;
+        const active=c.terms.filter(([g,w])=>w>0?g.delta<g.hi-1e-10:g.delta>g.lo+1e-10),norm=active.reduce((n,[,w])=>n+w*w,0);if(norm<=1e-12)continue;
+        for(const [g,w] of active){const next=Math.max(g.lo,Math.min(g.hi,g.delta+deficit*w/norm));changed||=Math.abs(next-g.delta)>1e-12;g.delta=next;}
+      }
+      if(!changed)break;
+    }
+    if(constraints.some(c=>c.base+c.terms.reduce((n,[g,w])=>n+w*g.delta,0)<c.required-1e-8))return {ok:false,error:'garment_depth_correction_unsatisfied'};
+    const delta=new Map(),corrected=new Map();let maxCorrection=0,changedVertices=0,maxFrameChange=0,maxPinnedCorrection=0;
+    for(const [k,items] of nodes){
+      const d=items.map(g=>g.delta);delta.set(k,d);corrected.set(k,offsets.get(k).map((v,i)=>v+d[i]));
+      for(let i=0;i<d.length;i++){maxCorrection=Math.max(maxCorrection,Math.abs(d[i]));if(Math.abs(d[i])>1e-8)changedVertices++;
+        if(items[i].pinned)maxPinnedCorrection=Math.max(maxPinnedCorrection,Math.abs(d[i]));
+        if(previous)maxFrameChange=Math.max(maxFrameChange,Math.abs(d[i]-previous.get(k)[i]));}
+    }
+    return {ok:true,offsets:corrected,delta,stats:{constraints:constraints.length,iterations,changedVertices,maxCorrection,maxFrameChange,maxPinnedCorrection}};
+  }
   function replayMultiGarmentAuthoringPipeline(input){
     if(!record(input)||!Number.isInteger(input.width)||!Number.isInteger(input.height)||
       input.width<1||input.height<1||input.width>2048||input.height>2048||
@@ -1192,6 +1256,10 @@
     const depth=prepareGarmentDepthDraft(input.depth),garmentParts=depth.parts.filter(p=>p.kind==='garment');
     if(garmentParts.length!==input.sections.length||input.width*input.height*input.frames.length*depth.parts.length>16777216)fail('multi_garment_budget_or_parts');
     const interaction=input.interactions===undefined?null:prepareGarmentInteractionDraft(input.depth,input.interactions);
+    const correction=input.depthCorrection??null;
+    if(input.depthCorrection!==undefined&&(!interaction||!record(correction)||!Number.isFinite(correction.maxCorrection)||correction.maxCorrection<=0||correction.maxCorrection>10||
+      !Number.isFinite(correction.maxFrameChange)||correction.maxFrameChange<=0||correction.maxFrameChange>10||
+      !Number.isInteger(correction.iterations)||correction.iterations<1||correction.iterations>32))fail('garment_depth_correction_policy');
     const expected=new Map(garmentParts.map(p=>[p.id,p])),sections=new Map();
     let textureBytes=0,totalVertices=0;
     for(const s of input.sections){
@@ -1245,7 +1313,7 @@
         groups.push({members,controller,offsets});
       }
     }else for(const [partId,s] of sections)groups.push({members:[partId],controller:s.controller});
-    const frames=[],budget={left:33554432},interactionBudget={left:2097152};
+    const frames=[],budget={left:33554432},interactionBudget={left:2097152};let previousCorrection=null;
     const report=(passed,failure=null)=>({schema:'zoe-multi-garment-authoring-replay-v1',space:depth.space,status:'authoring-only',productionReady:false,
       passed,failure,prepared:[...sections].map(([partId,s])=>({partId,vertices:s.draft.vertices.length,triangles:s.draft.triangles.length,regions:s.collision.regions.length})),
       seamCount:seams.length,coupled:input.coupled===true,solverGroups:groups.map(g=>[...g.members]),interactionPairCount:interaction?.pairs.length??0,frames});
@@ -1272,7 +1340,13 @@
         if(gap>1e-5)return report(false,{index:i,stage:'seam',error:'multi_garment_seam_gap',parts:[a.partId,b.partId],gap});
       }
       if(frame.vertexDepthOffsets!==undefined&&!interaction)fail('garment_interaction_vertex_depth');
-      const offsets=frame.vertexDepthOffsets===undefined?null:garmentFrameDepthOffsets(frame.vertexDepthOffsets,sections);
+      let offsets=frame.vertexDepthOffsets===undefined?null:garmentFrameDepthOffsets(frame.vertexDepthOffsets,sections),adjustment=null;
+      if(correction){
+        if(!offsets)fail('garment_depth_correction_offsets');
+        adjustment=correctGarmentDepth(interaction,frame.poseId,sections,posed,seams,offsets,correction,interactionBudget,previousCorrection);
+        if(!adjustment.ok)return report(false,{index:i,stage:'depth-correction',error:adjustment.error});
+        offsets=adjustment.offsets;
+      }
       const contact=interaction?checkGarmentInteractions(interaction,frame.poseId,sections,posed,interactionBudget,offsets):null;
       if(contact&&!contact.ok)return report(false,{index:i,stage:'interaction',error:contact.error,pair:contact.pair});
       const layers=[...frame.layers];
@@ -1283,7 +1357,8 @@
       const coverage=auditGarmentCoverage({width:input.width,height:input.height,depth:input.depth,poseId:frame.poseId,layers,
         targets:frame.targets,minCoverage:input.minCoverage,minBodyAlpha:input.minBodyAlpha});
       if(!coverage.passed)return report(false,{index:i,stage:'coverage',error:'garment_coverage_failed',targets:coverage.targets.map(({gapMask,...t})=>t)});
-      frames.push({index:i,sequence:frame.snapshot.sequence,time:frame.clock.time,maxSeamGap,coveragePassed:true,...(contact?{interactions:contact.pairs}:{}),
+      if(adjustment)previousCorrection=adjustment.delta;
+      frames.push({index:i,sequence:frame.snapshot.sequence,time:frame.clock.time,maxSeamGap,coveragePassed:true,...(contact?{interactions:contact.pairs}:{}),...(adjustment?{depthCorrection:adjustment.stats}:{}),
         sections:[...posed].map(([partId,q])=>({partId,substeps:q.substeps,maxEdgeStrain:q.maxEdgeStrain})),
         targets:coverage.targets.map(({gapMask,...t})=>t)});
     }
