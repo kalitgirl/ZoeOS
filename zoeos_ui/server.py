@@ -823,6 +823,9 @@ def main(argv=None):
         pass
     finally:
         stopping.set()
+        owned = getattr(httpd, "animation_owned_queue", None)
+        if owned is not None and not owned.managed.close(timeout=5):
+            print("Reviewed animation shutdown remains uncertain; retaining recovery records.", flush=True)
         ANIMATION_BACKEND.close()
         EVOLUTION_CI.close()
         httpd.server_close()
