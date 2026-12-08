@@ -30,3 +30,20 @@ The shared Xcode scheme sets `ZOEOS_REPO_PATH` to the repository root automatica
 The Xcode app does not duplicate the Cognitive Core, skills, voice, animation, or ZoeForge logic. Those remain in the existing ZoeOS Python runtime so the native shell and browser shell use the same brain and execution truth.
 
 The app sandbox is intentionally disabled in this development target because the shell needs to launch the local Python runtime. Sandboxing can be revisited when the backend is bundled as a signed helper/service.
+
+## Optional owned animation queue (development)
+
+The inline monitor defaults to read-only journal inspection. To enable owner
+controls for the reviewed generation scheduler, set the Xcode scheme environment
+variable `ZOEOS_OWNED_ANIMATION_QUEUE` to an existing absolute private
+user-owned directory (permissions 0700). The host may initialise its queue
+database there. The option is accepted only for the native loopback server
+with its parent lease. Do not point it at another running scheduler's journal.
+
+Select **Animation Monitor → Owned queue controls**. Priority changes for
+waiting jobs and cancellation of registered attempts require confirmation.
+A cancellation request is not confirmation of worker shutdown; the terminal
+journal remains authoritative. The existing ComfyUI generation route is not
+connected to this experimental scheduler. Actual generation dispatch must
+use the same host-owned queue instance and its reviewed dispatch methods;
+the control endpoint does not launch models.
