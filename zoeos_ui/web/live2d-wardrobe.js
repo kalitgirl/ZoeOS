@@ -1000,5 +1000,66 @@
       status:'authoring-only',productionReady:false,passed:results.every(t=>!t.gapPixels&&!t.missingBodyPixels),
       drawOrder:[...pose.drawOrder],maskedGarments:masked,targets:results};
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage});
+
+  // Bounded CPU reference raster for authoring validation, not the live renderer.
+  // Sample original alpha at interpolated UVs; never manufacture garment pixels.
+  function rasterGarmentDraftAlpha(mesh,vertices,texture,width,height,budget){
+    const alpha=new Uint8Array(width*height);
+    for(const t of mesh.triangles){
+      const [a,b,c]=t.map(i=>vertices[i]),[u,v,w]=t.map(i=>mesh.vertices[i]);
+      const area=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+      if(!Number.isFinite(area)||area<=1e-8)fail('garment_pipeline_raster_triangle');
+      const x0=Math.max(0,Math.floor(Math.min(a.x,b.x,c.x))),x1=Math.min(width-1,Math.ceil(Math.max(a.x,b.x,c.x))-1);
+      const y0=Math.max(0,Math.floor(Math.min(a.y,b.y,c.y))),y1=Math.min(height-1,Math.ceil(Math.max(a.y,b.y,c.y))-1);
+      budget.left-=Math.max(0,x1-x0+1)*Math.max(0,y1-y0+1);
+      if(budget.left<0)fail('garment_pipeline_raster_budget');
+      for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+        const px=x+.5-a.x,py=y+.5-a.y;
+        const wb=(px*(c.y-a.y)-py*(c.x-a.x))/area,wc=((b.x-a.x)*py-(b.y-a.y)*px)/area,wa=1-wb-wc;
+        if(Math.min(wa,wb,wc)<-1e-9)continue;
+        const tx=Math.min(texture.width-1,Math.max(0,Math.floor((wa*u.u+wb*v.u+wc*w.u)*texture.width)));
+        const ty=Math.min(texture.height-1,Math.max(0,Math.floor((wa*u.v+wb*v.v+wc*w.v)*texture.height)));
+        const i=y*width+x;
+        alpha[i]=Math.max(alpha[i],texture.rgba[(ty*texture.width+tx)*4+3]);
+      }
+    }
+    return alpha;
+  }
+  // Single-section authoring replay. Geometry and alpha originate from the
+  // same texture and accepted skeletal frame; external body/hair planes
+  // must be co-registered by the caller. Never issues production approval.
+  function replayGarmentAuthoringPipeline(input){
+    if(!record(input)||!id(input.partId)||!Number.isInteger(input.width)||!Number.isInteger(input.height)||
+       input.width<1||input.height<1||input.width>2048||input.height>2048||
+       !Array.isArray(input.frames)||!input.frames.length||input.frames.length>120)fail('garment_pipeline_input');
+    const depth=prepareGarmentDepthDraft(input.depth);
+    if(depth.parts.filter(p=>p.kind==='garment').length!==1||!depth.parts.some(p=>p.id===input.partId&&p.kind==='garment')||
+       input.width*input.height*input.frames.length*depth.parts.length>16777216)fail('garment_pipeline_budget_or_part');
+    const draft=prepareGarmentMeshDraft(input.texture);
+    const texture={width:input.texture.width,height:input.texture.height,rgba:new Uint8Array(input.texture.rgba)};
+    const attachment=prepareGarmentAttachmentDraft(draft,input.anchors);
+    const collision=prepareGarmentCollisionDraft(input.collision);
+    const controller=createSkeletalGarmentController(attachment.mesh,input.material,attachment.boneIds,collision.regions);
+    controller.begin(1);
+    const frames=[],budget={left:33554432};
+    const report=(passed,failure=null)=>({schema:'zoe-garment-authoring-replay-v1',space:depth.space,status:'authoring-only',productionReady:false,
+      passed,failure,prepared:{vertices:draft.vertices.length,triangles:draft.triangles.length,regions:collision.regions.length},frames});
+    for(let i=0;i<input.frames.length;i++){
+      const frame=input.frames[i];
+      if(!record(frame)||!record(frame.snapshot)||!record(frame.clock)||!Array.isArray(frame.layers)||
+        frame.layers.length!==depth.parts.length-1||frame.layers.some(l=>!record(l)||l.id===input.partId)||
+        !Array.isArray(frame.targets)||frame.targets.some(t=>!record(t)||!Array.isArray(t.garmentIds)||!t.garmentIds.includes(input.partId)))fail('garment_pipeline_frame');
+      const q=controller.update(frame.snapshot,{...frame.clock,session:1});
+      if(!q.ok)return report(false,{index:i,stage:'physics',error:q.error});
+      const alpha=rasterGarmentDraftAlpha(attachment.mesh,q.vertices,texture,input.width,input.height,budget);
+      const coverage=auditGarmentCoverage({width:input.width,height:input.height,depth:input.depth,poseId:frame.poseId,
+        layers:[...frame.layers,{id:input.partId,alpha,...(frame.mask===undefined?{}:{mask:frame.mask})}],targets:frame.targets,
+        minCoverage:input.minCoverage,minBodyAlpha:input.minBodyAlpha});
+      frames.push({index:i,sequence:q.sequence,substeps:q.substeps,maxEdgeStrain:q.maxEdgeStrain,
+        coveragePassed:coverage.passed,targets:coverage.targets.map(({gapMask,...t})=>t)});
+      if(!coverage.passed)return report(false,{index:i,stage:'coverage',error:'garment_coverage_failed'});
+    }
+    return report(true);
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage, replayGarmentAuthoringPipeline});
 });
