@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -628,4 +628,47 @@ test('adaptive collision flags and invalid transforms cannot change trajectory',
  assert.equal(s.step({...input,colliders:[{...input.colliders[0],resolveEdges:true}]}).error,'mesh_sweep_unverified');
  assert.equal(s.step({...input,transforms:boneTransforms({...rigid(),a:2})}).error,'invalid_garment_pose');
  assert.ok(s.step(input).ok);
+});
+
+const makeFrameController=()=>createGarmentFrameController(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+const garmentFrame=(sequence,time,extra={})=>({session:1,sequence,time,x:.3,y:.1,transforms:boneTransforms(),colliders:[{...capsule(-6,5,-6,15,1),id:'armL'},{...capsule(-10,5,-10,15,1),id:'armR'}],...extra});
+test('host garment frame adapter uses one clock and stable named colliders during continuous movement',()=>{
+ for(const hz of [24,30,60,120]){
+  const c=makeFrameController();assert.ok(c.begin(1));
+  for(let i=0;i<=hz*2;i++){
+   const time=i/hz,dx=time*3,theta=2*Math.sin(time*3),m=rigid(theta,dx);
+   const colliders=garmentFrame(i,time).colliders.map(a=>({...a,ax:a.ax+dx,bx:a.bx+dx}));
+   if(i%2)colliders.reverse();
+   const q=c.update(garmentFrame(i,time,{transforms:boneTransforms(m,m),colliders}));assert.ok(q.ok&&q.sweepVerified);
+   assert.equal(q.time,time);assert.equal(q.sequence,i);assert.ok(q.vertices[0].x===dx&&q.vertices[0].y===0);
+   assert.ok(q.maxEdgeStrain<=.12001);
+  }
+  assert.equal(c.status().lastTime,2);
+ }
+});
+test('frame adapter rejects duplicates, stale sessions, reversed time and clock gaps without advancing state',()=>{
+ const c=makeFrameController();assert.ok(c.begin(1));assert.ok(c.update(garmentFrame(0,0)).ok);
+ for(const [f,error] of [[garmentFrame(0,.01),'stale_garment_frame'],[garmentFrame(1,0),'stale_garment_frame'],[garmentFrame(1,.2),'garment_frame_gap'],[garmentFrame(1,.01,{session:2}),'garment_frame_session']]){
+  const q=c.update(f);assert.equal(q.error,error);assert.equal(q.vertices,undefined);
+ }
+ assert.deepEqual(c.status(),{session:1,lastSequence:0,lastTime:0});
+ assert.ok(c.update(garmentFrame(1,.02)).ok);
+});
+test('collision rejection returns no stale mesh and preserves the prior accepted clock and physics',()=>{
+ const a=makeFrameController(),b=makeFrameController();a.begin(1);b.begin(1);
+ for(let i=0;i<12;i++)assert.deepEqual(a.update(garmentFrame(i,i/60)),b.update(garmentFrame(i,i/60)));
+ const f=garmentFrame(12,12/60),colliders=f.colliders.map(c=>c.id==='armL'?{...c,ax:25,bx:25}:c);
+ const q=a.update({...f,colliders});assert.equal(q.ok,false);assert.equal(q.vertices,undefined);assert.equal(a.status().lastSequence,11);
+ assert.deepEqual(a.update(f),b.update(f));
+});
+test('new explicit session resets garment clock and rejects old session reuse',()=>{
+ const c=makeFrameController();assert.ok(c.begin(1));assert.ok(c.update(garmentFrame(0,5)).ok);
+ c.stop();assert.equal(c.update(garmentFrame(1,5.01)).error,'garment_frame_session');assert.equal(c.begin(1),false);assert.ok(c.begin(2));
+ assert.ok(c.update(garmentFrame(0,0,{session:2})).ok);assert.equal(c.update(garmentFrame(1,.01)).error,'garment_frame_session');
+});
+test('live frame bridge requires unique anatomical identities and authored bindings',()=>{
+ const c=makeFrameController();c.begin(1);
+ for(const colliders of [[capsule(-5,0,-5,10,1)],[{...capsule(-5,0,-5,10,1),id:'x'},{...capsule(-9,0,-9,10,1),id:'x'}]])assert.equal(c.update(garmentFrame(0,0,{colliders})).error,'invalid_mesh_collider_identity');
+ assert.equal(c.status().lastSequence,null);assert.ok(c.update(garmentFrame(0,0)).ok);
+ const mesh=boundFixture();mesh.vertices[0].weights=[];assert.throws(()=>createGarmentFrameController(mesh,fabric(),['ShoulderL','ShoulderR']),/invalid_live2d_wardrobe/);
 });

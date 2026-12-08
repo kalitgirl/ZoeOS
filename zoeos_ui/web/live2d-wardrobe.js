@@ -637,5 +637,36 @@
     }
     return garmentSweepGuard({step,reset,checkpoint,restore},authored.triangles,planPose);
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh});
+  // Host-owned clock adapter: no RAF, no guessed bones, and no stale geometry
+  // returned for a rejected pose. Authored mesh bindings remain mandatory.
+  function createGarmentFrameController(mesh,material,boneIds){
+    const solver=createBoundGarmentMesh(mesh,material,boneIds);
+    let session=null,lastTime=null,lastSequence=null,highestSession=-1;
+    function begin(id){
+      if(!Number.isSafeInteger(id)||id<0||id<=highestSession)return false;
+      solver.reset();session=id;highestSession=id;lastTime=null;lastSequence=null;return true;
+    }
+    function stop(){solver.reset();session=null;lastTime=null;lastSequence=null;}
+    function update(frame){
+      const reject=error=>({ok:false,error});
+      if(session===null||!record(frame)||frame.session!==session)return reject('garment_frame_session');
+      const {sequence,time,x,y}=frame;
+      if(!Number.isSafeInteger(sequence)||sequence<0||!Number.isFinite(time)||time<0||![x,y].every(Number.isFinite)||Math.abs(x)>1||Math.abs(y)>1)return reject('invalid_garment_frame');
+      if(lastSequence!==null&&(sequence<=lastSequence||time<=lastTime))return reject('stale_garment_frame');
+      const dt=lastTime===null?0:time-lastTime;
+      if(dt>.1000000001)return reject('garment_frame_gap');
+      if(!Array.isArray(frame.colliders)||frame.colliders.length>64)return reject('invalid_mesh_collider');
+      // Stable identities, rather than caller ordering, define the swept pairing.
+      const checked=frame.colliders.map(garmentCollider);
+      if(checked.some(c=>!c||c.id===undefined)||new Set(checked.map(c=>c.id)).size!==checked.length)return reject('invalid_mesh_collider_identity');
+      const colliders=[...frame.colliders].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+      const q=solver.step({dt:Math.min(dt,.1),x,y,transforms:frame.transforms,colliders,continuousCollision:true,adaptiveMovement:true});
+      if(!q.ok)return q;
+      lastSequence=sequence;lastTime=time;
+      return {...q,session,sequence,time};
+    }
+    function status(){return {session,lastSequence,lastTime};}
+    return Object.freeze({begin,stop,update,status});
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController});
 });
