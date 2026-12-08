@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -825,4 +825,35 @@ test('mesh draft refuses empty overlays, malformed data and excessive topology',
 test('unreviewed mesh draft cannot directly activate bound garment physics',()=>{
  const q=prepareGarmentMeshDraft({rgba:alphaFixture(12,12,()=>true),width:12,height:12,cellSize:4});
  assert.throws(()=>createBoundGarmentMesh(q,fabric(),['ShoulderL']),/invalid_live2d_wardrobe/);
+});
+
+test('attachment draft preserves UV, shared seam topology and source immutability',()=>{
+ const d=prepareGarmentMeshDraft({rgba:alphaFixture(12,12,()=>true),width:12,height:12,cellSize:4}),before=JSON.stringify(d);
+ const q=prepareGarmentAttachmentDraft(d,[{vertex:0,bone:'ShoulderL',pinned:true},{vertex:2,bone:'ElbowL',pinned:false}]);
+ assert.equal(JSON.stringify(d),before);assert.deepEqual(q.mesh.triangles,d.triangles);
+ assert.deepEqual(q.mesh.vertices.map(v=>[v.u,v.v]),d.vertices.map(v=>[v.u,v.v]));
+ assert.equal(q.mesh.vertices[0].pinned,true);assert.deepEqual(q.mesh.vertices[0].weights,[{bone:'ShoulderL',weight:1}]);
+ assert.ok(q.mesh.vertices.every(v=>Math.abs(v.weights.reduce((s,w)=>s+w.weight,0)-1)<1e-10&&v.weights.length<=4));
+ assert.equal(q.productionReady,false);
+ assert.doesNotThrow(()=>createBoundGarmentMesh(q.mesh,fabric(),q.boneIds));
+ assert.throws(()=>createCalibratedGarmentController(q,{}),/calibrated_garment_binding/);
+});
+test('attachment weights cannot cross disconnected garment sections',()=>{
+ const d=prepareGarmentMeshDraft({rgba:alphaFixture(16,4,(x)=>x<4||x>=12),width:16,height:4,cellSize:4});
+ const anchors=[{vertex:0,bone:'ShoulderL',pinned:true},{vertex:4,bone:'HipR',pinned:true}];
+ const q=prepareGarmentAttachmentDraft(d,anchors);assert.equal(q.components.length,2);
+ for(const v of q.mesh.vertices)assert.deepEqual(v.weights,[{bone:v.x<8?'ShoulderL':'HipR',weight:1}]);
+ assert.throws(()=>prepareGarmentAttachmentDraft(d,anchors.slice(0,1)),/garment_attachment_component/);
+});
+test('attachment drafts reject duplicate anchors, unknown bones and invalid topology',()=>{
+ const d=prepareGarmentMeshDraft({rgba:alphaFixture(8,8,()=>true),width:8,height:8,cellSize:4}),a={vertex:0,bone:'Chest',pinned:true};
+ assert.throws(()=>prepareGarmentAttachmentDraft(d,[a,a]),/garment_attachment_anchor/);
+ assert.throws(()=>prepareGarmentAttachmentDraft(d,[{...a,bone:'Unknown'}]),/garment_attachment_anchor/);
+ assert.throws(()=>prepareGarmentAttachmentDraft({...d,triangles:[[0,0,1]]},[a]),/garment_attachment_triangle/);
+});
+test('attachment drafts retain at most four deterministic influences',()=>{
+ const d=prepareGarmentMeshDraft({rgba:alphaFixture(16,16,()=>true),width:16,height:16,cellSize:4});
+ const a=['Chest','Spine','Pelvis','ShoulderL','ShoulderR'].map((bone,vertex)=>({bone,vertex,pinned:vertex===0}));
+ const q=prepareGarmentAttachmentDraft(d,a),r=prepareGarmentAttachmentDraft(d,a);
+ assert.deepEqual(q,r);assert.ok(q.mesh.vertices.slice(5).every(v=>v.weights.length===4));
 });
