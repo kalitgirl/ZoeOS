@@ -152,16 +152,23 @@
   function create(engine, cognitive, controls = null, geometry = null, now = () => performance.now()) {
     let owned = null, previous = null, blocked = false, voiceOwned = false;
     let travel = null, seen = null;
-    let lastVoiceShape = null, lastVoiceAt = -Infinity;
+    let lastVoiceShape = null, lastVoiceAt = -Infinity, voiceTiming = null;
     function releaseTravel() { if (travel) controls?.restore(travel.gait); travel = null; }
     function stop() {
       if (owned !== null && engine.status().active && engine.status().session === owned) engine.stop();
       releaseTravel(); seen = null; geometry?.reset();
       owned = null; previous = null; voiceOwned = false;
     }
-    function begin() { stop(); blocked = false; }
+    function begin() { stop(); blocked = false; voiceTiming = null; }
     function apply(packet) {
+      const timing=packet?.voiceTiming;
+      if(timing!==undefined&&timing!==null){
+        const valid=Number.isSafeInteger(timing.generation)&&timing.generation>=0&&Number.isSafeInteger(timing.sequence)&&timing.sequence>0&&
+          (timing.audioTime===null||(Number.isFinite(timing.audioTime)&&timing.audioTime>=0));
+        if(!valid||voiceTiming&&(timing.sequence<=voiceTiming.sequence||timing.generation<voiceTiming.generation))return false;
+      }
       if (!packet || packet.ready !== true || packet.paused || packet.reducedMotion) {
+        if(timing)voiceTiming={generation:timing.generation,sequence:timing.sequence,audioTime:timing.audioTime};
         stop(); return false;
       }
       if (blocked || !contexts.includes(packet.context)) return false;
@@ -195,8 +202,18 @@
       const focus = packet.faceViewer === true;
       if (focus) dispatch('focus',{x:350,y:180,duration:.9});
       else if (previous?.focus) cognitive.focus(null);
-      const shape = packet.context === 'speaking' && packet.visemeSource === 'timed-cues'
+      let shape = packet.context === 'speaking' && packet.visemeSource === 'timed-cues'
         && visemes.has(packet.viseme) ? packet.viseme : null;
+      if(timing!==undefined&&timing!==null){
+        const discontinuity=voiceTiming&&(timing.generation!==voiceTiming.generation||
+          (timing.audioTime!==null&&voiceTiming.audioTime!==null&&timing.audioTime<voiceTiming.audioTime));
+        if(discontinuity&&voiceOwned){
+          if(engine.status().voice)dispatch('voiceStop',{});
+          voiceOwned=false;
+        }
+        voiceTiming={generation:timing.generation,sequence:timing.sequence,audioTime:timing.audioTime};
+        if(timing.audioTime===null)shape=null;
+      }else if(voiceTiming){shape=null;} // no downgrade to unversioned cues
       if (shape !== null) {
         if (voiceOwned && !engine.status().voice) voiceOwned = false;
         if (!voiceOwned && !engine.status().voice) {
