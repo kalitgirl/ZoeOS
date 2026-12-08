@@ -419,7 +419,52 @@
     }
     return Object.freeze({step,reset,retarget});
   }
-  function createGarmentMesh(mesh,material){const {step,reset}=createMeshSolver(mesh,material);return Object.freeze({step,reset});}
+  // Optional conservative swept validation of linearly interpolated accepted
+  // world-space frames. Collider ordering and kind must stay stable while enabled.
+  // Both circles and capsules are treated as solid surfaces in this mode.
+  function garmentSweepGuard(solver,triangles){
+    const topology=triangles.map(t=>[...t]);let previous=null;
+    const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+    const distance=(a,b,tri)=>garmentInsideTriangle(a,...tri)||garmentInsideTriangle(b,...tri)?0:
+      Math.min(...tri.map((p,i)=>garmentSegmentDistance(p,tri[(i+1)%3],a,b)));
+    function check(vertices,colliders){
+      const eps=1e-5;let budget=100000;
+      if(previous&&(previous.colliders.length!==colliders.length||colliders.some((c,i)=>c.surface!==previous.colliders[i].surface)))return false;
+      for(let i=0;i<colliders.length;i++){
+        const c=colliders[i],p=previous?.colliders[i]??c;
+        // Remove the common collider translation before bounding relative speed.
+        const rel=(v,a)=>({x:v.x-a.x,y:v.y-a.y});
+        const b0=rel(p.b,p.a),b1=rel(c.b,c.a),zero={x:0,y:0};
+        for(const tri of topology){
+          const v0=tri.map(j=>rel(previous?.vertices[j]??vertices[j],p.a)),v1=tri.map(j=>rel(vertices[j],c.a));
+          const speed=Math.max(...v0.map((v,j)=>Math.hypot(v.x-v1[j].x,v.y-v1[j].y)))+Math.hypot(b1.x-b0.x,b1.y-b0.y)+Math.abs(c.radius-p.radius);
+          const clearance=u=>distance(zero,mix(b0,b1,u),v0.map((v,j)=>mix(v,v1[j],u)))-(p.radius+(c.radius-p.radius)*u);
+          if(clearance(0)<-eps||clearance(1)<-eps)return false;
+          function interval(lo,hi,depth){
+            if(--budget<0)return false;
+            const mid=(lo+hi)/2,d=clearance(mid);
+            if(d < -eps)return false;
+            if(d-speed*(hi-lo)/2>=-eps)return true;
+            if(depth>=12)return false;
+            return interval(lo,mid,depth+1)&&interval(mid,hi,depth+1);
+          }
+          if(!interval(0,1,0))return false;
+        }
+      }
+      return true;
+    }
+    function step(input){
+      if(input?.continuousCollision!==undefined&&typeof input.continuousCollision!=='boolean')return {ok:false,error:'invalid_mesh_sweep_policy'};
+      const q=solver.step(input);if(!q.ok)return q;
+      if(!input.continuousCollision){previous=null;return q;}
+      const colliders=(input.colliders??[]).map(garmentCollider);
+      if(!check(q.vertices,colliders)){solver.reset();return {ok:false,error:'mesh_sweep_unverified'};}
+      previous={vertices:q.vertices.map(v=>({...v})),colliders};return {...q,sweepVerified:true};
+    }
+    function reset(){previous=null;solver.reset();}
+    return Object.freeze({step,reset});
+  }
+  function createGarmentMesh(mesh,material){const solver=createMeshSolver(mesh,material);return garmentSweepGuard(solver,mesh.triangles);}
   // Renderer-neutral skeletal binding. Transforms are current, rigid bind-to-pose
   // matrices in one shared coordinate system; no inferred anatomy or artwork.
   function createBoundGarmentMesh(mesh, material, boneIds) {
@@ -509,7 +554,7 @@
       lastTransforms=copy(input.transforms);
       return {ok:true,vertices:result,maxEdgeStrain:strain,rebased:!sameRelative,transported:!!previous&&!sameRelative};
     }
-    return Object.freeze({step,reset});
+    return garmentSweepGuard({step,reset},authored.triangles);
   }
   return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh});
 });

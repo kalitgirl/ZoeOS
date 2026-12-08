@@ -455,3 +455,39 @@ test('malformed capsules are rejected without coercion in both solvers',()=>{
  for(const c of [capsule('1',0,2,2,1),capsule(0,0,2,NaN,1),capsule(0,0,2,2,0),{kind:'unknown',x:0,y:0,radius:1}]){
  const input={dt:0,x:0,y:0,colliders:[c]};assert.equal(a.step(input).error,'invalid_mesh_collider');assert.equal(b.step({...input,transforms:boneTransforms()}).error,'invalid_mesh_collider');}
 });
+
+test('swept capsule crossing is rejected even with clear endpoint meshes',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric()),input={dt:1/60,x:0,y:0,continuousCollision:true};
+ assert.ok(s.step({...input,colliders:[capsule(-5,5,-5,15,1)]}).sweepVerified);
+ const q=s.step({...input,colliders:[capsule(25,5,25,15,1)]});
+ assert.equal(q.error,'mesh_sweep_unverified');
+ assert.equal(s.step({...input,colliders:[capsule(25,5,25,15,1)]}).ok,false);
+ assert.ok(s.step({...input,colliders:[capsule(-6,5,-6,15,1)]}).sweepVerified);
+});
+test('swept bound garment rejects crossing a stationary limb between poses',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ const input={dt:1/60,x:0,y:0,continuousCollision:true,colliders:[capsule(25,5,25,15,1)]};
+ assert.ok(s.step({...input,transforms:boneTransforms()}).sweepVerified);
+ assert.equal(s.step({...input,transforms:boneTransforms(rigid(0,30),rigid(0,30))}).error,'mesh_sweep_unverified');
+});
+test('shared translation and disjoint moving capsules remain valid',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ for(let i=0;i<20;i++){const x=i*30,m=rigid(0,x);const q=s.step({dt:1/60,x:0,y:0,continuousCollision:true,transforms:boneTransforms(m,m),colliders:[capsule(x-5,5,x-5,15,1)]});assert.ok(q.ok&&q.sweepVerified);}
+});
+test('sweep policy is optional, validates topology changes and supports explicit reset',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric()),input={dt:0,x:0,y:0,continuousCollision:true};
+ assert.equal(s.step({...input,continuousCollision:'yes'}).error,'invalid_mesh_sweep_policy');
+ assert.ok(s.step({...input,colliders:[capsule(-5,5,-5,15,1)]}).ok);
+ assert.equal(s.step({...input,colliders:[]}).error,'mesh_sweep_unverified');
+ s.reset();assert.ok(s.step({...input,colliders:[]}).sweepVerified);
+ assert.ok(s.step({...input,continuousCollision:false}).ok);
+ assert.ok(s.step({...input,colliders:[capsule(25,5,25,15,1)]}).sweepVerified);
+});
+test('opt-in swept circles reject interior penetration without changing legacy circle semantics',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric()),input={dt:0,x:0,y:0,colliders:[{x:4,y:4,radius:.5}]};
+ assert.ok(s.step(input).ok);assert.equal(s.step({...input,continuousCollision:true}).error,'mesh_sweep_unverified');
+});
+test('tangent stationary capsule passes conservative sweep check',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric()),input={dt:0,x:0,y:0,continuousCollision:true,colliders:[capsule(5,-2,15,-2,2)]};
+ assert.ok(s.step(input).sweepVerified);assert.ok(s.step(input).sweepVerified);
+});
