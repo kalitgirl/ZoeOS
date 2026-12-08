@@ -1,0 +1,48 @@
+{
+  "baseline": "5feca07644a58ed75c95b0e182c90fdb18a8b0bb",
+  "assertions": 748,
+  "results": [
+    {
+      "name": "large",
+      "radius": 0.135,
+      "tipGaps": [
+        0.00497468942283219,
+        0.005085469177620233
+      ],
+      "opposition": -0.9988486038883021,
+      "minimumSampledGap": 0.0017075202260894984,
+      "minimumProvenGap": 0.0005200251363292027,
+      "nodes": 17,
+      "samples": 242
+    },
+    {
+      "name": "medium",
+      "radius": 0.085,
+      "tipGaps": [
+        0.007552225596989967,
+        0.007205220401542409
+      ],
+      "opposition": -0.9999929275633391,
+      "minimumSampledGap": 0.007205220401542409,
+      "minimumProvenGap": 0.00005822828999933849,
+      "nodes": 13,
+      "samples": 242
+    },
+    {
+      "name": "small",
+      "radius": 0.06,
+      "tipGaps": [
+        0.0069833333881260395,
+        0.005681472823261091
+      ],
+      "opposition": -0.9981462262828188,
+      "minimumSampledGap": 0.005681472823261091,
+      "minimumProvenGap": 0.0016730322056657092,
+      "nodes": 19,
+      "samples": 242
+    }
+  ],
+  "rejections": 3,
+  "activationAllowed": false,
+  "method": "fixed fixtures selected along existing pinch family, capsule proxy, no physical force or palm checks"
+}
