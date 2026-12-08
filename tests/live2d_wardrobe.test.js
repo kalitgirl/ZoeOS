@@ -590,3 +590,42 @@ test('malformed collider identities reject without advancing the accepted trajec
  for(const id of ['', ' ', 4, 'x'.repeat(129)])assert.equal(s.step({...input,colliders:[{...c,id}]}).error,'invalid_mesh_collider');
  assert.ok(s.step({...input,colliders:[c]}).ok);
 });
+
+test('adaptive bound movement subdivides rigid rotation and preserves exact final pins',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']),input={dt:0,x:0,y:0,continuousCollision:true,adaptiveMovement:true};
+ assert.ok(s.step({...input,transforms:boneTransforms()}).ok);
+ const m=rigid(12,8,0),q=s.step({...input,dt:.025,transforms:boneTransforms(m,m)});
+ assert.ok(q.ok);assert.equal(q.substeps,3);assert.ok(q.transported);assert.equal(q.vertices[0].x,8);assert.equal(q.vertices[1].x,20*m.a+8);assert.equal(q.vertices[1].y,20*m.b);
+});
+test('adaptive collider movement subdivides and matches manual physics steps',()=>{
+ const a=createGarmentMesh(meshFixture(),fabric()),b=createGarmentMesh(meshFixture(),fabric()),input={dt:0,x:0,y:0,continuousCollision:true,colliders:[capsule(-6,5,-6,15,1)]};
+ assert.ok(a.step(input).ok&&b.step(input).ok);
+ const q=a.step({...input,dt:.025,x:.4,adaptiveMovement:true,colliders:[capsule(-18,5,-18,15,1)]});assert.ok(q.ok);assert.equal(q.substeps,3);
+ let r;for(let i=1;i<=3;i++)r=b.step({...input,dt:.025/3,x:.4,colliders:[capsule(-6-4*i,5,-6-4*i,15,1)]});
+ assert.ok(r.ok);assert.deepEqual(q.vertices,r.vertices);
+});
+test('failed adaptive outer frame rolls back earlier accepted substeps',()=>{
+ const make=()=>createGarmentMesh(meshFixture(),fabric()),a=make(),b=make(),input={dt:1/60,x:.4,y:0,continuousCollision:true,adaptiveMovement:true,colliders:[capsule(-9,5,-9,15,1)]};
+ for(let i=0;i<12;i++)assert.deepEqual(a.step(input),b.step(input));
+ const q=a.step({...input,colliders:[capsule(29,5,29,15,1)]});assert.equal(q.ok,false);
+ for(let i=0;i<8;i++)assert.deepEqual(a.step(input),b.step(input));
+});
+test('adaptive budget rejects large jumps without altering established trajectory',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']),input={dt:0,x:0,y:0,continuousCollision:true,adaptiveMovement:true,transforms:boneTransforms()};
+ assert.ok(s.step(input).ok);const m=rigid(0,200);assert.equal(s.step({...input,transforms:boneTransforms(m,m)}).error,'mesh_adaptive_budget_exceeded');
+ const q=s.step(input);assert.ok(q.ok);assert.equal(q.substeps,1);
+ assert.equal(s.step({...input,dt:.2}).error,'invalid_mesh_adaptive_input');
+ assert.equal(s.step({...input,continuousCollision:false}).error,'invalid_mesh_adaptive_policy');
+});
+test('adaptive rotation chooses shortest arc across angular wrap',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']),input={dt:0,x:0,y:0,continuousCollision:true,adaptiveMovement:true};
+ const a=rigid(179),b=rigid(-179);assert.ok(s.step({...input,transforms:boneTransforms(a,a)}).ok);
+ const q=s.step({...input,transforms:boneTransforms(b,b)});assert.ok(q.ok);assert.equal(q.substeps,1);
+});
+test('adaptive collision flags and invalid transforms cannot change trajectory',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']),input={dt:0,x:0,y:0,continuousCollision:true,adaptiveMovement:true,transforms:boneTransforms(),colliders:[capsule(-6,5,-6,15,1)]};
+ assert.ok(s.step(input).ok);
+ assert.equal(s.step({...input,colliders:[{...input.colliders[0],resolveEdges:true}]}).error,'mesh_sweep_unverified');
+ assert.equal(s.step({...input,transforms:boneTransforms({...rigid(),a:2})}).error,'invalid_garment_pose');
+ assert.ok(s.step(input).ok);
+});

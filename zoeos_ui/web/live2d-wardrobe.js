@@ -451,7 +451,7 @@
   // Optional conservative swept validation of linearly interpolated accepted
   // world-space frames. Collider ordering and kind must stay stable while enabled.
   // Both circles and capsules are treated as solid surfaces in this mode.
-  function garmentSweepGuard(solver,triangles){
+  function garmentSweepGuard(solver,triangles,planPose=null){
     const topology=triangles.map(t=>[...t]);let previous=null;
     const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
     const distance=(a,b,tri)=>garmentInsideTriangle(a,...tri)||garmentInsideTriangle(b,...tri)?0:
@@ -482,7 +482,7 @@
       }
       return true;
     }
-    function step(input){
+    function single(input){
       if(input?.continuousCollision!==undefined&&typeof input.continuousCollision!=='boolean')return {ok:false,error:'invalid_mesh_sweep_policy'};
       if(!input?.continuousCollision){previous=null;return solver.step(input);}
       const saved=solver.checkpoint();
@@ -493,7 +493,41 @@
         if(new Set(named).size!==named.length){solver.restore(saved);return {ok:false,error:'invalid_mesh_collider_identity'};}
         if(!check(q.vertices,colliders)){solver.restore(saved);return {ok:false,error:'mesh_sweep_unverified'};}
       }catch(e){solver.restore(saved);throw e;}
-      previous={vertices:q.vertices.map(v=>({...v})),colliders};return {...q,sweepVerified:true};
+      previous={vertices:q.vertices.map(v=>({...v})),colliders,transforms:input.transforms?copy(input.transforms):null};return {...q,sweepVerified:true};
+    }
+    // Optional deterministic subdivision. Every accepted substep must pass
+    // the same continuous guard; a failure rolls back the entire outer frame.
+    function step(input){
+      if(input?.adaptiveMovement!==undefined&&typeof input.adaptiveMovement!=='boolean')return {ok:false,error:'invalid_mesh_adaptive_policy'};
+      if(!input?.adaptiveMovement)return single(input);
+      if(input.continuousCollision!==true)return {ok:false,error:'invalid_mesh_adaptive_policy'};
+      if(!record(input)||![input.dt,input.x,input.y].every(Number.isFinite)||input.dt<0||input.dt>.1||Math.abs(input.x)>1||Math.abs(input.y)>1)return {ok:false,error:'invalid_mesh_adaptive_input'};
+      if(input.colliders!==undefined&&!Array.isArray(input.colliders))return {ok:false,error:'invalid_mesh_collider'};
+      const raw=input.colliders??[],colliders=raw.map(garmentCollider);
+      if(raw.length>64||colliders.some(c=>!c))return {ok:false,error:'invalid_mesh_collider'};
+      const names=colliders.filter(c=>c.id!==undefined).map(c=>c.id);
+      if(new Set(names).size!==names.length)return {ok:false,error:'invalid_mesh_collider_identity'};
+      if(!previous){const q=single(input);return q.ok?{...q,substeps:1}:q;}
+      const start=previous;
+      if(colliders.length!==start.colliders.length||colliders.some((c,i)=>{const p=start.colliders[i];return c.kind!==p.kind||c.id!==p.id||c.surface!==p.surface||c.resolveEdges!==p.resolveEdges;}))return {ok:false,error:'mesh_sweep_unverified'};
+      const travel=Math.max(0,...colliders.map((c,i)=>{const p=start.colliders[i];return Math.max(Math.hypot(c.a.x-p.a.x,c.a.y-p.a.y),Math.hypot(c.b.x-p.b.x,c.b.y-p.b.y),Math.abs(c.radius-p.radius));}));
+      const plan=planPose?planPose(start.transforms,input.transforms):{steps:1,at:()=>({})};
+      if(!plan)return {ok:false,error:'invalid_garment_pose'};
+      const count=Math.max(1,Math.ceil(input.dt*120),Math.ceil(travel/4),plan.steps);
+      if(count>32)return {ok:false,error:'mesh_adaptive_budget_exceeded'};
+      const saved=solver.checkpoint();
+      try{
+        let q,peak=0,transported=false,rebased=false;
+        for(let i=1;i<=count;i++){
+          const u=i/count;
+          const interpolated=colliders.map((c,j)=>{const p=start.colliders[j],a=mix(p.a,c.a,u),b=mix(p.b,c.b,u),radius=p.radius+(c.radius-p.radius)*u;
+            return {...raw[j],radius,...(c.kind==='capsule'?{ax:a.x,ay:a.y,bx:b.x,by:b.y}:{x:a.x,y:a.y})};});
+          q=single({...input,...plan.at(u),dt:input.dt/count,colliders:i===count?raw:interpolated});
+          if(!q.ok){solver.restore(saved);previous=start;return q;}
+          peak=Math.max(peak,q.maxEdgeStrain);transported||=!!q.transported;rebased||=!!q.rebased;
+        }
+        return {...q,maxEdgeStrain:peak,...(planPose?{transported,rebased}:{}),substeps:count};
+      }catch(e){solver.restore(saved);previous=start;throw e;}
     }
     function reset(){previous=null;solver.reset();}
     return Object.freeze({step,reset});
@@ -591,7 +625,17 @@
       lastTransforms=copy(input.transforms);
       return {ok:true,vertices:result,maxEdgeStrain:strain,rebased:!sameRelative,transported:!!previous&&!sameRelative};
     }
-    return garmentSweepGuard({step,reset,checkpoint,restore},authored.triangles);
+    function planPose(from,to){
+      if(!from||!pose(to))return null;
+      const deltas=[...bones].map(b=>{const a=from[b],m=to[b],angle=Math.atan2(m.b*a.a-m.a*a.b,m.a*a.a+m.b*a.b);
+        return {b,a,m,angle};});
+      const steps=Math.max(1,...deltas.map(({a,m,angle})=>Math.max(Math.ceil(Math.abs(angle)/(Math.PI/36)),Math.ceil(Math.hypot(m.e-a.e,m.f-a.f)/4))));
+      return {steps,at:u=>({transforms:u===1?to:Object.fromEntries(deltas.map(({b,a,m,angle})=>{
+        const theta=Math.atan2(a.b,a.a)+angle*u,c=Math.cos(theta),s=Math.sin(theta);
+        return [b,{a:c,b:s,c:-s,d:c,e:a.e+(m.e-a.e)*u,f:a.f+(m.f-a.f)*u}];
+      }))})};
+    }
+    return garmentSweepGuard({step,reset,checkpoint,restore},authored.triangles,planPose);
   }
   return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh});
 });
