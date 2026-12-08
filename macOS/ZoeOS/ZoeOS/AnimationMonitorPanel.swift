@@ -1,11 +1,13 @@
 import SwiftUI
 import AppKit
+import AVKit
 
 struct AnimationMonitorPanel: View {
     let ownerURL: URL?
     @State private var managed = false
     @State private var prepareRequest = false
     @State private var reviewPrepared = false
+    @State private var showHistory = false
     @State private var journal: URL?
     @State private var jobID = ""
     @State private var selection: Selection?
@@ -21,11 +23,16 @@ struct AnimationMonitorPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Toggle("Prepare animation request", isOn: $prepareRequest).padding(12)
-            if !prepareRequest {
+            Toggle("Generation history", isOn: $showHistory).padding(12)
+            if !showHistory {
+                Toggle("Prepare animation request", isOn: $prepareRequest).padding(.horizontal, 12)
+            }
+            if !showHistory && !prepareRequest {
                 Toggle("Owned queue controls", isOn: $managed).padding(.horizontal, 12)
             }
-            if prepareRequest {
+            if showHistory {
+                AnimationHistoryPanel(ownerURL: ownerURL).id(ownerURL)
+            } else if prepareRequest {
                 Toggle("Review host-prepared jobs", isOn: $reviewPrepared).padding(.horizontal, 12)
                 if reviewPrepared {
                     PreparedSubmissionPanel(ownerURL: ownerURL).id(ownerURL)
@@ -40,6 +47,7 @@ struct AnimationMonitorPanel: View {
             }
         }
         .frame(width: 300)
+        .onChange(of: showHistory) { _ in selection = nil }
         .onChange(of: managed) { _ in selection = nil }
         .onChange(of: prepareRequest) { _ in selection = nil }
     }
@@ -532,5 +540,78 @@ private struct PreparedSubmissionPanel: View {
             let client = try AnimationControlClient(ownerURL: ownerURL)
             receipt = try await client.submitPrepared(item.review, approved: true)
         } catch { message = "Submission outcome unavailable. Inspect the owned queue before trying again." }
+    }
+}
+
+private struct AnimationHistoryPanel: View {
+    let ownerURL: URL?
+    @State private var page: AnimationHistoryPage?
+    @State private var video: AnimationVerifiedVideo?
+    @State private var player: AVPlayer?
+    @State private var busy = false
+    @State private var message: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Generation history").font(.headline)
+                Text("Recorded job states; select a completed job to verify its output.").font(.caption)
+                Button("Refresh latest jobs") { Task { await load(nil) } }.disabled(busy)
+                if let page {
+                    if page.items.isEmpty { Text("No recorded jobs.").font(.caption) }
+                    ForEach(page.items) { item in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(item.jobID).font(.headline)
+                            Text(item.recordedStatus.replacingOccurrences(of: "_", with: " ").capitalized).font(.caption)
+                            if item.artifactCandidate {
+                                Button("Verify and view video") { Task { await viewVideo(item.jobID) } }.disabled(busy)
+                            }
+                        }
+                        Divider()
+                    }
+                    if let next = page.nextBeforeSeq {
+                        Button("Older jobs") { Task { await load(next) } }.disabled(busy)
+                    }
+                }
+                if let video {
+                    Text(video.jobID).font(.headline)
+                    if let player { VideoPlayer(player: player).frame(minHeight: 160) }
+                    Text("Verified when retrieved; file may change afterwards.").font(.caption)
+                    Text(video.artifactSHA256).font(.caption.monospaced()).textSelection(.enabled)
+                }
+                if let message { Text(message).font(.caption) }
+            }.padding(12)
+        }
+        .task { await load(nil) }
+        .onDisappear { player?.pause(); player = nil }
+    }
+
+    @MainActor private func load(_ before: Int64?) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        player?.pause(); player = nil; video = nil; message = nil
+        do {
+            guard let ownerURL else { throw AnimationMonitorError.unavailable }
+            let result = try await AnimationControlClient(ownerURL: ownerURL).generationHistory(before: before)
+            guard !Task.isCancelled else { return }
+            page = result
+        } catch { page = nil; message = "Generation history unavailable." }
+    }
+
+    @MainActor private func viewVideo(_ jobID: String) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        player?.pause(); player = nil; video = nil; message = nil
+        do {
+            guard let ownerURL else { throw AnimationMonitorError.unavailable }
+            let result = try await AnimationControlClient(ownerURL: ownerURL).retrieveVideo(jobID: jobID)
+            let url = try result.localURL()
+            guard !Task.isCancelled else { return }
+            video = result
+            if result.format == "mp4" { player = AVPlayer(url: url) }
+            else { message = "WebM verified; native playback is not enabled for this format." }
+        } catch { message = "Video missing, changed or not available for verified playback." }
     }
 }
