@@ -80,7 +80,7 @@ test('combined speech mood and blinking preserve eye rows and silhouette on synt
  }
 });
 
-function headPixelHarness(source){
+function headPixelHarness(source,originalPixels=null){
  const line=p=>{const a=source.split('\n').filter(l=>l.startsWith(p));assert.equal(a.length,1,p);return a[0];};
  const block=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i+a.length);assert.ok(i>=0&&j>i);return source.slice(i,j);};
  const prefixes=['function uiEase(','function attentionClamp(','function faceBounds(','function neutralFaceState(','const mouthKeys=','const mouthNeutral=','const visemeRows=','function visemeState(','function faceFromAttention(','const attentionEyes=','const attentionPivot=','function attentionInverseY(','function attentionUV(','const lashRootTrace=','function lashRootY(','function lashClosedY(','function attentionForwardY(','function originalLashSample(','function transportedLashPixel(','function closedLidPixel(','function bilinearMouth(','function applyAttentionHeadTransform('];
@@ -91,6 +91,7 @@ function headPixelHarness(source){
    src[o]=210+(x+y)%20;src[o+1]=155+(x%12);src[o+2]=145+(y%12);src[o+3]=255;
    if((x>=19&&x<=56||x>=79&&x<=116)&&y>=73&&y<=79){src[o]=25;src[o+1]=18;src[o+2]=24;}
  }
+ if(originalPixels){assert.equal(originalPixels.length,src.length);src.set(originalPixels);}
  let painted=null,writes=0,events=[];
  const ac={drawImage(){},getImageData(){return {data:src.slice()}},createImageData(){return {data:new Uint8ClampedArray(src.length)}},putImageData(out){painted=out.data.slice();writes++;}};
  const canvas={getContext:()=>ac},ctx={translate:(...a)=>events.push(['translate',...a]),rotate:(...a)=>events.push(['rotate',...a]),transform:(...a)=>events.push(['transform',...a])};
@@ -125,4 +126,51 @@ test('head cache separates changing mouth and eyelid channels, reuses identical 
  const closed=f.render({...a,...f.visemeState('MBP')});assert.equal(f.writes(),2);assert.notDeepEqual(closed,first);
  const wink=f.render({...a,lb:0,rb:1});assert.equal(f.writes(),3);assert.notDeepEqual(wink,first);
  assert.deepEqual(f.render(a),first);assert.equal(f.writes(),4);
+});
+
+const decodeBase64=s=>Uint8Array.from(Buffer.from(s,'base64'));
+const inflateBytes=b=>require('node:zlib').inflateSync(b);
+
+function embeddedHeadPixels(source){
+ const line=source.split('\n').find(l=>l.startsWith('const layers='));
+ assert.ok(line);const layers=JSON.parse(line.slice('const layers='.length).replace(/;$/,''));
+ const head=layers[1];assert.equal(head.src,'data/layer_15.png');assert.equal(head.w,136);assert.equal(head.h,147);
+ const bytes=decodeBase64(head.data.split(',')[1]),u32=i=>bytes[i]*16777216+bytes[i+1]*65536+bytes[i+2]*256+bytes[i+3];
+ assert.equal(u32(16),head.w);assert.equal(u32(20),head.h);assert.equal(bytes[24],8);assert.equal(bytes[25],6);assert.equal(bytes[28],0);
+ const idat=[];for(let i=8;i+12<=bytes.length;){const n=u32(i),tag=String.fromCharCode(...bytes.slice(i+4,i+8));assert.ok(i+12+n<=bytes.length);if(tag==='IDAT')idat.push(bytes.slice(i+8,i+8+n));i+=n+12;}
+ const compressed=Uint8Array.from(idat.flatMap(a=>Array.from(a))),raw=inflateBytes(compressed),stride=head.w*4,out=new Uint8ClampedArray(stride*head.h);
+ assert.equal(raw.length,(stride+1)*head.h);
+ const paeth=(a,b,c)=>{const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);return pa<=pb&&pa<=pc?a:pb<=pc?b:c;};
+ for(let y=0;y<head.h;y++){const filter=raw[y*(stride+1)];assert.ok(filter<=4);for(let x=0;x<stride;x++){
+ const i=y*stride+x,a=x>=4?out[i-4]:0,b=y?out[i-stride]:0,c=y&&x>=4?out[i-stride-4]:0;
+ out[i]=(raw[y*(stride+1)+1+x]+[0,a,b,(a+b)>>1,paeth(a,b,c)][filter])&255;
+ }}return out;
+}
+
+test('original embedded head preserves separate eye regions and mouth silhouette across all visemes',()=>{
+ const pixels=embeddedHeadPixels(source),f=headPixelHarness(source,pixels),neutral=f.neutralFaceState();
+ let changed=0,alphaChanges=0,eyeChanges=0,poses=0;
+ for(const shape of ['REST','MBP','FV','TH','TD','KG','CH','SZ','N','R','L','A','E','I','O','U'])for(const side of ['lb','rb'])for(const closure of [.25,.5,.75,1]){
+  const face={...neutral,...f.visemeState(shape)},mouth=f.render(face),blink=f.render({...neutral,[side]:closure}),both=f.render({...face,[side]:closure});
+  for(let y=0;y<f.h;y++)for(let x=0;x<f.w;x++){const o=(y*f.w+x)*4;
+   if(y>=53&&y<=100){for(let c=0;c<4;c++)assert.equal(both[o+c],blink[o+c]);if(side==='lb'?x>=68:x<68){for(let c=0;c<4;c++)assert.equal(both[o+c],pixels[o+c]);}else if(both[o]!==pixels[o])eyeChanges++;}
+   else {for(let c=0;c<4;c++)assert.equal(both[o+c],mouth[o+c]);assert.equal(both[o+3],pixels[o+3]);if(both[o]!==pixels[o])changed++;}
+   if(both[o+3]!==pixels[o+3])alphaChanges++;
+  }poses++;
+ }
+ assert.equal(poses,128);assert.ok(changed>0&&eyeChanges>0);
+ // Eye warp is allowed to change alpha; report it instead of treating it as mouth damage.
+ return {poses,pixels:poses*f.w*f.h,changed,alphaChanges,eyeChanges};
+});
+test('actual painted lash sampling remains visible through partial and complete closures',()=>{
+ const pixels=embeddedHeadPixels(source),w=136;
+ const prefixes=['function uiEase(','const attentionEyes=','const lashRootTrace=','function lashRootY(','function lashClosedY(','function attentionForwardY(','function originalLashSample(','function transportedLashPixel('];
+ const code=prefixes.map(p=>source.split('\n').find(l=>l.startsWith(p))).join('\n');
+ const sample=new Function(code+'\nreturn transportedLashPixel;')();
+ const scores=[];
+ for(const closure of [.25,.5,.75,1])for(const side of [0,1]){
+  let visible=0,peak=0;
+  for(let x=side?79:19;x<=(side?116:56);x++)for(let y=60;y<=100;y++){const a=sample(x,y,side,closure,pixels,w)?.alpha??0;if(a>.2)visible++;peak=Math.max(peak,a);}
+  assert.ok(visible>0&&peak>.2,'painted lash '+side+' '+closure);scores.push({side,closure,visible,peak});
+ }return scores;
 });
