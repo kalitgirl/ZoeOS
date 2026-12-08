@@ -110,7 +110,7 @@ def _child(work: Path, staged: Path) -> None:
     memory = WorkerMemory(backend, torch)
     reports = []
     execute_plan(plan, staged, device=backend, confirm_model_load=True,
-                 telemetry_sink=reports.append)
+                 telemetry_sink=reports.append, synchronize_accelerator=True)
     if len(reports) != 1:
         raise RuntimeError("Expected one validated execution report")
     reports[0]["isolated_worker_memory"] = memory.finish()
