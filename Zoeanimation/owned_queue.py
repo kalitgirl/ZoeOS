@@ -1,0 +1,25 @@
+"""Trusted host attachment for the optional reviewed generation scheduler."""
+from pathlib import Path
+
+from .generation_queue import GenerationQueue
+from .job_control import JobControlSession
+from .job_journal import _job_path
+
+
+class OwnedQueue:
+    def __init__(self, root: Path):
+        _job_path(root, 'validation')
+        self.queue = GenerationQueue(root)
+        self.session = JobControlSession(self.queue)
+
+    def attach(self, server):
+        if server.server_address[0] != '127.0.0.1' or getattr(server, 'animation_job_control', None) is not None:
+            raise ValueError('Expected unattached IPv4 loopback host')
+        server.animation_job_control = self.session
+
+    def dispatch_claim(self, *args, **kwargs):
+        return self.queue.dispatch_claim(*args, control_session=self.session, **kwargs)
+
+    def dispatch_batch(self, *args, **kwargs):
+        from .batch_dispatch import dispatch_batch
+        return dispatch_batch(self.queue, *args, control_session=self.session, **kwargs)
