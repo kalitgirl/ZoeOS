@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -912,4 +912,34 @@ test('all thirteen authored regions project through the existing adaptive contro
  const frame=c.update({space:i.space,sequence:n,transforms,unsupported:[]},{session:1,time:t,x:.2,y:.1});assert.ok(frame.ok);
  for(const r of q.regions){const k=frame.colliders.find(v=>v.id===r.id),a=transforms[r.a.bone],b=transforms[r.b.bone];assert.equal(k.ax,a.a*r.a.x+a.c*r.a.y+a.e);assert.equal(k.by,b.b*r.b.x+b.d*r.b.y+b.f);}
  }
+});
+
+const depthDraftFixture=()=>{
+ const parts=[{id:'HairBack',kind:'hair',order:0},{id:'Rear',kind:'garment',garmentId:'Top',section:'rear',order:1},{id:'Body',kind:'body',order:2},{id:'Front',kind:'garment',garmentId:'Top',section:'front',order:3},{id:'Sleeve',kind:'garment',garmentId:'Top',section:'sleeve',order:4},{id:'HairFront',kind:'hair',order:5}];
+ const overlaps=[['HairBack','Body'],['Rear','Body'],['Body','Front'],['Front','Sleeve'],['Sleeve','HairFront'],['Front','HairFront'],['Body','Sleeve']];
+ const relations=overlaps.map(([behind,inFront])=>({behind,inFront}));
+ return {space:'rig-canvas-before-scene-composite',parts,overlaps,poses:[{id:'Neutral',relations},{id:'Raised',relations:relations.map(r=>r.behind==='Front'&&r.inFront==='Sleeve'?{behind:'Sleeve',inFront:'Front'}:r)}]};
+};
+test('depth drafts preserve body and hair layers while allowing explicit sleeve order changes',()=>{
+ const i=depthDraftFixture(),before=JSON.stringify(i),q=prepareGarmentDepthDraft(i);
+ assert.deepEqual(q.poses[0].drawOrder,['HairBack','Rear','Body','Front','Sleeve','HairFront']);
+ assert.deepEqual(q.poses[1].drawOrder,['HairBack','Rear','Body','Sleeve','Front','HairFront']);
+ assert.equal(q.productionReady,false);assert.equal(JSON.stringify(i),before);
+ assert.throws(()=>createCalibratedGarmentController(q,{}),/calibrated_garment_binding/);
+});
+test('depth draft rejects incomplete, repeated and contradictory overlap declarations',()=>{
+ const i=depthDraftFixture(),p=i.poses[0],relations=p.relations;
+ for(const bad of [{...i,poses:[{...p,relations:relations.slice(1)}]},{...i,parts:[...i.parts,i.parts[0]]},{...i,overlaps:[...i.overlaps,i.overlaps[0]]},{...i,poses:[{...p,relations:relations.map((r,n)=>n===0?{behind:'Body',inFront:'Ghost'}:r)}]}])assert.throws(()=>prepareGarmentDepthDraft(bad),/garment_depth_/);
+ assert.throws(()=>prepareGarmentDepthDraft({...i,poses:[{...p,relations:relations.map(r=>r.behind==='Body'&&r.inFront==='Sleeve'?{behind:'Sleeve',inFront:'Body'}:r)}]}),/garment_depth_cycle/);
+});
+test('120 alternating pose plans satisfy all 840 declared overlap relations',()=>{
+ const i=depthDraftFixture();
+ for(let n=0;n<120;n++){const q=prepareGarmentDepthDraft({...i,poses:[i.poses[n%2]]}).poses[0];
+ for(const r of q.relations)assert.ok(q.drawOrder.indexOf(r.behind)<q.drawOrder.indexOf(r.inFront));
+ assert.equal(new Set(q.drawOrder).size,i.parts.length);}
+});
+test('depth draft tie-breaking is deterministic when independent input parts are reordered',()=>{
+ const i=depthDraftFixture();i.parts.forEach(p=>p.order=0);
+ const a=prepareGarmentDepthDraft(i),b=prepareGarmentDepthDraft({...i,parts:[...i.parts].reverse()});
+ assert.deepEqual(a.poses,b.poses);
 });
