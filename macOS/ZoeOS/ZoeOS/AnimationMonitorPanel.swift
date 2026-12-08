@@ -4,6 +4,7 @@ import AppKit
 struct AnimationMonitorPanel: View {
     let ownerURL: URL?
     @State private var managed = false
+    @State private var prepareRequest = false
     @State private var journal: URL?
     @State private var jobID = ""
     @State private var selection: Selection?
@@ -19,9 +20,13 @@ struct AnimationMonitorPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Toggle("Owned queue controls", isOn: $managed)
-                .padding(12)
-            if managed {
+            Toggle("Prepare animation request", isOn: $prepareRequest).padding(12)
+            if !prepareRequest {
+                Toggle("Owned queue controls", isOn: $managed).padding(.horizontal, 12)
+            }
+            if prepareRequest {
+                AnimationRequestPreparationPanel(ownerURL: ownerURL).id(ownerURL)
+            } else if managed {
                 ManagedAnimationControlPanel(ownerURL: ownerURL)
                     .id(ownerURL)
             } else {
@@ -30,6 +35,7 @@ struct AnimationMonitorPanel: View {
         }
         .frame(width: 300)
         .onChange(of: managed) { _ in selection = nil }
+        .onChange(of: prepareRequest) { _ in selection = nil }
     }
 
     private var readOnlyPanel: some View {
@@ -264,6 +270,118 @@ private struct ManagedAnimationControlPanel: View {
             message = "Control result unavailable. Refreshing before another request."
             available = false
             jobs = []
+        }
+    }
+}
+
+private struct AnimationRequestPreparationPanel: View {
+    let ownerURL: URL?
+    @State private var catalogue: AnimationProfileCatalogue?
+    @State private var selectedID = ""
+    @State private var image: URL?
+    @State private var video: URL?
+    @State private var prompt = ""
+    @State private var draft: AnimationRequestDraft?
+    @State private var message: String?
+    @State private var loading = false
+
+    private var selected: AnimationApprovedProfile? {
+        catalogue?.profiles.first { $0.profileID == selectedID }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Prepare animation request").font(.headline)
+                Text("Local draft only. Host review and explicit submission are still required.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button("Refresh approved profiles") { Task { await refresh() } }.disabled(loading)
+                if let catalogue {
+                    if catalogue.legacyProfilesPresent {
+                        Text("Some older approvals require explicit metadata reapproval.").font(.caption)
+                    }
+                    if catalogue.truncated { Text("Showing first 100 profiles.").font(.caption) }
+                    if catalogue.profiles.isEmpty { Text("No approved profiles available.").font(.caption) }
+                    Picker("Profile", selection: $selectedID) {
+                        Text("Choose a profile").tag("")
+                        ForEach(catalogue.profiles) { profile in Text(profile.profileID).tag(profile.profileID) }
+                    }
+                }
+                if let selected {
+                    LabeledContent("Model preset", value: selected.preset.capitalized)
+                    LabeledContent("Resolution", value: "\(selected.width) × \(selected.height)")
+                    LabeledContent("Frames / FPS", value: "\(selected.frames) / \(selected.fps)")
+                    LabeledContent("Steps", value: String(selected.steps))
+                    LabeledContent("Runtime", value: "\(selected.backend.uppercased()) · \(selected.precision.uppercased())")
+                }
+                Button("Choose reference image…") { image = chooseMedia(extensions: ["png", "jpg", "jpeg", "webp"]) ?? image }
+                if let image { Text(image.lastPathComponent).font(.caption).lineLimit(2) }
+                Button("Choose driving video…") { video = chooseMedia(extensions: ["mp4", "mov", "mkv", "webm"]) ?? video }
+                if let video { Text(video.lastPathComponent).font(.caption).lineLimit(2) }
+                Text("Animation instructions").font(.caption)
+                TextEditor(text: $prompt).frame(minHeight: 80).border(Color.secondary.opacity(0.3))
+                Button("Review local draft") { reviewDraft() }
+                    .disabled(loading || selected == nil || image == nil || video == nil || prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let draft {
+                    Divider()
+                    Text("Draft reviewed locally").font(.headline)
+                    Text(draft.profile.profileID)
+                    Text(draft.referenceImage.lastPathComponent).font(.caption)
+                    Text(draft.drivingVideo.lastPathComponent).font(.caption)
+                    Text(draft.prompt).font(.caption)
+                    Text("Not queued or approved for generation.").font(.caption).foregroundStyle(.secondary)
+                }
+                if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
+            }.padding(12)
+        }
+        .task { await refresh() }
+        .onChange(of: selectedID) { _ in draft = nil }
+        .onChange(of: image) { _ in draft = nil }
+        .onChange(of: video) { _ in draft = nil }
+        .onChange(of: prompt) { _ in draft = nil }
+    }
+
+    @MainActor private func refresh() async {
+        guard !loading else { return }
+        loading = true
+        defer { loading = false }
+        catalogue = nil
+        selectedID = ""
+        draft = nil
+        message = nil
+        do {
+            guard let ownerURL else { throw AnimationMonitorError.unavailable }
+            let client = try AnimationControlClient(ownerURL: ownerURL)
+            let result = try await client.profiles()
+            guard !Task.isCancelled else { return }
+            catalogue = result
+        } catch {
+            message = "Approved profile catalogue unavailable."
+        }
+    }
+
+    @MainActor private func chooseMedia(extensions: Set<String>) -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        guard extensions.contains(url.pathExtension.lowercased()) else {
+            message = "Unsupported media extension."
+            return nil
+        }
+        message = nil
+        return url
+    }
+
+    private func reviewDraft() {
+        draft = nil
+        guard let selected, let image, let video else { return }
+        do {
+            draft = try AnimationRequestDraft(profile: selected, referenceImage: image, drivingVideo: video, prompt: prompt)
+            message = nil
+        } catch {
+            message = "Select valid local media and instructions of at most 4096 UTF-8 bytes."
         }
     }
 }
