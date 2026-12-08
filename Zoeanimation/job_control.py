@@ -13,11 +13,12 @@ class JobControlSession:
     A cancellation is a request, not confirmation of shutdown. Attempts are
     scoped to this session; restart requires a new owner session.
     """
-    def __init__(self, queue):
+    def __init__(self, queue, *, media_handover=None):
         self._queue = queue
         self._secret = secrets.token_hex(32)
         self._lock = RLock()
         self._active = {}
+        self._media = media_handover
 
     def owner_credential(self):
         """For the trusted owner only; never include in monitor snapshots."""
@@ -47,13 +48,18 @@ class JobControlSession:
 
     def request(self, credential, command):
         """Strict structured commands; no arbitrary shell, paths or process IDs."""
+        if (not isinstance(credential, str) or len(credential) != 64
+                or not credential.isascii() or not secrets.compare_digest(credential, self._secret)):
+            raise PermissionError('Invalid owner credential')
+        if not isinstance(command, dict):
+            raise ValueError('Invalid command')
+        action = command.get('action')
+        # Media verification may read large files; never hold the worker-control lock.
+        if action == 'prepared_media' and set(command) == {'action'} and self._media is not None:
+            return self._media.inspect()
+        if action == 'submit_prepared' and set(command) == {'action', 'ticket', 'approval_sha256', 'approved'} and self._media is not None:
+            return self._media.submit(command['ticket'], command['approval_sha256'], approved=command['approved'])
         with self._lock:
-            if (not isinstance(credential, str) or len(credential) != 64
-                    or not credential.isascii() or not secrets.compare_digest(credential, self._secret)):
-                raise PermissionError('Invalid owner credential')
-            if not isinstance(command, dict):
-                raise ValueError('Invalid command')
-            action = command.get('action')
             if action == 'inspect' and set(command) == {'action'}:
                 return {'jobs': [{'job_id': job_id, 'attempt_id': attempt,
                                   'cancellation_requested': event.is_set()}
