@@ -3771,7 +3771,7 @@ async function apply(next){
 function report(e){el('zsStatus').textContent='Style not applied: '+e.message;syncControls();}
 function syncControls(){el('zsHaircut').value=state.haircut;el('zsHair').value=state.hair;el('zsMakeup').value=state.makeup;el('zsOutfit').value=state.outfit;}
 const controls=document.createElement('section');controls.style.cssText='padding:12px;margin:12px;border:1px solid #bfa5df;border-radius:10px;background:#f3ebfa;color:#30203c;';
-controls.innerHTML=`<h2>ZoeStyles · appearance lab</h2><p>Selectable outfit, haircut, hair colour and cheek makeup. Original identity and body geometry are unchanged.</p><label>Haircut <select id="zsHaircut"><option value="original">Original long waves</option><option value="lilac_layered_waves">Lilac Layered Waves — derived candidate</option></select></label> <label>Hair colour <select id="zsHair"><option value="original">Original</option><option value="lilac">Lilac tint</option><option value="rose">Rose tint</option><option value="plum">Plum tint</option></select></label> <label>Makeup <select id="zsMakeup"><option value="original">Original</option><option value="softRose">Soft rose cheeks</option><option value="berry">Berry cheeks</option></select></label> <label>Outfit <select id="zsOutfit"><option value="original">Original base (authoring)</option><option value="purple_knit">Purple knit &amp; shorts</option><option value="charcoal_knit">Charcoal knit &amp; shorts</option></select></label> <button id="zsApply">Apply styles</button> <button id="zsReset">Restore original</button> <button id="zsExport">Export style JSON</button> <label>Import preset <input id="zsImport" type="file" accept="application/json,.json"></label><p id="zsStatus" role="status"></p><p>Lilac Layered Waves: shortened original-artwork approximation; new wispy fringe and curls pending. Clothing: fitted fabric prototype, not the final oversized sweater. Tattoos and scars pending.</p>`;
+controls.innerHTML=`<h2>ZoeStyles · appearance lab</h2><p>Selectable outfit, haircut, hair colour and cheek makeup. Original identity and body geometry are unchanged.</p><label>Haircut <select id="zsHaircut"><option value="original">Original long waves</option><option value="lilac_layered_waves">Lilac Layered Waves — derived candidate</option></select></label> <label>Hair colour <select id="zsHair"><option value="original">Original</option><option value="lilac">Lilac tint</option><option value="rose">Rose tint</option><option value="plum">Plum tint</option></select></label> <label>Makeup <select id="zsMakeup"><option value="original">Original</option><option value="softRose">Soft rose cheeks</option><option value="berry">Berry cheeks</option></select></label> <label>Outfit <select id="zsOutfit"><option value="original">Original base (authoring)</option><option value="purple_knit">Purple knit &amp; shorts</option><option value="charcoal_knit">Charcoal knit &amp; shorts</option></select></label> <label><input id="zsClothMotion" type="checkbox"> Experimental fitted-fabric motion</label> <button id="zsApply">Apply styles</button> <button id="zsReset">Restore original</button> <button id="zsExport">Export style JSON</button> <label>Import preset <input id="zsImport" type="file" accept="application/json,.json"></label><p id="zsStatus" role="status"></p><p>Lilac Layered Waves: shortened original-artwork approximation; new wispy fringe and curls pending. Clothing: fitted fabric prototype, not the final oversized sweater. Tattoos and scars pending.</p>`;
 document.querySelector('header').after(controls);sync();
 el('zsApply').onclick=()=>apply({schema:3,hair:el('zsHair').value,makeup:el('zsMakeup').value,haircut:el('zsHaircut').value,outfit:el('zsOutfit').value}).catch(report);
 el('zsReset').onclick=()=>apply(defaults).catch(report);
@@ -3816,7 +3816,49 @@ const oldRear=drawBehaviourRearHair;
 drawBehaviourRearHair=function(shift){if(state.haircut==='original')return oldRear(shift);const a=attentionState(shift),angle=behaviourRender?.hairOn?behaviourRender.hair:0,phase=behaviourRender?.hairOn?behaviour.t:0;ctx.save();applyAttentionHeadTransform(a);try{drawStyledHair(16,angle*.72,phase);drawStyledHair(15,angle,phase);}finally{ctx.restore();}};
 const oldHead=drawAttentionHead;
 drawAttentionHead=function(shift){if(state.haircut==='original'||!behaviourRender?.hairOn||!behaviourRender.hair)return oldHead(shift);const a=attentionState(shift),status=uiEl('attentionStatus');if(status)status.textContent=`Head roll ${a.tilt.toFixed(1)}° · eye offset ${a.eyeX.toFixed(1)}, ${a.eyeY.toFixed(1)} px · eyelids L ${Math.round((a.lb??a.blink)*100)}% / R ${Math.round((a.rb??a.blink)*100)}%`;ctx.save();applyAttentionHeadTransform(a);try{const im=attentionHeadImage(a);if(im)ctx.drawImage(im,layers[1].x,layers[1].y);drawStyledHair(0,behaviourRender.hair,behaviour.t);}finally{ctx.restore();}};
-window.ZoeStyles=Object.freeze({apply,reset:()=>apply(defaults),status:()=>({...state}),validate:valid,cutY,hairMesh,warpedHair,garmentRegion,garmentOverlay:async(i,p)=>{if(!garmentIds.includes(i)||!Object.hasOwn(outfits,p)||p==='original')throw Error('Invalid garment');return (await garment(i,p)).overlay.toDataURL('image/png');}});
+// Opt-in fitted-fabric texture response. No silhouette or attachment displacement.
+const clothClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function clothState(){return {x:null,y:null,t:null,vx:0,vy:0,loadX:0,loadY:0};}
+function clothAdvance(s,x,y,t){
+ if(![x,y,t].every(Number.isFinite))return clothState();
+ const fresh=()=>({...clothState(),x,y,t});
+ if(s.t===null||t<s.t)return fresh();if(t===s.t)return {...s};
+ const dt=(t-s.t)/1000,dx=x-s.x,dy=y-s.y;
+ if(dt>.25||Math.abs(dx)>45||Math.abs(dy)>45)return fresh();
+ const gain=-Math.expm1(-dt/.09),response=-Math.expm1(-dt/.12);
+ const vx=s.vx+(clothClamp(dx/dt,-240,240)-s.vx)*gain,vy=s.vy+(clothClamp(dy/dt,-240,240)-s.vy)*gain;
+ const tx=clothClamp(-(vx-s.vx)/dt/600,-1,1),ty=clothClamp(-(vy-s.vy)/dt/600,-1,1);
+ return {x,y,t,vx,vy,loadX:clothClamp(s.loadX+(tx-s.loadX)*response,-1,1),loadY:clothClamp(s.loadY+(ty-s.loadY)*response,-1,1)};
+}
+function clothTexture(src,w,h,region,loadX,loadY){
+ const dst=new Uint8ClampedArray(src),lx=clothClamp(Number.isFinite(loadX)?loadX:0,-1,1),ly=clothClamp(Number.isFinite(loadY)?loadY:0,-1,1);
+ if(!lx&&!ly)return dst;
+ const material=(x,y)=>{if(x<0||y<0||x>=w||y>=h||src[(y*w+x)*4+3]!==255)return null;const r=region(x,y);return r&&!r.rib?r.kind:null;};
+ // Every sample stays in the opaque interior of the same material; ribs and boundaries stay fixed.
+ const safe=(x,y,k)=>{for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(material(x+i,y+j)!==k)return false;return true;};
+ for(let y=3;y<h-3;y++)for(let x=3;x<w-3;x++){
+  const k=material(x,y);if(!k||!safe(x,y,k))continue;
+  const sx=x+Math.round(2*lx*Math.sin(y*.12)),sy=y+Math.round(2*ly*Math.sin(x*.12));if(!safe(sx,sy,k))continue;
+  const a=(y*w+x)*4,b=(sy*w+sx)*4,shade=1+.045*(lx*Math.sin(y*.12)+ly*Math.cos(x*.12));
+  for(let j=0;j<3;j++)dst[a+j]=Math.round(src[b+j]*shade);
+ }
+ return dst;
+}
+let clothMotion=clothState();const clothBuffers=new Map();
+function clothImage(i,im,lx,ly){
+ if(!lx&&!ly||!im?.complete||!im.naturalWidth)return im;
+ let b=clothBuffers.get(i);if(!b||b.source!==im){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);Object.defineProperties(c,{complete:{value:true},naturalWidth:{value:c.width},naturalHeight:{value:c.height}});b={source:im,c,g,original:g.getImageData(0,0,c.width,c.height),key:null};clothBuffers.set(i,b);}
+ const key=lx+':'+ly;if(b.key!==key){const d=b.g.createImageData(b.c.width,b.c.height);d.data.set(clothTexture(b.original.data,b.c.width,b.c.height,(x,y)=>garmentRegion(i,x,y),lx,ly));b.g.putImageData(d,0,0);b.key=key;}return b.c;
+}
+const clothOldCore=drawCore;
+drawCore=function(){
+ if(!el('zsClothMotion').checked||state.outfit==='original'||!environment?.enabled||envBusy()||calibrate.checked||motion910.rendering){clothMotion=clothState();clothBuffers.clear();return clothOldCore();}
+ const v=surfaceVisual(environment);clothMotion=clothAdvance(clothMotion,v.x,v.y+(350-v.anchor)*v.scale,environment.last);
+ const lx=Math.round(clothMotion.loadX*4)/4,ly=Math.round(clothMotion.loadY*4)/4,saved=garmentIds.map(i=>[i,imgs[i]]);
+ try{for(const [i,im] of saved)imgs[i]=clothImage(i,im,lx,ly);return clothOldCore();}finally{for(const [i,im] of saved)imgs[i]=im;}
+};
+el('zsClothMotion').onchange=()=>{clothMotion=clothState();clothBuffers.clear();draw();};
+window.ZoeStyles=Object.freeze({clothStatus:()=>({...clothMotion,enabled:el('zsClothMotion').checked}),apply,reset:()=>apply(defaults),status:()=>({...state}),validate:valid,cutY,hairMesh,warpedHair,garmentRegion,garmentOverlay:async(i,p)=>{if(!garmentIds.includes(i)||!Object.hasOwn(outfits,p)||p==='original')throw Error('Invalid garment');return (await garment(i,p)).overlay.toDataURL('image/png');}});
 })();
 </script>
 </body></html>
