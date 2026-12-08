@@ -5,7 +5,7 @@ import socket
 from .job_control import JobControlSession
 
 PATH = '/api/animation/jobs/control'
-MAX_BODY = 4096
+MAX_BODY = 32768
 
 
 def _unique_object(pairs):
@@ -40,7 +40,7 @@ def handle_control(handler, gate, session, respond):
         return respond(handler, 503, {'ok': False, 'error': 'job_control_unavailable'})
     lengths = headers.get_all('Content-Length', [])
     if (headers.get_all('Transfer-Encoding') or len(lengths) != 1
-            or not lengths[0].isascii() or not lengths[0].isdigit() or len(lengths[0]) > 4
+            or not lengths[0].isascii() or not lengths[0].isdigit() or len(lengths[0]) > 5
             or not 1 <= int(lengths[0]) <= MAX_BODY
             or headers.get_all('Content-Type', []) != ['application/json']):
         return respond(handler, 400, {'ok': False, 'error': 'invalid_request'})
