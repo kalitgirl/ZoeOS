@@ -1209,3 +1209,35 @@ test('zero friction coefficients produce zero feedback without changing coverage
  const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,true);
  assert.ok(q.frames.every(f=>f.friction.pairs[0].load===0&&f.friction.applied.every(a=>a.x===0&&a.y===0)));
 });
+
+test('local friction distributes triangle contact loads across sixty accepted frames',()=>{
+ const i=frictionFixture();i.friction.mode='local';const q=replayMultiGarmentAuthoringPipeline(i);
+ assert.equal(q.passed,true);assert.equal(q.productionReady,false);assert.equal(q.frames.length,60);
+ assert.equal(q.frames.reduce((n,f)=>n+f.friction.pairs[0].contacts,0),360);
+ assert.equal(q.frames.reduce((n,f)=>n+f.friction.pairs[0].stick,0),354);
+ assert.ok(q.frames.some(f=>f.friction.localApplied.some(l=>l.loadedVertices>0)));
+ assert.ok(q.frames.every(f=>f.friction.localApplied.every(l=>l.maxLoad<=.15+1e-8&&l.loadedVertices<=5)));
+ assert.equal(q.frames.reduce((n,f)=>n+f.targets[0].coveredPixels,0),2880);
+});
+test('local dynamic friction detects sliding while separated layers receive no loads',()=>{
+ const i=frictionFixture(12);i.friction.mode='local';i.friction.staticSpeed=.01;
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,true);assert.equal(q.frames.reduce((n,f)=>n+f.friction.pairs[0].slide,0),66);
+ const j=frictionFixture(12,3);j.friction.mode='local';const r=replayMultiGarmentAuthoringPipeline(j);
+ assert.equal(r.passed,true);assert.ok(r.frames.every(f=>f.friction.pairs[0].contacts===0&&f.friction.localApplied.every(l=>l.loadedVertices===0)));
+});
+test('local friction preserves no-load behaviour for frictionless materials',()=>{
+ const i=frictionFixture(12);i.friction.mode='local';i.friction.materials={Left:{static:0,dynamic:0},Right:{static:0,dynamic:0}};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,true);assert.ok(q.frames.every(f=>f.friction.localApplied.every(l=>l.loadedVertices===0)));
+});
+test('local vertex loads cannot move pinned vertices and malformed load arrays fail closed',()=>{
+ const mesh={vertices:[{x:0,y:0,pinned:true},{x:8,y:0,pinned:false},{x:0,y:8,pinned:false}],triangles:[[0,1,2]]};
+ const solver=createGarmentMesh(mesh,fabric());
+ const r=solver.step({dt:.016,x:0,y:0,vertexLoads:[{x:.5,y:0},{x:.1,y:0},{x:0,y:0}]});
+ assert.equal(r.ok,true);assert.deepEqual(r.vertices[0],{x:0,y:0});assert.ok(r.vertices[1].x>8);
+ for(const vertexLoads of [[],Array(3),[{x:1,y:0},{x:0,y:0},{x:0,y:0}]])assert.equal(solver.step({dt:.016,x:0,y:0,vertexLoads}).error,'invalid_mesh_vertex_loads');
+});
+test('local friction retains coverage gates and refuses unknown mode',()=>{
+ const i=frictionFixture(3);i.friction.mode='local';i.frames[1].masks={Left:new Uint8Array(i.width*i.height),Right:new Uint8Array(i.width*i.height)};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.stage,'coverage');
+ const j=frictionFixture(1);j.friction.mode='unknown';assert.throws(()=>replayMultiGarmentAuthoringPipeline(j),/garment_friction_policy/);
+});
