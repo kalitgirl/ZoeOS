@@ -1398,3 +1398,62 @@ test('locomotion rejects unsupported lower-body articulation and missing coverag
  const j=locomotionFixture('run',3);j.frames[1].masks=Object.fromEntries(j.sections.map(s=>[s.partId,new Uint8Array(j.width*j.height)]));
  const b=replayMultiGarmentAuthoringPipeline(j);assert.equal(b.passed,false);assert.equal(b.failure.stage,'coverage');
 });
+
+function extractCanonicalCharacterChannels(source){
+ const line=p=>{const a=source.split('\n').filter(l=>l.startsWith(p));assert.equal(a.length,1,p);return a[0];};
+ const a=source.indexOf('function live950Scheduler('),b=source.indexOf('let live950Run=',a);
+ const c=source.indexOf('const secondary1090Clamp='),d=source.indexOf('const secondary1090={',c);
+ assert.ok(a>=0&&b>a&&c>=0&&d>c);
+ const code=['function faceBounds(','function neutralFaceState(','function attentionClamp(','const mouthKeys=','const visemeRows=','function visemeState(','function blendHandState(','function clip930Copy(','const layer940Upper=','const live950Profiles=','const live950Gesture=','const cog970Expressions=','function blendCognitiveFace('].map(line).join('\n')+'\n'+source.slice(a,b)+'\n'+source.slice(c,d);
+ return new Function('clip930Normal','motionSample','gestureTarget',code+'\nreturn {live950Scheduler,neutralFaceState,faceBounds,visemeState,mouthKeys,cog970Expressions,blendCognitiveFace,secondary1090State,secondary1090Advance,secondary1090HeadState,secondary1090HeadPoseAdvance,secondary1090ComposeHead};')(x=>x,x=>x.keyframes[0],()=>({bases:[0,0,0,0,0],fingers:[[0],[0],[0],[0],[0]]}));
+}
+// This is an explicit synthetic bridge from scheduler channels to test
+// garment bones, not the native renderer's actual skeletal binding.
+function characterCoordinationFixture(source,mode){
+ const api=extractCanonicalCharacterChannels(source),i=locomotionFixture(mode),dt=1/60;
+ const hand=()=>({wrist:0,bases:[0,0,0,0,0],fingers:[[0],[0],[0],[0],[0]]});
+ const angle=m=>Math.atan2(m.b,m.a)*180/Math.PI;
+ const shape=['A','MBP','U','E','O','REST'];
+ let hair=api.secondary1090State(),head=api.secondary1090HeadState(),previousRoot=0,scheduler=null,changedGesture=0,peakHair=0,blinks=0,spoken=0;
+ const channels=[];
+ for(const frame of i.frames){
+  const n=frame.snapshot.sequence,t=n/60,w=Math.sin(n*.3),rootX=2*w;
+  const mats=frame.snapshot.transforms;
+  hair=api.secondary1090Advance(hair,rootX-previousRoot,dt);previousRoot=rootX;
+  const cue=shape[Math.floor(n/4)%shape.length],blink=n%8===4?1:0;
+  const face={...api.neutralFaceState(),...api.visemeState(cue),lx:w,rx:-w,lb:blink,rb:blink,tilt:3*w,yaw:4*w,pitch:2*Math.cos(n*.3)};
+  head=api.secondary1090HeadPoseAdvance(head,face,dt);
+  const secondary=api.secondary1090ComposeHead({chest:angle(mats.Spine),hair:hair.angle,hairOn:true},head);
+  const base={t,pose:{sl:angle(mats.Chest),sr:-8*w,el:5*w,er:-5*w,hl:angle(mats.HipL),hr:angle(mats.HipR),kl:-10*w,kr:10*w},hands:{L:hand(),R:hand()},face,motion:{root:{x:rootX,y:0},secondary,scene:null}};
+  if(!scheduler){
+   scheduler=api.live950Scheduler({keyframes:[base]},{profile:'expressive',context:'speaking',externalSpeech:true});
+   scheduler.enqueue({lane:'gesture',kind:'wave',side:'R',duration:1.6});
+  }
+  const out=scheduler.advance(dt,base),expressive=api.blendCognitiveFace({...out.face},api.cog970Expressions.happy,true);
+  for(const k of ['sl','el','hl','hr','kl','kr'])assert.equal(out.pose[k],base.pose[k],mode+' '+k);
+  for(const k of ['lx','rx','lb','rb','tilt','yaw','pitch','jaw','upperLip','lowerLip','round','spread','tongue','teeth'])assert.equal(expressive[k],face[k],mode+' '+k);
+  assert.equal(out.motion.secondary.hair,secondary.hair);assert.equal(out.motion.secondary.hairYaw,secondary.hairYaw);assert.equal(out.motion.secondary.hairPitch,secondary.hairPitch);
+  assert.equal(out.motion.root.x,rootX);assert.equal(scheduler.status().lanes.speech.active,null);
+  for(const [k,[lo,hi]] of Object.entries(api.faceBounds()))assert.ok(Number.isFinite(expressive[k])&&expressive[k]>=lo&&expressive[k]<=hi);
+  assert.ok(Math.abs(secondary.hair)<=5&&Math.abs(secondary.hairYaw)<=2.5&&Math.abs(secondary.hairPitch)<=2.5);
+  // Use evaluated channels as the garment rotation source, retaining the
+  // authored fixture translation. The right gesture is intentionally not
+  // mapped to an arm garment, which would require reviewed shoulder bindings.
+  for(const [k,deg] of Object.entries({Chest:out.pose.sl,Spine:out.motion.secondary.chest,HipL:out.pose.hl,HipR:out.pose.hr})){
+   const m=mats[k],r=rigid(deg,m.e,m.f);
+   assert.ok(Math.abs(r.a-m.a)<1e-10&&Math.abs(r.b-m.b)<1e-10);mats[k]=r;
+  }
+  changedGesture+=Number(out.pose.sr!==base.pose.sr);peakHair=Math.max(peakHair,Math.abs(secondary.hair));blinks+=blink;spoken+=Number(cue!=='REST');
+  channels.push({sequence:n,time:t,viseme:cue,blink,hair:secondary.hair});
+ }
+ const result=replayMultiGarmentAuthoringPipeline(i);
+ assert.ok(result.passed,mode+': '+JSON.stringify(result.failure));
+ assert.equal(result.frames.length,channels.length);
+ for(let n=0;n<channels.length;n++){assert.equal(result.frames[n].sequence,channels[n].sequence);assert.equal(result.frames[n].time,channels[n].time);}
+ assert.ok(changedGesture>0&&peakHair>0&&blinks>0&&spoken>0);
+ return {result,changedGesture,peakHair,blinks,spoken};
+}
+test('canonical scheduler, secondary hair and expressive speech coexist with garment replay',()=>{
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../macOS/ZoeOS/ZoeOS/ZoeRig/Zoe_Rig_v12.93.html'),'utf8');
+ for(const mode of locomotionModes)characterCoordinationFixture(source,mode);
+});
