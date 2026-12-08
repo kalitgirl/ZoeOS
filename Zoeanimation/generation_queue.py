@@ -44,6 +44,11 @@ class GenerationQueue:
                 identity_json TEXT NOT NULL, budget_json TEXT NOT NULL, volume TEXT NOT NULL,
                 token TEXT NOT NULL)""")
 
+            db.execute("""CREATE TABLE IF NOT EXISTS gpu_batch_execution (
+                job_id TEXT PRIMARY KEY REFERENCES gpu_batch_reservation(job_id) ON DELETE CASCADE,
+                state TEXT NOT NULL CHECK(state IN ('dispatching','terminal','uncertain')),
+                outcome TEXT)""")
+
     def _connect(self):
         if self.database.is_symlink():
             raise ValueError("Linked queue database")
