@@ -80,7 +80,7 @@ def inspect_job(journal_root: Path, job_id: str) -> dict:
     """Read a job only; a released lease does not prove descendants are gone."""
     job = _job_path(journal_root, job_id)
     result = {"job_id": job_id, "status": "needs_review", "output_matches_record": False,
-              "staging_present": False, "staging_path": None,
+              "staging_present": False, "staging_path": None, "output_path": None,
               "automatic_retry": False, "generation_ready": False}
     if job.is_symlink() or not job.is_dir():
         raise FileNotFoundError(job)
@@ -114,6 +114,7 @@ def inspect_job(journal_root: Path, job_id: str) -> dict:
             staging = Path(record["staging"]) if record.get("staging") else None
             if not output.is_absolute():
                 return result
+            result["output_path"] = str(output.parent.resolve() / output.name)
             result["staging_present"] = bool(staging and staging.parent == output.parent
                 and staging.name.startswith(".zoe-animation-") and not staging.is_symlink()
                 and staging.is_dir())
