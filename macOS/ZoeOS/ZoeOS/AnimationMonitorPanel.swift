@@ -66,6 +66,19 @@ struct AnimationMonitorPanel: View {
                     } else {
                         LabeledContent("Elapsed", value: "Unavailable")
                     }
+                    if let sample = snapshot.resources {
+                        Text("Resource samples at last stage")
+                            .font(.caption).foregroundStyle(.secondary)
+                        if let rss = sample.rssBytes {
+                            LabeledContent("Worker RAM", value: ByteCountFormatter.string(fromByteCount: rss, countStyle: .memory))
+                        }
+                        if let allocated = sample.torchAllocatedBytes {
+                            LabeledContent("Tensor memory", value: ByteCountFormatter.string(fromByteCount: allocated, countStyle: .memory))
+                        }
+                        if let cpu = sample.cpuTimeNS {
+                            LabeledContent("Worker CPU time", value: duration(Double(cpu) / 1e9))
+                        }
+                    }
                     Text("Completion estimate unavailable")
                         .font(.caption).foregroundStyle(.secondary)
                 }
