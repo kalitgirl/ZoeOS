@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import signal
 from dataclasses import asdict
 from pathlib import Path
 import subprocess
@@ -20,6 +21,7 @@ from .adapters.wan_animate_2.request import WanAnimate2Request, prepare_request
 from .checkpoint_selection import CheckpointSelection
 from .reviewed_component_loader import ComponentReview
 from .reviewed_job import encode_reviewed_job, decode_reviewed_job
+from .worker_publication import verify_staged_artifact
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -90,15 +92,30 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
             if "process" in locals():
                 # The existing guardian kills its own group on parent-pipe EOF.
                 # Do not publish output if shutdown cannot be confirmed.
-                process.wait(timeout=10)
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    # The unreaped guardian still owns its PID; do not use a stale ID.
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    process.wait(timeout=5)
+                    raise RuntimeError("Guardian required forced shutdown; output withheld")
         report = {"status": status, "generation_ready": False}
         if status == "completed":
             if cancel is not None and cancel.is_set():
                 report["status"] = "cancelled"
                 return report
-            telemetry = json.loads((work / "telemetry.json").read_text())
-            if not staged.is_file() or staged.is_symlink():
-                raise RuntimeError("Worker output missing or invalid")
+            with (work / "telemetry.json").open("rb") as stream:
+                raw = stream.read(2_000_001)
+            if len(raw) > 2_000_000:
+                raise ValueError("Worker telemetry exceeds limit")
+            telemetry = json.loads(raw)
+            verify_staged_artifact(staged, telemetry)
+            if cancel is not None and cancel.is_set():
+                report["status"] = "cancelled"
+                return report
             os.link(staged, output)  # fails rather than overwriting an existing output
             report.update(output=str(output), telemetry=telemetry)
         return report
