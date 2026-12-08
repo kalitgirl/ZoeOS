@@ -53,15 +53,31 @@
    }
    return true;
  }
+ // RC139: distal thigh collar, fitted separately to each painted knee.
+ // The ankle collar already keeps the proximal calf rigid. Preserve that
+ // reference and never rotate the calibrated knee or translate the leg.
+ function kneeDelta(layer,knee,delta){
+   if(!Number.isFinite(delta)||delta<0||delta>26*Math.PI/180)return null;
+   if(layer?.x===254&&layer.y===469&&layer.w===92&&layer.h===237&&knee?.x===300&&knee.y===690)return delta*smooth(delta/(4*Math.PI/180));
+   if(layer?.x===355&&layer.y===469&&layer.w===88&&layer.h===237&&knee?.x===400&&knee.y===690)return 0;
+   return null;
+ }
+ function drawKnee(ctx,im,layer,hip,knee,delta){
+   const effective=kneeDelta(layer,knee,delta);
+   if(effective===null||!im?.complete||im.naturalWidth!==layer.w||im.naturalHeight!==layer.h)return false;
+   if(effective===0){ctx.drawImage(im,layer.x-hip.x,layer.y-hip.y);return true;}
+   return draw(ctx,im,layer,hip,knee,effective,false);
+ }
  function attach(h,source){
    if(typeof source!=='string'||source.length>20000||/<\/script/i.test(source))throw Error('invalid_ankle_source');
    const marker='<script>\nconst layers=',idx=h.lastIndexOf(marker);if(idx<0)throw Error('rc137_main_missing');
    let body=h.slice(idx);
    function one(a,b){if(body.split(a).length!==2)throw Error('rc137_anchor '+a);body=body.replace(a,b);}
-   one('let currentWalkFootState=null,reviewGround=null;','let currentWalkFootState=null,reviewGround=null,reviewAnkleCollar=false,reviewAnkleAdaptive=false;');
+   one('let currentWalkFootState=null,reviewGround=null;','let currentWalkFootState=null,reviewGround=null,reviewAnkleCollar=false,reviewAnkleAdaptive=false,reviewKneeCollar=false;');
    one('   if(!drawTexturedLimb(idx,layer.x-original.x,layer.y-original.y))','   const side=idx===12?"L":idx===11?"R":null;\n   if(side&&reviewAnkleCollar&&reviewGround?.angles&&globalThis.ZoeAnkleCollarReview.draw(ctx,imgs[idx],layer,original,anchors["ankle"+side],reviewGround.angles[side]-angle,reviewAnkleAdaptive)){ctx.restore();return;}\n   if(!drawTexturedLimb(idx,layer.x-original.x,layer.y-original.y))');
-   one('    reviewGround=null;','    reviewAnkleCollar=msg.ankleCollar===true;\n    reviewAnkleAdaptive=msg.ankleAdaptive===true;\n    reviewGround=null;');
+   one('if(!drawTexturedLimb(idx,l.x-px,l.y-py))ctx.drawImage(imgs[idx],l.x-px,l.y-py);','const side=idx===10?"L":idx===9?"R":null;if(!(side&&reviewKneeCollar&&reviewAnkleCollar&&reviewGround?.angles&&globalThis.ZoeAnkleCollarReview.drawKnee(ctx,imgs[idx],l,anchors["hip"+side],anchors["knee"+side],rad(side=== "L"?"kl":"kr")))&&!drawTexturedLimb(idx,l.x-px,l.y-py))ctx.drawImage(imgs[idx],l.x-px,l.y-py);');
+   one('    reviewGround=null;','    reviewAnkleCollar=msg.ankleCollar===true;\n    reviewAnkleAdaptive=msg.ankleAdaptive===true;\n    reviewKneeCollar=msg.kneeCollar===true;\n    reviewGround=null;');
    return h.slice(0,idx)+'<script>'+source+'</'+'script>\n'+body;
  }
- return Object.freeze({deform,mesh,draw,attach,cross,adaptiveDelta});
+ return Object.freeze({deform,mesh,draw,attach,cross,adaptiveDelta,kneeDelta,drawKnee});
 });
