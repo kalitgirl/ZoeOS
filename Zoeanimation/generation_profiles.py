@@ -16,6 +16,7 @@ from .reviewed_job import encode_reviewed_job
 from .runtime_selection import RuntimeSelection
 from .reviewed_submission import ReviewedSubmission, inspect_submission
 from .profile_catalogue import store_summary
+from .profile_resolver import store_recipe
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,7 @@ def approve_profile(owner, profile, *, expected_sha256, approved=False):
         elif existing['digest'] != expected_sha256:
             raise ValueError('Existing profile ID has a different approval')
         store_summary(db, profile, expected_sha256)
+        store_recipe(db, profile, expected_sha256)
     return {'profile_id': profile.profile_id, 'approval_sha256': expected_sha256, 'generation_ready': False}
 
 
