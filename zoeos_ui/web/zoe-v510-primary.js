@@ -357,6 +357,63 @@ function secondary1090Advance(s,dx,dt){
       '    registeredHairAngle=validHair(msg.hair)?msg.hair:0;\n    for (const k of jointKeys) vals[k]=msg.pose[k];');
     return h;
   }
+  // RC116: explicit in-plane roll candidate, not perspective yaw/pitch.
+  // The neck is part of the original torso texture and is never scaled.
+function secondary1090HeadState(){return {tilt:null,rate:0,angle:0,velocity:0};}
+function secondary1090HeadAdvance(s,tilt,dt){
+ if(!Number.isFinite(tilt)||!Number.isFinite(dt)||dt<0)return secondary1090HeadState();
+ if(s.tilt===null||dt>.25)return {...secondary1090HeadState(),tilt};
+ if(dt===0)return {...s};
+ const raw=secondary1090Clamp((tilt-s.tilt)/dt,-100,100),rate=s.rate+(raw-s.rate)*(-Math.expm1(-dt/.075));
+ const target=secondary1090Clamp(-.035*rate,-2.5,2.5);let angle=s.angle,velocity=s.velocity;
+ const n=Math.ceil(dt*120),h=dt/n;
+ for(let i=0;i<n;i++){velocity+=(100*(target-angle)-16*velocity)*h;angle+=velocity*h;if(Math.abs(angle)>2.5){angle=secondary1090Clamp(angle,-2.5,2.5);velocity=0;}}
+ return {tilt,rate,angle,velocity};
+}
+
+  function validHeadRoll(value){return typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=2;}
+  function createHeadRoll(now){
+    let target=0,until=-Infinity,last=null,roll=0,lag=secondary1090HeadState();
+    function clear(){target=0;until=-Infinity;last=null;roll=0;lag=secondary1090HeadState();}
+    function report(value,ttl=1000){
+      const t=now();
+      if(!validHeadRoll(value)||!Number.isFinite(ttl)||ttl<=0||ttl>2000||!Number.isFinite(t))return false;
+      target=value;until=t+ttl;return true;
+    }
+    function step(enabled){
+      const t=now();
+      if(!enabled||!Number.isFinite(t)){clear();return {roll:0,hairLag:0};}
+      if(last!==null&&(t<last||t-last>250)){clear();last=t;return {roll:0,hairLag:0};}
+      const dt=last===null?0:(t-last)/1000;last=t;
+      if(t>=until)target=0;
+      roll+=(target-roll)*(-Math.expm1(-dt/.12));
+      if(Math.abs(roll)<.001&&target===0)roll=0;
+      lag=secondary1090HeadAdvance(lag,roll,dt);
+      return {roll,hairLag:lag.angle};
+    }
+    return Object.freeze({report,step,clear});
+  }
+  function withHeadRoll(ctx,roll,draw){
+    if(!validHeadRoll(roll)||roll===0)return draw();
+    ctx.save();
+    try{
+      // Pivot uses the existing skeleton's neck anchor (350,230).
+      ctx.translate(350,230);ctx.rotate(roll*Math.PI/180);ctx.translate(-350,-230);
+      return draw();
+    }finally{ctx.restore();}
+  }
+  function attachHeadRoll(h){
+    function replaceOnce(before,after){
+      if(h.split(before).length!==2)throw Error('head_roll_binding_anchor_mismatch');
+      h=h.replace(before,after);
+    }
+    replaceOnce('let registeredHairAngle=0;',validHeadRoll.toString()+'\n'+withHeadRoll.toString()+'\nlet registeredHeadRoll=0;\nlet registeredHairAngle=0;');
+    replaceOnce(' drawRearHair(16); drawRearHair(15);',' withHeadRoll(ctx,registeredHeadRoll,()=>{drawRearHair(16);drawRearHair(15);});');
+    replaceOnce(' const registeredHeadDrawn=drawRegisteredHead();if(!registeredHeadDrawn)piece(1,0,0,0,0,0); piece(0,0,0,0,0,0);\n if(!registeredHeadDrawn){drawExpressionOverlay(); drawEyelidGuides();}',
+      ' withHeadRoll(ctx,registeredHeadRoll,()=>{const registeredHeadDrawn=drawRegisteredHead();if(!registeredHeadDrawn)piece(1,0,0,0,0,0); piece(0,0,0,0,0,0); if(!registeredHeadDrawn){drawExpressionOverlay();drawEyelidGuides();}});');
+    replaceOnce('    for (const k of jointKeys) vals[k]=msg.pose[k];','    registeredHeadRoll=validHeadRoll(msg.headRoll)?msg.headRoll:0;\n    for (const k of jointKeys) vals[k]=msg.pose[k];');
+    return h;
+  }
   function attachRegisteredFace(html,source){
     if(typeof source!=='string'||source.length>600000||/<\/script/i.test(source))throw Error('face_source_invalid');
     function replaceOnce(before,after){
@@ -411,6 +468,7 @@ function drawRegisteredHead(){
     const speechFace=createSpeechFace(now);
     const autoBlink=createAutoBlink(now);
     const rearHair=createRearHairMotion(now);
+    const headRoll=createHeadRoll(now);
     const attention=createVisualAttention(now);
     const activitySources=new Set();
     const attentionSources=['speech','speech-replacement','chat-request','input','drag','microphone'];
@@ -425,7 +483,7 @@ function drawRegisteredHead(){
       enable(enabled){
         const wasEnabled=faceLease.enabled();
         const accepted=faceLease.enable(enabled);
-        if(accepted&&wasEnabled!==enabled){speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();}
+        if(accepted&&wasEnabled!==enabled){speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();headRoll.clear();}
         syncToggle();return accepted;
       },
       publish(behaviour){
@@ -439,6 +497,7 @@ function drawRegisteredHead(){
       },
       reportAttention(kind,point,ttl){return alive&&!doc.hidden&&faceLease.enabled()&&attention.report(kind,point,ttl);},
       releaseAttention(kind){attention.release(kind);},
+      reportHeadRoll(degrees,ttl){return alive&&ready&&faceAvailable&&faceLease.enabled()&&!doc.hidden&&!reducedMotion()&&headRoll.report(degrees,ttl);},
       setAutoBlink(enabled){
         if(!alive||typeof enabled!=='boolean')return false;
         if(autoBlinkEnabled!==enabled){autoBlinkEnabled=enabled;autoBlink.clear();}
@@ -459,7 +518,7 @@ function drawRegisteredHead(){
     const stop = reason => {
       if (!alive) return;
       alive=false;
-      faceLease.dispose();speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();activitySources.clear();faceAvailable=false;
+      faceLease.dispose();speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();headRoll.clear();activitySources.clear();faceAvailable=false;
       ready=false;
       syncToggle();toggle?.removeEventListener('change',onToggle);
       win.ZoeV510PrimaryReady=false;
@@ -477,7 +536,7 @@ function drawRegisteredHead(){
       win.ZoeV510PrimaryStatus={ready:false,recovery:true,reason:String(reason)};
     };
     const onPageHide=()=>stop('pagehide');
-    const onVisibility=()=>{if(doc.hidden){faceLease.clear();speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();}};
+    const onVisibility=()=>{if(doc.hidden){faceLease.clear();speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();headRoll.clear();}};
     const onMessage = evt => {
       if (!alive || !frame || evt.source!==frame.contentWindow) return;
       const msg=evt.data;
@@ -551,9 +610,14 @@ function drawRegisteredHead(){
         }
         face=autoBlink.compose(base,autoBlinkEnabled&&!reduced);
       }
+      const secondaryAllowed=faceAvailable&&faceLease.enabled()&&!reducedMotion()&&!snap.paused&&!snap.suspended;
+      const head=headRoll.step(secondaryAllowed);
+      // The native lag is an angular deflection; the existing rear-hair shear
+      // uses the opposite sign. Keep both contributions within its safe bound.
+      const hair=secondary1090Clamp(rearHair.step(snap,secondaryAllowed)-head.hairLag,-3,3);
       frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
         token,pose,contacts,targets,footRoll,
-        face,hair:rearHair.step(snap,faceAvailable&&faceLease.enabled()&&!reducedMotion())},'*');
+        face,hair,headRoll:head.roll},'*');
       posted++;
     };
     const tick=()=>{
@@ -582,7 +646,7 @@ function drawRegisteredHead(){
         try{
           const faceSource=await verifyFaceSource(win);
           if(!alive)return;
-          verifiedFaceHTML=attachRearHair(attachRegisteredFace(ikAlignedHTML,faceSource));
+          verifiedFaceHTML=attachHeadRoll(attachRearHair(attachRegisteredFace(ikAlignedHTML,faceSource)));
           faceAvailable=true;
         }catch(_){faceAvailable=false;}
         if(!alive)return;
@@ -608,5 +672,5 @@ function drawRegisteredHead(){
     win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
     return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
   }
-  return Object.freeze({start,createRearHairMotion,drawRearHairLayer,validHair,attachRearHair,createVisualAttention,createAutoBlink,blinkAt,createSpeechFace,createFaceLease,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
+  return Object.freeze({start,createHeadRoll,withHeadRoll,validHeadRoll,attachHeadRoll,createRearHairMotion,drawRearHairLayer,validHair,attachRearHair,createVisualAttention,createAutoBlink,blinkAt,createSpeechFace,createFaceLease,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
 });
