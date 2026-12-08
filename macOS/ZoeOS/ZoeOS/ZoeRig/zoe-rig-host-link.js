@@ -169,13 +169,18 @@
     const estimated=timing.audioTime+age*d.rate/1000;
     if(estimated>=d.through)return {status:'expired-window',shape:null,ageMs:age};
     const cue=d.cues.find(c=>c.start<=estimated&&estimated<c.end);
-    return {status:'estimated',shape:cue?.viseme??'REST',ageMs:age,estimatedAudioTime:estimated};
+    const remaining=cue?(cue.end-estimated)*1000/d.rate:0;
+    const next=cue?d.cues.find(c=>Math.abs(c.start-cue.end)<1e-8&&c!==cue):null;
+    const articulation=cue&&remaining>0?{remainingMs:Math.min(200,remaining),...(next&&cue.end<d.through&&remaining<=200?{nextViseme:next.viseme}:{})}:null;
+    return {status:'estimated',shape:cue?.viseme??'REST',ageMs:age,estimatedAudioTime:estimated,articulation};
   }
   function create(engine, cognitive, controls = null, geometry = null, now = () => performance.now(), wallNow = () => Date.now(), timers = null) {
     let owned = null, previous = null, blocked = false, voiceOwned = false;
     let travel = null, seen = null;
     let lastVoiceShape = null, lastVoiceAt = -Infinity, voiceTiming = null, voiceDelivery = null;
-    let cueTimer=null,cueTicket=0;
+    let cueTimer=null,cueTicket=0,lastArticulation=null;
+    function voiceFields(shape,result){return {viseme:shape,...(engine.status().voiceArticulation===1&&result?.shape===shape&&result.articulation?result.articulation:{})};}
+    function articulationKey(fields){return fields.nextViseme??null;}
     function cancelCue(){
       cueTicket++;
       if(cueTimer!==null){timers?.clear(cueTimer);cueTimer=null;}
@@ -202,8 +207,9 @@
             dispatch('voiceStop',{});voiceOwned=false;cancelCue();return;
           }
           const at=now();
-          if(next.shape!==lastVoiceShape||at-lastVoiceAt>=100){
-            dispatch('voiceFrame',{viseme:next.shape});lastVoiceShape=next.shape;lastVoiceAt=at;
+          const fields=voiceFields(next.shape,next),key=articulationKey(fields);
+          if(next.shape!==lastVoiceShape||key!==lastArticulation||at-lastVoiceAt>=100){
+            dispatch('voiceFrame',fields);lastVoiceShape=next.shape;lastVoiceAt=at;lastArticulation=key;
           }
           scheduleCue(timing,dispatch);
         }catch(e){voiceOwned=false;cancelCue();voiceDelivery={status:'dispatch-failed'};}
@@ -280,15 +286,16 @@
         if (voiceOwned && !engine.status().voice) voiceOwned = false;
         if (!voiceOwned && !engine.status().voice) {
           dispatch('voiceStart',{}); voiceOwned = true;
-          lastVoiceShape = null; lastVoiceAt = -Infinity;
+          lastVoiceShape = null; lastVoiceAt = -Infinity;lastArticulation=null;
         }
         // Send changes immediately; identical shapes only need a heartbeat.
         // The existing renderer settles in 55 ms and rests after 250 ms.
         // This is a delivery throttle, not a replacement audio clock.
         const at = now();
-        if (voiceOwned && (shape !== lastVoiceShape || at - lastVoiceAt >= 100)) {
-          dispatch('voiceFrame',{viseme:shape});
-          lastVoiceShape = shape; lastVoiceAt = at;
+        const fields=voiceFields(shape,voiceDelivery),key=articulationKey(fields);
+        if (voiceOwned && (shape !== lastVoiceShape || key!==lastArticulation || at - lastVoiceAt >= 100)) {
+          dispatch('voiceFrame',fields);
+          lastVoiceShape = shape; lastVoiceAt = at;lastArticulation=key;
         }
       } else if (voiceOwned) {
         if (engine.status().voice) dispatch('voiceStop',{});
