@@ -1,6 +1,11 @@
 const path = require('node:path');
 const {defineConfig} = require('playwright/test');
 
+// Optional installed Chromium/Chrome binary; never apply to WebKit.
+const chromiumLaunch = process.env.ZOEOS_BROWSER_EXECUTABLE
+  ? {launchOptions: {executablePath: process.env.ZOEOS_BROWSER_EXECUTABLE}}
+  : {};
+
 module.exports = defineConfig({
   testDir: __dirname,
   testMatch: 'painted-room.spec.cjs',
@@ -25,8 +30,8 @@ module.exports = defineConfig({
     video: 'on',
   },
   projects: [
-    {name: 'desktop-chromium', use: {browserName: 'chromium', viewport: {width: 1440, height: 1000}}},
-    {name: 'phone-chromium', use: {browserName: 'chromium', viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}},
+    {name: 'desktop-chromium', use: {browserName: 'chromium', ...chromiumLaunch, viewport: {width: 1440, height: 1000}}},
+    {name: 'phone-chromium', use: {browserName: 'chromium', ...chromiumLaunch, viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}},
     {name: 'phone-webkit', use: {browserName: 'webkit', viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}},
   ],
   webServer: {
