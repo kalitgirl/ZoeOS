@@ -1,0 +1,55 @@
+{
+  "baseline": "062f7a03e4049335eee7c38eca667911ee063e49",
+  "assertions": 15319,
+  "carryFrames": 726,
+  "releaseFrames": 726,
+  "maxLocalError": 3.554447978966673e-16,
+  "maxGapError": 4.440892098500626e-16,
+  "maxReleaseDrift": 0,
+  "results": [
+    {
+      "side": "L",
+      "name": "small",
+      "carryFrames": 121,
+      "releaseFrames": 121,
+      "releaseMinimumGap": 0.0016730322056656259
+    },
+    {
+      "side": "L",
+      "name": "medium",
+      "carryFrames": 121,
+      "releaseFrames": 121,
+      "releaseMinimumGap": 0.00005822828999933849
+    },
+    {
+      "side": "L",
+      "name": "large",
+      "carryFrames": 121,
+      "releaseFrames": 121,
+      "releaseMinimumGap": 0.0005200251363292027
+    },
+    {
+      "side": "R",
+      "name": "small",
+      "carryFrames": 121,
+      "releaseFrames": 121,
+      "releaseMinimumGap": 0.0016730322056656259
+    },
+    {
+      "side": "R",
+      "name": "medium",
+      "carryFrames": 121,
+      "releaseFrames": 121,
+      "releaseMinimumGap": 0.00005822828999933849
+    },
+    {
+      "side": "R",
+      "name": "large",
+      "carryFrames": 121,
+      "releaseFrames": 121,
+      "releaseMinimumGap": 0.0005200251363292027
+    }
+  ],
+  "activationAllowed": false,
+  "method": "offline rigid-transform and capsule proxy checks; no world obstacle, palm or physical force validation"
+}
