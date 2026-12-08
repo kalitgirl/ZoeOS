@@ -586,6 +586,7 @@ private struct AnimationHistoryPanel: View {
                     Text(video.jobID).font(.headline)
                     if let player { VideoPlayer(player: player).frame(minHeight: 160) }
                     Text("Verified private playback copy; continuous integrity is not guaranteed.").font(.caption)
+                    Button("Save verified video as…") { Task { await saveVideo(video) } }.disabled(busy)
                     Button("Stop playback and release copy") { Task { await stopPlayback() } }.disabled(busy)
                     Text(video.artifactSHA256).font(.caption.monospaced()).textSelection(.enabled)
                 }
@@ -618,6 +619,25 @@ private struct AnimationHistoryPanel: View {
             guard !Task.isCancelled else { return }
             page = result
         } catch { page = nil; message = "Generation history unavailable." }
+    }
+
+    @MainActor private func saveVideo(_ selected: AnimationVerifiedVideo) async {
+        guard !busy, video?.leaseID == selected.leaseID else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = selected.jobID + "." + selected.format
+        panel.allowedFileTypes = [selected.format]
+        panel.canCreateDirectories = true
+        panel.message = "Choose a new file. Existing files will not be replaced."
+        guard panel.runModal() == .OK, let destination = panel.url else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            let repository = try RuntimeLocator.locateRepository()
+            let receipt = try await AnimationMonitorClient.exportVideo(repository: repository, video: selected, destination: destination, approved: true)
+            message = "Verified export: " + URL(fileURLWithPath: receipt.path).lastPathComponent
+        } catch {
+            message = "Export rejected or outcome unavailable. Inspect the selected destination before retrying."
+        }
     }
 
     @MainActor private func stopPlayback() async {
