@@ -1409,13 +1409,13 @@ function extractCanonicalCharacterChannels(source){
 }
 // This is an explicit synthetic bridge from scheduler channels to test
 // garment bones, not the native renderer's actual skeletal binding.
-function characterCoordinationFixture(source,mode){
+function characterCoordinationFixture(source,mode,exerciseHandover=false){
  const api=extractCanonicalCharacterChannels(source),i=locomotionFixture(mode),dt=1/60;
  const hand=()=>({wrist:0,bases:[0,0,0,0,0],fingers:[[0],[0],[0],[0],[0]]});
  const angle=m=>Math.atan2(m.b,m.a)*180/Math.PI;
  const shape=['A','MBP','U','E','O','REST'];
  let hair=api.secondary1090State(),head=api.secondary1090HeadState(),previousRoot=0,scheduler=null,changedGesture=0,peakHair=0,blinks=0,spoken=0;
- const channels=[];
+ const channels=[];let lockedFrames=0,localSpeechFrames=0,takeoverFrames=0,localMouthChanges=0;
  for(const frame of i.frames){
   const n=frame.snapshot.sequence,t=n/60,w=Math.sin(n*.3),rootX=2*w;
   const mats=frame.snapshot.transforms;
@@ -1429,11 +1429,29 @@ function characterCoordinationFixture(source,mode){
    scheduler=api.live950Scheduler({keyframes:[base]},{profile:'expressive',context:'speaking',externalSpeech:true});
    scheduler.enqueue({lane:'gesture',kind:'wave',side:'R',duration:1.6});
   }
+  if(exerciseHandover){
+   if(n===4)scheduler.configure({lockR:true});
+   if(n===8){scheduler.configure({lockR:false,externalSpeech:false});scheduler.enqueue({lane:'speech',kind:'A',duration:1});scheduler.enqueue({lane:'speech',kind:'E',duration:1});}
+   if(n===12)scheduler.configure({externalSpeech:true});
+   if(n===16)scheduler.configure({externalSpeech:false});
+   if(n===20)scheduler.configure({externalSpeech:true});
+  }
   const out=scheduler.advance(dt,base),expressive=api.blendCognitiveFace({...out.face},api.cog970Expressions.happy,true);
+  const state=scheduler.status(),local=exerciseHandover&&n>=8&&n<12;
+  if(exerciseHandover&&n>=4&&n<8){
+   assert.equal(state.owner.R,'contact');assert.equal(out.pose.sr,base.pose.sr);assert.equal(out.pose.er,base.pose.er);lockedFrames++;
+  }
+  if(local){assert.equal(state.externalSpeech,false);assert.ok(state.lanes.speech.active!==null);localSpeechFrames++;
+   localMouthChanges+=Number(['jaw','upperLip','lowerLip','round','spread','tongue','teeth'].some(k=>out.face[k]!==face[k]));
+  }else{
+   assert.equal(state.lanes.speech.active,null);assert.equal(state.lanes.speech.queued.length,0);
+   if(exerciseHandover&&n>=12)takeoverFrames++;
+  }
   for(const k of ['sl','el','hl','hr','kl','kr'])assert.equal(out.pose[k],base.pose[k],mode+' '+k);
-  for(const k of ['lx','rx','lb','rb','tilt','yaw','pitch','jaw','upperLip','lowerLip','round','spread','tongue','teeth'])assert.equal(expressive[k],face[k],mode+' '+k);
+  for(const k of ['lx','rx','lb','rb','tilt','yaw','pitch'])assert.equal(expressive[k],face[k],mode+' '+k);
+  for(const k of ['jaw','upperLip','lowerLip','round','spread','tongue','teeth'])assert.equal(expressive[k],local?out.face[k]:face[k],mode+' '+k);
   assert.equal(out.motion.secondary.hair,secondary.hair);assert.equal(out.motion.secondary.hairYaw,secondary.hairYaw);assert.equal(out.motion.secondary.hairPitch,secondary.hairPitch);
-  assert.equal(out.motion.root.x,rootX);assert.equal(scheduler.status().lanes.speech.active,null);
+  assert.equal(out.motion.root.x,rootX);
   for(const [k,[lo,hi]] of Object.entries(api.faceBounds()))assert.ok(Number.isFinite(expressive[k])&&expressive[k]>=lo&&expressive[k]<=hi);
   assert.ok(Math.abs(secondary.hair)<=5&&Math.abs(secondary.hairYaw)<=2.5&&Math.abs(secondary.hairPitch)<=2.5);
   // Use evaluated channels as the garment rotation source, retaining the
@@ -1451,9 +1469,15 @@ function characterCoordinationFixture(source,mode){
  assert.equal(result.frames.length,channels.length);
  for(let n=0;n<channels.length;n++){assert.equal(result.frames[n].sequence,channels[n].sequence);assert.equal(result.frames[n].time,channels[n].time);}
  assert.ok(changedGesture>0&&peakHair>0&&blinks>0&&spoken>0);
- return {result,changedGesture,peakHair,blinks,spoken};
+ if(exerciseHandover){assert.equal(lockedFrames,4);assert.equal(localSpeechFrames,4);assert.equal(takeoverFrames,12);assert.ok(localMouthChanges>0);}
+ return {result,changedGesture,peakHair,blinks,spoken,lockedFrames,localSpeechFrames,takeoverFrames,localMouthChanges};
 }
 test('canonical scheduler, secondary hair and expressive speech coexist with garment replay',()=>{
  const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../macOS/ZoeOS/ZoeOS/ZoeRig/Zoe_Rig_v12.93.html'),'utf8');
  for(const mode of locomotionModes)characterCoordinationFixture(source,mode);
+});
+
+test('speech ownership takeover and gesture contact locks preserve full-character locomotion channels',()=>{
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../macOS/ZoeOS/ZoeOS/ZoeRig/Zoe_Rig_v12.93.html'),'utf8');
+ for(const mode of locomotionModes)characterCoordinationFixture(source,mode,true);
 });
