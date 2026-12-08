@@ -6,6 +6,7 @@ from .job_control import JobControlSession
 from .job_journal import _job_path
 from .media_handover import MediaHandover
 from .native_handover import NativeHandover
+from .launch_review import LaunchReview
 
 
 class OwnedQueue:
@@ -14,7 +15,8 @@ class OwnedQueue:
         self.queue = GenerationQueue(root)
         self.media = MediaHandover(self)
         self.native_handover = NativeHandover(self)
-        self.session = JobControlSession(self.queue, media_handover=self.media, native_handover=self.native_handover)
+        self.launch = LaunchReview(self)
+        self.session = JobControlSession(self.queue, media_handover=self.media, native_handover=self.native_handover, launch_review=self.launch)
 
     def attach(self, server):
         if server.server_address[0] != '127.0.0.1' or getattr(server, 'animation_job_control', None) is not None:
