@@ -37,6 +37,9 @@ struct AnimationJobSnapshot: Decodable, Equatable, Sendable {
     let claimState: String?
     let batchState: String?
     let resources: AnimationResourceSample?
+    let priority: Int?
+    let attemptID: String?
+    let cancellationRequested: Bool?
 
     enum CodingKeys: String, CodingKey {
         case jobID = "job_id", status, stage
@@ -47,7 +50,9 @@ struct AnimationJobSnapshot: Decodable, Equatable, Sendable {
         case gpuIndex = "gpu_index"
         case claimState = "claim_state"
         case batchState = "batch_state"
-        case resources
+        case resources, priority
+        case attemptID = "attempt_id"
+        case cancellationRequested = "cancellation_requested"
     }
 }
 
@@ -86,15 +91,19 @@ struct AnimationQueueEnvelope: Decodable, Sendable {
         case generationReady = "generation_ready"
     }
 
-    static func decode(_ data: Data) throws -> Self {
+    static func decode(_ data: Data, expectedScope: String = "read_only_queue_monitor") throws -> Self {
         guard data.count <= 65536 else { throw AnimationMonitorError.invalidResponse }
         let envelope = try JSONDecoder().decode(Self.self, from: data)
-        guard envelope.schemaVersion == 1, envelope.scope == "read_only_queue_monitor",
+        guard envelope.schemaVersion == 1, envelope.scope == expectedScope,
               !envelope.generationReady, envelope.jobs.count <= 100,
               Set(envelope.jobs.map(\.jobID)).count == envelope.jobs.count,
               envelope.jobs.allSatisfy({ job in
                   AnimationMonitorClient.validJobID(job.jobID) && !job.generationReady &&
                   job.resources?.valid != false &&
+                  (job.priority.map { (-100...100).contains($0) } ?? (expectedScope != "owned_queue_monitor")) &&
+                  (job.attemptID.map { $0.range(of: "^[a-f0-9]{32}$", options: .regularExpression) != nil } ?? true) &&
+                  (expectedScope != "owned_queue_monitor" || job.cancellationRequested != nil) &&
+                  (job.cancellationRequested != true || job.attemptID != nil) &&
                   [job.elapsedSecondsAtStage, job.totalElapsedSeconds].compactMap({ $0 }).allSatisfy({ $0.isFinite && $0 >= 0 }) &&
                   ["cpu", "cuda", "rocm", "mps"].contains(job.backend ?? "") &&
                   ["fp32", "fp16", "bf16"].contains(job.precision ?? "") &&
