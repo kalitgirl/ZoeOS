@@ -22,6 +22,7 @@ from .checkpoint_selection import CheckpointSelection
 from .reviewed_component_loader import ComponentReview
 from .reviewed_job import encode_reviewed_job, decode_reviewed_job
 from .worker_publication import verify_staged_artifact
+from .runtime_selection import RuntimeSelection, select_runtime
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -31,6 +32,7 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
                  checkpoint: CheckpointSelection | None = None,
                  external_components: dict[str, CheckpointSelection] | None = None,
                  component_review: ComponentReview | None = None,
+                 runtime_selection: RuntimeSelection | None = None,
                  _journal_event=None) -> dict:
     if confirm_model_load is not True:
         raise ValueError("Explicit model loading consent required")
@@ -40,6 +42,9 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
         raise ValueError("Invalid timeout")
     if device not in ("cpu", "cuda", "mps"):
         raise ValueError("Invalid device")
+    if runtime_selection is not None and (not isinstance(runtime_selection, RuntimeSelection)
+            or runtime_selection.torch_device != device):
+        raise ValueError("Runtime selection does not match device")
     if not isinstance(output, Path) or not output.is_absolute() or output.suffix.lower() not in (".mp4", ".webm"):
         raise ValueError("Expected absolute MP4/WebM output")
     plan = prepare_request(request)
@@ -56,7 +61,7 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
         payload = asdict(request)
         payload.update(reference_image=plan.reference_image,
                        driving_video=plan.driving_video)
-        (work / "request.json").write_text(json.dumps({"request": payload, "device": device, "checkpoint": asdict(checkpoint) if checkpoint is not None else None, "reviewed_job": reviewed}))
+        (work / "request.json").write_text(json.dumps({"request": payload, "device": device, "checkpoint": asdict(checkpoint) if checkpoint is not None else None, "reviewed_job": reviewed, "runtime_selection": asdict(runtime_selection) if runtime_selection is not None else None}))
         if _journal_event is not None:
             _journal_event("staging", work, None)
         staged = work / ("output" + output.suffix.lower())
@@ -140,15 +145,21 @@ def _child(work: Path, staged: Path) -> None:
     selected = payload.get("checkpoint")
     checkpoint = CheckpointSelection(**selected) if selected is not None else None
     external, review = decode_reviewed_job(checkpoint, payload.get("reviewed_job"))
+    selected_runtime = payload.get("runtime_selection")
+    runtime = RuntimeSelection(**selected_runtime) if selected_runtime is not None else None
+    if runtime is not None and runtime.torch_device != backend:
+        raise ValueError("Runtime selection does not match device")
     torch = None
-    if backend == "cuda":
+    if backend == "cuda" or runtime is not None:
         import torch
+    if runtime is not None:
+        select_runtime(torch, runtime, bind_device=True)
     before = workload_fingerprint(plan)
     memory = WorkerMemory(backend, torch)
     reports = []
     execute_plan(plan, staged, device=backend, confirm_model_load=True,
                  telemetry_sink=reports.append, synchronize_accelerator=True, checkpoint=checkpoint,
-                 external_components=external, component_review=review)
+                 external_components=external, component_review=review, runtime_selection=runtime)
     if len(reports) != 1:
         raise RuntimeError("Expected one validated execution report")
     reports[0]["isolated_worker_memory"] = memory.finish()
