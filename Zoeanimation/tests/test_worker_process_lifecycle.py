@@ -54,6 +54,11 @@ if mode == 'wait':
                 sys.executable, "-c", code, work, staged, str(self.heartbeat), mode
             ], **options)
             self.processes.append(proc)
+            if mode == "wait" and kwargs.get("cancel") is None:
+                # Start the timeout measurement only after the fixture is active.
+                deadline = monotonic() + 10
+                while not self.heartbeat.exists() and proc.poll() is None and monotonic() < deadline:
+                    sleep(.02)
             return proc
         with patch.object(worker.subprocess, "Popen", side_effect=spawn):
             result = worker.run_isolated(self.request, self.output, confirm_model_load=True, **kwargs)
