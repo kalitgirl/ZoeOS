@@ -61,6 +61,9 @@ class JobControlSession:
         if action == 'generation_history' and set(command) == {'action', 'before_seq'}:
             from .output_history import history
             return history(self._queue, before_seq=command['before_seq'])
+        if action == 'playback_cache' and set(command) == {'action'}:
+            from .output_management import inspect_cache
+            return inspect_cache(self._queue)
         if action == 'prepare_playback' and set(command) == {'action', 'job_id'}:
             from .playback_snapshot import prepare_playback
             return prepare_playback(self._queue, command['job_id'])
