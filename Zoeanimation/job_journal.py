@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import stat
 from itertools import islice
+from time import monotonic_ns
 
 from .isolated_worker import run_isolated
 from .worker_publication import verify_staged_artifact
@@ -51,6 +52,7 @@ def run_recoverable(request, output: Path, *, journal_root: Path, job_id: str, *
     _sync_dir(journal_root)
     with (job / "lease").open("xb") as lease:
         fcntl.flock(lease, fcntl.LOCK_EX)
+        started = monotonic_ns()
         record = {"schema_version": 1, "job_id": job_id, "status": "started",
                   "output": str(output), "staging": None, "artifact": None}
         _write(job, record)
@@ -68,9 +70,11 @@ def run_recoverable(request, output: Path, *, journal_root: Path, job_id: str, *
         try:
             report = run_isolated(request, output, _journal_event=event, **kwargs)
         except Exception:
+            record["elapsed_ns"] = monotonic_ns() - started
             record["status"] = "failed"
             _write(job, record)
             raise
+        record["elapsed_ns"] = monotonic_ns() - started
         record["status"] = report["status"]
         _write(job, record)
         return dict(report, job_id=job_id)
