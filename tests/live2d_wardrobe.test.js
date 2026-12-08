@@ -1132,3 +1132,39 @@ test('zero vertex offsets preserve constant-depth overlap classification',()=>{
  i.frames[0].vertexDepthOffsets={Left:Array(6).fill(0),Right:Array(6).fill(0)};
  const b=replayMultiGarmentAuthoringPipeline(i);assert.equal(b.passed,true);assert.equal(b.frames[0].interactions[0].separation,a.frames[0].interactions[0].separation);
 });
+
+const depthCorrectionFixture=(count=60,max=2,rate=.25)=>{
+ const i=layeredInteractionFixture(count);i.depthCorrection={maxCorrection:max,maxFrameChange:rate,iterations:32};
+ for(let n=0;n<count;n++)i.frames[n].vertexDepthOffsets={Left:Array(6).fill(0),Right:Array(6).fill(-1.5+.05*Math.sin(n/8))};return i;
+};
+test('bounded depth correction resolves changing compression without moving pinned attachments',()=>{
+ const i=depthCorrectionFixture(),before=JSON.stringify(i.frames.map(f=>f.vertexDepthOffsets)),q=replayMultiGarmentAuthoringPipeline(i);
+ assert.equal(q.passed,true);assert.equal(q.frames.length,60);assert.equal(q.productionReady,false);
+ assert.ok(q.frames.every(f=>f.depthCorrection.maxPinnedCorrection===0&&f.depthCorrection.maxCorrection<=2&&f.depthCorrection.maxFrameChange<=.25&&f.interactions[0].separation>=-.25000001));
+ assert.equal(q.frames.reduce((n,f)=>n+f.depthCorrection.constraints,0),1200);assert.equal(q.frames.reduce((n,f)=>n+f.targets[0].coveredPixels,0),2880);
+ assert.equal(JSON.stringify(i.frames.map(f=>f.vertexDepthOffsets)),before);
+});
+test('depth correction fails closed when displacement budget or pinned contact makes resolution impossible',()=>{
+ const a=replayMultiGarmentAuthoringPipeline(depthCorrectionFixture(1,.05));assert.equal(a.passed,false);assert.equal(a.failure.error,'garment_depth_correction_unsatisfied');
+ const i=depthCorrectionFixture(1);i.sections[0].anchors=[0,1,2,4,5].map(vertex=>({vertex,bone:'Chest',pinned:true}));i.sections[1].anchors=[0,1,2,3,5].map(vertex=>({vertex,bone:'Spine',pinned:true}));
+ const b=replayMultiGarmentAuthoringPipeline(i);assert.equal(b.passed,false);assert.equal(b.failure.error,'garment_depth_correction_unsatisfied');
+});
+test('depth correction enforces rate bounds on consecutive accepted frames',()=>{
+ const i=depthCorrectionFixture(2,2,.001);i.frames[1].vertexDepthOffsets.Right.fill(-2);
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.frames.length,1);assert.equal(q.failure.stage,'depth-correction');
+});
+test('depth correction retains coverage rejection and rejects missing offsets and invalid policy',()=>{
+ const i=depthCorrectionFixture(2);i.frames[1].masks={Left:new Uint8Array(i.width*i.height),Right:new Uint8Array(i.width*i.height)};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.stage,'coverage');
+ const j=depthCorrectionFixture(1);delete j.frames[0].vertexDepthOffsets;assert.throws(()=>replayMultiGarmentAuthoringPipeline(j),/garment_depth_correction_offsets/);
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline({...j,depthCorrection:{maxCorrection:11,maxFrameChange:1,iterations:32}}),/garment_depth_correction_policy/);
+});
+test('depth correction refuses discontinuous authored depth across a sewn seam',()=>{
+ const i=multiPipelineFixture(1);i.depth.parts.push({id:'Outer',kind:'garment',garmentId:'Coat',section:'front',order:4});
+ i.depth.overlaps.push(['Right','Outer']);i.depth.poses[0].relations.push({behind:'Right',inFront:'Outer'});
+ const s=i.sections[1];i.sections.push({...s,partId:'Outer',texture:{...s.texture,x:8},anchors:[{vertex:0,bone:'Spine',pinned:true}]});
+ i.interactions={thickness:{Left:1,Right:1,Outer:1},pairs:[{inner:'Right',outer:'Outer',clearance:0,maxCompression:0}],poseDepths:{Neutral:{Left:0,Right:0,Outer:3}}};
+ i.depthCorrection={maxCorrection:2,maxFrameChange:1,iterations:32};
+ i.frames[0].vertexDepthOffsets={Left:Array(6).fill(0),Right:Array(6).fill(1),Outer:Array(6).fill(0)};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.error,'garment_depth_correction_seam');
+});
