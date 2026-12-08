@@ -191,6 +191,8 @@ private struct ManagedAnimationControlPanel: View {
     @State private var message: String?
     @State private var confirming = false
     @State private var pending: Pending?
+    @State private var preflight: AnimationLaunchPreflight?
+    @State private var execution: AnimationManagedReceipt?
 
     private struct Pending {
         let command: AnimationControlCommand
@@ -203,6 +205,15 @@ private struct ManagedAnimationControlPanel: View {
             Text("Controls only jobs attached to this ZoeOS session.")
                 .font(.caption).foregroundStyle(.secondary)
             if !available { Text("Owned queue unavailable").font(.caption) }
+            if let execution {
+                Text("Launch \(execution.jobID): " + (execution.outcome ?? (execution.cancellationRequested ? "Cancellation requested" : "Accepted; checking and executing"))).font(.caption)
+                if execution.status == "accepted" && !execution.cancellationRequested {
+                    Button("Cancel managed launch", role: .destructive) {
+                        pending = Pending(command: .cancelManagedLaunch(jobID: execution.jobID, launchID: execution.launchID), label: "Request cancellation of this launch?")
+                        confirming = true
+                    }.disabled(!available || busy)
+                }
+            }
             if let message { Text(message).font(.caption) }
             ScrollView {
                 ForEach(jobs, id: \.jobID) { job in
@@ -224,6 +235,12 @@ private struct ManagedAnimationControlPanel: View {
                                     pending = Pending(command: .launchPreflight(jobID: job.jobID), label: "Probe local hardware for \(job.jobID)? No model will load.")
                                     confirming = true
                                 }.disabled(!available || busy)
+                                if let report = preflight, report.jobID == job.jobID, report.status == "preflight_passed" {
+                                    Button("Start Generation") {
+                                        pending = Pending(command: .startGeneration(jobID: job.jobID, approvalSHA256: report.approvalSHA256), label: "Load the reviewed local model and start \(job.jobID)?")
+                                        confirming = true
+                                    }.disabled(!available || busy || execution?.status == "accepted")
+                                }
                                 HStack {
                                     Button("Lower") { choosePriority(job, priority, max(-100, priority - 5)) }
                                         .disabled(!available || busy || priority == -100)
@@ -248,12 +265,14 @@ private struct ManagedAnimationControlPanel: View {
                 if !busy {
                     do {
                         let snapshot = try await client.ownedQueue()
+                        let receipt = try await client.managedStatus()
                         guard !Task.isCancelled else { return }
-                        if !busy { jobs = snapshot.jobs; available = true }
+                        if !busy { jobs = snapshot.jobs; execution = receipt; available = true }
                     } catch {
                         guard !Task.isCancelled else { return }
                         available = false
                         jobs = []
+                        preflight = nil
                     }
                 }
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
@@ -273,18 +292,26 @@ private struct ManagedAnimationControlPanel: View {
         do {
             if case let .launchPreflight(jobID) = item.command {
                 let report = try await client.launchPreflight(jobID: jobID, approved: true)
-                message = report.status == "preflight_passed" ? "Preflight passed for \(jobID). Model not loaded; host execution approval required." : "Preflight blocked: " + report.reasons.joined(separator: ", ")
+                preflight = report.status == "preflight_passed" ? report : nil
+                message = report.status == "preflight_passed" ? "Preflight passed. Confirm Start Generation within two minutes." : "Preflight blocked: " + report.reasons.joined(separator: ", ")
+            } else if case let .startGeneration(jobID, digest) = item.command {
+                guard let report = preflight, report.jobID == jobID, report.approvalSHA256 == digest else { return }
+                preflight = nil
+                execution = try await client.startGeneration(report, approved: true)
+                message = "Launch accepted. Awaiting execution status."
             } else {
                 _ = try await client.send(item.command)
                 message = "Request accepted. Checking job state…"
             }
             let snapshot = try await client.ownedQueue()
             jobs = snapshot.jobs
+            execution = try await client.managedStatus()
             available = true
         } catch {
             message = "Control result unavailable. Refreshing before another request."
             available = false
             jobs = []
+            preflight = nil
         }
     }
 }
