@@ -100,7 +100,6 @@ struct AnimationControlClient: Sendable {
     }
 }
 
-
 struct AnimationApprovedProfile: Decodable, Equatable, Sendable, Identifiable {
     let profileID: String
     let approvalSHA256: String
