@@ -56,10 +56,34 @@
  function cross(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
  // RC129: scalar raster kernel; keep triangle order, arithmetic order,
  // coverage tolerance and rounding identical to RC128.
+ // RC131: precompute exact coverage of triangles with three fixed vertices.
+ // Replay in original triangle order to preserve shared-edge ownership.
+ const fixedTriangles=new Map();
+ let fixedSamples=0;
+ for(let j=0;j<topology.length;j+=3){
+   const a=sourceVertices[topology[j]],b=sourceVertices[topology[j+1]],c=sourceVertices[topology[j+2]];
+   if(a.weight!==0||b.weight!==0||c.weight!==0)continue;
+   const ax=a.x,ay=a.y,bx=b.x,by=b.y,cx=c.x,cy=c.y,cax=cx-ax,cay=cy-ay,det=(bx-ax)*cay-(by-ay)*cax;
+   const entries=[];
+   for(let y=Math.min(ay,by,cy);y<=Math.max(ay,by,cy);y++){
+     const cyy=cy-y,byy=by-y,yay=y-ay;
+     for(let x=Math.min(ax,bx,cx);x<=Math.max(ax,bx,cx);x++){
+       const u=((bx-x)*cyy-byy*(cx-x))/det,v=((x-ax)*cay-yay*cax)/det,w=1-u-v;
+       if(u< -1e-8||v< -1e-8||w< -1e-8)continue;
+       const sx=clamp(Math.round(u*ax+v*bx+w*cx),0,W-1),sy=clamp(Math.round(u*ay+v*by+w*cy),0,H-1);
+       const index=y*W+x;if(sy*W+sx!==index)throw Error('fixed_triangle_not_identity');
+       entries.push(index);
+     }
+   }
+   const samples=Uint16Array.from(entries);fixedTriangles.set(j,samples);fixedSamples+=samples.length;
+ }
+ function regionStats(){return {fixedTriangles:fixedTriangles.size,dynamicTriangles:topology.length/3-fixedTriangles.size,fixedSamples,fixedCoverageBytes:fixedSamples*2};}
  function buildMap(yaw,pitch){
    const xy=projectGrid(yaw,pitch),map=new Int32Array(W*H).fill(-1);
    let remaining=map.length;
    for(let j=0;j<topology.length;j+=3){
+     const fixed=fixedTriangles.get(j);
+     if(fixed){for(let k=0;k<fixed.length;k++){const i=fixed[k];if(map[i]===-1){map[i]=i;remaining--;}}continue;}
      const ai=topology[j],bi=topology[j+1],ci=topology[j+2],a=sourceVertices[ai],b=sourceVertices[bi],c=sourceVertices[ci];
      const ax=xy[2*ai],ay=xy[2*ai+1],bx=xy[2*bi],by=xy[2*bi+1],cx=xy[2*ci],cy=xy[2*ci+1];
      const cax=cx-ax,cay=cy-ay,det=(bx-ax)*cay-(by-ay)*cax;
@@ -103,5 +127,5 @@
    }
    return out;
  }
- return Object.freeze({depth,project,mesh,cross,warp,valid,W,H,STRENGTH,clearCache,cacheStats,projectGrid});
+ return Object.freeze({depth,project,mesh,cross,warp,valid,W,H,STRENGTH,clearCache,cacheStats,projectGrid,regionStats});
 });
