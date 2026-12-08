@@ -25,6 +25,7 @@
   let fallbackToken = -1;
   let primeEpoch = 0;
   let mouthTrack = null;
+  let animationSequence = 0;
   const mouthShapes = new Set(['REST','MBP','FV','TH','TD','KG','CH','SZ','N','R','L','A','E','I','O','U']);
   function validatedTrack(raw, token) {
     if (!Array.isArray(raw) || !raw.length || raw.length > 12000) return null;
@@ -37,11 +38,18 @@
     return {token,cues};
   }
   function animationSnapshot() {
-    if (!mouthTrack || mouthTrack.token !== generation || activeAudio !== zoeAudio || zoeAudio.paused || zoeAudio.ended) return null;
+    if (!mouthTrack || mouthTrack.token !== generation || activeAudio !== zoeAudio || zoeAudio.paused || zoeAudio.ended || zoeAudio.seeking) return null;
     const time = zoeAudio.currentTime;
-    if (!Number.isFinite(time)) return null;
-    const cue = mouthTrack.cues.find(c => c.start <= time && time < c.end);
+    if (!Number.isFinite(time) || time < 0) return null;
+    const cues=mouthTrack.cues;let lo=0,hi=cues.length;
+    while(lo<hi){const mid=(lo+hi)>>1;if(cues[mid].end<=time)lo=mid+1;else hi=mid;}
+    const cue=cues[lo]?.start<=time?cues[lo]:null;
     return {viseme:cue ? cue.viseme : 'REST',source:'timed-cues'};
+  }
+  function animationPacket() {
+    const snapshot=animationSnapshot();
+    return {viseme:snapshot?.viseme??null,source:snapshot?.source??null,
+      timing:{generation,sequence:++animationSequence,audioTime:snapshot?zoeAudio.currentTime:null}};
   }
   let health = { checkedAt: 0, ready: false, payload: null };
 
@@ -270,6 +278,7 @@
     primeAudio,
     refreshHealth,
     animationSnapshot,
+    animationPacket,
     cancel: () => synth.cancel(),
   };
 
