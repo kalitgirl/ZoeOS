@@ -294,6 +294,69 @@
     }
     return Object.freeze({report,release,compose,clear});
   }
+  // RC115: exact walking spring from PR428 Zoe_Rig_v12.93.html at
+  // cfe7a001a3cbd2ae59493c176df3f2a154ddc178. Head lag is not bound because
+  // v5.10 does not yet render qualified head rotation.
+const secondary1090Clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function secondary1090State(){return {angle:0,angularVelocity:0,velocity:0,acceleration:0,phase:0,effort:0};}
+function secondary1090Advance(s,dx,dt){
+ if(!Number.isFinite(dx)||!Number.isFinite(dt)||dt<=0)return {...s};
+ if(dt>.25||Math.abs(dx)>45)return secondary1090State();
+ const speed=secondary1090Clamp(dx/dt,-240,240),v=s.velocity+(speed-s.velocity)*(1-Math.exp(-dt/.09)),acc=secondary1090Clamp((v-s.velocity)/dt,-1000,1000);
+ const a=s.acceleration+(acc-s.acceleration)*(1-Math.exp(-dt/.07)),target=secondary1090Clamp(.013*v+.0035*a,-4,4);
+ let angle=s.angle,w=s.angularVelocity;const n=Math.ceil(dt*120),h=dt/n;
+ for(let i=0;i<n;i++){w+=(100*(target-angle)-15*w)*h;angle+=w*h;if(Math.abs(angle)>4.5){angle=secondary1090Clamp(angle,-4.5,4.5);w=0;}}
+ const effort=s.effort+(Math.min(1,Math.abs(v)/120)-s.effort)*(1-Math.exp(-dt/.6));
+ return {angle,angularVelocity:w,velocity:v,acceleration:a,effort,phase:(s.phase+dt*(2*Math.PI/4.2)*(1+.65*effort))%(2*Math.PI)};
+}
+
+  function createRearHairMotion(now){
+    let previous=null,last=null,state=secondary1090State();
+    function clear(){previous=last=null;state=secondary1090State();}
+    function step(snapshot,enabled){
+      const x=snapshot?.motion?.position?.x,t=now();
+      if(!enabled||snapshot?.ready!==true||snapshot.paused||snapshot.suspended||
+         !Number.isFinite(x)||Math.abs(x)>2||!Number.isFinite(t)){clear();return 0;}
+      if(last===null){last=t;previous=x;return 0;}
+      const dt=(t-last)/1000,dx=(x-previous)*600;
+      last=t;previous=x;
+      if(dt<0||dt>.25||Math.abs(dx)>45){state=secondary1090State();return 0;}
+      state=secondary1090Advance(state,dx,dt);
+      // Conservative renderer limit, not a claim of full strand simulation.
+      return secondary1090Clamp(state.angle,-3,3);
+    }
+    return Object.freeze({step,clear});
+  }
+  function validHair(angle){return typeof angle==='number'&&Number.isFinite(angle)&&Math.abs(angle)<=3;}
+  function drawRearHairLayer(ctx,im,layer,angle){
+    if(!validHair(angle)||angle===0||!im||!im.complete||
+       im.naturalWidth!==layer.w||im.naturalHeight!==layer.h)return false;
+    // Keep all pixels at or above the root line fixed. A continuous affine
+    // shear below it moves original rear hair pixels without changing y.
+    const pivot=160,split=pivot-layer.y;
+    if(split<=0||split>=layer.h)return false;
+    const shear=-Math.tan(angle*Math.PI/180);
+    ctx.drawImage(im,0,0,layer.w,split,layer.x,layer.y,layer.w,split);
+    ctx.save();
+    try{
+      ctx.transform(1,0,shear,1,-shear*pivot,0);
+      ctx.drawImage(im,0,split,layer.w,layer.h-split,layer.x,pivot,layer.w,layer.h-split);
+    }finally{ctx.restore();}
+    return true;
+  }
+  function attachRearHair(verifiedHTML){
+    let h=verifiedHTML;
+    function replaceOnce(before,after){
+      if(h.split(before).length!==2)throw Error('hair_binding_anchor_mismatch');
+      h=h.replace(before,after);
+    }
+    replaceOnce('function draw(){',validHair.toString()+'\n'+drawRearHairLayer.toString()+
+      '\nlet registeredHairAngle=0;\nfunction drawRearHair(idx){if(!drawRearHairLayer(ctx,imgs[idx],layers[idx],registeredHairAngle))piece(idx,0,0,0,0,0);}\nfunction draw(){');
+    replaceOnce(' piece(16,0,0,0,0,0); piece(15,0,0,0,0,0);',' drawRearHair(16); drawRearHair(15);');
+    replaceOnce('    for (const k of jointKeys) vals[k]=msg.pose[k];',
+      '    registeredHairAngle=validHair(msg.hair)?msg.hair:0;\n    for (const k of jointKeys) vals[k]=msg.pose[k];');
+    return h;
+  }
   function attachRegisteredFace(html,source){
     if(typeof source!=='string'||source.length>600000||/<\/script/i.test(source))throw Error('face_source_invalid');
     function replaceOnce(before,after){
@@ -347,6 +410,7 @@ function drawRegisteredHead(){
     const faceLease=createFaceLease(now);
     const speechFace=createSpeechFace(now);
     const autoBlink=createAutoBlink(now);
+    const rearHair=createRearHairMotion(now);
     const attention=createVisualAttention(now);
     const activitySources=new Set();
     const attentionSources=['speech','speech-replacement','chat-request','input','drag','microphone'];
@@ -361,7 +425,7 @@ function drawRegisteredHead(){
       enable(enabled){
         const wasEnabled=faceLease.enabled();
         const accepted=faceLease.enable(enabled);
-        if(accepted&&wasEnabled!==enabled){speechFace.clear();autoBlink.clear();attention.clear();}
+        if(accepted&&wasEnabled!==enabled){speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();}
         syncToggle();return accepted;
       },
       publish(behaviour){
@@ -395,7 +459,7 @@ function drawRegisteredHead(){
     const stop = reason => {
       if (!alive) return;
       alive=false;
-      faceLease.dispose();speechFace.clear();autoBlink.clear();attention.clear();activitySources.clear();faceAvailable=false;
+      faceLease.dispose();speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();activitySources.clear();faceAvailable=false;
       ready=false;
       syncToggle();toggle?.removeEventListener('change',onToggle);
       win.ZoeV510PrimaryReady=false;
@@ -413,7 +477,7 @@ function drawRegisteredHead(){
       win.ZoeV510PrimaryStatus={ready:false,recovery:true,reason:String(reason)};
     };
     const onPageHide=()=>stop('pagehide');
-    const onVisibility=()=>{if(doc.hidden){faceLease.clear();speechFace.clear();autoBlink.clear();attention.clear();}};
+    const onVisibility=()=>{if(doc.hidden){faceLease.clear();speechFace.clear();autoBlink.clear();attention.clear();rearHair.clear();}};
     const onMessage = evt => {
       if (!alive || !frame || evt.source!==frame.contentWindow) return;
       const msg=evt.data;
@@ -489,7 +553,7 @@ function drawRegisteredHead(){
       }
       frame.contentWindow?.postMessage({channel:CHANNEL,version:1,type:'pose',
         token,pose,contacts,targets,footRoll,
-        face},'*');
+        face,hair:rearHair.step(snap,faceAvailable&&faceLease.enabled()&&!reducedMotion())},'*');
       posted++;
     };
     const tick=()=>{
@@ -518,7 +582,7 @@ function drawRegisteredHead(){
         try{
           const faceSource=await verifyFaceSource(win);
           if(!alive)return;
-          verifiedFaceHTML=attachRegisteredFace(ikAlignedHTML,faceSource);
+          verifiedFaceHTML=attachRearHair(attachRegisteredFace(ikAlignedHTML,faceSource));
           faceAvailable=true;
         }catch(_){faceAvailable=false;}
         if(!alive)return;
@@ -544,5 +608,5 @@ function drawRegisteredHead(){
     win.ZoeV510PrimaryStatus={ready:false,recovery:false,version:'5.10.00'};
     return {stop,snapshot:()=>({ready,alive,posted,tokenBound:!!token,frame:!!frame})};
   }
-  return Object.freeze({start,createVisualAttention,createAutoBlink,blinkAt,createSpeechFace,createFaceLease,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
+  return Object.freeze({start,createRearHairMotion,drawRearHairLayer,validHair,attachRearHair,createVisualAttention,createAutoBlink,blinkAt,createSpeechFace,createFaceLease,faceFromBehaviour,validFace,attachRegisteredFace,verifyFaceSource,FACE_SHA256,verifySource,repairDistalHierarchy,repairAndVerifyDistalHierarchy,repairIKConnectors,repairAndVerifyIKConnectors,attachFootLockSource,fitRect,SOURCE,SOURCE_SHA256,REPAIRED_HIERARCHY_SHA256,IK_CONNECTOR_SHA256,CHANNEL});
 });
