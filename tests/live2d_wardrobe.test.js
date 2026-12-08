@@ -413,3 +413,44 @@ test('private pose transport is not exposed to callers and malformed collider da
  const bad=boundFixture();bad.vertices[0].x=Infinity;
  assert.throws(()=>createBoundGarmentMesh(bad,fabric(),['ShoulderL','ShoulderR']),/invalid_live2d_wardrobe/);
 });
+
+const capsule=(ax,ay,bx,by,radius)=>({kind:'capsule',ax,ay,bx,by,radius});
+test('capsule projects a loose corner outside the limb while preserving fixed pins',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric());
+ const q=s.step({dt:0,x:0,y:0,colliders:[capsule(-2,22,-2,30,3)]});
+ assert.ok(q.ok);assert.deepEqual(q.vertices.slice(0,2),[{x:0,y:0},{x:20,y:0}]);
+ assert.ok(q.vertices[2].x>.1&&q.vertices[2].y<19.9);assert.ok(q.maxEdgeStrain<=.12001);
+});
+test('capsule crossing a garment edge cannot pass merely because endpoints are clear',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric());
+ for(const c of [capsule(10,-5,10,5,1),capsule(10,0,10,0,1),capsule(-5,0,25,0,1),capsule(-2,20,-2,30,2.5)]){
+ const q=s.step({dt:0,x:0,y:0,colliders:[c]});assert.equal(q.ok,false);assert.equal(q.error,'mesh_constraints_unsatisfied');}
+ assert.ok(s.step({dt:0,x:0,y:0}).ok);
+});
+test('capsule fully contained within garment triangle is rejected even if all edges are clear',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric());
+ for(const c of [capsule(4,4,6,4,.5),capsule(4,4,4,4,.5)]){
+ const q=s.step({dt:0,x:0,y:0,colliders:[c]});assert.equal(q.ok,false);}
+});
+test('tangent and disjoint capsules are accepted without altering rest geometry',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric());
+ for(const c of [capsule(5,-2,15,-2,2),capsule(30,5,30,15,1),capsule(-2,0,-2,20,2)]){
+ const q=s.step({dt:0,x:0,y:0,colliders:[c]});assert.ok(q.ok);assert.deepEqual(q.vertices,meshFixture().vertices.map(({x,y})=>({x,y}))); }
+});
+test('moving capsule stays in the same coordinate space as translated skeletal garment',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ for(let i=0;i<120;i++){const x=100+i,y=200,t=boneTransforms(rigid(0,x,y),rigid(0,x,y));
+ const q=s.step({dt:1/60,x:.1,y:0,transforms:t,colliders:[capsule(x-5,y,x-5,y+20,2)]});
+ assert.ok(q.ok);assert.deepEqual(q.vertices[0],{x,y});assert.ok(q.maxEdgeStrain<=.12001);}
+ const q=s.step({dt:0,x:0,y:0,transforms:boneTransforms(rigid(0,100,200),rigid(0,100,200)),colliders:[capsule(110,195,110,205,1)]});assert.equal(q.ok,false);
+});
+test('rotated capsule and garment reject the same interior intersection',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']),m=rigid(40,15,25);
+ const a={x:m.a*4+m.c*4+m.e,y:m.b*4+m.d*4+m.f},b={x:m.a*6+m.c*4+m.e,y:m.b*6+m.d*4+m.f};
+ assert.equal(s.step({dt:0,x:0,y:0,transforms:boneTransforms(m,m),colliders:[capsule(a.x,a.y,b.x,b.y,.5)]}).ok,false);
+});
+test('malformed capsules are rejected without coercion in both solvers',()=>{
+ const a=createGarmentMesh(meshFixture(),fabric()),b=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ for(const c of [capsule('1',0,2,2,1),capsule(0,0,2,NaN,1),capsule(0,0,2,2,0),{kind:'unknown',x:0,y:0,radius:1}]){
+ const input={dt:0,x:0,y:0,colliders:[c]};assert.equal(a.step(input).error,'invalid_mesh_collider');assert.equal(b.step({...input,transforms:boneTransforms()}).error,'invalid_mesh_collider');}
+});

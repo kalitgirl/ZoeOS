@@ -264,6 +264,33 @@
   }
   // Body-local development solver. Authored mesh coordinates and body colliders
   // must be supplied by the renderer; this does not generate or load wardrobe art.
+  // Explicit capsule colliders use full triangle coverage checks. Legacy circle
+  // colliders retain vertex-only semantics for compatibility with older assets.
+  function garmentCollider(c){
+    if(!record(c)||!Number.isFinite(c.radius)||c.radius<=0||c.radius>10000)return null;
+    const capsule=c.kind==='capsule';
+    if(!capsule&&c.kind!==undefined&&c.kind!=='circle')return null;
+    const a=capsule?{x:c.ax,y:c.ay}:{x:c.x,y:c.y};
+    const b=capsule?{x:c.bx,y:c.by}:{...a};
+    if(![a.x,a.y,b.x,b.y].every(x=>Number.isFinite(x)&&Math.abs(x)<=10000))return null;
+    return {a,b,radius:c.radius,surface:capsule};
+  }
+  function garmentNearest(p,a,b){
+    const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
+    const t=d>0?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/d)):0;
+    return {x:a.x+t*dx,y:a.y+t*dy};
+  }
+  function garmentDistance(p,a,b){const q=garmentNearest(p,a,b);return Math.hypot(p.x-q.x,p.y-q.y);}
+  function garmentCross(a,b,c){return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);}
+  function garmentSegmentDistance(a,b,c,d){
+    const x=garmentCross(a,b,c),y=garmentCross(a,b,d),z=garmentCross(c,d,a),w=garmentCross(c,d,b);
+    if(((x>0&&y<0)||(x<0&&y>0))&&((z>0&&w<0)||(z<0&&w>0)))return 0;
+    return Math.min(garmentDistance(a,c,d),garmentDistance(b,c,d),garmentDistance(c,a,b),garmentDistance(d,a,b));
+  }
+  function garmentInsideTriangle(p,a,b,c){
+    const x=garmentCross(a,b,p),y=garmentCross(b,c,p),z=garmentCross(c,a,p);
+    return (x>=0&&y>=0&&z>=0)||(x<=0&&y<=0&&z<=0);
+  }
   function createMeshSolver(mesh, material) {
     const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
     const finite = Number.isFinite;
@@ -319,9 +346,11 @@
       if(!record(input)||![input.dt,input.x,input.y].every(finite)||input.dt<0||input.dt>.1
         ||Math.abs(input.x)>1||Math.abs(input.y)>1
         ||(input.colliders!==undefined&&!Array.isArray(input.colliders)))return {ok:false,error:'invalid_mesh_input'};
-      const colliders=input.colliders??[];
-      if(colliders.length>64||colliders.some(c=>!record(c)||![c.x,c.y,c.radius].every(finite)
-        ||Math.abs(c.x)>10000||Math.abs(c.y)>10000||c.radius<=0||c.radius>10000))return {ok:false,error:'invalid_mesh_collider'};
+      const raw=input.colliders??[];
+      if(raw.length>64)return {ok:false,error:'invalid_mesh_collider'};
+      const colliders=raw.map(garmentCollider);
+      if(colliders.some(c=>!c))return {ok:false,error:'invalid_mesh_collider'};
+      const surfaces=colliders.filter(c=>c.surface);
       const next=state.map(v=>({...v})), steps=Math.max(1,Math.ceil(input.dt*120)),h=input.dt/steps,eps=1e-5;
       const pin=()=>{rest.forEach((r,i)=>{if(r.pinned){next[i].x=r.x;next[i].y=r.y;}});};
       function project(){
@@ -334,7 +363,16 @@
         }
         for(let i=0;i<next.length;i++){
           if(rest[i].pinned)continue;const v=next[i],r=rest[i];
-          for(const c of colliders){const dx=v.x-c.x,dy=v.y-c.y,d=Math.hypot(dx,dy);if(d<c.radius){v.x=c.x+(d>1e-10?dx/d:1)*c.radius;v.y=c.y+(d>1e-10?dy/d:0)*c.radius;}}
+          for(const c of colliders){
+            const q=garmentNearest(v,c.a,c.b),dx=v.x-q.x,dy=v.y-q.y,d=Math.hypot(dx,dy);
+            if(d<c.radius){
+              const sx=c.b.x-c.a.x,sy=c.b.y-c.a.y,n=Math.hypot(sx,sy);
+              const nx=n>1e-10?-sy/n:1,ny=n>1e-10?sx/n:0;
+              const sign=(r.x-q.x)*nx+(r.y-q.y)*ny<0?-1:1;
+              v.x=q.x+(d>1e-10?dx/d:nx*sign)*c.radius;
+              v.y=q.y+(d>1e-10?dy/d:ny*sign)*c.radius;
+            }
+          }
           const dx=v.x-r.x,dy=v.y-r.y,d=Math.hypot(dx,dy);
           if(d>maxDisplacement){v.x=r.x+dx*maxDisplacement/d;v.y=r.y+dy*maxDisplacement/d;}
         }
@@ -346,13 +384,19 @@
           const v=next[i],r=rest[i];
           if(![v.x,v.y,v.vx,v.vy].every(finite)||Math.hypot(v.x-r.x,v.y-r.y)>maxDisplacement+eps
             ||(r.pinned&&(v.x!==r.x||v.y!==r.y)))return null;
-          if(colliders.some(c=>Math.hypot(v.x-c.x,v.y-c.y)<c.radius-eps))return null;
+          if(colliders.some(c=>garmentDistance(v,c.a,c.b)<c.radius-eps))return null;
         }
         for(const {i,j,length} of edges.values()){
           const d=Math.hypot(next[i].x-next[j].x,next[i].y-next[j].y),ratio=Math.abs(d/length-1);
           stretch=Math.max(stretch,ratio);if(ratio>maxStretch+eps)return null;
+          if(surfaces.some(c=>garmentSegmentDistance(next[i],next[j],c.a,c.b)<c.radius-eps))return null;
         }
-        for(const tri of triangles){if(area(...tri.indices.map(i=>next[i]))/tri.area<.2)return null;}
+        for(const tri of triangles){
+          const points=tri.indices.map(i=>next[i]);
+          if(area(...points)/tri.area<.2)return null;
+          // A capsule entirely inside a triangle can miss every vertex and edge.
+          if(surfaces.some(c=>garmentInsideTriangle(c.a,...points)||garmentInsideTriangle(c.b,...points)))return null;
+        }
         return stretch;
       }
       let stretch=0;
@@ -442,8 +486,10 @@
       if(local.some(v=>Math.abs(v.x)>10000||Math.abs(v.y)>10000)){reset();return {ok:false,error:'invalid_garment_pose'};}
       if(input.colliders!==undefined&&!Array.isArray(input.colliders))return {ok:false,error:'invalid_mesh_collider'};
       const raw=input.colliders??[];
-      if(raw.some(c=>!record(c)||![c.x,c.y,c.radius].every(finite)))return {ok:false,error:'invalid_mesh_collider'};
-      const colliders=raw.map(c=>({x:c.x-root.e,y:c.y-root.f,radius:c.radius}));
+      if(raw.length>64||raw.some(c=>!garmentCollider(c)))return {ok:false,error:'invalid_mesh_collider'};
+      const colliders=raw.map(c=>c.kind==='capsule'?
+        {kind:'capsule',ax:c.ax-root.e,ay:c.ay-root.f,bx:c.bx-root.e,by:c.by-root.f,radius:c.radius}:
+        {x:c.x-root.e,y:c.y-root.f,radius:c.radius});
       if(!solver)solver=createMeshSolver(authored,material);
       const rotations=bindings.map(weights=>{
         if(!previous)return {c:1,s:0};
