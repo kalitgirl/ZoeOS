@@ -15,6 +15,7 @@ from .reviewed_component_loader import ComponentReview
 from .reviewed_job import encode_reviewed_job
 from .runtime_selection import RuntimeSelection
 from .reviewed_submission import ReviewedSubmission, inspect_submission
+from .profile_catalogue import store_summary
 
 
 @dataclass(frozen=True)
@@ -69,7 +70,12 @@ def approve_profile(owner, profile, *, expected_sha256, approved=False):
     with closing(owner.queue._connect()) as db, db:
         db.execute('BEGIN IMMEDIATE')
         db.execute('CREATE TABLE IF NOT EXISTS approved_generation_profile (profile_id TEXT PRIMARY KEY, digest TEXT NOT NULL)')
-        db.execute('INSERT INTO approved_generation_profile VALUES (?,?)', (profile.profile_id, expected_sha256))
+        existing = db.execute('SELECT digest FROM approved_generation_profile WHERE profile_id=?', (profile.profile_id,)).fetchone()
+        if existing is None:
+            db.execute('INSERT INTO approved_generation_profile VALUES (?,?)', (profile.profile_id, expected_sha256))
+        elif existing['digest'] != expected_sha256:
+            raise ValueError('Existing profile ID has a different approval')
+        store_summary(db, profile, expected_sha256)
     return {'profile_id': profile.profile_id, 'approval_sha256': expected_sha256, 'generation_ready': False}
 
 
