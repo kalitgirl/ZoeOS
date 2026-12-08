@@ -16,6 +16,7 @@ from .reviewed_submission import ReviewedSubmission, submit_reviewed
 IMAGE_LIMIT = 64 * 1024**2
 VIDEO_LIMIT = 512 * 1024**2
 MAX_PENDING = 8
+MAX_LAUNCH_RECORDS = 32
 
 
 def _identity(info):
@@ -90,6 +91,7 @@ class MediaHandover:
         self.owner = owner
         self._lock = RLock()
         self._pending = {}
+        self._submitted = {}
 
     def prepare(self, profile, *, job_id, output, reference_image, driving_video, prompt, approved=False):
         if approved is not True:
@@ -135,6 +137,18 @@ class MediaHandover:
                 raise ValueError("Unknown prepared review")
             return dict(entry.summary(ticket), prompt=entry.submission.request.prompt)
 
+    def launch_entry(self, job_id):
+        with self._lock:
+            entry = self._submitted.get(job_id)
+            if entry is None:
+                raise ValueError("No session launch record; explicit recovery required")
+            return entry
+
+    def retire_launch_entry(self, job_id, entry):
+        with self._lock:
+            if self._submitted.get(job_id) is entry:
+                del self._submitted[job_id]
+
     def submit(self, ticket, approval_sha256, *, approved=False):
         if approved is not True or not isinstance(ticket, str) or not re.fullmatch(r'[a-f0-9]{64}', ticket):
             raise ValueError('Explicit valid ticket approval required')
@@ -144,10 +158,13 @@ class MediaHandover:
                 raise ValueError('Unknown, consumed or changed review')
             _verify_media(entry.submission.request.reference_image, entry.reference_sha256, entry.reference_bytes)
             _verify_media(entry.submission.request.driving_video, entry.driving_sha256, entry.driving_bytes)
+            if len(self._submitted) >= MAX_LAUNCH_RECORDS:
+                raise ValueError("Session launch record limit reached")
             binding = dict(folder_id=ticket, reference_name=entry.submission.request.reference_image.name,
                            reference_sha256=entry.reference_sha256, reference_bytes=entry.reference_bytes,
                            driving_name=entry.submission.request.driving_video.name,
                            driving_sha256=entry.driving_sha256, driving_bytes=entry.driving_bytes)
             result = submit_reviewed(self.owner, entry.submission, approval_sha256=approval_sha256, approved=True, media_binding=binding)
+            self._submitted[entry.submission.job_id] = entry
             del self._pending[ticket]
             return result
