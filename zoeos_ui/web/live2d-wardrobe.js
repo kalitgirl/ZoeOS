@@ -264,7 +264,7 @@
   }
   // Body-local development solver. Authored mesh coordinates and body colliders
   // must be supplied by the renderer; this does not generate or load wardrobe art.
-  function createGarmentMesh(mesh, material) {
+  function createMeshSolver(mesh, material) {
     const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
     const finite = Number.isFinite;
     if (!record(mesh) || !Array.isArray(mesh.vertices) || !Array.isArray(mesh.triangles)
@@ -276,7 +276,7 @@
       || elasticity < 1 || elasticity > 200 || damping < 1 || damping > 40
       || maxStretch < 0.01 || maxStretch > .25 || maxDisplacement <= 0 || maxDisplacement > 100)
       fail('mesh_material');
-    const rest = mesh.vertices.map(v => {
+    let rest = mesh.vertices.map(v => {
       if (!record(v) || ![v.x,v.y].every(finite) || Math.abs(v.x)>10000 || Math.abs(v.y)>10000
         || typeof v.pinned !== 'boolean') fail('mesh_vertex');
       return {x:v.x,y:v.y,pinned:v.pinned};
@@ -303,6 +303,18 @@
     const resetVertices=()=>rest.map(v=>({x:v.x,y:v.y,vx:0,vy:0}));
     let state=resetVertices();
     function reset(){state=resetVertices();}
+    // Private retarget operation: preserve relative displacement and velocity,
+    // but keep original authored edge lengths and triangle orientation.
+    function retarget(target,rotation){
+      const next=state.map((v,i)=>{
+        const a=rest[i],b=target[i],m=rotation[i];
+        if(a.pinned)return {x:b.x,y:b.y,vx:0,vy:0};
+        const x=v.x-a.x,y=v.y-a.y;
+        return {x:b.x+m.c*x-m.s*y,y:b.y+m.s*x+m.c*y,
+          vx:m.c*v.vx-m.s*v.vy,vy:m.s*v.vx+m.c*v.vy};
+      });
+      rest=target.map(v=>({...v}));state=next;
+    }
     function step(input){
       if(!record(input)||![input.dt,input.x,input.y].every(finite)||input.dt<0||input.dt>.1
         ||Math.abs(input.x)>1||Math.abs(input.y)>1
@@ -361,14 +373,17 @@
       state=next;
       return {ok:true,vertices:next.map(({x,y})=>({x,y})),maxEdgeStrain:stretch};
     }
-    return Object.freeze({step,reset});
+    return Object.freeze({step,reset,retarget});
   }
+  function createGarmentMesh(mesh,material){const {step,reset}=createMeshSolver(mesh,material);return Object.freeze({step,reset});}
   // Renderer-neutral skeletal binding. Transforms are current, rigid bind-to-pose
   // matrices in one shared coordinate system; no inferred anatomy or artwork.
   function createBoundGarmentMesh(mesh, material, boneIds) {
     const bones=ids(boneIds,'garment_bones');
     if(!bones.size||bones.size>64||!record(mesh)||!Array.isArray(mesh.vertices))fail('bound_mesh_schema');
     const rootBone=[...bones][0];
+    // Validate raw data before copying: JSON must not silently replace invalid coordinates.
+    createGarmentMesh(mesh,material);
     const authored=copy(mesh);
     const bindings=authored.vertices.map(v=>{
       if(!Array.isArray(v.weights)||!v.weights.length||v.weights.length>4)fail('garment_weights');
@@ -380,8 +395,6 @@
       if(Math.abs(sum-1)>1e-8)fail('garment_weight_sum');
       return v.weights.map(w=>({bone:w.bone,weight:w.weight/sum}));
     });
-    // Validate the original topology and material through the existing solver.
-    createGarmentMesh(authored,material);
     material=copy(material);
     const finite=Number.isFinite,area=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
     const restAreas=authored.triangles.map(t=>area(...t.map(i=>authored.vertices[i])));
@@ -416,23 +429,29 @@
         ||Math.abs(input.x)>1||Math.abs(input.y)>1)return {ok:false,error:'invalid_bound_mesh_input'};
       const target=pose(input.transforms);
       if(!target){reset();return {ok:false,error:'invalid_garment_pose'};}
-      // Keep the persistent spring state on a common rigid motion. For changing
-      // multi-bone poses rebase the geometry and restart the secondary solver;
-      // this avoids carrying old offsets across a new attachment configuration.
-      const root=input.transforms[rootBone];
-      const sameRelative=lastTransforms&&[...bones].every(b=>{
-        const a=lastTransforms[b],p=lastTransforms[rootBone],m=input.transforms[b];
+      // Express the moving pose in a root-translated coordinate system. Each
+      // free vertex transports its spring offsets by the weighted bone rotation
+      // delta; fixed vertices always take the authored current attachment.
+      const root=input.transforms[rootBone],previous=lastTransforms;
+      const sameRelative=previous&&[...bones].every(b=>{
+        const a=previous[b],p=previous[rootBone],m=input.transforms[b];
         return ['a','b','c','d'].every(k=>Math.abs(m[k]-a[k])<1e-8)
           &&Math.abs((m.e-root.e)-(a.e-p.e))<1e-8&&Math.abs((m.f-root.f)-(a.f-p.f))<1e-8;
       });
-      // A common translation can be removed from the frame without resetting.
       const local=target.map(v=>({...v,x:v.x-root.e,y:v.y-root.f}));
-      if(!solver||!sameRelative){
-        try{solver=createGarmentMesh({vertices:local,triangles:authored.triangles},material);}
-        catch(e){reset();return {ok:false,error:'invalid_garment_pose'};}
-      }
-      if(input.colliders!==undefined&&!Array.isArray(input.colliders)){reset();return {ok:false,error:'invalid_mesh_collider'};}
-      const colliders=(input.colliders??[]).map(c=>record(c)?{x:c.x-root.e,y:c.y-root.f,radius:c.radius}:c);
+      if(local.some(v=>Math.abs(v.x)>10000||Math.abs(v.y)>10000)){reset();return {ok:false,error:'invalid_garment_pose'};}
+      if(input.colliders!==undefined&&!Array.isArray(input.colliders))return {ok:false,error:'invalid_mesh_collider'};
+      const raw=input.colliders??[];
+      if(raw.some(c=>!record(c)||![c.x,c.y,c.radius].every(finite)))return {ok:false,error:'invalid_mesh_collider'};
+      const colliders=raw.map(c=>({x:c.x-root.e,y:c.y-root.f,radius:c.radius}));
+      if(!solver)solver=createMeshSolver(authored,material);
+      const rotations=bindings.map(weights=>{
+        if(!previous)return {c:1,s:0};
+        let c=0,s=0;for(const w of weights){const a=previous[w.bone],m=input.transforms[w.bone];
+          c+=w.weight*(m.a*a.a+m.b*a.b);s+=w.weight*(m.b*a.a-m.a*a.b);}
+        const n=Math.hypot(c,s);return n>1e-8?{c:c/n,s:s/n}:{c:1,s:0};
+      });
+      if(!sameRelative)solver.retarget(local,rotations);
       const q=solver.step({dt:input.dt,x:input.x,y:input.y,colliders});
       if(!q.ok){reset();return q;}
       const result=q.vertices.map((v,i)=>target[i].pinned?{x:target[i].x,y:target[i].y}:{x:v.x+root.e,y:v.y+root.f});
@@ -442,7 +461,7 @@
         reset();return {ok:false,error:'bound_mesh_constraints_unsatisfied'};
       }
       lastTransforms=copy(input.transforms);
-      return {ok:true,vertices:result,maxEdgeStrain:strain,rebased:!sameRelative};
+      return {ok:true,vertices:result,maxEdgeStrain:strain,rebased:!sameRelative,transported:!!previous&&!sameRelative};
     }
     return Object.freeze({step,reset});
   }

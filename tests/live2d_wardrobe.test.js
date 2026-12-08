@@ -373,3 +373,43 @@ test('bound mesh copies authored geometry and bone names',()=>{
  const m=boundFixture(),names=['ShoulderL','ShoulderR'],s=createBoundGarmentMesh(m,fabric(),names);names[0]='Changed';m.vertices[0].weights[0].bone='Changed';
  assert.ok(s.step({dt:0,x:0,y:0,transforms:boneTransforms()}).ok);
 });
+
+test('continuous rotation transports established free fabric displacement rather than resetting it',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);let a;
+ for(let i=0;i<40;i++){a=s.step({dt:1/60,x:.5,y:0,transforms:boneTransforms()});assert.ok(a.ok);}
+ const m=rigid(30,7,-2),b=s.step({dt:0,x:0,y:0,transforms:boneTransforms(m,m)});
+ assert.ok(b.ok&&b.transported);assert.ok(a.vertices[2].x>.1);
+ for(let i=0;i<4;i++){assert.ok(Math.abs(b.vertices[i].x-(m.a*a.vertices[i].x+m.c*a.vertices[i].y+7))<1e-8);
+ assert.ok(Math.abs(b.vertices[i].y-(m.b*a.vertices[i].x+m.d*a.vertices[i].y-2))<1e-8);}
+});
+test('rotated fabric velocity follows equivalent static-frame motion',()=>{
+ const make=()=>createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']),a=make(),b=make();
+ for(let i=0;i<12;i++){const input={dt:1/120,x:.4,y:.2,transforms:boneTransforms()};assert.ok(a.step(input).ok&&b.step(input).ok);}
+ const m=rigid(45),q=a.step({dt:1/120,x:.4,y:.2,transforms:boneTransforms()}),r=b.step({dt:1/120,x:m.a*.4+m.c*.2,y:m.b*.4+m.d*.2,transforms:boneTransforms(m,m)});
+ assert.ok(q.ok&&r.ok&&r.transported);
+ for(let i=0;i<4;i++){assert.ok(Math.abs(r.vertices[i].x-(m.a*q.vertices[i].x+m.c*q.vertices[i].y))<1e-8);assert.ok(Math.abs(r.vertices[i].y-(m.b*q.vertices[i].x+m.d*q.vertices[i].y))<1e-8);}
+});
+test('continuous independent shoulder animation retains cloth offsets and exact pins at four frame rates',()=>{
+ for(const hz of [24,30,60,120]){
+  const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);let peak=0;
+  for(let i=0;i<hz*3;i++){
+   const t=i/hz,deg=8*Math.sin(t*2),d=.3*Math.sin(t*3),l=rigid(deg,-d),r=rigid(deg+d,d),q=s.step({dt:1/hz,x:.3,y:.1,transforms:boneTransforms(l,r)});
+   assert.ok(q.ok);assert.deepEqual(q.vertices[0],{x:-d,y:0});assert.deepEqual(q.vertices[1],{x:20*r.a+d,y:20*r.b});
+   assert.ok(q.maxEdgeStrain<=.12001);if(i)assert.ok(q.transported);
+   const targetX=20*(l.c+r.c)/2;peak=Math.max(peak,Math.abs(q.vertices[2].x-targetX));
+  }assert.ok(peak>.3);
+ }
+});
+test('pose change retains original authored edge budget instead of compounding stretch',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ for(let i=0;i<=20;i++){const d=i*.05,q=s.step({dt:1/60,x:.15,y:0,transforms:boneTransforms(rigid(0,-d),rigid(0,d))});assert.ok(q.ok);assert.ok(q.maxEdgeStrain<=.12001);}
+ const q=s.step({dt:0,x:0,y:0,transforms:boneTransforms(rigid(0,-2),rigid(0,2))});assert.equal(q.ok,false);
+ assert.ok(s.step({dt:0,x:0,y:0,transforms:boneTransforms()}).ok);
+});
+test('private pose transport is not exposed to callers and malformed collider data is rejected',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric());assert.equal(s.retarget,undefined);
+ const b=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ assert.equal(b.step({dt:0,x:0,y:0,transforms:boneTransforms(),colliders:[{x:'1',y:2,radius:1}]}).ok,false);
+ const bad=boundFixture();bad.vertices[0].x=Infinity;
+ assert.throws(()=>createBoundGarmentMesh(bad,fabric(),['ShoulderL','ShoulderR']),/invalid_live2d_wardrobe/);
+});
