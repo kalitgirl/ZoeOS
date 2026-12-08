@@ -145,7 +145,24 @@ enum AnimationMonitorClient {
         return try AnimationQueueEnvelope.decode(await read(repository: repository, journal: journal, arguments: ["--queue"]))
     }
 
-    private static func read(repository: URL, journal: URL, arguments: [String]) async throws -> Data {
+    static func exportVideo(repository: URL, video: AnimationVerifiedVideo, destination: URL, approved: Bool) async throws -> AnimationExportReceipt {
+        guard approved, video.valid, video.scope == "verified_playback_snapshot", video.leaseID != nil,
+              destination.isFileURL, destination.path.hasPrefix("/"), destination.pathExtension.lowercased() == video.format else {
+            throw AnimationMonitorError.invalidSelection
+        }
+        let source = try video.localURL()
+        let journal = source.deletingLastPathComponent().deletingLastPathComponent()
+        let expected = destination.deletingLastPathComponent().resolvingSymlinksInPath().appendingPathComponent(destination.lastPathComponent)
+        let data = try await read(repository: repository, journal: journal, arguments: ["--job-id", video.jobID,
+            "--destination", expected.path, "--expected-sha256", video.artifactSHA256, "--approved"], exporting: true)
+        let receipt = try JSONDecoder().decode(AnimationExportReceipt.self, from: data)
+        guard receipt.scope == "verified_video_export", receipt.jobID == video.jobID, receipt.path == expected.path,
+              receipt.artifactSHA256 == video.artifactSHA256, receipt.artifactBytes == video.artifactBytes,
+              !receipt.originalModified, !receipt.generationReady else { throw AnimationMonitorError.invalidResponse }
+        return receipt
+    }
+
+    private static func read(repository: URL, journal: URL, arguments: [String], exporting: Bool = false) async throws -> Data {
         // One owned subprocess, one bounded nonblocking pipe, and one deadline.
         let operation = Task.detached(priority: .utility) { () throws -> Data in
             try Task.checkCancellation()
@@ -153,7 +170,8 @@ enum AnimationMonitorClient {
             process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
             // Swift's subprocess may inherit a blocked SIGTERM (notably on Linux).
             // Restore normal termination before importing any monitor modules.
-            let launcher = "import signal,runpy;signal.signal(signal.SIGTERM,signal.SIG_DFL);signal.pthread_sigmask(signal.SIG_UNBLOCK,{signal.SIGTERM});runpy.run_module('Zoeanimation.monitor_cli',run_name='__main__')"
+            let module = exporting ? "Zoeanimation.export_cli" : "Zoeanimation.monitor_cli"
+            let launcher = "import signal,runpy;signal.signal(signal.SIGTERM,signal.SIG_DFL);signal.pthread_sigmask(signal.SIG_UNBLOCK,{signal.SIGTERM});runpy.run_module('\(module)',run_name='__main__')"
             process.arguments = ["python3", "-B", "-c", launcher, "--journal-root", journal.path] + arguments
             process.currentDirectoryURL = repository
             let output = Pipe()
@@ -172,7 +190,7 @@ enum AnimationMonitorClient {
                 throw AnimationMonitorError.unavailable
             }
             let clock = ContinuousClock()
-            let deadline = clock.now.advanced(by: .seconds(8))
+            let deadline = clock.now.advanced(by: .seconds(exporting ? 300 : 8))
             do { try process.run() } catch { throw AnimationMonitorError.unavailable }
             try? output.fileHandleForWriting.close()
             var data = Data()
@@ -211,5 +229,19 @@ enum AnimationMonitorClient {
         }, onCancel: {
             operation.cancel()
         })
+    }
+}
+
+struct AnimationExportReceipt: Decodable, Sendable {
+    let scope: String
+    let jobID: String
+    let path: String
+    let artifactSHA256: String
+    let artifactBytes: Int64
+    let originalModified: Bool
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, jobID = "job_id", path, artifactSHA256 = "artifact_sha256", artifactBytes = "artifact_bytes"
+        case originalModified = "original_modified", generationReady = "generation_ready"
     }
 }
