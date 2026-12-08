@@ -39,6 +39,11 @@ class GenerationQueue:
                 slot INTEGER PRIMARY KEY REFERENCES generation_claim(slot) ON DELETE CASCADE,
                 identity_json TEXT NOT NULL)""")
 
+            db.execute("""CREATE TABLE IF NOT EXISTS gpu_batch_reservation (
+                job_id TEXT PRIMARY KEY REFERENCES jobs(job_id), gpu_uuid TEXT UNIQUE NOT NULL,
+                identity_json TEXT NOT NULL, budget_json TEXT NOT NULL, volume TEXT NOT NULL,
+                token TEXT NOT NULL)""")
+
     def _connect(self):
         if self.database.is_symlink():
             raise ValueError("Linked queue database")
@@ -105,6 +110,7 @@ class GenerationQueue:
             by_config[budget.configuration] = budget
         rows = db.execute("SELECT * FROM jobs ORDER BY priority DESC, seq ASC").fetchall()
         claim = db.execute("SELECT job_id, state FROM generation_claim WHERE slot=1").fetchone()
+        batch_ids = {r["job_id"] for r in db.execute("SELECT job_id FROM gpu_batch_reservation")}
         superseded = {row["retry_of"] for row in rows if row["retry_of"] is not None}
         jobs = []
         candidate = None
@@ -113,7 +119,9 @@ class GenerationQueue:
             path = _job_path(self.root, job_id)
             output = Path(row["output"])
             item = {"job_id": job_id, "priority": row["priority"], "retry_of": row["retry_of"]}
-            if claim is not None and job_id == claim["job_id"]:
+            if job_id in batch_ids:
+                item["status"] = "gpu_batch_reserved"
+            elif claim is not None and job_id == claim["job_id"]:
                 item["status"] = claim["state"]
             elif job_id in superseded:
                 item["status"] = "superseded"
@@ -127,11 +135,11 @@ class GenerationQueue:
                 config = Configuration(**json.loads(row["configuration"]))
                 result = inspect_resources(config, by_config.get(config), inventory)
                 item.update(status=result["status"], resource_report=result)
-                if claim is None and candidate is None and result["status"] == "passed":
+                if claim is None and not batch_ids and candidate is None and result["status"] == "passed":
                     candidate = job_id
             jobs.append(item)
         return {"scope": "advisory_generation_schedule", "jobs": jobs, "candidate_job_id": candidate,
-                "resources_reserved": False, "exclusive_slot_occupied": claim is not None,
+                "resources_reserved": False, "exclusive_slot_occupied": claim is not None, "gpu_batch_reserved": bool(batch_ids),
                 "automatic_retry": False, "generation_ready": False}
 
     def _retry_still_allowed(self, row):
