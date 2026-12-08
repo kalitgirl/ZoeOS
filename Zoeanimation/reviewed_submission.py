@@ -65,14 +65,14 @@ def inspect_submission(owner, submission: ReviewedSubmission):
             'workload_sha256': workload, 'configuration': config, 'generation_ready': False}
 
 
-def submit_reviewed(owner, submission, *, approval_sha256, approved=False, priority=0):
+def submit_reviewed(owner, submission, *, approval_sha256, approved=False, priority=0, media_binding=None):
     if approved is not True:
         raise ValueError('Explicit submission approval required')
     report = inspect_submission(owner, submission)
     if report['approval_sha256'] != approval_sha256:
         raise ValueError('Submission changed since approval')
     owner.queue.enqueue(submission.job_id, submission.output, report['workload_sha256'], report['configuration'],
-                        priority=priority, approval_sha256=approval_sha256)
+                        priority=priority, approval_sha256=approval_sha256, media_binding=media_binding)
     return {'job_id': submission.job_id, 'status': 'queued', 'generation_ready': False}
 
 
