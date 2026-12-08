@@ -603,7 +603,14 @@
         return {x,y,pinned:v.pinned};
       });
       if(vertices.some(v=>!finite(v.x)||!finite(v.y)||Math.abs(v.x)>10000||Math.abs(v.y)>10000))return null;
-      if((authored.seams??[]).some(([i,j])=>Math.hypot(vertices[i].x-vertices[j].x,vertices[i].y-vertices[j].y)>1e-8))return null;
+      for(const [i,j] of authored.seams??[]){
+        const a=vertices[i],b=vertices[j],gap=Math.hypot(a.x-b.x,a.y-b.y);
+        if(gap<=1e-8)continue;
+        if(authored.coupledSeams!==true||(a.pinned&&b.pinned))return null;
+        const x=a.pinned?a.x:b.pinned?b.x:(a.x+b.x)/2,y=a.pinned?a.y:b.pinned?b.y:(a.y+b.y)/2;
+        if(Math.max(Math.hypot(x-a.x,y-a.y),Math.hypot(x-b.x,y-b.y))>material.maxDisplacement)return null;
+        if(!a.pinned){a.x=x;a.y=y;}if(!b.pinned){b.x=x;b.y=y;}
+      }
       if(authored.triangles.some((t,i)=>area(...t.map(j=>vertices[j]))/restAreas[i]<.2))return null;
       // The skeletal pose itself must fit the authored fabric stretch budget.
       if(edges.some(({i,j,length})=>Math.abs(Math.hypot(vertices[i].x-vertices[j].x,vertices[i].y-vertices[j].y)/length-1)>material.maxStretch+1e-8))return null;
@@ -1071,6 +1078,7 @@
       !Array.isArray(input.frames)||!input.frames.length||input.frames.length>120||
       !Array.isArray(input.sections)||input.sections.length<2||input.sections.length>16||
       !Array.isArray(input.seams)||input.seams.length>256)fail('multi_garment_input');
+    if(input.coupled!==undefined&&typeof input.coupled!=='boolean')fail('multi_garment_coupling_policy');
     const depth=prepareGarmentDepthDraft(input.depth),garmentParts=depth.parts.filter(p=>p.kind==='garment');
     if(garmentParts.length!==input.sections.length||input.width*input.height*input.frames.length*depth.parts.length>16777216)fail('multi_garment_budget_or_parts');
     const expected=new Map(garmentParts.map(p=>[p.id,p])),sections=new Map();
@@ -1084,7 +1092,7 @@
       const texture={width:s.texture.width,height:s.texture.height,rgba:new Uint8Array(s.texture.rgba)};
       const controller=createSkeletalGarmentController(attachment.mesh,s.material,attachment.boneIds,collision.regions);
       controller.begin(1);
-      sections.set(s.partId,{draft,attachment,collision,texture,controller,boundary:new Set(draft.boundaryEdges.flat())});
+      sections.set(s.partId,{draft,attachment,collision,texture,controller,material:copy(s.material),boundary:new Set(draft.boundaryEdges.flat())});
     }
     const used=new Set(),seams=input.seams.map(pair=>{
       if(!Array.isArray(pair)||pair.length!==2)fail('multi_garment_seam');
@@ -1100,10 +1108,36 @@
       if(Math.hypot(u.x-v.x,u.y-v.y)>1e-8)fail('multi_garment_seam_rest_gap');
       return endpoints;
     });
+    // Build one solver per seam-connected group, not per entire wardrobe.
+    // Sections without seams retain independent material and removal semantics.
+    const groups=[];
+    if(input.coupled===true){
+      const neighbors=new Map([...sections.keys()].map(k=>[k,new Set()]));
+      for(const [a,b] of seams){neighbors.get(a.partId).add(b.partId);neighbors.get(b.partId).add(a.partId);}
+      const visited=new Set();
+      for(const k of sections.keys())if(!visited.has(k)){
+        const members=[k];visited.add(k);
+        for(let j=0;j<members.length;j++)for(const next of neighbors.get(members[j]))if(!visited.has(next)){visited.add(next);members.push(next);}
+        if(members.length===1){groups.push({members,controller:sections.get(k).controller});continue;}
+        const first=sections.get(k),mesh={vertices:[],triangles:[],seams:[],coupledSeams:true},offsets=new Map(),bones=new Set();
+        const same=(a,b)=>canonicalGarmentBinding(a)===canonicalGarmentBinding(b);
+        for(const partId of members){
+          const s=sections.get(partId);
+          if(!same(s.material,first.material)||!same({regions:s.collision.regions},{regions:first.collision.regions}))fail('multi_garment_coupled_material_or_regions');
+          const offset=mesh.vertices.length;offsets.set(partId,offset);
+          mesh.vertices.push(...s.attachment.mesh.vertices);mesh.triangles.push(...s.attachment.mesh.triangles.map(t=>t.map(i=>i+offset)));
+          for(const bone of s.attachment.boneIds)bones.add(bone);
+        }
+        for(const [a,b] of seams)if(offsets.has(a.partId))mesh.seams.push([offsets.get(a.partId)+a.vertex,offsets.get(b.partId)+b.vertex]);
+        if(mesh.vertices.length>512||mesh.triangles.length>1024)fail('multi_garment_coupled_mesh_budget');
+        const controller=createSkeletalGarmentController(mesh,first.material,[...bones],first.collision.regions);controller.begin(1);
+        groups.push({members,controller,offsets});
+      }
+    }else for(const [partId,s] of sections)groups.push({members:[partId],controller:s.controller});
     const frames=[],budget={left:33554432};
     const report=(passed,failure=null)=>({schema:'zoe-multi-garment-authoring-replay-v1',space:depth.space,status:'authoring-only',productionReady:false,
       passed,failure,prepared:[...sections].map(([partId,s])=>({partId,vertices:s.draft.vertices.length,triangles:s.draft.triangles.length,regions:s.collision.regions.length})),
-      seamCount:seams.length,frames});
+      seamCount:seams.length,coupled:input.coupled===true,solverGroups:groups.map(g=>[...g.members]),frames});
     for(let i=0;i<input.frames.length;i++){
       const frame=input.frames[i];
       if(!record(frame)||!record(frame.snapshot)||!record(frame.clock)||!Array.isArray(frame.layers)||
@@ -1112,10 +1146,13 @@
         frame.targets.some(t=>!record(t)||!Array.isArray(t.garmentIds)||!t.garmentIds.length||t.garmentIds.some(k=>!sections.has(k)))||
         (frame.masks!==undefined&&(!record(frame.masks)||Object.keys(frame.masks).some(k=>!sections.has(k)))))fail('multi_garment_frame');
       const posed=new Map();
-      for(const [partId,s] of sections){
-        const q=s.controller.update(frame.snapshot,{...frame.clock,session:1});
-        if(!q.ok)return report(false,{index:i,stage:'physics',partId,error:q.error});
-        posed.set(partId,q);
+      for(const g of groups){
+        const q=g.controller.update(frame.snapshot,{...frame.clock,session:1});
+        if(!q.ok)return report(false,{index:i,stage:'physics',partId:g.members[0],...(g.members.length>1?{group:[...g.members]}:{}),error:q.error});
+        for(const partId of g.members){
+          const offset=g.offsets?.get(partId)??0,count=sections.get(partId).draft.vertices.length;
+          posed.set(partId,{...q,vertices:q.vertices.slice(offset,offset+count)});
+        }
       }
       let maxSeamGap=0;
       for(const [a,b] of seams){
