@@ -53,16 +53,20 @@ def _cache_entries(root):
     return count, total
 
 
-def prepare_playback(queue, job_id):
+def prepare_playback(queue, job_id, *, lease=False):
     """Reverify original, then copy verified bytes. Never delete a prior copy."""
-    receipt = retrieve_video(queue, job_id)
+    if type(lease) is not bool:
+        raise ValueError("Invalid playback lease option")
     root = queue.root
-    digest, size, fmt = receipt['artifact_sha256'], receipt['artifact_bytes'], receipt['format']
-    folder = root / (PREFIX+digest+'-'+fmt)
-    target = folder / ('video.'+fmt)
-    telemetry = dict(scope='executor_wall_time_and_artifact', generation_ready=False,
-                     artifact_sha256=digest, artifact_bytes=size)
+    from .job_journal import _job_path
+    _job_path(root, job_id)
     with _cache_lock(root):
+        receipt = retrieve_video(queue, job_id)
+        digest, size, fmt = receipt['artifact_sha256'], receipt['artifact_bytes'], receipt['format']
+        folder = root / (PREFIX+digest+'-'+fmt)
+        target = folder / ('video.'+fmt)
+        telemetry = dict(scope='executor_wall_time_and_artifact', generation_ready=False,
+                         artifact_sha256=digest, artifact_bytes=size)
         count, total = _cache_entries(root)
         if folder.exists():
             verify_staged_artifact(target, telemetry)
@@ -97,4 +101,8 @@ def prepare_playback(queue, job_id):
             except BaseException:
                 shutil.rmtree(folder)
                 raise
-    return dict(receipt, scope='verified_playback_snapshot', path=str(target), continuous_integrity_verified=False)
+        result = dict(receipt, scope='verified_playback_snapshot', path=str(target), continuous_integrity_verified=False)
+        if lease:
+            from .playback_leases import register_locked
+            result['lease_id'] = register_locked(queue, digest, fmt, job_id)
+    return result
