@@ -290,3 +290,25 @@ test('jaw articulation leaves the original lower head attachment strip pixel-ide
  }
  return {shapes:16,comparisons};
 });
+
+const {renderJawDraft}=require('../zoeos_ui/web/live2d-jaw-draft.js');
+
+test('original artwork articulation combines with exactly one bounded jaw texture warp',()=>{
+ const f=mouthAnatomyHarness(source),src=embeddedHeadPixels(source),original=src.slice(),w=136,h=147;
+ let poses=0,covered=0,changed=0,zeroJaw=0,calls=0;
+ for(const shape of Object.keys(f.visemeRows))for(const u of [0,.25,.5,.75,1]){
+  const face=f.mouthMix(f.visemeState('REST'),f.visemeState(shape),u);
+  const base=src.slice();f.deformMouth(face,src,base,w,h);
+  const q=renderJawDraft({jaw:face.jaw,tilt:7,yaw:-8,pitch:6},src,(input,out)=>{calls++;f.deformMouth(face,input,out,w,h);});
+  assert.equal(q.metrics.articulationPasses,1);assert.equal(q.metrics.warpPasses,1);
+  assert.equal(q.metrics.covered,720);assert.equal(q.productionReady,false);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=(y*w+x)*4;assert.equal(q.pixels[i+3],original[i+3]);
+   if(face.jaw===0||y<124||y>=139||x<44||x>=92)for(let c=0;c<4;c++)assert.equal(q.pixels[i+c],base[i+c]);
+  }
+  if(face.jaw===0)zeroJaw++;
+  covered+=q.metrics.covered;changed+=q.metrics.changed;poses++;
+ }
+ assert.equal(poses,80);assert.equal(calls,80);assert.deepEqual(src,original);assert.ok(changed>0);
+ return {poses,covered,changed,zeroJaw,pixels:poses*w*h,calls};
+});
