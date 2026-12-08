@@ -4,6 +4,8 @@ on:
     paths:
       - 'macOS/**'
       - 'tests/native_bootstrap.swift'
+      - 'tests/zoe_rig_asset_integrity.test.cjs'
+      - 'scripts/verify-zoe-rig-assets.cjs'
       - 'zoeos_ui/server.py'
       - '.github/workflows/zoeos-macos.yml'
 permissions:
@@ -26,19 +28,10 @@ jobs:
           node --check macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js
           node --check macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-character-state.js
           node --test tests/zoe_rig_host_link.test.cjs
-      - name: Verify exact rig asset source
+      - name: Verify canonical rig manifest and assets
         run: |
-          echo "56b93e3a1a8124b69f0de50a6220b093da09461c651d797ae35f8b4043b79a30  macOS/ZoeOS/ZoeOS/ZoeRig/Zoe_Rig_v12.93.html" | shasum -a 256 -c -
-      - name: Verify isolated consolidated candidate source
-        run: |
-          echo "8770c5db16e29797813b7ec76ec1508455a0bb7aa9c053f18b9fe6340ed11c2b  macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_v13.42_Consolidated.html" | shasum -a 256 -c -
-      - name: Verify upper-body and style candidate sources
-        run: |
-          echo "991cf9776062816d12e234672f894bcf45ad1a48d004782f8567d6b821d8a61b  macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_v13.4_UpperBody.html" | shasum -a 256 -c -
-          echo "bbf850ff2ebac888270c585184dd8bb4e931ffe1b165564f3ddb8c691b6d2a4a  macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/ZoeStyles_Review.html" | shasum -a 256 -c -
-      - name: Verify combined surface candidate source
-        run: |
-          echo "372f20fa578a8705bae6dc1227ca97e64bbdc15fadf08bc18875dc81aa66b179  macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_Combined_Surface_Candidate.html" | shasum -a 256 -c -
+          node scripts/verify-zoe-rig-assets.cjs
+          node --test tests/zoe_rig_asset_integrity.test.cjs
       - name: Build native shell without signing
         run: xcodebuild -project macOS/ZoeOS/ZoeOS.xcodeproj -scheme ZoeOS -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/ZoeOSDerivedData CODE_SIGNING_ALLOWED=NO build
       - name: Verify rig resource in built application
