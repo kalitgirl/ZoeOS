@@ -153,7 +153,7 @@ final class ZoeRigLiveLink: ObservableObject {
           const context = a?.classList.contains('speaking') ? 'speaking' :
             mic?.classList.contains('listening') || s.gesture === 'listen' ? 'listening' :
             s.gesture === 'thinking' ? 'thinking' : 'idle';
-          const mouth = window.ZoeVoiceOutput?.animationSnapshot?.();
+          const mouth = window.ZoeVoiceOutput?.animationPacket?.();
           const m = s.motion;
           const motion = s.presence?.mode === 'room' && m?.status === 'traveling' && m.target
             ? {status:'traveling', id:m.id, gait:m.gait, target:{x:m.target.x,depth:m.target.depth}} : null;
@@ -181,6 +181,7 @@ final class ZoeRigLiveLink: ObservableObject {
           return {ready:true, faceViewer:s.faceViewer === true, motion, geometryMode:\(useGeometry ? "true" : "false"), regions, viewport, overlayMode:\(useOverlay ? "true" : "false"),
             viseme:typeof mouth?.viseme === 'string' ? mouth.viseme : null,
             visemeSource:mouth?.source === 'timed-cues' ? 'timed-cues' : null,
+            voiceTiming:mouth?.timing ?? null,
             paused:!!(s.paused || s.suspended || document.hidden),
             reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,
             context, mood:String(s.mood || '').slice(0,32), gesture:String(s.gesture || '').slice(0,32)};
