@@ -534,26 +534,31 @@
       if(raw.length>64||colliders.some(c=>!c))return {ok:false,error:'invalid_mesh_collider'};
       const names=colliders.filter(c=>c.id!==undefined).map(c=>c.id);
       if(new Set(names).size!==names.length)return {ok:false,error:'invalid_mesh_collider_identity'};
-      if(!previous){const q=single(input);return q.ok?{...q,substeps:1}:q;}
+      const synchronized=input.synchronizedSubsteps;
+      if(synchronized!==undefined&&(!Number.isInteger(synchronized)||synchronized<1||synchronized>32))return {ok:false,error:'invalid_mesh_synchronized_substeps'};
+      if(!previous){const q=single(input);return q.ok?{...q,substeps:1,...(synchronized!==undefined?{substepTrace:[q.vertices.map(v=>({...v}))]}:{})}:q;}
       const start=previous;
       if(colliders.length!==start.colliders.length||colliders.some((c,i)=>{const p=start.colliders[i];return c.kind!==p.kind||c.id!==p.id||c.surface!==p.surface||c.resolveEdges!==p.resolveEdges;}))return {ok:false,error:'mesh_sweep_unverified'};
       const travel=Math.max(0,...colliders.map((c,i)=>{const p=start.colliders[i];return Math.max(Math.hypot(c.a.x-p.a.x,c.a.y-p.a.y),Math.hypot(c.b.x-p.b.x,c.b.y-p.b.y),Math.abs(c.radius-p.radius));}));
       const plan=planPose?planPose(start.transforms,input.transforms):{steps:1,at:()=>({})};
       if(!plan)return {ok:false,error:'invalid_garment_pose'};
-      const count=Math.max(1,Math.ceil(input.dt*120),Math.ceil(travel/4),plan.steps);
+      const requiredCount=Math.max(1,Math.ceil(input.dt*120),Math.ceil(travel/4),plan.steps);
+      if(synchronized!==undefined&&requiredCount>synchronized)return {ok:false,error:'mesh_synchronized_budget_exceeded'};
+      const count=synchronized??requiredCount;
       if(count>32)return {ok:false,error:'mesh_adaptive_budget_exceeded'};
       const saved=solver.checkpoint();
       try{
-        let q,peak=0,transported=false,rebased=false;
+        let q,peak=0,transported=false,rebased=false;const trace=[];
         for(let i=1;i<=count;i++){
           const u=i/count;
           const interpolated=colliders.map((c,j)=>{const p=start.colliders[j],a=mix(p.a,c.a,u),b=mix(p.b,c.b,u),radius=p.radius+(c.radius-p.radius)*u;
             return {...raw[j],radius,...(c.kind==='capsule'?{ax:a.x,ay:a.y,bx:b.x,by:b.y}:{x:a.x,y:a.y})};});
           q=single({...input,...plan.at(u),dt:input.dt/count,colliders:i===count?raw:interpolated});
           if(!q.ok){solver.restore(saved);previous=start;return q;}
+          if(synchronized!==undefined)trace.push(q.vertices.map(v=>({...v})));
           peak=Math.max(peak,q.maxEdgeStrain);transported||=!!q.transported;rebased||=!!q.rebased;
         }
-        return {...q,maxEdgeStrain:peak,...(planPose?{transported,rebased}:{}),substeps:count};
+        return {...q,maxEdgeStrain:peak,...(planPose?{transported,rebased}:{}),substeps:count,...(synchronized!==undefined?{substepTrace:trace}:{})};
       }catch(e){solver.restore(saved);previous=start;throw e;}
     }
     function reset(){previous=null;solver.reset();}
@@ -695,7 +700,7 @@
       const checked=frame.colliders.map(garmentCollider);
       if(checked.some(c=>!c||c.id===undefined)||new Set(checked.map(c=>c.id)).size!==checked.length)return reject('invalid_mesh_collider_identity');
       const colliders=[...frame.colliders].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
-      const q=solver.step({dt:Math.min(dt,.1),x,y,transforms:frame.transforms,colliders,vertexLoads:frame.vertexLoads,continuousCollision:true,adaptiveMovement:true});
+      const q=solver.step({dt:Math.min(dt,.1),x,y,transforms:frame.transforms,colliders,vertexLoads:frame.vertexLoads,synchronizedSubsteps:frame.synchronizedSubsteps,continuousCollision:true,adaptiveMovement:true});
       if(!q.ok)return q;
       lastSequence=sequence;lastTime=time;
       return {...q,session,sequence,time};
@@ -729,7 +734,7 @@
       const project=p=>{const m=snapshot.transforms[p.bone];return {x:m.a*p.x+m.c*p.y+m.e,y:m.b*p.x+m.d*p.y+m.f};};
       const colliders=authored.map(r=>{const a=project(r.a),b=project(r.b);return {kind:'capsule',id:r.id,ax:a.x,ay:a.y,bx:b.x,by:b.y,radius:r.radius,resolveEdges:r.resolveEdges??false};});
       const transforms=Object.fromEntries([...binding].map(b=>[b,{...snapshot.transforms[b]}]));
-      const q=controller.update({session:clock.session,time:clock.time,x:clock.x,y:clock.y,sequence:snapshot.sequence,transforms,colliders,vertexLoads:clock.vertexLoads});
+      const q=controller.update({session:clock.session,time:clock.time,x:clock.x,y:clock.y,sequence:snapshot.sequence,transforms,colliders,vertexLoads:clock.vertexLoads,synchronizedSubsteps:clock.synchronizedSubsteps});
       return q.ok?{...q,space:snapshot.space,colliders}:q;
     }
     return Object.freeze({begin:controller.begin,stop:controller.stop,status:controller.status,update});
@@ -1415,6 +1420,42 @@
     }
     return {ok:true,intervals,trianglePairs,deepest,model:'linear-endpoint-conservative'};
   }
+
+  // Common grid of accepted adaptive solver snapshots; authored depth is
+  // interpolated between outer frames. Each captured XY segment is checked.
+  function garmentCapturedSweep(plan,sections,seams,previous,current,policy,budget){
+    const start=plan.poses.find(p=>p.id===previous.poseId),end=plan.poses.find(p=>p.id===current.poseId);
+    if(!start||!end)fail('garment_interaction_pose');
+    for(const p of plan.pairs)if((start.drawOrder.indexOf(p.inner)<start.drawOrder.indexOf(p.outer))!==(end.drawOrder.indexOf(p.inner)<end.drawOrder.indexOf(p.outer)))
+      return {ok:false,error:'garment_captured_depth_order_change',pair:{inner:p.inner,outer:p.outer}};
+    const count=policy.substeps;
+    for(const [k,q] of current.posed)if(q.substepTrace?.length!==count||q.substepTrace.some(v=>v.length!==sections.get(k).attachment.mesh.vertices.length))
+      return {ok:false,error:'garment_captured_trace_missing'};
+    let last=previous,intervals=0,trianglePairs=0,deepest=0,maxSeamGap=0;
+    for(let i=0;i<count;i++){
+      const u=(i+1)/count,posed=new Map(),offsets=new Map();
+      for(const [k,q] of current.posed){
+        posed.set(k,{vertices:q.substepTrace[i]});
+        offsets.set(k,q.vertices.map((v,j)=>{
+          const a=start.depths[k]+(previous.offsets?.get(k)[j]??0),b=end.depths[k]+(current.offsets?.get(k)[j]??0);
+          return a+(b-a)*u-end.depths[k];
+        }));
+      }
+      for(const [a,b] of seams){
+        const v=posed.get(a.partId).vertices[a.vertex],w=posed.get(b.partId).vertices[b.vertex];
+        const gap=Math.hypot(v.x-w.x,v.y-w.y);maxSeamGap=Math.max(maxSeamGap,gap);
+        if(gap>1e-5)return {ok:false,error:'garment_captured_seam_gap',substep:i+1};
+      }
+      const state={poseId:current.poseId,posed,offsets};
+      const endpoint=checkGarmentInteractions(plan,state.poseId,sections,posed,budget,offsets);
+      if(!endpoint.ok)return {ok:false,error:'garment_captured_contact_collision',pair:endpoint.pair,substep:i+1,intervals};
+      const q=garmentInteractionSweep(plan,sections,last,state,policy,budget);
+      intervals+=q.intervals;trianglePairs+=q.trianglePairs;deepest=Math.max(deepest,q.deepest);
+      if(!q.ok)return {...q,intervals,trianglePairs,substep:i+1};
+      last=state;
+    }
+    return {ok:true,model:'captured-substeps-piecewise-linear',capturedSubsteps:count,intervals,trianglePairs,deepest,maxSeamGap};
+  }
   function replayMultiGarmentAuthoringPipeline(input){
     if(!record(input)||!Number.isInteger(input.width)||!Number.isInteger(input.height)||
       input.width<1||input.height<1||input.width>2048||input.height>2048||
@@ -1426,7 +1467,7 @@
     if(garmentParts.length!==input.sections.length||input.width*input.height*input.frames.length*depth.parts.length>16777216)fail('multi_garment_budget_or_parts');
     const interaction=input.interactions===undefined?null:prepareGarmentInteractionDraft(input.depth,input.interactions);
     const sweep=input.interactionSweep??null;
-    if(input.interactionSweep!==undefined&&(!interaction||!record(sweep)||!Number.isInteger(sweep.maxDepth)||sweep.maxDepth<0||sweep.maxDepth>12))fail('garment_interaction_sweep_policy');
+    if(input.interactionSweep!==undefined&&(!interaction||!record(sweep)||!Number.isInteger(sweep.maxDepth)||sweep.maxDepth<0||sweep.maxDepth>12||(sweep.substeps!==undefined&&(!Number.isInteger(sweep.substeps)||sweep.substeps<1||sweep.substeps>32))))fail('garment_interaction_sweep_policy');
     const friction=input.friction===undefined?null:garmentFrictionPolicy(input.friction,interaction);
     const correction=input.depthCorrection??null;
     if(input.depthCorrection!==undefined&&(!interaction||!record(correction)||!Number.isFinite(correction.maxCorrection)||correction.maxCorrection<=0||correction.maxCorrection>10||
@@ -1507,11 +1548,11 @@
         if(friction&&valid)appliedFriction.push({members:[...g.members],x:ax-x,y:ay-y});
         const vertexLoads=friction?.mode==='local'?g.members.flatMap(k=>previousFriction?.vertexLoads.get(k)??sections.get(k).attachment.mesh.vertices.map(()=>({x:0,y:0}))):undefined;
         if(vertexLoads)localApplied.push({members:[...g.members],loadedVertices:vertexLoads.filter(v=>Math.hypot(v.x,v.y)>1e-10).length,maxLoad:Math.max(0,...vertexLoads.map(v=>Math.hypot(v.x,v.y)))});
-        const q=g.controller.update(frame.snapshot,{...frame.clock,x:ax,y:ay,vertexLoads,session:1});
+        const q=g.controller.update(frame.snapshot,{...frame.clock,x:ax,y:ay,vertexLoads,synchronizedSubsteps:sweep?.substeps,session:1});
         if(!q.ok)return report(false,{index:i,stage:'physics',partId:g.members[0],...(g.members.length>1?{group:[...g.members]}:{}),error:q.error});
         for(const partId of g.members){
           const offset=g.offsets?.get(partId)??0,count=sections.get(partId).draft.vertices.length;
-          posed.set(partId,{...q,vertices:q.vertices.slice(offset,offset+count)});
+          posed.set(partId,{...q,vertices:q.vertices.slice(offset,offset+count),...(q.substepTrace?{substepTrace:q.substepTrace.map(v=>v.slice(offset,offset+count))}:{})});
         }
       }
       let maxSeamGap=0;
@@ -1531,8 +1572,8 @@
       const contact=interaction?checkGarmentInteractions(interaction,frame.poseId,sections,posed,interactionBudget,offsets):null;
       if(contact&&!contact.ok)return report(false,{index:i,stage:'interaction',error:contact.error,pair:contact.pair});
       const sweepState={poseId:frame.poseId,posed,offsets};
-      const swept=sweep&&previousSweep?garmentInteractionSweep(interaction,sections,previousSweep,sweepState,sweep,sweepBudget):null;
-      if(swept&&!swept.ok)return report(false,{index:i,stage:'interaction-sweep',error:swept.error,pair:swept.pair,intervals:swept.intervals});
+      const swept=sweep&&previousSweep?(sweep.substeps===undefined?garmentInteractionSweep(interaction,sections,previousSweep,sweepState,sweep,sweepBudget):garmentCapturedSweep(interaction,sections,seams,previousSweep,sweepState,sweep,sweepBudget)):null;
+      if(swept&&!swept.ok)return report(false,{index:i,stage:'interaction-sweep',error:swept.error,pair:swept.pair,intervals:swept.intervals,...(swept.substep?{substep:swept.substep}:{})});
       const layers=[...frame.layers];
       for(const [partId,s] of sections){
         const alpha=rasterGarmentDraftAlpha(s.attachment.mesh,posed.get(partId).vertices,s.texture,input.width,input.height,budget);
