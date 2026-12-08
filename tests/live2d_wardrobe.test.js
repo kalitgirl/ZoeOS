@@ -232,3 +232,60 @@ test('callers cannot modify input metadata, snapshots or composition plans to ch
   subject.advance(2); subject.complete(subject.snapshot().transition.token, subject.snapshot().transition.motion_id);
   assert.equal(subject.snapshot().slots.upper_inner, 'TestItem1');
 });
+
+function clothFixture() {
+  const input = fixture(), part = input.catalog.bindings.parts[2];
+  part.attachment_id = 'TestAttachment1';
+  input.resources.actualParameterIds.push('ClothX','ClothY');
+  input.resources.garmentPhysicsParameters = ['ClothX','ClothY'].map(id => ({
+    id, part_id:part.id, model_id:input.catalog.model_id, identity_id:input.catalog.identity_id,
+    min:-2, neutral:1, max:5, garment_only_reviewed:true, attachment_preserved_reviewed:true
+  }));
+  input.catalog.items[0].secondary_motion = [{parameter_id:'ClothX',axis:'x',gain:.5},{parameter_id:'ClothY',axis:'y',gain:-1}];
+  return input;
+}
+test('garment motion uses only loaded authored parameter bindings, never base parts', () => {
+  const s=controller(clothFixture()), before=basePlan(s);
+  assert.deepEqual(s.secondaryMotionPlan({x:1,y:1}).parameters.map(p=>p.value),[1,1]);
+  finish(s,'put_on','TestItem1');
+  const plan=s.secondaryMotionPlan({x:1,y:1});
+  assert.deepEqual(plan.parameters.map(p=>p.value),[3,-2]);
+  assert.ok(plan.parameters.every(p=>p.active&&p.part_id==='TestPart3'));
+  assert.deepEqual(basePlan(s),before);
+  assert.equal(s.secondaryMotionPlan({x:NaN,y:0}).ok,false);
+  assert.equal(s.secondaryMotionPlan({x:2,y:0}).ok,false);
+  finish(s,'take_off','TestItem1');
+  assert.deepEqual(s.secondaryMotionPlan({x:1,y:1}).parameters.map(p=>p.value),[1,1]);
+});
+test('dressing transitions suspend secondary motion and cancelled transitions recover committed clothing', () => {
+  const s=controller(clothFixture());finish(s,'put_on','TestItem1');
+  const a=s.begin({action:'take_off',item_id:'TestItem1'});
+  assert.deepEqual(s.secondaryMotionPlan({x:1,y:1}),{ok:true,revision:1,suspended:true,parameters:[]});
+  s.cancel(a.transition.token);assert.ok(s.secondaryMotionPlan({x:1,y:1}).parameters.every(p=>p.active));
+});
+test('missing bindings do not manufacture garment motion or claim artwork availability', () => {
+  assert.deepEqual(controller().secondaryMotionPlan({x:1,y:1}).parameters,[]);
+  const input=clothFixture();input.resources.loadedArtworkPartIds=input.resources.loadedArtworkPartIds.filter(x=>x!=='TestPart3');
+  const s=controller(input);assert.deepEqual(s.secondaryMotionPlan({x:1,y:1}).parameters,[]);
+  assert.equal(s.begin({action:'put_on',item_id:'TestItem1'}).ok,false);
+});
+for(const [name,mutate] of [
+  ['unreviewed garment isolation',i=>{i.resources.garmentPhysicsParameters[0].garment_only_reviewed=false;}],
+  ['unreviewed attachment preservation',i=>{i.resources.garmentPhysicsParameters[0].attachment_preserved_reviewed=false;}],
+  ['base opacity parameter',i=>{i.resources.garmentPhysicsParameters[0].id='TestParameter1';i.catalog.items[0].secondary_motion[0].parameter_id='TestParameter1';}],
+  ['base mesh ownership',i=>{i.resources.garmentPhysicsParameters[0].part_id='TestPart1';}],
+  ['unattached garment',i=>{delete i.catalog.bindings.parts[2].attachment_id;}],
+  ['wrong engine identity',i=>{i.resources.garmentPhysicsParameters[0].identity_id='Other';}],
+  ['nonexistent renderer parameter',i=>{i.resources.actualParameterIds.pop();}],
+  ['other garment ownership',i=>{i.catalog.items[1].secondary_motion=[{parameter_id:'ClothX',axis:'x',gain:1}];}],
+  ['out-of-range gain',i=>{i.catalog.items[0].secondary_motion[0].gain=2;}],
+  ['duplicate parameter binding',i=>{i.catalog.items[0].secondary_motion.push({...i.catalog.items[0].secondary_motion[0]});}],
+  ['conflicting authored motion',i=>{i.resources.motions[0].parameter_ids.push('ClothX');}]
+]){
+ test('cloth binding rejects '+name,()=>{const i=clothFixture();mutate(i);assert.throws(()=>controller(i),/invalid_live2d_wardrobe/);});
+}
+test('returned plans and caller metadata cannot modify committed motion bindings',()=>{
+ const input=clothFixture(),s=controller(input);finish(s,'put_on','TestItem1');
+ const a=s.secondaryMotionPlan({x:1,y:1});a.parameters[0].value=99;input.catalog.items[0].secondary_motion[0].gain=0;
+ assert.equal(s.secondaryMotionPlan({x:1,y:1}).parameters[0].value,3);
+});

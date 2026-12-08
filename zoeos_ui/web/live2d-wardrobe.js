@@ -95,10 +95,36 @@
           && a.draw_order >= b.draw_order) fail('garment_stack_order');
       }
     }
+    // Optional cloth parameters must be reviewed garment-exclusive resource bindings.
+    const physics = mapped(resources.garmentPhysicsParameters ?? [], 'garment_physics_parameters');
+    for (const binding of physics.values()) {
+      const part = parts.get(binding.part_id);
+      if (!parameters.has(binding.id) || protectedParameters.has(binding.id)
+        || part?.kind !== 'overlay' || !attachments.has(part.attachment_id)
+        || binding.model_id !== catalog.model_id || binding.identity_id !== catalog.identity_id
+        || binding.garment_only_reviewed !== true || binding.attachment_preserved_reviewed !== true
+        || ![binding.min, binding.neutral, binding.max].every(Number.isFinite)
+        || binding.min >= binding.max || binding.neutral < binding.min || binding.neutral > binding.max
+        || !Number.isFinite(binding.max-binding.min))
+        fail('unreviewed_garment_physics_binding');
+    }
+    const physicsOwners = new Set();
+    for (const item of items.values()) {
+      if (item.secondary_motion === undefined) continue;
+      if (item.kind !== 'wearable' || !Array.isArray(item.secondary_motion)) fail('item_physics_metadata');
+      for (const b of item.secondary_motion) {
+        const resource = physics.get(b?.parameter_id);
+        if (!resource || !item.part_ids.includes(resource.part_id) || physicsOwners.has(resource.id)
+          || !['x','y'].includes(b.axis) || !Number.isFinite(b.gain) || Math.abs(b.gain) > 1 || b.gain === 0)
+          fail('invalid_item_physics_binding');
+        physicsOwners.add(resource.id);
+      }
+    }
     for (const motion of motions.values()) {
       if (motion.model_id !== catalog.model_id || motion.identity_id !== catalog.identity_id) fail('motion_identity');
       if (!Number.isFinite(motion.duration) || motion.duration <= 0) fail('motion_duration');
       for (const field of ['part_opacity_ids', 'part_visibility_ids', 'parameter_ids']) ids(motion[field], `motion_${field}`);
+      if (motion.parameter_ids.some(parameter => physicsOwners.has(parameter))) fail('garment_physics_motion_conflict');
       if (motion.part_opacity_ids.concat(motion.part_visibility_ids).some(part => !actual.has(part))
         || motion.parameter_ids.some(parameter => !parameters.has(parameter))) fail('motion_unknown_target');
     }
@@ -112,6 +138,7 @@
     const items = new Map(catalog.items.map(item => [item.id, item]));
     const motions = new Map(resources.motions.map(motion => [motion.id, motion]));
     const loaded = new Set(resources.loadedArtworkPartIds);
+    const physics = new Map((resources.garmentPhysicsParameters ?? []).map(b => [b.id, b]));
     const protectedParameters = new Set(catalog.base_opacity_parameter_ids);
     const base = [...parts.values()].filter(part => part.kind === 'base');
     const slots = Object.fromEntries(SLOTS.map(slot => [slot, null]));
@@ -171,8 +198,29 @@
       result.sort((a, b) => a.draw_order - b.draw_order || a.id.localeCompare(b.id));
       return {model_id: catalog.model_id, identity_id: catalog.identity_id, parts: result};
     }
+    function secondaryMotionPlan(loads) {
+      if (!record(loads) || Object.keys(loads).some(key => !['x','y'].includes(key))
+        || ![loads.x, loads.y].every(v => Number.isFinite(v) && Math.abs(v) <= 1))
+        return blocked('invalid_physics_load');
+      // Dressing animation owns the scene during a transaction.
+      if (transition) return {ok:true, revision, suspended:true, parameters:[]};
+      const selected = new Set(Object.values(slots).filter(Boolean));
+      const result = [];
+      for (const item of items.values()) for (const b of item.secondary_motion ?? []) {
+        const resource = physics.get(b.parameter_id);
+        if (!loaded.has(resource.part_id)) continue;
+        const active = selected.has(item.id);
+        const u = active ? loads[b.axis] * b.gain : 0;
+        const value = u >= 0 ? resource.neutral + u*(resource.max-resource.neutral)
+          : resource.neutral + u*(resource.neutral-resource.min);
+        result.push({id:resource.id, part_id:resource.part_id, item_id:item.id,
+          value:Math.max(resource.min,Math.min(resource.max,value)), active});
+      }
+      // Neutral values for unselected loaded bindings clear residual motion after removal.
+      return {ok:true, revision, suspended:false, parameters:result};
+    }
     return {
-      snapshot, composition,
+      snapshot, composition, secondaryMotionPlan,
       capabilities() {
         return [...items.values()].map(item => ({id: item.id, kind: item.kind, slot: item.slot,
           actions: Object.fromEntries(ACTIONS[item.kind].map(action => {
