@@ -18,6 +18,7 @@ enum AnimationControlCommand: Sendable {
     case profiles
     case generationHistory(before: Int64?)
     case retrieveVideo(jobID: String)
+    case preparePlayback(jobID: String)
     case launchPreflight(jobID: String)
     case startGeneration(jobID: String, approvalSHA256: String)
     case managedLaunchStatus
@@ -39,6 +40,9 @@ enum AnimationControlCommand: Sendable {
             case let .generationHistory(before):
                 guard before.map({ $0 > 0 }) ?? true else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "generation_history", "before_seq": before.map { $0 as Any } ?? NSNull()]
+            case let .preparePlayback(jobID):
+                guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "prepare_playback", "job_id": jobID]
             case let .retrieveVideo(jobID):
                 guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "retrieve_video", "job_id": jobID]
@@ -142,7 +146,13 @@ struct AnimationControlClient: Sendable {
 
     func retrieveVideo(jobID: String) async throws -> AnimationVerifiedVideo {
         let video = try JSONDecoder().decode(AnimationVerifiedVideo.self, from: await send(.retrieveVideo(jobID: jobID), timeout: 300))
-        guard video.valid, video.jobID == jobID else { throw AnimationMonitorError.invalidResponse }
+        guard video.valid, video.scope == "verified_local_video", video.jobID == jobID else { throw AnimationMonitorError.invalidResponse }
+        return video
+    }
+
+    func preparePlayback(jobID: String) async throws -> AnimationVerifiedVideo {
+        let video = try JSONDecoder().decode(AnimationVerifiedVideo.self, from: await send(.preparePlayback(jobID: jobID), timeout: 300))
+        guard video.valid, video.scope == "verified_playback_snapshot", video.jobID == jobID else { throw AnimationMonitorError.invalidResponse }
         return video
     }
 
@@ -511,7 +521,7 @@ struct AnimationVerifiedVideo: Decodable, Sendable {
         case generationReady = "generation_ready"
     }
     var valid: Bool {
-        scope == "verified_local_video" && AnimationMonitorClient.validJobID(jobID) && path.hasPrefix("/") &&
+        ["verified_local_video", "verified_playback_snapshot"].contains(scope) && AnimationMonitorClient.validJobID(jobID) && path.hasPrefix("/") &&
         AnimationPreparedReview.validDigest(artifactSHA256) && (1...2 * 1024 * 1024 * 1024).contains(artifactBytes) &&
         ["mp4", "webm"].contains(format) && URL(fileURLWithPath: path).pathExtension.lowercased() == format &&
         contentIntegrityVerified && !continuousIntegrityVerified && !generationReady
@@ -522,6 +532,17 @@ struct AnimationVerifiedVideo: Decodable, Sendable {
         let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
         guard values.isRegularFile == true, values.isSymbolicLink == false,
               values.fileSize.map({ Int64($0) == artifactBytes }) == true else { throw AnimationMonitorError.invalidResponse }
+        if scope == "verified_playback_snapshot" {
+            let folder = url.deletingLastPathComponent()
+            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            guard folder.lastPathComponent == ".playback-" + artifactSHA256 + "-" + format,
+                  url.lastPathComponent == "video." + format,
+                  (try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])).isDirectory == true,
+                  (try folder.resourceValues(forKeys: [.isSymbolicLinkKey])).isSymbolicLink == false,
+                  let mode = attributes[.posixPermissions] as? NSNumber, mode.intValue == 0o400 else {
+                throw AnimationMonitorError.invalidResponse
+            }
+        }
         return url
     }
 }
