@@ -23,9 +23,24 @@
    for(const ids of triangles){const [a,b,c]=ids.map(i=>vertices[i]),det=cross(a.dst,b.dst,c.dst)/cross(a.src,b.src,c.src);if(det<=.15||det>2.5)return null;minDet=Math.min(minDet,det);maxDet=Math.max(maxDet,det);}
    return {cut,vertices,triangles,minDet,maxDet};
  }
- function draw(ctx,im,layer,knee,ankle,delta){
+ // RC138: continuous artwork-specific influence, fitted to RC137 alpha
+ // overlap sweep. Keep the legacy mesh API and fall back on unknown geometry.
+ const profiles={L:[[0,0],[15,0],[25,.35],[35,.60],[44,.625]],R:[[0,0],[20,0],[30,.25],[40,.40],[44,.50]]};
+ function adaptiveDelta(layer,ankle,delta){
+   const side=layer?.x===270&&layer.y===664&&layer.w===62&&layer.h===244&&ankle?.x===300&&ankle.y===890?'L':
+      layer?.x===369&&layer.y===666&&layer.w===62&&layer.h===242&&ankle?.x===400&&ankle.y===890?'R':null;
+   if(!side||!Number.isFinite(delta)||delta>=0||Math.abs(delta)>.85)return delta;
+   const deg=-delta*180/Math.PI,knots=profiles[side];
+   for(let i=1;i<knots.length;i++){
+     const [a,u]=knots[i-1],[b,v]=knots[i];
+     if(deg<=b)return delta*(u+(v-u)*smooth((deg-a)/(b-a)));
+   }
+   return delta*knots[knots.length-1][1];
+ }
+ function draw(ctx,im,layer,knee,ankle,delta,adaptive=false){
    if(!im?.complete||im.naturalWidth!==layer.w||im.naturalHeight!==layer.h)return false;
-   const m=mesh(layer,ankle,delta);if(!m)return false;
+   const effective=adaptive===true?adaptiveDelta(layer,ankle,delta):delta;
+   const m=mesh(layer,ankle,effective);if(!m)return false;
    // Preserve proximal calf artwork exactly. The distal mesh uses the same
    // ankle pivot as the foot, expressed in the calf's local coordinates.
    ctx.drawImage(im,0,0,layer.w,m.cut,layer.x-knee.x,layer.y-knee.y,layer.w,m.cut);
@@ -43,10 +58,10 @@
    const marker='<script>\nconst layers=',idx=h.lastIndexOf(marker);if(idx<0)throw Error('rc137_main_missing');
    let body=h.slice(idx);
    function one(a,b){if(body.split(a).length!==2)throw Error('rc137_anchor '+a);body=body.replace(a,b);}
-   one('let currentWalkFootState=null,reviewGround=null;','let currentWalkFootState=null,reviewGround=null,reviewAnkleCollar=false;');
-   one('   if(!drawTexturedLimb(idx,layer.x-original.x,layer.y-original.y))','   const side=idx===12?"L":idx===11?"R":null;\n   if(side&&reviewAnkleCollar&&reviewGround?.angles&&globalThis.ZoeAnkleCollarReview.draw(ctx,imgs[idx],layer,original,anchors["ankle"+side],reviewGround.angles[side]-angle)){ctx.restore();return;}\n   if(!drawTexturedLimb(idx,layer.x-original.x,layer.y-original.y))');
-   one('    reviewGround=null;','    reviewAnkleCollar=msg.ankleCollar===true;\n    reviewGround=null;');
+   one('let currentWalkFootState=null,reviewGround=null;','let currentWalkFootState=null,reviewGround=null,reviewAnkleCollar=false,reviewAnkleAdaptive=false;');
+   one('   if(!drawTexturedLimb(idx,layer.x-original.x,layer.y-original.y))','   const side=idx===12?"L":idx===11?"R":null;\n   if(side&&reviewAnkleCollar&&reviewGround?.angles&&globalThis.ZoeAnkleCollarReview.draw(ctx,imgs[idx],layer,original,anchors["ankle"+side],reviewGround.angles[side]-angle,reviewAnkleAdaptive)){ctx.restore();return;}\n   if(!drawTexturedLimb(idx,layer.x-original.x,layer.y-original.y))');
+   one('    reviewGround=null;','    reviewAnkleCollar=msg.ankleCollar===true;\n    reviewAnkleAdaptive=msg.ankleAdaptive===true;\n    reviewGround=null;');
    return h.slice(0,idx)+'<script>'+source+'</'+'script>\n'+body;
  }
- return Object.freeze({deform,mesh,draw,attach,cross});
+ return Object.freeze({deform,mesh,draw,attach,cross,adaptiveDelta});
 });
