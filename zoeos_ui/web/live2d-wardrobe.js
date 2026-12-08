@@ -306,6 +306,21 @@
     const x=garmentCross(a,b,p),y=garmentCross(b,c,p),z=garmentCross(c,a,p);
     return (x>=0&&y>=0&&z>=0)||(x<=0&&y<=0&&z<=0);
   }
+  // Optional reviewed seam pairs join duplicated boundary vertices without
+  // changing texture coordinates or welding independent artwork.
+  function garmentSeams(mesh, vertices, edgeCounts){
+    const pairs=mesh.seams===undefined?[]:mesh.seams;
+    if(!Array.isArray(pairs)||pairs.length>256)fail('mesh_seams');
+    const boundary=new Set();
+    for(const [key,count] of edgeCounts)if(count===1)for(const i of key.split(':'))boundary.add(Number(i));
+    const used=new Set();
+    return pairs.map(p=>{
+      if(!Array.isArray(p)||p.length!==2||p.some(i=>!Number.isInteger(i)||i<0||i>=vertices.length||!boundary.has(i)||used.has(i))||p[0]===p[1])fail('mesh_seam_pair');
+      const [i,j]=p,a=vertices[i],b=vertices[j];
+      if(Math.hypot(a.x-b.x,a.y-b.y)>1e-8)fail('mesh_seam_rest_gap');
+      used.add(i);used.add(j);return [i,j];
+    });
+  }
   function createMeshSolver(mesh, material) {
     const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
     const finite = Number.isFinite;
@@ -325,7 +340,7 @@
     });
     if (!rest.some(v=>v.pinned) || !rest.some(v=>!v.pinned)) fail('mesh_attachment');
     const area = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
-    const edges = new Map(), adjacency = rest.map(()=>new Set()), seenTriangles=new Set();
+    const edges = new Map(), adjacency = rest.map(()=>new Set()), seenTriangles=new Set(), edgeCounts=new Map();
     const triangles = mesh.triangles.map(tri => {
       if (!Array.isArray(tri) || tri.length!==3 || new Set(tri).size!==3
         || tri.some(i=>!Number.isInteger(i)||i<0||i>=rest.length)) fail('mesh_triangle');
@@ -334,7 +349,7 @@
       const a=area(...tri.map(i=>rest[i]));if(Math.abs(a)<1e-5)fail('mesh_degenerate_triangle');
       for(let k=0;k<3;k++){
         const i=tri[k],j=tri[(k+1)%3],key=[i,j].sort((a,b)=>a-b).join(':');
-        adjacency[i].add(j);adjacency[j].add(i);
+        adjacency[i].add(j);adjacency[j].add(i);edgeCounts.set(key,(edgeCounts.get(key)||0)+1);
         if(!edges.has(key)){const length=Math.hypot(rest[i].x-rest[j].x,rest[i].y-rest[j].y);if(length<1e-5)fail('mesh_edge');edges.set(key,{i,j,length});}
       }
       return {indices:[...tri],area:a};
@@ -342,6 +357,7 @@
     const connected=new Set(rest.map((v,i)=>v.pinned?i:-1).filter(i=>i>=0)),queue=[...connected];
     while(queue.length){for(const j of adjacency[queue.shift()])if(!connected.has(j)){connected.add(j);queue.push(j);}}
     if(connected.size!==rest.length||adjacency.some(a=>!a.size))fail('mesh_unattached_component');
+    const seams=garmentSeams(mesh,rest,edgeCounts);
     const resetVertices=()=>rest.map(v=>({x:v.x,y:v.y,vx:0,vy:0}));
     let state=resetVertices();
     function reset(){state=resetVertices();}
@@ -405,10 +421,19 @@
           const dx=v.x-r.x,dy=v.y-r.y,d=Math.hypot(dx,dy);
           if(d>maxDisplacement){v.x=r.x+dx*maxDisplacement/d;v.y=r.y+dy*maxDisplacement/d;}
         }
+        // Apply the seam last, then independently verify every fabric and
+        // collision constraint. Conflicting pins or contacts fail closed.
+        for(const [i,j] of seams){
+          const a=next[i],b=next[j],pa=rest[i].pinned,pb=rest[j].pinned;
+          if(pa&&pb)continue;
+          const x=pa?a.x:pb?b.x:(a.x+b.x)/2,y=pa?a.y:pb?b.y:(a.y+b.y)/2;
+          if(!pa){a.x=x;a.y=y;}if(!pb){b.x=x;b.y=y;}
+        }
         pin();
       }
       function verify(){
         let stretch=0;
+        if(seams.some(([i,j])=>Math.hypot(next[i].x-next[j].x,next[i].y-next[j].y)>eps))return null;
         for(let i=0;i<next.length;i++){
           const v=next[i],r=rest[i];
           if(![v.x,v.y,v.vx,v.vy].every(finite)||Math.hypot(v.x-r.x,v.y-r.y)>maxDisplacement+eps
@@ -578,6 +603,7 @@
         return {x,y,pinned:v.pinned};
       });
       if(vertices.some(v=>!finite(v.x)||!finite(v.y)||Math.abs(v.x)>10000||Math.abs(v.y)>10000))return null;
+      if((authored.seams??[]).some(([i,j])=>Math.hypot(vertices[i].x-vertices[j].x,vertices[i].y-vertices[j].y)>1e-8))return null;
       if(authored.triangles.some((t,i)=>area(...t.map(j=>vertices[j]))/restAreas[i]<.2))return null;
       // The skeletal pose itself must fit the authored fabric stretch budget.
       if(edges.some(({i,j,length})=>Math.abs(Math.hypot(vertices[i].x-vertices[j].x,vertices[i].y-vertices[j].y)/length-1)>material.maxStretch+1e-8))return null;
@@ -619,7 +645,7 @@
       const result=q.vertices.map((v,i)=>target[i].pinned?{x:target[i].x,y:target[i].y}:{x:v.x+root.e,y:v.y+root.f});
       // Check combined skeletal and physical deformation against original mesh.
       const strain=Math.max(...edges.map(({i,j,length})=>Math.abs(Math.hypot(result[i].x-result[j].x,result[i].y-result[j].y)/length-1)));
-      if(strain>material.maxStretch+1e-5||authored.triangles.some((t,i)=>area(...t.map(j=>result[j]))/restAreas[i]<.2)){
+      if(strain>material.maxStretch+1e-5||(authored.seams??[]).some(([i,j])=>Math.hypot(result[i].x-result[j].x,result[i].y-result[j].y)>1e-5)||authored.triangles.some((t,i)=>area(...t.map(j=>result[j]))/restAreas[i]<.2)){
         reset();return {ok:false,error:'bound_mesh_constraints_unsatisfied'};
       }
       lastTransforms=copy(input.transforms);
