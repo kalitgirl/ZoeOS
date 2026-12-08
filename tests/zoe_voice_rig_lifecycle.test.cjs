@@ -6,7 +6,7 @@ const path=require('node:path');
 const voiceSource=fs.readFileSync(path.join(__dirname,'../zoeos_ui/web/voice-output.js'),'utf8');
 const {create}=require('../macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js');
 const flush = async () => { for (let i=0;i<40;i++) await Promise.resolve(); };
-async function harness(localScheduling=false) {
+async function harness(localScheduling=false,articulation=false) {
   let audio, pending=[], spoken=[], events=[], commands=[], contexts=[], clock=100000;
   const window={speechSynthesis:{speak(u){spoken.push(u.text)},cancel(){}},dispatchEvent(){}};
   class Audio {
@@ -20,7 +20,7 @@ async function harness(localScheduling=false) {
     : new Promise(resolve=>pending.push(resolve));
   new Function('window','document','Audio','fetch','CustomEvent','Date',voiceSource)(window,{addEventListener(){},removeEventListener(){}},Audio,fetch,class {},{now:()=>clock});
   await flush();
-  const state={active:false,session:0,lastSequence:-1,voice:false};
+  const state={active:false,session:0,lastSequence:-1,voice:false,voiceArticulation:articulation?1:undefined};
   const engine={status:()=>({...state}),start(){state.active=true;state.session++;return this.status();},
     stop(){state.active=false;state.voice=false;},
     dispatch(e){state.lastSequence=e.sequence;commands.push(e);if(e.type==='voiceStart')state.voice=true;if(e.type==='voiceStop')state.voice=false;}};
@@ -170,4 +170,25 @@ test('fresh packets keep a single timer and duplicate packets cannot displace it
  assert.equal(h.link.apply(p),false);assert.equal(h.jobs.size,1);assert.equal(h.commands.length,n);
  h.advanceTimers(20);h.audio.currentTime=.02;h.sample();assert.equal(h.jobs.size,1);
  h.link.stop();assert.equal(h.jobs.size,0);
+});
+
+test('capable renderer receives genuine cue duration and adjacent viseme only',async()=>{
+ const h=await harness(true,true);await h.request('speech');await h.deliver(0,[{start:0,end:.04,viseme:'A'},{start:.04,end:.06,viseme:'MBP'},{start:.06,end:.12,viseme:'E'}]);h.sample();
+ let q=h.commands.filter(x=>x.type==='voiceFrame').at(-1);assert.equal(q.remainingMs,40);assert.equal(q.nextViseme,'MBP');
+ h.advanceTimers(40);q=h.commands.filter(x=>x.type==='voiceFrame').at(-1);assert.equal(q.viseme,'MBP');assert.ok(Math.abs(q.remainingMs-20)<1e-8);assert.equal(q.nextViseme,'E');
+});
+test('legacy renderer receives no unsupported articulation fields',async()=>{
+ const h=await harness(true);await h.request('speech');await h.deliver();h.sample();
+ const q=h.commands.filter(x=>x.type==='voiceFrame').at(-1);assert.equal(q.remainingMs,undefined);assert.equal(q.nextViseme,undefined);
+});
+
+test('canonical live articulation reaches short consonant closure and anticipates adjacent open shapes',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../macOS/ZoeOS/ZoeOS/ZoeRig/Zoe_Rig_v12.93.html'),'utf8');
+ const prefixes=['const mouthKeys=','const mouthNeutral=','const visemeRows=','function visemeState(','function mouthMix(','function uiEase(','function liveArticulationValid(','function liveArticulationSample(','function pushLiveSpeech('];
+ const code=prefixes.map(p=>{const l=source.split('\n').filter(v=>v.startsWith(p));assert.equal(l.length,1);return l[0];}).join('\n');
+ let now=0;const api=new Function('performance','uiEl',code+'\nlet liveVoiceRun={seq:-1,from:mouthNeutral(),to:mouthNeutral(),at:0,last:0};return {push:pushLiveSpeech,sample:now=>liveArticulationSample(liveVoiceRun,now),valid:liveArticulationValid};')({now:()=>now},()=>({}));
+ api.push({sequence:0,viseme:'A',remainingMs:40,nextViseme:'MBP'});now=16;assert.ok(Math.abs(api.sample(now).jaw-.9)<1e-8);
+ now=40;api.push({sequence:1,viseme:'MBP',remainingMs:20,nextViseme:'E'});assert.equal(api.sample(44).jaw,0);assert.equal(api.sample(59).jaw,0);
+ now=60;api.push({sequence:2,viseme:'E',remainingMs:100,nextViseme:'U'});assert.ok(api.sample(159).round>api.sample(120).round);
+ assert.equal(api.valid({remainingMs:0}),false);assert.equal(api.valid({remainingMs:30,nextViseme:'fake'}),false);
 });
