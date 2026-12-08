@@ -1072,6 +1072,68 @@
   // Multi-section reference replay. A frame is reported only after every
   // independent solver, explicit inter-section seam and coverage audit passes.
   // Seam checks are endpoint checks, not a coupled cloth solver.
+
+  // Explicit 2.5D layer envelopes. Positive depth points toward the viewer.
+  // Conservative triangle overlap ignores alpha holes; no depth is inferred
+  // from artwork and no physical contact correction is attempted here.
+  function prepareGarmentInteractionDraft(depthInput,input){
+    const depth=prepareGarmentDepthDraft(depthInput),parts=new Map(depth.parts.filter(p=>p.kind==='garment').map(p=>[p.id,p]));
+    if(!record(input)||!record(input.thickness)||Object.keys(input.thickness).length!==parts.size||
+      !Array.isArray(input.pairs)||!input.pairs.length||input.pairs.length>120||
+      !record(input.poseDepths)||Object.keys(input.poseDepths).length!==depth.poses.length)fail('garment_interaction_input');
+    const thickness=new Map();
+    for(const k of parts.keys()){
+      const t=Object.hasOwn(input.thickness,k)?input.thickness[k]:null;
+      if(!Number.isFinite(t)||t<=0||t>100)fail('garment_interaction_thickness');
+      thickness.set(k,t);
+    }
+    const seen=new Set(),pairs=input.pairs.map(p=>{
+      if(!record(p)||!parts.has(p.inner)||!parts.has(p.outer)||p.inner===p.outer||
+        parts.get(p.inner).garmentId===parts.get(p.outer).garmentId||
+        !Number.isFinite(p.clearance)||p.clearance<0||p.clearance>100||
+        !Number.isFinite(p.maxCompression)||p.maxCompression<0||p.maxCompression>Math.min(thickness.get(p.inner),thickness.get(p.outer))*.5)
+        fail('garment_interaction_pair');
+      const k=[p.inner,p.outer].sort().join(':');if(seen.has(k))fail('garment_interaction_pair');seen.add(k);
+      return {inner:p.inner,outer:p.outer,clearance:p.clearance,maxCompression:p.maxCompression};
+    });
+    const poses=depth.poses.map(p=>{
+      const values=Object.hasOwn(input.poseDepths,p.id)?input.poseDepths[p.id]:null;
+      if(!record(values)||Object.keys(values).length!==parts.size||[...parts.keys()].some(k=>!Object.hasOwn(values,k)||!Number.isFinite(values[k])||Math.abs(values[k])>10000))fail('garment_interaction_depth');
+      return {id:p.id,depths:Object.fromEntries([...parts.keys()].map(k=>[k,values[k]])),drawOrder:[...p.drawOrder]};
+    });
+    return {schema:'zoe-garment-interaction-draft-v1',space:depth.space,status:'authoring-only',productionReady:false,
+      model:'constant-section-depth-envelope',thickness:Object.fromEntries(thickness),pairs,poses};
+  }
+  // Separating axis theorem for positive-area overlap of two valid triangles.
+  // Shared edges alone are not treated as overlapping fabric surfaces.
+  function garmentTriangleOverlap(a,b){
+    for(const t of [a,b])for(let i=0;i<3;i++){
+      const p=t[i],q=t[(i+1)%3],dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy);
+      if(len<1e-8)fail('garment_interaction_degenerate');
+      const project=v=>(-dy*v.x+dx*v.y)/len;
+      const x=a.map(project),y=b.map(project);
+      if(Math.min(Math.max(...x),Math.max(...y))-Math.max(Math.min(...x),Math.min(...y))<=1e-8)return false;
+    }
+    return true;
+  }
+  function checkGarmentInteractions(plan,poseId,sections,posed,budget){
+    const pose=plan.poses.find(p=>p.id===poseId);if(!pose)fail('garment_interaction_pose');
+    const stats=[];
+    for(const p of plan.pairs){
+      const geometry=k=>sections.get(k).attachment.mesh.triangles.map(t=>t.map(i=>posed.get(k).vertices[i]));
+      const a=geometry(p.inner),b=geometry(p.outer);
+      budget.left-=a.length*b.length;if(budget.left<0)fail('garment_interaction_budget');
+      let overlap=false;
+      outer:for(const u of a)for(const v of b)if(garmentTriangleOverlap(u,v)){overlap=true;break outer;}
+      const separation=pose.depths[p.outer]-pose.depths[p.inner]-(plan.thickness[p.inner]+plan.thickness[p.outer])/2;
+      const compression=Math.max(0,-separation);
+      const ordered=pose.drawOrder.indexOf(p.inner)<pose.drawOrder.indexOf(p.outer)&&pose.depths[p.outer]>pose.depths[p.inner];
+      const ok=!overlap||(ordered&&separation+1e-8>=p.clearance-p.maxCompression);
+      const result={inner:p.inner,outer:p.outer,overlap,separation,compression,ok};stats.push(result);
+      if(!ok)return {ok:false,error:ordered?'garment_interaction_clearance':'garment_interaction_depth_order',pair:result};
+    }
+    return {ok:true,pairs:stats};
+  }
   function replayMultiGarmentAuthoringPipeline(input){
     if(!record(input)||!Number.isInteger(input.width)||!Number.isInteger(input.height)||
       input.width<1||input.height<1||input.width>2048||input.height>2048||
@@ -1081,6 +1143,7 @@
     if(input.coupled!==undefined&&typeof input.coupled!=='boolean')fail('multi_garment_coupling_policy');
     const depth=prepareGarmentDepthDraft(input.depth),garmentParts=depth.parts.filter(p=>p.kind==='garment');
     if(garmentParts.length!==input.sections.length||input.width*input.height*input.frames.length*depth.parts.length>16777216)fail('multi_garment_budget_or_parts');
+    const interaction=input.interactions===undefined?null:prepareGarmentInteractionDraft(input.depth,input.interactions);
     const expected=new Map(garmentParts.map(p=>[p.id,p])),sections=new Map();
     let textureBytes=0,totalVertices=0;
     for(const s of input.sections){
@@ -1134,10 +1197,10 @@
         groups.push({members,controller,offsets});
       }
     }else for(const [partId,s] of sections)groups.push({members:[partId],controller:s.controller});
-    const frames=[],budget={left:33554432};
+    const frames=[],budget={left:33554432},interactionBudget={left:2097152};
     const report=(passed,failure=null)=>({schema:'zoe-multi-garment-authoring-replay-v1',space:depth.space,status:'authoring-only',productionReady:false,
       passed,failure,prepared:[...sections].map(([partId,s])=>({partId,vertices:s.draft.vertices.length,triangles:s.draft.triangles.length,regions:s.collision.regions.length})),
-      seamCount:seams.length,coupled:input.coupled===true,solverGroups:groups.map(g=>[...g.members]),frames});
+      seamCount:seams.length,coupled:input.coupled===true,solverGroups:groups.map(g=>[...g.members]),interactionPairCount:interaction?.pairs.length??0,frames});
     for(let i=0;i<input.frames.length;i++){
       const frame=input.frames[i];
       if(!record(frame)||!record(frame.snapshot)||!record(frame.clock)||!Array.isArray(frame.layers)||
@@ -1160,6 +1223,8 @@
         const gap=Math.hypot(u.x-v.x,u.y-v.y);maxSeamGap=Math.max(maxSeamGap,gap);
         if(gap>1e-5)return report(false,{index:i,stage:'seam',error:'multi_garment_seam_gap',parts:[a.partId,b.partId],gap});
       }
+      const contact=interaction?checkGarmentInteractions(interaction,frame.poseId,sections,posed,interactionBudget):null;
+      if(contact&&!contact.ok)return report(false,{index:i,stage:'interaction',error:contact.error,pair:contact.pair});
       const layers=[...frame.layers];
       for(const [partId,s] of sections){
         const alpha=rasterGarmentDraftAlpha(s.attachment.mesh,posed.get(partId).vertices,s.texture,input.width,input.height,budget);
@@ -1168,11 +1233,11 @@
       const coverage=auditGarmentCoverage({width:input.width,height:input.height,depth:input.depth,poseId:frame.poseId,layers,
         targets:frame.targets,minCoverage:input.minCoverage,minBodyAlpha:input.minBodyAlpha});
       if(!coverage.passed)return report(false,{index:i,stage:'coverage',error:'garment_coverage_failed',targets:coverage.targets.map(({gapMask,...t})=>t)});
-      frames.push({index:i,sequence:frame.snapshot.sequence,time:frame.clock.time,maxSeamGap,coveragePassed:true,
+      frames.push({index:i,sequence:frame.snapshot.sequence,time:frame.clock.time,maxSeamGap,coveragePassed:true,...(contact?{interactions:contact.pairs}:{}),
         sections:[...posed].map(([partId,q])=>({partId,substeps:q.substeps,maxEdgeStrain:q.maxEdgeStrain})),
         targets:coverage.targets.map(({gapMask,...t})=>t)});
     }
     return report(true);
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage, replayGarmentAuthoringPipeline, replayMultiGarmentAuthoringPipeline});
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage, replayGarmentAuthoringPipeline, replayMultiGarmentAuthoringPipeline, prepareGarmentInteractionDraft});
 });
