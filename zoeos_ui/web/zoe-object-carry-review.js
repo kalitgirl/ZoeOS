@@ -3,16 +3,16 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ZoeObjectCarryReview=api;})(globalThis,function(){
  'use strict';
  const copy=x=>JSON.parse(JSON.stringify(x)),rad=Math.PI/180;
- function validFrame(f){return !!f&&Array.isArray(f.position)&&f.position.length===3&&f.position.every(x=>Number.isFinite(x)&&Math.abs(x)<=5)&&Number.isFinite(f.yaw)&&Math.abs(f.yaw)<=180;}
+ function validFrame(f){return !!f&&Array.isArray(f.position)&&f.position.length===3&&f.position.every(x=>Number.isFinite(x)&&Math.abs(x)<=5)&&Number.isFinite(f.yaw)&&Math.abs(f.yaw)<=180&&(f.roll===undefined||Number.isFinite(f.roll)&&Math.abs(f.roll)<=180);}
  function transform(p,f){
    if(!validFrame(f)||!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite))throw Error('invalid_transform');
    const a=f.yaw*rad,c=Math.cos(a),s=Math.sin(a);
-   return [f.position[0]+p[0]*c+p[2]*s,f.position[1]+p[1],f.position[2]-p[0]*s+p[2]*c];
+   const x=p[0]*c+p[2]*s,y=p[1],z=-p[0]*s+p[2]*c,b=(f.roll??0)*rad,C=Math.cos(b),S=Math.sin(b);return [f.position[0]+x*C-y*S,f.position[1]+x*S+y*C,f.position[2]+z];
  }
  function inverse(p,f){
    if(!validFrame(f)||!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite))throw Error('invalid_transform');
-   const a=f.yaw*rad,c=Math.cos(a),s=Math.sin(a),x=p[0]-f.position[0],z=p[2]-f.position[2];
-   return [x*c-z*s,p[1]-f.position[1],x*s+z*c];
+   const a=f.yaw*rad,c=Math.cos(a),s=Math.sin(a),b=(f.roll??0)*rad,C=Math.cos(b),S=Math.sin(b),dx=p[0]-f.position[0],dy=p[1]-f.position[1],x=dx*C+dy*S,y=-dx*S+dy*C,z=p[2]-f.position[2];
+   return [x*c-z*s,y,x*s+z*c];
  }
  function create(sk,author,occ,contact,sweep,grasp,side='L'){
    if(!['L','R'].includes(side))throw Error('invalid_side');
