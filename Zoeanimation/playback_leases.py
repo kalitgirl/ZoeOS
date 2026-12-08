@@ -1,6 +1,8 @@
 """Durable cooperative playback leases. No automatic expiry or deletion."""
 from contextlib import closing
 import re
+import hashlib
+import json
 import secrets
 
 from .job_journal import _job_path
@@ -44,3 +46,44 @@ def release_playback(queue, lease_id, *, approved=False):
         _schema(db)
         removed = db.execute('DELETE FROM playback_lease WHERE lease_id=?', (lease_id,)).rowcount
     return dict(scope='playback_lease_release', released=removed == 1, generation_ready=False)
+
+
+def _recovery_snapshot(db):
+    exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='playback_lease'").fetchone()
+    rows = db.execute('SELECT lease_id,artifact_sha256,format,job_id FROM playback_lease ORDER BY lease_id LIMIT ?', (MAX_LEASES+1,)).fetchall() if exists else []
+    if len(rows) > MAX_LEASES:
+        raise ValueError('Lease inventory exceeds limit')
+    values = [dict(row) for row in rows]
+    for row in values:
+        if (any(not isinstance(row[k], str) or not re.fullmatch(r'[a-f0-9]{64}', row[k]) for k in ('lease_id','artifact_sha256'))
+                or row['format'] not in ('mp4','webm') or not isinstance(row['job_id'], str)
+                or not re.fullmatch(r'[a-zA-Z0-9_-]{1,80}', row['job_id'])):
+            raise ValueError('Invalid lease inventory')
+    digest = hashlib.sha256(json.dumps(values, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    return values, digest
+
+
+def inspect_lease_recovery(queue):
+    """Trusted-host review, no lease secrets or claims that a viewer has stopped."""
+    _job_path(queue.root, 'validation')
+    with _cache_lock(queue.root), closing(queue._connect()) as db:
+        rows, digest = _recovery_snapshot(db)
+    return dict(scope='playback_lease_recovery_review', snapshot_sha256=digest, count=len(rows),
+                leases=[{k:v for k,v in row.items() if k != 'lease_id'} for row in rows],
+                viewers_stopped_verified=False, automatic_release=False, generation_ready=False)
+
+
+def recover_abandoned_leases(queue, expected_sha256, *, approved=False, all_viewers_stopped=False):
+    """Release exactly the reviewed inventory only after external stopped-viewer confirmation."""
+    if approved is not True or all_viewers_stopped is not True:
+        raise ValueError('Explicit recovery and stopped-viewer confirmation required')
+    _job_path(queue.root, 'validation')
+    with _cache_lock(queue.root), closing(queue._connect()) as db, db:
+        db.execute('BEGIN IMMEDIATE')
+        rows, digest = _recovery_snapshot(db)
+        if digest != expected_sha256:
+            raise ValueError('Lease inventory changed; review again')
+        if rows:
+            db.execute('DELETE FROM playback_lease')
+    return dict(scope='playback_lease_recovery', released_count=len(rows), files_deleted=False,
+                viewers_stopped_verified=False, generation_ready=False)
