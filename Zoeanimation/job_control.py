@@ -57,6 +57,8 @@ class JobControlSession:
         # Media verification may read large files; never hold the worker-control lock.
         if action == 'prepared_media' and set(command) == {'action'} and self._media is not None:
             return self._media.inspect()
+        if action == 'prepared_detail' and set(command) == {'action', 'ticket'} and self._media is not None:
+            return self._media.detail(command['ticket'])
         if action == 'submit_prepared' and set(command) == {'action', 'ticket', 'approval_sha256', 'approved'} and self._media is not None:
             return self._media.submit(command['ticket'], command['approval_sha256'], approved=command['approved'])
         with self._lock:
