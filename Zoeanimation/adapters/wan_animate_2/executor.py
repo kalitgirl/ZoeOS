@@ -12,6 +12,8 @@ from time import perf_counter_ns
 from ...execution_telemetry import completed_artifact_telemetry, StageTelemetry
 from ...worker_evidence import execution_identity
 from ...checkpoint_selection import CheckpointSelection, resolve_checkpoint
+from ...reviewed_component_loader import ComponentReview, load_reviewed_components
+from ...reviewed_job import encode_reviewed_job
 
 from .request import MODEL_IDS, WanAnimate2Plan
 from .artifact_validation import validate_video_artifact
@@ -26,6 +28,8 @@ def execute_plan(
     telemetry_sink: Callable[[dict], None] | None = None,
     synchronize_accelerator: bool = False,
     checkpoint: CheckpointSelection | None = None,
+    external_components: dict[str, CheckpointSelection] | None = None,
+    component_review: ComponentReview | None = None,
 ) -> Path:
     """Run a planned generation using only model files already present locally.
 
@@ -34,7 +38,7 @@ def execute_plan(
     Optional telemetry is delivered only after artifact validation succeeds;
     a telemetry error can propagate after the output file has been written.
     """
-    if not confirm_model_load:
+    if confirm_model_load is not True:
         raise RuntimeError("model loading requires explicit confirm_model_load=True")
     if plan.generation_ready or plan.state_modified:
         raise ValueError("plan must be a review-only plan, not a promoted/modified state")
@@ -55,11 +59,13 @@ def execute_plan(
     if type(synchronize_accelerator) is not bool or (synchronize_accelerator and telemetry_sink is None):
         raise ValueError("Synchronization requires an explicit boolean and telemetry sink")
     started_ns = perf_counter_ns() if telemetry_sink is not None else None
+    reviewed = encode_reviewed_job(checkpoint, external_components, component_review)
     source = plan.model_id
+    reviewed_report = None
     integrity = None
     if checkpoint is not None:
         snapshot, integrity = resolve_checkpoint(checkpoint, plan.model_id)
-        if integrity["component_lock"]["status"] != "declared_references_locked":
+        if reviewed is None and integrity["component_lock"]["status"] != "declared_references_locked":
             raise ValueError("Pinned execution requires resolved component references")
         source = str(snapshot)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -88,7 +94,12 @@ def execute_plan(
         source,
         local_files_only=True,
     )
-    if checkpoint is None:
+    if reviewed is not None:
+        reviewed_report = load_reviewed_components(
+            pipeline, checkpoint, external_components, review=component_review, dtype=dtype,
+            confirm_model_load=True,
+        )
+    elif checkpoint is None:
         pipeline.load_components(dtype=dtype, local_files_only=True)
     else:
         pipeline.load_components(dtype=dtype, local_files_only=True,
@@ -137,5 +148,7 @@ def execute_plan(
         report["execution_identity"] = execution_identity(plan, torch, device, dtype, validation)
         if integrity is not None:
             report["checkpoint_selection"] = integrity
+        if reviewed_report is not None:
+            report["reviewed_component_loading"] = reviewed_report
         telemetry_sink(report)
     return target
