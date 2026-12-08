@@ -1,7 +1,7 @@
 """Persistent queue with advisory scheduling and a cooperative exclusive claim."""
 from __future__ import annotations
 
-from contextlib import closing
+from contextlib import closing, nullcontext
 from dataclasses import asdict
 import json
 from pathlib import Path
@@ -198,7 +198,8 @@ class GenerationQueue:
 
     def dispatch_claim(self, job_id, token, request, *, checkpoint, external_components,
                        component_review, budget, inventory, confirm_model_load=False,
-                       timeout=3600, cancel=None, runtime_selection=None, host_report=None, device_report=None):
+                       timeout=3600, cancel=None, runtime_selection=None, host_report=None, device_report=None,
+                       control_session=None):
         """Explicit dispatch; an ambiguous interruption retains the slot."""
         from .adapters.wan_animate_2.request import prepare_request
         from .checkpoint_selection import CheckpointSelection
@@ -207,6 +208,13 @@ class GenerationQueue:
         from .job_journal import run_recoverable
         from .runtime_selection import RuntimeSelection
         from .host_inventory import HostInventoryReport
+        from .job_control import JobControlSession
+        from threading import Event
+
+        if control_session is not None:
+            if not isinstance(control_session, JobControlSession) or (cancel is not None and not isinstance(cancel, Event)):
+                raise ValueError("Invalid owner control session or cancellation event")
+            control_session.validate_queue(self)
 
         if confirm_model_load is not True:
             raise ValueError("Explicit model loading consent required")
@@ -257,11 +265,13 @@ class GenerationQueue:
                 raise ValueError("Output or retry state changed")
             db.execute("UPDATE generation_claim SET state='dispatching' WHERE slot=1")
         # No finally-release: exceptions and parent death require explicit recovery.
-        report = run_recoverable(request, output, journal_root=self.root, job_id=job_id,
-                                 checkpoint=checkpoint, external_components=external_components,
-                                 component_review=component_review, device=runtime.torch_device,
-                                 runtime_selection=runtime, gpu_identity=identity,
-                                 confirm_model_load=True, timeout=timeout, cancel=cancel)
+        registration = control_session.running(self, job_id, cancel) if control_session is not None else nullcontext(cancel)
+        with registration as owned_cancel:
+            report = run_recoverable(request, output, journal_root=self.root, job_id=job_id,
+                                     checkpoint=checkpoint, external_components=external_components,
+                                     component_review=component_review, device=runtime.torch_device,
+                                     runtime_selection=runtime, gpu_identity=identity,
+                                     confirm_model_load=True, timeout=timeout, cancel=owned_cancel)
         self.release_finished(job_id, token, processes_stopped=True)
         return report
 
