@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .checkpoint_integrity import inspect_snapshot, _hex
 from .component_inventory import inspect_components, MAX_INDEX_BYTES
+from .component_lock import build_component_lock
 
 
 @dataclass(frozen=True)
@@ -61,4 +62,5 @@ def resolve_checkpoint(selection: CheckpointSelection, model_id: str) -> tuple[P
     )
     report["manifest_sha256"] = selection.manifest_sha256
     report["manifest_digest_matched"] = True
+    report["component_lock"] = build_component_lock(report)
     return snapshot, report
