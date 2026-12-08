@@ -530,3 +530,42 @@ test('invalid recovery flags and coordinate overflow cannot advance skeletal sta
  assert.equal(b.step({dt:0,x:0,y:0,transforms:t,colliders:[{x:-9000,y:0,radius:1}]}).error,'invalid_mesh_collider');
  assert.ok(b.step({dt:0,x:0,y:0,transforms:boneTransforms()}).ok);
 });
+
+test('rejected sweep restores accumulated free cloth displacement and velocity',()=>{
+ const make=()=>createGarmentMesh(meshFixture(),fabric()),a=make(),b=make();
+ const input={dt:1/60,x:.5,y:.1,continuousCollision:true,colliders:[capsule(-6,5,-6,15,1)]};
+ let before;for(let i=0;i<30;i++){before=a.step(input);assert.deepEqual(before,b.step(input));assert.ok(before.ok);}
+ assert.ok(before.vertices[2].x>.1);
+ for(let i=0;i<3;i++)assert.equal(a.step({...input,x:-1,colliders:[capsule(26,5,26,15,1)]}).error,'mesh_sweep_unverified');
+ for(let i=0;i<15;i++){const q=a.step(input);assert.ok(q.ok);assert.deepEqual(q,b.step(input));}
+});
+test('failed endpoint projection also rolls back established cloth motion',()=>{
+ const make=()=>createGarmentMesh(meshFixture(),fabric()),a=make(),b=make();
+ const input={dt:1/60,x:.4,y:0,continuousCollision:true,colliders:[capsule(-5,5,-5,15,1)]};
+ for(let i=0;i<20;i++){assert.ok(a.step(input).ok);assert.ok(b.step(input).ok);}
+ assert.equal(a.step({...input,colliders:[capsule(10,-5,10,5,1)]}).error,'mesh_constraints_unsatisfied');
+ assert.deepEqual(a.step(input),b.step(input));
+});
+test('bound rejection restores previous rigid transforms, rest targets and velocities',()=>{
+ const make=()=>createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']),a=make(),b=make();
+ const input={dt:1/60,x:.4,y:.2,continuousCollision:true,colliders:[capsule(25,5,25,15,1)]};
+ for(let i=0;i<30;i++){const m=rigid(i*.1);const v={...input,transforms:boneTransforms(m,m)};const q=a.step(v);assert.ok(q.ok);assert.deepEqual(q,b.step(v));}
+ const m=rigid(3,30);assert.equal(a.step({...input,transforms:boneTransforms(m,m)}).error,'mesh_sweep_unverified');
+ const invalid=boneTransforms(rigid(0,-20),rigid(0,20));assert.equal(a.step({...input,transforms:invalid}).error,'invalid_garment_pose');
+ for(let i=30;i<60;i++){const m=rigid(i*.1);const v={...input,transforms:boneTransforms(m,m)};const q=a.step(v);assert.ok(q.ok);assert.deepEqual(q,b.step(v));}
+});
+test('recovery preserves collision history and reset explicitly starts a fresh trajectory',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']),input={dt:1/60,x:0,y:0,continuousCollision:true,colliders:[capsule(25,5,25,15,1)]};
+ assert.ok(s.step({...input,transforms:boneTransforms()}).ok);
+ const m=rigid(0,30),target={...input,transforms:boneTransforms(m,m)};
+ for(let i=0;i<3;i++)assert.equal(s.step(target).error,'mesh_sweep_unverified');
+ s.reset();assert.ok(s.step(target).sweepVerified);
+ assert.equal(s.checkpoint,undefined);assert.equal(s.restore,undefined);
+});
+test('legacy policy transition clears stale swept history even if endpoint solver rejects',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric()),input={dt:0,x:0,y:0,continuousCollision:true};
+ assert.ok(s.step({...input,colliders:[capsule(-5,5,-5,15,1)]}).ok);
+ assert.equal(s.step({...input,continuousCollision:false,colliders:[capsule(10,-5,10,5,1)]}).ok,false);
+ assert.ok(s.step({...input,colliders:[capsule(25,5,25,15,1)]}).sweepVerified);
+ assert.equal(s.checkpoint,undefined);assert.equal(s.restore,undefined);
+});

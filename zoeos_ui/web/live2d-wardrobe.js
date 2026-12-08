@@ -344,6 +344,9 @@
     const resetVertices=()=>rest.map(v=>({x:v.x,y:v.y,vx:0,vy:0}));
     let state=resetVertices();
     function reset(){state=resetVertices();}
+    // Private transaction snapshot, including moving rest geometry and velocity.
+    function checkpoint(){return {rest:rest.map(v=>({...v})),state:state.map(v=>({...v}))};}
+    function restore(saved){rest=saved.rest.map(v=>({...v}));state=saved.state.map(v=>({...v}));}
     // Private retarget operation: preserve relative displacement and velocity,
     // but keep original authored edge lengths and triangle orientation.
     function retarget(target,rotation){
@@ -442,7 +445,7 @@
       state=next;
       return {ok:true,vertices:next.map(({x,y})=>({x,y})),maxEdgeStrain:stretch};
     }
-    return Object.freeze({step,reset,retarget});
+    return Object.freeze({step,reset,retarget,checkpoint,restore});
   }
   // Optional conservative swept validation of linearly interpolated accepted
   // world-space frames. Collider ordering and kind must stay stable while enabled.
@@ -480,10 +483,13 @@
     }
     function step(input){
       if(input?.continuousCollision!==undefined&&typeof input.continuousCollision!=='boolean')return {ok:false,error:'invalid_mesh_sweep_policy'};
-      const q=solver.step(input);if(!q.ok)return q;
-      if(!input.continuousCollision){previous=null;return q;}
-      const colliders=(input.colliders??[]).map(garmentCollider);
-      if(!check(q.vertices,colliders)){solver.reset();return {ok:false,error:'mesh_sweep_unverified'};}
+      if(!input?.continuousCollision){previous=null;return solver.step(input);}
+      const saved=solver.checkpoint();
+      let q,colliders;
+      try{q=solver.step(input);if(!q.ok){solver.restore(saved);return q;}
+        colliders=(input.colliders??[]).map(garmentCollider);
+        if(!check(q.vertices,colliders)){solver.restore(saved);return {ok:false,error:'mesh_sweep_unverified'};}
+      }catch(e){solver.restore(saved);throw e;}
       previous={vertices:q.vertices.map(v=>({...v})),colliders};return {...q,sweepVerified:true};
     }
     function reset(){previous=null;solver.reset();}
@@ -519,6 +525,8 @@
     }
     let solver=null,lastTransforms=null;
     function reset(){solver=null;lastTransforms=null;}
+    function checkpoint(){return {solver,saved:solver?.checkpoint(),transforms:lastTransforms?copy(lastTransforms):null};}
+    function restore(saved){solver=saved.solver;if(solver)solver.restore(saved.saved);lastTransforms=saved.transforms;}
     function pose(transforms){
       if(!record(transforms)||Object.keys(transforms).length!==bones.size)return null;
       for(const b of bones){
@@ -580,7 +588,7 @@
       lastTransforms=copy(input.transforms);
       return {ok:true,vertices:result,maxEdgeStrain:strain,rebased:!sameRelative,transported:!!previous&&!sameRelative};
     }
-    return garmentSweepGuard({step,reset},authored.triangles);
+    return garmentSweepGuard({step,reset,checkpoint,restore},authored.triangles);
   }
   return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh});
 });
