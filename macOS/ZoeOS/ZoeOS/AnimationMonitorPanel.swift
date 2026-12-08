@@ -5,6 +5,7 @@ struct AnimationMonitorPanel: View {
     let ownerURL: URL?
     @State private var managed = false
     @State private var prepareRequest = false
+    @State private var reviewPrepared = false
     @State private var journal: URL?
     @State private var jobID = ""
     @State private var selection: Selection?
@@ -25,7 +26,12 @@ struct AnimationMonitorPanel: View {
                 Toggle("Owned queue controls", isOn: $managed).padding(.horizontal, 12)
             }
             if prepareRequest {
-                AnimationRequestPreparationPanel(ownerURL: ownerURL).id(ownerURL)
+                Toggle("Review host-prepared jobs", isOn: $reviewPrepared).padding(.horizontal, 12)
+                if reviewPrepared {
+                    PreparedSubmissionPanel(ownerURL: ownerURL).id(ownerURL)
+                } else {
+                    AnimationRequestPreparationPanel(ownerURL: ownerURL).id(ownerURL)
+                }
             } else if managed {
                 ManagedAnimationControlPanel(ownerURL: ownerURL)
                     .id(ownerURL)
@@ -383,5 +389,91 @@ private struct AnimationRequestPreparationPanel: View {
         } catch {
             message = "Select valid local media and instructions of at most 4096 UTF-8 bytes."
         }
+    }
+}
+
+private struct PreparedSubmissionPanel: View {
+    let ownerURL: URL?
+    @State private var reviews: [AnimationPreparedReview] = []
+    @State private var detail: AnimationPreparedDetail?
+    @State private var receipt: AnimationQueuedReceipt?
+    @State private var message: String?
+    @State private var busy = false
+    @State private var confirming = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Host-prepared submissions").font(.headline)
+                Text("Review the host's staged media fingerprints and instructions before queuing. No model will start.").font(.caption)
+                Button("Refresh reviews") { Task { await refresh() } }.disabled(busy)
+                if reviews.isEmpty { Text("No prepared reviews available.").font(.caption) }
+                ForEach(reviews, id: \.ticket) { review in
+                    Button("Review \(review.jobID) · \(review.profileID)") { Task { await inspect(review) } }.disabled(busy)
+                }
+                if let detail {
+                    Divider()
+                    Text(detail.review.jobID).font(.headline)
+                    LabeledContent("Profile", value: detail.review.profileID)
+                    Text("Reference SHA-256 (\(detail.review.referenceBytes) bytes)").font(.caption)
+                    Text(detail.review.referenceSHA256).font(.caption.monospaced()).textSelection(.enabled)
+                    Text("Driving video SHA-256 (\(detail.review.drivingBytes) bytes)").font(.caption)
+                    Text(detail.review.drivingSHA256).font(.caption.monospaced()).textSelection(.enabled)
+                    Text("Animation instructions").font(.caption)
+                    Text(detail.prompt).textSelection(.enabled)
+                    Button("Approve and queue") { confirming = true }.disabled(busy)
+                }
+                if let receipt { Text("Queued: \(receipt.jobID). Generation not started.").font(.caption) }
+                if let message { Text(message).font(.caption) }
+            }.padding(12)
+        }
+        .task { await refresh() }
+        .confirmationDialog("Queue this reviewed animation?", isPresented: $confirming, titleVisibility: .visible, presenting: detail) { item in
+            Button("Confirm submission") { Task { await submit(item) } }
+            Button("Cancel", role: .cancel) { }
+        } message: { item in
+            Text("Submit \(item.review.jobID) using \(item.review.profileID). This does not approve model loading.")
+        }
+    }
+
+    @MainActor private func refresh() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        detail = nil
+        reviews = []
+        message = nil
+        do {
+            guard let ownerURL else { throw AnimationMonitorError.unavailable }
+            let client = try AnimationControlClient(ownerURL: ownerURL)
+            reviews = try await client.preparedMedia().reviews
+        } catch { message = "Host-prepared reviews unavailable." }
+    }
+
+    @MainActor private func inspect(_ review: AnimationPreparedReview) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        detail = nil
+        message = nil
+        do {
+            guard let ownerURL else { throw AnimationMonitorError.unavailable }
+            detail = try await AnimationControlClient(ownerURL: ownerURL).preparedDetail(review)
+        } catch { message = "Review changed or unavailable. Refresh before submitting." }
+    }
+
+    @MainActor private func submit(_ item: AnimationPreparedDetail) async {
+        guard !busy, detail?.review == item.review else { return }
+        busy = true
+        defer { busy = false }
+        detail = nil
+        reviews = []
+        receipt = nil
+        message = nil
+        do {
+            guard let ownerURL else { throw AnimationMonitorError.unavailable }
+            let client = try AnimationControlClient(ownerURL: ownerURL)
+            receipt = try await client.submitPrepared(item.review, approved: true)
+        } catch { message = "Submission outcome unavailable. Inspect the owned queue before trying again." }
     }
 }
