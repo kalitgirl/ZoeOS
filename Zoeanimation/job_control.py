@@ -1,0 +1,75 @@
+"""Owner-session control boundary; no HTTP endpoint or native credential transfer."""
+from contextlib import contextmanager
+import secrets
+from threading import Event, RLock
+
+from .job_journal import _job_path
+from .queue_controls import reprioritise
+
+
+class JobControlSession:
+    """Trusted host creates one session and retains its secret in memory.
+
+    A cancellation is a request, not confirmation of shutdown. Attempts are
+    scoped to this session; restart requires a new owner session.
+    """
+    def __init__(self, queue):
+        self._queue = queue
+        self._secret = secrets.token_hex(32)
+        self._lock = RLock()
+        self._active = {}
+
+    def owner_credential(self):
+        """For the trusted owner only; never include in monitor snapshots."""
+        return self._secret
+
+    def validate_queue(self, queue):
+        if queue is not self._queue:
+            raise ValueError('Control session belongs to another queue')
+
+    @contextmanager
+    def running(self, queue, job_id, cancel=None):
+        self.validate_queue(queue)
+        _job_path(queue.root, job_id)
+        if cancel is not None and not isinstance(cancel, Event):
+            raise ValueError('Expected a cancellation Event')
+        event = cancel if cancel is not None else Event()
+        attempt = secrets.token_hex(16)
+        with self._lock:
+            if job_id in self._active or any(entry[1] is event for entry in self._active.values()):
+                raise ValueError('Job or cancellation event already registered')
+            self._active[job_id] = (attempt, event)
+        try:
+            yield event
+        finally:
+            with self._lock:
+                self._active.pop(job_id, None)
+
+    def request(self, credential, command):
+        """Strict structured commands; no arbitrary shell, paths or process IDs."""
+        with self._lock:
+            if (not isinstance(credential, str) or len(credential) != 64
+                    or not credential.isascii() or not secrets.compare_digest(credential, self._secret)):
+                raise PermissionError('Invalid owner credential')
+            if not isinstance(command, dict):
+                raise ValueError('Invalid command')
+            action = command.get('action')
+            if action == 'inspect' and set(command) == {'action'}:
+                return {'jobs': [{'job_id': job_id, 'attempt_id': attempt,
+                                  'cancellation_requested': event.is_set()}
+                                 for job_id, (attempt, event) in sorted(self._active.items())],
+                        'generation_ready': False}
+            if action == 'cancel' and set(command) == {'action', 'job_id', 'attempt_id', 'approved'}:
+                if command['approved'] is not True:
+                    raise ValueError('Explicit cancellation approval required')
+                _job_path(self._queue.root, command['job_id'])
+                entry = self._active.get(command['job_id'])
+                if entry is None or command['attempt_id'] != entry[0]:
+                    raise ValueError('Inactive or stale execution attempt')
+                entry[1].set()
+                return {'job_id': command['job_id'], 'cancellation_requested': True,
+                        'shutdown_confirmed': False, 'generation_ready': False}
+            if action == 'priority' and set(command) == {'action', 'job_id', 'expected_priority', 'new_priority', 'approved'}:
+                return reprioritise(self._queue, command['job_id'], expected_priority=command['expected_priority'],
+                                    new_priority=command['new_priority'], approved=command['approved'])
+            raise ValueError('Unknown or malformed control command')
