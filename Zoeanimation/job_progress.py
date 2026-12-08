@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import stat
 from time import monotonic_ns
+from .progress_resources import validated_sample
 
 STAGES = ('worker_setup', 'model_loading', 'input_preparation', 'inference',
           'video_encoding', 'video_validation', 'finalising')
@@ -28,6 +29,7 @@ class ProgressWriter:
         self.work = work
         self.started = monotonic_ns()
         self.index = -1
+        self.resource_sampler = None
 
     def mark(self, stage):
         index = STAGES.index(stage)
@@ -35,6 +37,13 @@ class ProgressWriter:
             raise ValueError('Progress stage must advance')
         snapshot = {'schema_version': 1, 'stage': stage, 'sequence': index,
                     'elapsed_ns': monotonic_ns() - self.started}
+        if self.resource_sampler is not None:
+            try:
+                sample = validated_sample(self.resource_sampler())
+                if sample is not None:
+                    snapshot['resources'] = sample
+            except Exception:
+                pass  # Optional telemetry cannot abort generation.
         temporary = self.work / 'progress.tmp'
         temporary.write_text(json.dumps(snapshot))
         os.replace(temporary, self.work / 'progress.json')
@@ -51,7 +60,11 @@ def read_stage(work):
                 or value.get('stage') != STAGES[index]
                 or type(elapsed) is not int or elapsed < 0):
             return None
-        return {'stage': STAGES[index], 'sequence': index, 'elapsed_seconds_at_stage': elapsed / 1e9}
+        result = {'stage': STAGES[index], 'sequence': index, 'elapsed_seconds_at_stage': elapsed / 1e9}
+        sample = validated_sample(value.get('resources'))
+        if sample is not None:
+            result['resources'] = sample
+        return result
     except (OSError, ValueError, TypeError):
         return None
 
