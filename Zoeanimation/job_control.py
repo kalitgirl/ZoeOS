@@ -13,7 +13,7 @@ class JobControlSession:
     A cancellation is a request, not confirmation of shutdown. Attempts are
     scoped to this session; restart requires a new owner session.
     """
-    def __init__(self, queue, *, media_handover=None, native_handover=None, launch_review=None):
+    def __init__(self, queue, *, media_handover=None, native_handover=None, launch_review=None, managed_launch=None):
         self._queue = queue
         self._secret = secrets.token_hex(32)
         self._lock = RLock()
@@ -21,6 +21,7 @@ class JobControlSession:
         self._media = media_handover
         self._native = native_handover
         self._launch = launch_review
+        self._managed = managed_launch
 
     def owner_credential(self):
         """For the trusted owner only; never include in monitor snapshots."""
@@ -58,7 +59,15 @@ class JobControlSession:
         action = command.get('action')
         # Media verification may read large files; never hold the worker-control lock.
         if action == 'launch_preflight' and set(command) == {'action', 'job_id', 'approved'} and self._launch is not None:
+            if self._managed is not None:
+                return self._managed.preflight(command['job_id'], approved=command['approved'])
             return self._launch.inspect(command['job_id'], approved=command['approved'])
+        if action == 'start_generation' and set(command) == {'action', 'job_id', 'approval_sha256', 'approved'} and self._managed is not None:
+            return self._managed.start(command['job_id'], command['approval_sha256'], approved=command['approved'])
+        if action == 'managed_launch_status' and set(command) == {'action'} and self._managed is not None:
+            return self._managed.inspect()
+        if action == 'cancel_managed_launch' and set(command) == {'action', 'job_id', 'launch_id', 'approved'} and self._managed is not None:
+            return self._managed.cancel(command['job_id'], command['launch_id'], approved=command['approved'])
         if action == 'begin_native_media' and set(command) == {'action', 'profile_id', 'approval_sha256', 'image_extension', 'video_extension', 'approved'} and self._native is not None:
             return self._native.begin(command['profile_id'], command['approval_sha256'], command['image_extension'], command['video_extension'], approved=command['approved'])
         if action == 'finish_native_media' and set(command) == {'action', 'grant', 'prompt', 'approved'} and self._native is not None:
