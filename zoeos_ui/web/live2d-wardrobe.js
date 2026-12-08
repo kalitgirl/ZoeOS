@@ -941,5 +941,64 @@
     return {schema:'zoe-garment-depth-draft-v1',space:input.space,status:'authoring-only',productionReady:false,
       parts:[...parts.values()],poses,required:['review actual overlap pairs and alpha coverage','review order changes and silhouette at transitions','validate renderer masks and original body visibility','verify calibrated binding and rendered motion']};
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft});
+
+  // Audit rasterized, co-registered alpha planes in rig canvas space.
+  // Masks affect garment alpha only; never erase or repaint source body pixels.
+  function auditGarmentCoverage(input){
+    if(!record(input)||!Number.isInteger(input.width)||!Number.isInteger(input.height)||
+      input.width<1||input.height<1||input.width>2048||input.height>2048||
+      !Array.isArray(input.layers)||!Array.isArray(input.targets))fail('garment_coverage_input');
+    const n=input.width*input.height;
+    const depth=prepareGarmentDepthDraft(input.depth);
+    const pose=depth.poses.find(p=>p.id===input.poseId);
+    if(!pose||input.layers.length!==depth.parts.length||n*input.layers.length>16777216||
+      !input.targets.length||input.targets.length>depth.parts.length)fail('garment_coverage_budget_or_pose');
+    const plane=a=>(a instanceof Uint8Array||a instanceof Uint8ClampedArray)&&a.length===n;
+    const parts=new Map(depth.parts.map(p=>[p.id,p])),layers=new Map(),masked=[];
+    for(const l of input.layers){
+      const p=record(l)?parts.get(l.id):null;
+      if(!p||layers.has(l.id)||!plane(l.alpha)||(l.mask!==undefined&&(p.kind!=='garment'||!plane(l.mask))))fail('garment_coverage_layer');
+      const alpha=new Uint8Array(l.alpha);let clippedPixels=0;
+      if(l.mask!==undefined)for(let i=0;i<n;i++){
+        const a=Math.round(alpha[i]*l.mask[i]/255);if(a!==alpha[i])clippedPixels++;alpha[i]=a;
+      }
+      layers.set(l.id,alpha);
+      if(p.kind==='garment')masked.push({id:l.id,alpha,clippedPixels});
+    }
+    const targets=new Map(),minCoverage=input.minCoverage??250,minBodyAlpha=input.minBodyAlpha??1;
+    if(!Number.isInteger(minCoverage)||minCoverage<1||minCoverage>255||!Number.isInteger(minBodyAlpha)||minBodyAlpha<1||minBodyAlpha>255)fail('garment_coverage_threshold');
+    for(const t of input.targets){
+      if(!record(t)||parts.get(t.id)?.kind!=='body'||targets.has(t.id)||!plane(t.required)||
+        !Array.isArray(t.garmentIds)||!t.garmentIds.length||new Set(t.garmentIds).size!==t.garmentIds.length||
+        t.garmentIds.some(k=>parts.get(k)?.kind!=='garment'))fail('garment_coverage_target');
+      const above=pose.drawOrder.slice(pose.drawOrder.indexOf(t.id)+1);
+      targets.set(t.id,{required:t.required,garments:above.filter(k=>t.garmentIds.includes(k)),above,
+        requiredPixels:0,coveredPixels:0,gapPixels:0,missingBodyPixels:0,hairOccludedGapPixels:0,visibleBodyGapPixels:0,gapMask:new Uint8Array(n)});
+    }
+    // Bound work for multiple body targets as well as the input layer planes.
+    const work=n*[...targets.values()].reduce((s,t)=>s+t.above.length+t.garments.length+1,0);
+    if(work>33554432)fail('garment_coverage_budget_or_pose');
+    for(const [id,t] of targets){
+      const body=layers.get(id);
+      for(let i=0;i<n;i++){
+        if(!t.required[i])continue;t.requiredPixels++;
+        if(body[i]<minBodyAlpha){t.missingBodyPixels++;t.gapMask[i]=255;continue;}
+        let garmentT=1;
+        for(const k of t.garments)garmentT*=1-layers.get(k)[i]/255;
+        if(255*(1-garmentT)+1e-9>=minCoverage){t.coveredPixels++;continue;}
+        t.gapPixels++;t.gapMask[i]=255;
+        let allT=1,hairT=1;
+        for(const k of t.above){const trans=1-layers.get(k)[i]/255;allT*=trans;if(parts.get(k).kind==='hair')hairT*=trans;}
+        if(255*(1-hairT)+1e-9>=minCoverage)t.hairOccludedGapPixels++;
+        if(body[i]*allT>=1)t.visibleBodyGapPixels++;
+      }
+      if(!t.requiredPixels)fail('garment_coverage_empty_target');
+    }
+    const results=[...targets].map(([id,t])=>({id,requiredPixels:t.requiredPixels,coveredPixels:t.coveredPixels,gapPixels:t.gapPixels,
+      missingBodyPixels:t.missingBodyPixels,hairOccludedGapPixels:t.hairOccludedGapPixels,visibleBodyGapPixels:t.visibleBodyGapPixels,gapMask:t.gapMask}));
+    return {schema:'zoe-garment-coverage-audit-v1',space:depth.space,poseId:pose.id,width:input.width,height:input.height,
+      status:'authoring-only',productionReady:false,passed:results.every(t=>!t.gapPixels&&!t.missingBodyPixels),
+      drawOrder:[...pose.drawOrder],maskedGarments:masked,targets:results};
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage});
 });
