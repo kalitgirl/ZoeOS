@@ -273,7 +273,11 @@
     const a=capsule?{x:c.ax,y:c.ay}:{x:c.x,y:c.y};
     const b=capsule?{x:c.bx,y:c.by}:{...a};
     if(![a.x,a.y,b.x,b.y].every(x=>Number.isFinite(x)&&Math.abs(x)<=10000))return null;
-    return {a,b,radius:c.radius,surface:capsule};
+    if(c.resolveEdges!==undefined&&typeof c.resolveEdges!=='boolean')return null;
+    if(c.surface!==undefined&&typeof c.surface!=='boolean')return null;
+    const surface=capsule||c.surface===true;
+    if(c.resolveEdges===true&&!surface)return null;
+    return {a,b,radius:c.radius,surface,resolveEdges:c.resolveEdges===true};
   }
   function garmentNearest(p,a,b){
     const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
@@ -286,6 +290,16 @@
     const x=garmentCross(a,b,c),y=garmentCross(a,b,d),z=garmentCross(c,d,a),w=garmentCross(c,d,b);
     if(((x>0&&y<0)||(x<0&&y>0))&&((z>0&&w<0)||(z<0&&w>0)))return 0;
     return Math.min(garmentDistance(a,c,d),garmentDistance(b,c,d),garmentDistance(c,a,b),garmentDistance(d,a,b));
+  }
+  // Closest separated feature pair with its cloth-edge barycentric coordinate.
+  // Reject centerline crossings instead of guessing a penetration normal.
+  function garmentEdgeContact(a,b,c,d){
+    if(garmentSegmentDistance(a,b,c,d)<1e-10)return null;
+    const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
+    if(len<1e-12)return null;
+    const at=p=>Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/len));
+    const pair=(t,q)=>{const x=a.x+t*dx-q.x,y=a.y+t*dy-q.y;return {t,x,y,distance:Math.hypot(x,y)};};
+    return [pair(0,garmentNearest(a,c,d)),pair(1,garmentNearest(b,c,d)),pair(at(c),c),pair(at(d),d)].reduce((best,p)=>p.distance<best.distance?p:best);
   }
   function garmentInsideTriangle(p,a,b,c){
     const x=garmentCross(a,b,p),y=garmentCross(b,c,p),z=garmentCross(c,a,p);
@@ -360,6 +374,17 @@
           const target=clamp(d,length*(1-maxStretch),length*(1+maxStretch)),w1=rest[i].pinned?0:1,w2=rest[j].pinned?0:1;
           if(w1+w2===0)continue;
           const f=(d-target)/(d*(w1+w2));a.x+=dx*f*w1;a.y+=dy*f*w1;b.x-=dx*f*w2;b.y-=dy*f*w2;
+        }
+        // Recover shallow surface contact only on free endpoints.
+        for(const {i,j} of edges.values())for(const c of surfaces){
+          if(!c.resolveEdges)continue;
+          const a=next[i],b=next[j],hit=garmentEdgeContact(a,b,c.a,c.b);
+          if(!hit||hit.distance>=c.radius)continue;
+          const u=1-hit.t,v=hit.t,w1=rest[i].pinned?0:u,w2=rest[j].pinned?0:v;
+          const mass=w1*u+w2*v;if(mass<1e-10)continue;
+          const push=Math.min(c.radius-hit.distance,maxDisplacement)/mass;
+          const nx=hit.x/hit.distance,ny=hit.y/hit.distance;
+          a.x+=nx*push*w1;a.y+=ny*push*w1;b.x+=nx*push*w2;b.y+=ny*push*w2;
         }
         for(let i=0;i<next.length;i++){
           if(rest[i].pinned)continue;const v=next[i],r=rest[i];
@@ -533,8 +558,9 @@
       const raw=input.colliders??[];
       if(raw.length>64||raw.some(c=>!garmentCollider(c)))return {ok:false,error:'invalid_mesh_collider'};
       const colliders=raw.map(c=>c.kind==='capsule'?
-        {kind:'capsule',ax:c.ax-root.e,ay:c.ay-root.f,bx:c.bx-root.e,by:c.by-root.f,radius:c.radius}:
-        {x:c.x-root.e,y:c.y-root.f,radius:c.radius});
+        {kind:'capsule',ax:c.ax-root.e,ay:c.ay-root.f,bx:c.bx-root.e,by:c.by-root.f,radius:c.radius,resolveEdges:c.resolveEdges}:
+        {x:c.x-root.e,y:c.y-root.f,radius:c.radius,surface:c.surface,resolveEdges:c.resolveEdges});
+      if(colliders.some(c=>!garmentCollider(c)))return {ok:false,error:'invalid_mesh_collider'};
       if(!solver)solver=createMeshSolver(authored,material);
       const rotations=bindings.map(weights=>{
         if(!previous)return {c:1,s:0};

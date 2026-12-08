@@ -491,3 +491,42 @@ test('tangent stationary capsule passes conservative sweep check',()=>{
  const s=createGarmentMesh(meshFixture(),fabric()),input={dt:0,x:0,y:0,continuousCollision:true,colliders:[capsule(5,-2,15,-2,2)]};
  assert.ok(s.step(input).sweepVerified);assert.ok(s.step(input).sweepVerified);
 });
+
+test('opt-in capsule edge recovery clears shallow contact without moving fixed attachments',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric()),c={...capsule(8,21,12,21,2),resolveEdges:true};
+ const q=s.step({dt:0,x:0,y:0,colliders:[c]});assert.ok(q.ok);
+ assert.deepEqual(q.vertices.slice(0,2),[{x:0,y:0},{x:20,y:0}]);
+ assert.ok(q.vertices[2].y<20&&q.vertices[3].y<20);assert.ok(q.maxEdgeStrain<=.12001);
+ const a=q.vertices[2],b=q.vertices[3];
+ for(let k=0;k<=100;k++){const t=k/100,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+  assert.ok(Math.hypot(x-Math.max(8,Math.min(12,x)),y-21)>=2-1e-5);}
+});
+test('strict surface circle opt-in recovers movable edge while legacy circle stays vertex-only',()=>{
+ const c={x:10,y:21,radius:2};
+ const legacy=createGarmentMesh(meshFixture(),fabric()).step({dt:0,x:0,y:0,colliders:[c]});
+ assert.ok(legacy.ok);assert.deepEqual(legacy.vertices,meshFixture().vertices.map(({x,y})=>({x,y})));
+ assert.equal(createGarmentMesh(meshFixture(),fabric()).step({dt:0,x:0,y:0,colliders:[{...c,surface:true}]}).ok,false);
+ const q=createGarmentMesh(meshFixture(),fabric()).step({dt:0,x:0,y:0,colliders:[{...c,surface:true,resolveEdges:true}]});
+ assert.ok(q.ok);assert.ok(q.vertices[2].y<20&&q.vertices[3].y<20);
+});
+test('surface recovery refuses fixed edge conflicts and centerline crossings',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric());
+ for(const c of [capsule(8,-1,12,-1,2),capsule(10,-5,10,5,1),capsule(4,4,6,4,.5)]){
+  const q=s.step({dt:0,x:0,y:0,colliders:[{...c,resolveEdges:true}]});assert.equal(q.ok,false);}
+ assert.ok(s.step({dt:0,x:0,y:0}).ok);
+});
+test('bound recovery keeps collision flags and exact world pins under translation',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ const q=s.step({dt:0,x:0,y:0,transforms:boneTransforms(rigid(0,100,200),rigid(0,100,200)),
+ colliders:[{x:110,y:221,radius:2,surface:true,resolveEdges:true}]});
+ assert.ok(q.ok);assert.deepEqual(q.vertices.slice(0,2),[{x:100,y:200},{x:120,y:200}]);
+ assert.ok(q.vertices[2].y<220&&q.vertices[3].y<220);
+});
+test('invalid recovery flags and coordinate overflow cannot advance skeletal state',()=>{
+ const a=createGarmentMesh(meshFixture(),fabric()),b=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ for(const c of [{...capsule(1,2,3,4,1),resolveEdges:'true'},{x:1,y:2,radius:1,resolveEdges:true},{x:1,y:2,radius:1,surface:1}]){
+ const input={dt:0,x:0,y:0,colliders:[c]};assert.equal(a.step(input).error,'invalid_mesh_collider');assert.equal(b.step({...input,transforms:boneTransforms()}).error,'invalid_mesh_collider');}
+ const t=boneTransforms(rigid(0,9000,0),rigid(0,9000,0));
+ assert.equal(b.step({dt:0,x:0,y:0,transforms:t,colliders:[{x:-9000,y:0,radius:1}]}).error,'invalid_mesh_collider');
+ assert.ok(b.step({dt:0,x:0,y:0,transforms:boneTransforms()}).ok);
+});
