@@ -7,10 +7,10 @@ const voiceSource=fs.readFileSync(path.join(__dirname,'../zoeos_ui/web/voice-out
 const {create}=require('../macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js');
 const flush = async () => { for (let i=0;i<40;i++) await Promise.resolve(); };
 async function harness() {
-  let audio, pending=[], spoken=[], events=[], commands=[], contexts=[];
+  let audio, pending=[], spoken=[], events=[], commands=[], contexts=[], clock=100000;
   const window={speechSynthesis:{speak(u){spoken.push(u.text)},cancel(){}},dispatchEvent(){}};
   class Audio {
-    constructor(){audio=this;this.paused=true;this.currentTime=0;}
+    constructor(){audio=this;this.paused=true;this.currentTime=0;this.playbackRate=1;}
     pause(){this.paused=true;}
     load(){}
     play(){this.paused=false;return Promise.resolve();}
@@ -18,13 +18,13 @@ async function harness() {
   const fetch=async url=>url.endsWith('/health')
     ? {ok:true,json:async()=>({ok:true})}
     : new Promise(resolve=>pending.push(resolve));
-  new Function('window','document','Audio','fetch','CustomEvent',voiceSource)(window,{addEventListener(){},removeEventListener(){}},Audio,fetch,class {});
+  new Function('window','document','Audio','fetch','CustomEvent','Date',voiceSource)(window,{addEventListener(){},removeEventListener(){}},Audio,fetch,class {},{now:()=>clock});
   await flush();
   const state={active:false,session:0,lastSequence:-1,voice:false};
   const engine={status:()=>({...state}),start(){state.active=true;state.session++;return this.status();},
     stop(){state.active=false;state.voice=false;},
     dispatch(e){state.lastSequence=e.sequence;commands.push(e);if(e.type==='voiceStart')state.voice=true;if(e.type==='voiceStop')state.voice=false;}};
-  const link=create(engine,{setContext:c=>contexts.push(c),focus(){}});
+  const link=create(engine,{setContext:c=>contexts.push(c),focus(){}},null,null,()=>clock,()=>clock);
   const output=window.ZoeVoiceOutput;
   const sample=(context='speaking',mood='calm')=>{
     const snap=output.animationPacket();
@@ -35,7 +35,7 @@ async function harness() {
     pending.splice(index,1)[0]({ok:true,json:async()=>({ok:true,audio_url:'mock',viseme_cues:cues})});
     await flush(); audio.onplay?.();
   }
-  return {audio,output,window,commands,contexts,state,spoken,sample,request,deliver,link};
+  return {audio,output,window,commands,contexts,state,spoken,sample,request,deliver,link,advanceClock:ms=>clock+=ms};
 }
 test('audio-clock cues and emotions share the existing host session',async()=>{
   const h=await harness();await h.request('hello');await h.deliver();
@@ -94,4 +94,38 @@ test('cue lookup preserves exact boundaries and silence gaps',async()=>{
   h.audio.currentTime=time;assert.equal(h.output.animationPacket().viseme,shape);
  }
  h.audio.currentTime=-1;assert.equal(h.output.animationPacket().timing.audioTime,null);
+});
+
+const timedPacket=s=>({ready:true,context:'speaking',viseme:s.viseme,visemeSource:s.source,voiceTiming:s.timing});
+test('bounded transport estimate selects actual short-duration cue after delivery delay',async()=>{
+ const h=await harness();await h.request('speech');await h.deliver(0,[{start:0,end:.04,viseme:'A'},{start:.04,end:.08,viseme:'MBP'},{start:.08,end:.2,viseme:'E'}]);
+ const s=h.output.animationPacket();h.advanceClock(60);h.link.apply(timedPacket(s));
+ assert.equal(h.commands.filter(x=>x.type==='voiceFrame').at(-1).viseme,'MBP');
+ assert.equal(h.link.voiceDeliveryStatus().ageMs,60);
+ assert.equal(h.link.voiceDeliveryStatus().estimatedAudioTime,.06);
+});
+test('delayed packets release owned voice but fresh media samples recover',async()=>{
+ const h=await harness();await h.request('speech');await h.deliver();h.sample();
+ const s=h.output.animationPacket();h.advanceClock(151);h.link.apply(timedPacket(s));
+ assert.equal(h.state.voice,false);assert.equal(h.link.voiceDeliveryStatus().status,'stale');
+ h.audio.currentTime=.2;h.sample();assert.equal(h.state.voice,true);
+});
+test('compensation respects playback rate and genuine silent intervals',async()=>{
+ const h=await harness();await h.request('speech');await h.deliver(0,[{start:0,end:.04,viseme:'A'},{start:.12,end:.2,viseme:'E'}]);
+ h.audio.playbackRate=2;const s=h.output.animationPacket();h.advanceClock(40);h.link.apply(timedPacket(s));
+ assert.equal(h.commands.filter(x=>x.type==='voiceFrame').at(-1).viseme,'REST');
+ const q=h.output.animationPacket();h.advanceClock(70);h.link.apply(timedPacket(q));
+ assert.equal(h.commands.filter(x=>x.type==='voiceFrame').at(-1).viseme,'E');
+});
+test('truncated cue window never fabricates a resting mouth beyond known coverage',async()=>{
+ const h=await harness();await h.request('speech');await h.deliver(0,Array.from({length:25},(_,i)=>({start:i*.005,end:(i+1)*.005,viseme:'A'})));
+ const s=h.output.animationPacket();assert.equal(s.timing.delivery.cues.length,16);h.advanceClock(90);h.link.apply(timedPacket(s));
+ assert.equal(h.state.voice,false);assert.equal(h.link.voiceDeliveryStatus().status,'expired-window');
+});
+test('invalid or future timestamp metadata cannot start a voice stream',async()=>{
+ const h=await harness();await h.request('speech');await h.deliver();
+ const s=h.output.animationPacket();s.timing.delivery.sampledAtMs+=1;h.link.apply(timedPacket(s));
+ assert.equal(h.state.voice,false);assert.equal(h.link.voiceDeliveryStatus().status,'stale');
+ const q=h.output.animationPacket();q.timing.delivery.cues[0].viseme='fake';h.link.apply(timedPacket(q));
+ assert.equal(h.state.voice,false);assert.equal(h.link.voiceDeliveryStatus().status,'invalid');
 });
