@@ -1,6 +1,6 @@
 """Explicit concurrent batch dispatch; durable reservations survive uncertainty."""
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, nullcontext
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -27,11 +27,16 @@ class BatchJob:
     timeout: float = 3600
 
 
-def dispatch_batch(queue, token, jobs, *, confirm_model_load=False):
+def dispatch_batch(queue, token, jobs, *, confirm_model_load=False, control_session=None):
     """Validate the entire reserved batch before starting independent workers."""
     if confirm_model_load is not True:
         raise ValueError('Explicit batch model loading consent required')
     from .job_journal import run_recoverable
+    from .job_control import JobControlSession
+    if control_session is not None:
+        if not isinstance(control_session, JobControlSession):
+            raise ValueError("Invalid owner control session")
+        control_session.validate_queue(queue)
     jobs = tuple(jobs)
     if not 1 <= len(jobs) <= 16 or any(not isinstance(j, BatchJob) for j in jobs):
         raise ValueError('Invalid batch jobs')
@@ -89,11 +94,13 @@ def dispatch_batch(queue, token, jobs, *, confirm_model_load=False):
         job_id = job.candidate.job_id
         state, outcome = 'uncertain', 'execution_error'
         try:
-            result = run_recoverable(job.request, output, journal_root=queue.root, job_id=job_id,
-                checkpoint=job.checkpoint, external_components=job.external_components,
-                component_review=job.component_review, device=runtime.torch_device,
-                runtime_selection=runtime, gpu_identity=identity, confirm_model_load=True,
-                timeout=job.timeout, cancel=job.cancel)
+            registration = control_session.running(queue, job_id, job.cancel) if control_session is not None else nullcontext(job.cancel)
+            with registration as owned_cancel:
+                result = run_recoverable(job.request, output, journal_root=queue.root, job_id=job_id,
+                    checkpoint=job.checkpoint, external_components=job.external_components,
+                    component_review=job.component_review, device=runtime.torch_device,
+                    runtime_selection=runtime, gpu_identity=identity, confirm_model_load=True,
+                    timeout=job.timeout, cancel=owned_cancel)
             journal = inspect_job(queue.root, job_id)
             if (journal['status'] in {'completed','failed','cancelled','timed_out'}
                     and journal['status'] == result['status'] and journal.get('output_path') == str(output)
