@@ -59,6 +59,8 @@ def execute_plan(
     integrity = None
     if checkpoint is not None:
         snapshot, integrity = resolve_checkpoint(checkpoint, plan.model_id)
+        if integrity["component_lock"]["status"] != "declared_references_locked":
+            raise ValueError("Pinned execution requires resolved component references")
         source = str(snapshot)
     target.parent.mkdir(parents=True, exist_ok=True)
 
@@ -92,7 +94,11 @@ def execute_plan(
         pipeline.load_components(dtype=dtype, local_files_only=True,
                                  pretrained_model_name_or_path=source)
         # Recheck the local bytes after loading; this is not a file-open trace.
-        _, integrity = resolve_checkpoint(checkpoint, plan.model_id)
+        _, rechecked = resolve_checkpoint(checkpoint, plan.model_id)
+        if (rechecked["component_lock"]["status"] != "declared_references_locked"
+                or rechecked["component_lock"]["lock_sha256"] != integrity["component_lock"]["lock_sha256"]):
+            raise RuntimeError("Component lock changed during loading")
+        integrity = rechecked
     pipeline.to(device)
     if stages is not None:
         stages.mark("model_loading")
