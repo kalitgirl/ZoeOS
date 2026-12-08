@@ -33,7 +33,7 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
         raise ValueError("Invalid device")
     if not isinstance(output, Path) or not output.is_absolute() or output.suffix.lower() not in (".mp4", ".webm"):
         raise ValueError("Expected absolute MP4/WebM output")
-    prepare_request(request)
+    plan = prepare_request(request)
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     if cancel is not None and cancel.is_set():
@@ -42,8 +42,8 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
     with tempfile.TemporaryDirectory(prefix=".zoe-animation-", dir=output.parent) as directory:
         work = Path(directory)
         payload = asdict(request)
-        payload.update(reference_image=str(request.reference_image.resolve()),
-                       driving_video=str(request.driving_video.resolve()))
+        payload.update(reference_image=plan.reference_image,
+                       driving_video=plan.driving_video)
         (work / "request.json").write_text(json.dumps({"request": payload, "device": device}))
         staged = work / ("output" + output.suffix.lower())
         result = work / "exit.json"
@@ -70,7 +70,8 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
                     status = "timed_out"
                     break
                 if result.is_file():
-                    status = "completed" if json.loads(result.read_text())["returncode"] == 0 else "failed"
+                    code = json.loads(result.read_text())["returncode"]
+                    status = "completed" if type(code) is int and code == 0 else "failed"
                     break
                 if process.poll() is not None:
                     break
