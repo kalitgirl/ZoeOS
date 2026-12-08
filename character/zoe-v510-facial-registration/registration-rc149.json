@@ -1,0 +1,11 @@
+{
+  "baseline": "59dfcab9c136fa478ab007466c81070d38483a92",
+  "assertions": 841,
+  "poses": 104,
+  "pairs": 10920,
+  "ordered": 174,
+  "unresolved": 126,
+  "edgeOn": 44,
+  "method": "orthographic capsule proxy, no texture or browser validation",
+  "activationAllowed": false
+}
