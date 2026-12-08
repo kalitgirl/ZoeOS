@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -333,3 +333,43 @@ for(const [name,mutate] of [
  ['isolated vertex',m=>m.vertices.push({x:9,y:9,pinned:false})]
 ])test('mesh rejects '+name,()=>{const m=meshFixture();mutate(m);assert.throws(()=>createGarmentMesh(m,fabric()),/invalid_live2d_wardrobe/);});
 test('invalid fabric constants are rejected',()=>{for(const m of [fabric({maxStretch:1}),fabric({damping:0}),fabric({elasticity:Infinity})])assert.throws(()=>createGarmentMesh(meshFixture(),m),/invalid_live2d_wardrobe/);});
+
+const rigid=(deg=0,e=0,f=0)=>{const a=Math.cos(deg*Math.PI/180),b=Math.sin(deg*Math.PI/180);return {a,b,c:-b,d:a,e,f};};
+const boundFixture=()=>{const m=meshFixture();m.vertices.forEach((v,i)=>v.weights=i===0?[{bone:'ShoulderL',weight:1}]:i===1?[{bone:'ShoulderR',weight:1}]:[{bone:'ShoulderL',weight:.5},{bone:'ShoulderR',weight:.5}]);return m;};
+const boneTransforms=(l=rigid(),r=rigid())=>({ShoulderL:l,ShoulderR:r});
+test('bound garment follows common body translation exactly while free fabric retains dynamics',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);let q;
+ for(let i=0;i<120;i++){q=s.step({dt:1/60,x:.5,y:0,transforms:boneTransforms(rigid(0,i,2),rigid(0,i,2))});assert.ok(q.ok);assert.deepEqual(q.vertices.slice(0,2),[{x:i,y:2},{x:20+i,y:2}]);if(i)assert.equal(q.rebased,false);}
+ assert.ok(q.vertices[2].x-119>.1);assert.ok(q.maxEdgeStrain<=.12001);
+});
+test('rotation uses actual bind-to-pose matrix and preserves exact attachment targets',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ for(const deg of [-60,-25,0,25,60]){const m=rigid(deg,7,-2),q=s.step({dt:0,x:0,y:0,transforms:boneTransforms(m,m)});
+ assert.ok(q.ok);assert.deepEqual(q.vertices[0],{x:7,y:-2});assert.deepEqual(q.vertices[1],{x:20*m.a+7,y:20*m.b-2});}
+});
+test('independent shoulders and weighted midpoints follow authored binding',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ const q=s.step({dt:0,x:0,y:0,transforms:boneTransforms(rigid(0,-.5,0),rigid(0,.5,0))});
+ assert.ok(q.ok);assert.deepEqual(q.vertices,[{x:-.5,y:0},{x:20.5,y:0},{x:0,y:20},{x:20,y:20}]);
+});
+test('impossible skeletal stretch and inverted pose reject rather than displace pins',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ for(const t of [boneTransforms(rigid(0,-10),rigid(0,10)),boneTransforms(rigid(0,20),rigid(0,-20))])assert.equal(s.step({dt:0,x:0,y:0,transforms:t}).ok,false);
+ assert.ok(s.step({dt:0,x:0,y:0,transforms:boneTransforms()}).ok);
+});
+test('colliders share the translated skeletal coordinate space',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']),t=boneTransforms(rigid(0,100,200),rigid(0,100,200));
+ assert.equal(s.step({dt:1/60,x:0,y:0,transforms:t,colliders:[{x:100,y:200,radius:3}]}).ok,false);
+ const q=s.step({dt:1/60,x:0,y:1,transforms:t,colliders:[{x:100,y:221,radius:2}]});
+ assert.ok(q.ok);assert.ok(q.vertices.every(v=>Math.hypot(v.x-100,v.y-221)>=2-1e-5));
+});
+test('rejects unknown bones, invalid weights and malformed rigid transforms',()=>{
+ for(const weights of [[{bone:'Missing',weight:1}],[{bone:'ShoulderL',weight:.5}],[{bone:'ShoulderL',weight:.5},{bone:'ShoulderL',weight:.5}]]){
+ const m=boundFixture();m.vertices[0].weights=weights;assert.throws(()=>createBoundGarmentMesh(m,fabric(),['ShoulderL','ShoulderR']),/invalid_live2d_wardrobe/);}
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']);
+ for(const t of [{ShoulderL:rigid()},boneTransforms({...rigid(),a:2}),boneTransforms({...rigid(),d:-1})])assert.equal(s.step({dt:0,x:0,y:0,transforms:t}).ok,false);
+});
+test('bound mesh copies authored geometry and bone names',()=>{
+ const m=boundFixture(),names=['ShoulderL','ShoulderR'],s=createBoundGarmentMesh(m,fabric(),names);names[0]='Changed';m.vertices[0].weights[0].bone='Changed';
+ assert.ok(s.step({dt:0,x:0,y:0,transforms:boneTransforms()}).ok);
+});
