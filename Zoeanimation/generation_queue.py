@@ -9,6 +9,7 @@ import re
 import sqlite3
 import secrets
 from .claim_accounting import budget_record, inspect_claim_record
+from .gpu_identity import identity_from_diagnostic, identity_record
 
 from .job_journal import _job_path, inspect_job
 from .resource_budget import Configuration, inspect_resources
@@ -33,6 +34,10 @@ class GenerationQueue:
             db.execute("""CREATE TABLE IF NOT EXISTS generation_reservation (
                 slot INTEGER PRIMARY KEY REFERENCES generation_claim(slot) ON DELETE CASCADE,
                 budget_json TEXT NOT NULL)""")
+
+            db.execute("""CREATE TABLE IF NOT EXISTS generation_gpu_binding (
+                slot INTEGER PRIMARY KEY REFERENCES generation_claim(slot) ON DELETE CASCADE,
+                identity_json TEXT NOT NULL)""")
 
     def _connect(self):
         if self.database.is_symlink():
@@ -139,7 +144,7 @@ class GenerationQueue:
                 and not status["staging_present"] and not status["output_matches_record"])
 
 
-    def claim_next(self, job_id, budgets, inventory, *, approved=False):
+    def claim_next(self, job_id, budgets, inventory, *, approved=False, device_report=None):
         """Atomically claim the reviewed top eligible job; one slot per queue."""
         if approved is not True:
             raise ValueError("Explicit claim approval required")
@@ -153,9 +158,22 @@ class GenerationQueue:
             row = db.execute("SELECT configuration FROM jobs WHERE job_id=?", (job_id,)).fetchone()
             config = Configuration(**json.loads(row["configuration"]))
             reserved = next(b for b in budgets if b.configuration == config)
+            identity = None
+            if config.backend in ("cuda", "rocm"):
+                from .runtime_selection import RuntimeSelection
+                selection = device_report.get("selection") if isinstance(device_report, dict) else None
+                if (not isinstance(selection, RuntimeSelection) or selection.backend != config.backend
+                        or selection.precision != config.precision):
+                    raise ValueError("Matching GPU diagnostic required")
+                identity = identity_from_diagnostic(device_report, selection, inventory)
+                output = Path(db.execute("SELECT output FROM jobs WHERE job_id=?", (job_id,)).fetchone()["output"])
+                if Path(device_report["host"].storage_root).stat().st_dev != output.parent.stat().st_dev:
+                    raise ValueError("Inventory storage volume mismatch")
             token = secrets.token_hex(32)
             db.execute("INSERT INTO generation_claim VALUES(1,?,?,?)", (job_id, token, "claimed"))
             db.execute("INSERT INTO generation_reservation VALUES(1,?)", (budget_record(reserved),))
+            if identity is not None:
+                db.execute("INSERT INTO generation_gpu_binding VALUES(1,?)", (identity_record(identity),))
             return token
 
     def release_unstarted(self, job_id, token):
@@ -167,7 +185,7 @@ class GenerationQueue:
 
     def dispatch_claim(self, job_id, token, request, *, checkpoint, external_components,
                        component_review, budget, inventory, confirm_model_load=False,
-                       timeout=3600, cancel=None, runtime_selection=None, host_report=None):
+                       timeout=3600, cancel=None, runtime_selection=None, host_report=None, device_report=None):
         """Explicit dispatch; an ambiguous interruption retains the slot."""
         from .adapters.wan_animate_2.request import prepare_request
         from .checkpoint_selection import CheckpointSelection
@@ -187,11 +205,14 @@ class GenerationQueue:
         runtime = RuntimeSelection("cpu", "fp32") if runtime_selection is None else runtime_selection
         if not isinstance(runtime, RuntimeSelection):
             raise ValueError("Explicit runtime selection required")
-        if runtime.backend != "cpu":
+        identity = None
+        if runtime.backend in ("cuda", "rocm"):
+            identity = identity_from_diagnostic(device_report, runtime, inventory)
+            host_report = device_report["host"]
+        elif runtime.backend == "mps":
             if (not isinstance(host_report, HostInventoryReport) or host_report.inventory != inventory
-                    or host_report.device_index != runtime.device_index
-                    or runtime.device_index not in (None, 0)):
-                raise ValueError("Accelerator dispatch requires matching inventory for logical device zero or Metal")
+                    or host_report.device_index is not None):
+                raise ValueError("Accelerator dispatch requires matching inventory for Metal")
         config = Configuration(plan.adapter_id, checkpoint.revision, runtime.backend, runtime.precision,
                                plan.width, plan.height, plan.segment_frame_length, "none")
         workload = workload_fingerprint(plan)
@@ -210,6 +231,11 @@ class GenerationQueue:
             reserved = db.execute("SELECT budget_json FROM generation_reservation WHERE slot=1").fetchone()
             if reserved is None or reserved["budget_json"] != budget_record(budget):
                 raise ValueError("Claim budget changed; release and review again")
+            binding = db.execute("SELECT identity_json FROM generation_gpu_binding WHERE slot=1").fetchone()
+            if identity is not None and (binding is None or binding["identity_json"] != identity_record(identity)):
+                raise ValueError("GPU identity changed; release and review again")
+            if identity is None and binding is not None:
+                raise ValueError("Unexpected GPU binding")
             self._new_id(job_id)
             output = Path(row["output"])
             if runtime.backend != "cpu" and Path(host_report.storage_root).stat().st_dev != output.parent.stat().st_dev:
@@ -221,7 +247,7 @@ class GenerationQueue:
         report = run_recoverable(request, output, journal_root=self.root, job_id=job_id,
                                  checkpoint=checkpoint, external_components=external_components,
                                  component_review=component_review, device=runtime.torch_device,
-                                 runtime_selection=runtime,
+                                 runtime_selection=runtime, gpu_identity=identity,
                                  confirm_model_load=True, timeout=timeout, cancel=cancel)
         self.release_finished(job_id, token, processes_stopped=True)
         return report
@@ -249,10 +275,13 @@ class GenerationQueue:
         """Inspect durable accounting and journal state; no token disclosure or mutation."""
         with closing(self._connect()) as db, db:
             db.execute("BEGIN")
-            row = db.execute("""SELECT c.job_id,c.state,j.output,j.configuration,r.budget_json
+            row = db.execute("""SELECT c.job_id,c.state,j.output,j.configuration,r.budget_json,g.identity_json
                 FROM generation_claim c JOIN jobs j ON j.job_id=c.job_id
-                LEFT JOIN generation_reservation r ON r.slot=c.slot WHERE c.slot=1""").fetchone()
-            return inspect_claim_record(self.root, dict(row) if row is not None else None)
+                LEFT JOIN generation_reservation r ON r.slot=c.slot
+                LEFT JOIN generation_gpu_binding g ON g.slot=c.slot WHERE c.slot=1""").fetchone()
+            report = inspect_claim_record(self.root, dict(row) if row is not None else None)
+            report["gpu_binding"] = json.loads(row["identity_json"]) if row is not None and row["identity_json"] else None
+            return report
 
     def reconcile_claim(self, job_id, token, *, approved=False, processes_stopped=False):
         """Release only a verified terminal dispatch after explicit operator review.
