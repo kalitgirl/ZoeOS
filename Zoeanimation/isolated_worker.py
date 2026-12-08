@@ -146,7 +146,9 @@ def _child(work: Path, staged: Path) -> None:
     from .adapters.wan_animate_2.executor import execute_plan
     from .worker_memory import WorkerMemory
     from .job_progress import ProgressWriter
+    from .progress_resources import sample_resources
     progress = ProgressWriter(work)
+    progress.resource_sampler = sample_resources
     progress.mark("worker_setup")
     from .worker_evidence import workload_fingerprint, review_worker_evidence
     payload = json.loads((work / "request.json").read_text())
@@ -175,6 +177,7 @@ def _child(work: Path, staged: Path) -> None:
         verify_gpu_identity(torch, runtime, identity)
     before = workload_fingerprint(plan)
     memory = WorkerMemory(backend, torch)
+    progress.resource_sampler = lambda: sample_resources(torch, backend=backend, device_index=memory.device)
     reports = []
     execute_plan(plan, staged, device=backend, confirm_model_load=True,
                  telemetry_sink=reports.append, synchronize_accelerator=True, checkpoint=checkpoint,
