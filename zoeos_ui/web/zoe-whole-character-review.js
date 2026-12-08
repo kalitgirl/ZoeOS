@@ -16,7 +16,7 @@
    let time=0,last=null,phase=0,gain=0;
    const hair=primary.createRearHairMotion(()=>time),blink=primary.createAutoBlink(()=>time,random);
    function reset(){last=null;phase=0;gain=0;hair.clear();blink.clear();}
-   function step(now,{walking=false,reduced=false,face=[0,0,0,0,0],autoBlink=false,balanced=false}={}){
+   function step(now,{walking=false,reduced=false,face=[0,0,0,0,0],autoBlink=false,balanced=false,rollover=false}={}){
      const neutral=()=>({pose:Object.fromEntries(keys.map(k=>[k,0])),hair:0,face:face.slice(),active:false});
      if(!Number.isFinite(now)||reduced){reset();return neutral();}
      time=now;
@@ -29,7 +29,7 @@
      const pose=balanced===true?balancedPose(phase,gain):{hl:s*l,hr:s*r,kl:Math.max(0,l)*s*1.45,kr:Math.max(0,r)*s*1.45,sl:-s*.7*l,sr:-s*.7*r,el:Math.max(0,-l)*s*.5,er:Math.max(0,-r)*s*.5};
      // Bounded lateral motion proxy for the existing rear-hair spring.
      const angle=hair.step({ready:true,motion:{position:{x:balanced===true?-400*Math.sin(3*gain*l*Math.PI/180)/600:.018*gain*l}}},gain>0);
-     return {pose,hair:angle,face:blink.compose(face,autoBlink===true),active:gain>0};
+     return {pose,hair:angle,face:blink.compose(face,autoBlink===true),active:gain>0,...(balanced&&rollover&&gain>0?{rollover:{phase,gain}}:{})};
    }
    return Object.freeze({step,reset});
  }
