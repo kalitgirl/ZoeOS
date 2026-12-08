@@ -11,6 +11,7 @@ from time import perf_counter_ns
 
 from ...execution_telemetry import completed_artifact_telemetry, StageTelemetry
 from ...worker_evidence import execution_identity
+from ...checkpoint_selection import CheckpointSelection, resolve_checkpoint
 
 from .request import MODEL_IDS, WanAnimate2Plan
 from .artifact_validation import validate_video_artifact
@@ -24,6 +25,7 @@ def execute_plan(
     confirm_model_load: bool = False,
     telemetry_sink: Callable[[dict], None] | None = None,
     synchronize_accelerator: bool = False,
+    checkpoint: CheckpointSelection | None = None,
 ) -> Path:
     """Run a planned generation using only model files already present locally.
 
@@ -53,6 +55,11 @@ def execute_plan(
     if type(synchronize_accelerator) is not bool or (synchronize_accelerator and telemetry_sink is None):
         raise ValueError("Synchronization requires an explicit boolean and telemetry sink")
     started_ns = perf_counter_ns() if telemetry_sink is not None else None
+    source = plan.model_id
+    integrity = None
+    if checkpoint is not None:
+        snapshot, integrity = resolve_checkpoint(checkpoint, plan.model_id)
+        source = str(snapshot)
     target.parent.mkdir(parents=True, exist_ok=True)
 
     # Heavy dependencies are imported only after the caller has confirmed loading.
@@ -76,10 +83,16 @@ def execute_plan(
 
     # local_files_only is the hard network/download gate. Do not set trust_remote_code.
     pipeline = ModularPipeline.from_pretrained(
-        plan.model_id,
+        source,
         local_files_only=True,
     )
-    pipeline.load_components(dtype=dtype, local_files_only=True)
+    if checkpoint is None:
+        pipeline.load_components(dtype=dtype, local_files_only=True)
+    else:
+        pipeline.load_components(dtype=dtype, local_files_only=True,
+                                 pretrained_model_name_or_path=source)
+        # Recheck the local bytes after loading; this is not a file-open trace.
+        _, integrity = resolve_checkpoint(checkpoint, plan.model_id)
     pipeline.to(device)
     if stages is not None:
         stages.mark("model_loading")
@@ -116,5 +129,7 @@ def execute_plan(
         report = completed_artifact_telemetry(target, started_ns, backend=device)
         report.update(stages.report())
         report["execution_identity"] = execution_identity(plan, torch, device, dtype, validation)
+        if integrity is not None:
+            report["checkpoint_selection"] = integrity
         telemetry_sink(report)
     return target
