@@ -79,3 +79,50 @@ test('combined speech mood and blinking preserve eye rows and silhouette on synt
   for(let i=3;i<src.length;i+=4)assert.equal(dst[i],src[i]);
  }
 });
+
+function headPixelHarness(source){
+ const line=p=>{const a=source.split('\n').filter(l=>l.startsWith(p));assert.equal(a.length,1,p);return a[0];};
+ const block=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i+a.length);assert.ok(i>=0&&j>i);return source.slice(i,j);};
+ const prefixes=['function uiEase(','function attentionClamp(','function faceBounds(','function neutralFaceState(','const mouthKeys=','const mouthNeutral=','const visemeRows=','function visemeState(','function faceFromAttention(','const attentionEyes=','const attentionPivot=','function attentionInverseY(','function attentionUV(','const lashRootTrace=','function lashRootY(','function lashClosedY(','function attentionForwardY(','function originalLashSample(','function transportedLashPixel(','function closedLidPixel(','function bilinearMouth(','function applyAttentionHeadTransform('];
+ const code=prefixes.map(line).join('\n')+'\n'+block('function attentionHeadImage(','function drawAttentionHead(')+'\n'+block('function deformMouth(','function validateSpeechClip(');
+ const w=136,h=147,src=new Uint8ClampedArray(w*h*4),img={complete:true,naturalWidth:w,naturalHeight:h};
+ // Painted-looking synthetic fringe against skin. No original image bytes.
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const o=(y*w+x)*4;
+   src[o]=210+(x+y)%20;src[o+1]=155+(x%12);src[o+2]=145+(y%12);src[o+3]=255;
+   if((x>=19&&x<=56||x>=79&&x<=116)&&y>=73&&y<=79){src[o]=25;src[o+1]=18;src[o+2]=24;}
+ }
+ let painted=null,writes=0,events=[];
+ const ac={drawImage(){},getImageData(){return {data:src.slice()}},createImageData(){return {data:new Uint8ClampedArray(src.length)}},putImageData(out){painted=out.data.slice();writes++;}};
+ const canvas={getContext:()=>ac},ctx={translate:(...a)=>events.push(['translate',...a]),rotate:(...a)=>events.push(['rotate',...a]),transform:(...a)=>events.push(['transform',...a])};
+ const api=new Function('imgs','document','ctx','var attentionCanvas=null,attentionSource=null,attentionOutput=null,attentionCachedKey=null;\n'+code+'\nreturn {attentionHeadImage,neutralFaceState,visemeState,applyAttentionHeadTransform};')([null,img],{createElement:()=>canvas},ctx);
+ return {...api,w,h,src,render(face){const out=api.attentionHeadImage(face);return out===img?src.slice():painted.slice();},writes:()=>writes,events};
+}
+test('combined head raster keeps each unilateral blink and mouth region independent',()=>{
+ const f=headPixelHarness(source),neutral=f.neutralFaceState();
+ for(const shape of ['A','MBP','O','TH','E','U'])for(const side of ['lb','rb'])for(const closure of [.25,.5,.75,1]){
+  const face={...neutral,...f.visemeState(shape)},mouthOnly=f.render(face),blink=f.render({...neutral,[side]:closure}),both=f.render({...face,[side]:closure});
+  let changed=0;
+  for(let y=0;y<f.h;y++)for(let x=0;x<f.w;x++){
+   const o=(y*f.w+x)*4;
+   if(y>=53&&y<=100){
+    for(let c=0;c<4;c++)assert.equal(both[o+c],blink[o+c]);
+    if(side==='lb'?x>=68:x<68)for(let c=0;c<4;c++)assert.equal(both[o+c],f.src[o+c]);
+    else if(both[o]!==f.src[o])changed++;
+   }else for(let c=0;c<4;c++)assert.equal(both[o+c],mouthOnly[o+c]);
+   assert.equal(both[o+3],255);
+  }
+  assert.ok(changed>0);
+ }
+});
+test('head cache separates changing mouth and eyelid channels, reuses identical pixel states through head rotation',()=>{
+ const f=headPixelHarness(source),a={...f.neutralFaceState(),...f.visemeState('A'),lb:1};
+ const first=f.render(a);assert.equal(f.writes(),1);
+ const rotated={...a,tilt:7,yaw:6,pitch:-4};const second=f.render(rotated);assert.equal(f.writes(),1);
+ assert.deepEqual(second,first);
+ f.applyAttentionHeadTransform(rotated);
+ assert.equal(f.events.length,4);assert.deepEqual(f.events[0],['translate',350,214]);assert.deepEqual(f.events[3],['translate',-350,-214]);
+ assert.ok(f.events[2][1]*f.events[2][4]>.98);
+ const closed=f.render({...a,...f.visemeState('MBP')});assert.equal(f.writes(),2);assert.notDeepEqual(closed,first);
+ const wink=f.render({...a,lb:0,rb:1});assert.equal(f.writes(),3);assert.notDeepEqual(wink,first);
+ assert.deepEqual(f.render(a),first);assert.equal(f.writes(),4);
+});
