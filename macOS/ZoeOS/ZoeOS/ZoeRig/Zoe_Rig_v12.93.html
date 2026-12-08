@@ -667,7 +667,35 @@ function downloadGaitDiagnostics(){
 
 const kneeContinuity={L:null,R:null};
 function resetKneeContinuity(){kneeContinuity.L=null;kneeContinuity.R=null;}
-function drawCore(){const strengthOut=document.getElementById('adaptiveStrengthOut'),expansionOut=document.getElementById('adaptiveExpansionOut');if(strengthOut)strengthOut.textContent=document.getElementById('adaptiveStrength').value+'%';if(expansionOut)expansionOut.textContent=document.getElementById('adaptiveExpansion').value+'%';const status=document.getElementById('adaptiveStatus');if(status)status.textContent=document.getElementById('adaptiveSeams').checked?'Angle-adaptive blending enabled':'Original connector blending';torsoTransitionReady=false;const dw=document.getElementById('distalWeightOut'),wf=document.getElementById('weightFalloffOut');if(dw)dw.textContent=document.getElementById('distalWeight').value+'%';if(wf)wf.textContent=document.getElementById('weightFalloff').value;const lo=document.getElementById("limbBendOut"),so=document.getElementById("limbSubdivOut");if(lo)lo.textContent=document.getElementById("limbBend").value+"%";if(so)so.textContent=document.getElementById("limbSubdiv").value;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,700,1000);
+// Read-only garment binding snapshot of the actual rigid draw transforms.
+let garment89Frame=null,garment89Sequence=0;
+function garment89Pose(anchors,shift,spine,arms,legs,ik){
+ const identity={a:1,b:0,c:0,d:1,e:0,f:0},upper=spine?.upper??identity,lower=spine?.lower??identity,middle=spine?.middle??identity;
+ const finite=Number.isFinite,point=p=>p&&finite(p.x)&&finite(p.y),matrix=m=>m&&['a','b','c','d','e','f'].every(k=>finite(m[k]));
+ if(!point(shift)||![upper,lower,middle].every(matrix))return null;
+ const transforms={},joints={},unsupported=[];
+ function bind(name,rest,world,angle,parent){
+  if(!point(rest)||!point(world)||!finite(angle))throw Error('Invalid skeletal sample');
+  const c=Math.cos(angle),sn=Math.sin(angle),x=world.x-c*rest.x+sn*rest.y,y=world.y-sn*rest.x-c*rest.y;
+  transforms[name]={a:parent.a*c+parent.c*sn,b:parent.b*c+parent.d*sn,c:-parent.a*sn+parent.c*c,d:-parent.b*sn+parent.d*c,e:parent.a*x+parent.c*y+parent.e+shift.x,f:parent.b*x+parent.d*y+parent.f+shift.y};
+  joints[name]={x:parent.a*world.x+parent.c*world.y+parent.e+shift.x,y:parent.b*world.x+parent.d*world.y+parent.f+shift.y};
+ }
+ try{
+  for(const [name,parent] of [['Root',identity],['Pelvis',lower],['Spine',middle],['Chest',upper]])bind(name,{x:0,y:0},{x:0,y:0},0,parent);
+  for(const side of ['L','R']){
+   const a=arms[side],l=legs[side],sh=anchors['shoulder'+side],el=anchors['elbow'+side],wr=anchors['wrist'+side],hip=anchors['hip'+side],knee=anchors['knee'+side],ankle=anchors['ankle'+side];
+   bind('Shoulder'+side,sh,sh,a.upper,upper);bind('Elbow'+side,el,a.elbow,a.lower,upper);bind('Wrist'+side,wr,a.wrist,a.hand,upper);
+   bind('Hip'+side,hip,hip,l.upperAngle,lower);bind('Knee'+side,knee,l.knee,l.lowerAngle,lower);bind('Ankle'+side,ankle,l.foot,l.footAngle,lower);
+   if(!ik&&Math.hypot(l.calfCorrection?.x??0,l.calfCorrection?.y??0)>1e-8)unsupported.push('Knee'+side);
+  }
+ }catch{return null;}
+ if(!Object.values(transforms).every(matrix)||!Object.values(joints).every(point))return null;
+ for(const name of unsupported)delete transforms[name];
+ return {space:'rig-canvas-before-scene-composite',transforms,joints,unsupported,ik:!!ik};
+}
+function garment89Read(){return garment89Frame?JSON.parse(JSON.stringify(garment89Frame)):null;}
+window.ZoeGarmentSkeleton=Object.freeze({frame:garment89Read});
+function drawCore(){garment89Frame=null;const strengthOut=document.getElementById('adaptiveStrengthOut'),expansionOut=document.getElementById('adaptiveExpansionOut');if(strengthOut)strengthOut.textContent=document.getElementById('adaptiveStrength').value+'%';if(expansionOut)expansionOut.textContent=document.getElementById('adaptiveExpansion').value+'%';const status=document.getElementById('adaptiveStatus');if(status)status.textContent=document.getElementById('adaptiveSeams').checked?'Angle-adaptive blending enabled':'Original connector blending';torsoTransitionReady=false;const dw=document.getElementById('distalWeightOut'),wf=document.getElementById('weightFalloffOut');if(dw)dw.textContent=document.getElementById('distalWeight').value+'%';if(wf)wf.textContent=document.getElementById('weightFalloff').value;const lo=document.getElementById("limbBendOut"),so=document.getElementById("limbSubdivOut");if(lo)lo.textContent=document.getElementById("limbBend").value+"%";if(so)so.textContent=document.getElementById("limbSubdiv").value;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,700,1000);
  const appliedShift=motion910.rendering?motion910.frame.motion.root:((walkInitial&&walkSmoothedRoot)?walkSmoothedRoot:appliedRootOffset());updateScreenReach(appliedShift);ctx.setTransform(1,0,0,1,appliedShift.x,appliedShift.y);
  const footStatus=document.getElementById("footLockStatus");if(footStatus)footStatus.textContent=footLockAnchor?`Planted ${footLockAnchor.side}: root shift (${appliedShift.x.toFixed(1)}, ${appliedShift.y.toFixed(1)}) px`:"Not planted";
  // bottom/back hair layers
@@ -877,6 +905,8 @@ function drawCore(){const strengthOut=document.getElementById('adaptiveStrengthO
  ctx.save();spineTransformContext(ctx,'upper');drawFingerGuide('L',wristLW,handLA);drawFingerGuide('R',wristRW,handRA);drawHandContactGuide('L',wristLW,handLA);drawHandContactGuide('R',wristRW,handRA);ctx.restore();
  ctx.save();spineTransformContext(ctx,"upper");applyAttentionHeadTransform(attentionState(appliedShift));drawExpressionOverlay(); drawEyelidGuides();ctx.restore(); drawMeshGuide(); drawBodyMeshGuide(); drawSkeletonGuide(); if(calibrate.checked)for(const k in anchors)anchorDot(k);
  ctx.setTransform(1,0,0,1,0,0);drawScreenReach(appliedShift);drawUIInteraction(appliedShift);updateJointInspection();
+ const garmentPose=garment89Pose(anchors,appliedShift,spineFrame,{L:{elbow:elbowLW,wrist:wristLW,upper:shoulderLA,lower:shoulderLA+rad('el'),hand:handLA},R:{elbow:elbowRW,wrist:wristRW,upper:shoulderRA,lower:shoulderRA+rad('er'),hand:handRA}},leg114,ikEnabled);
+ if(garmentPose)garment89Frame={...garmentPose,sequence:++garment89Sequence};
 }
 
 
