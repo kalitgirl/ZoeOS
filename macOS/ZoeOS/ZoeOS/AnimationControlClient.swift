@@ -17,6 +17,9 @@ enum AnimationControlCommand: Sendable {
     case queue
     case profiles
     case launchPreflight(jobID: String)
+    case startGeneration(jobID: String, approvalSHA256: String)
+    case managedLaunchStatus
+    case cancelManagedLaunch(jobID: String, launchID: String)
     case preparedMedia
     case beginNativeMedia(profile: AnimationApprovedProfile, imageExtension: String, videoExtension: String)
     case finishNativeMedia(grant: String, prompt: String)
@@ -34,6 +37,13 @@ enum AnimationControlCommand: Sendable {
             case let .launchPreflight(jobID):
                 guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "launch_preflight", "job_id": jobID, "approved": true]
+            case let .startGeneration(jobID, digest):
+                guard AnimationMonitorClient.validJobID(jobID), AnimationPreparedReview.validDigest(digest) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "start_generation", "job_id": jobID, "approval_sha256": digest, "approved": true]
+            case .managedLaunchStatus: return ["action": "managed_launch_status"]
+            case let .cancelManagedLaunch(jobID, launchID):
+                guard AnimationMonitorClient.validJobID(jobID), AnimationManagedReceipt.validID(launchID) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "cancel_managed_launch", "job_id": jobID, "launch_id": launchID, "approved": true]
             case .preparedMedia: return ["action": "prepared_media"]
             case let .beginNativeMedia(profile, imageExtension, videoExtension):
                 guard profile.valid, ["png", "jpg", "jpeg", "webp"].contains(imageExtension), ["mp4", "mov", "mkv", "webm"].contains(videoExtension) else { throw AnimationMonitorError.invalidSelection }
@@ -99,6 +109,19 @@ struct AnimationControlClient: Sendable {
         let result = try JSONDecoder().decode(AnimationLaunchPreflight.self, from: await send(.launchPreflight(jobID: jobID), timeout: 300))
         guard result.valid, result.jobID == jobID else { throw AnimationMonitorError.invalidResponse }
         return result
+    }
+
+    func startGeneration(_ preflight: AnimationLaunchPreflight, approved: Bool) async throws -> AnimationManagedReceipt {
+        guard approved, preflight.valid, preflight.status == "preflight_passed" else { throw AnimationMonitorError.invalidSelection }
+        let receipt = try JSONDecoder().decode(AnimationManagedReceipt.self, from: await send(.startGeneration(jobID: preflight.jobID, approvalSHA256: preflight.approvalSHA256)))
+        guard receipt.valid, receipt.jobID == preflight.jobID else { throw AnimationMonitorError.invalidResponse }
+        return receipt
+    }
+
+    func managedStatus() async throws -> AnimationManagedReceipt? {
+        let value = try JSONDecoder().decode(AnimationManagedStatus.self, from: await send(.managedLaunchStatus))
+        guard value.scope == "managed_launch_status", !value.generationReady, value.receipt?.valid != false else { throw AnimationMonitorError.invalidResponse }
+        return value.receipt
     }
 
     func profiles() async throws -> AnimationProfileCatalogue {
@@ -388,4 +411,32 @@ struct AnimationLaunchPreflight: Decodable, Sendable {
         reasons.count <= 32 && reasons.allSatisfy { $0.utf8.count <= 128 } &&
         (status == "preflight_passed" ? reasons.isEmpty : !reasons.isEmpty) && !generationReady && !modelLoaded
     }
+}
+
+struct AnimationManagedReceipt: Decodable, Sendable {
+    let scope: String
+    let jobID: String
+    let launchID: String
+    let status: String
+    let outcome: String?
+    let cancellationRequested: Bool
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, jobID = "job_id", launchID = "launch_id", status, outcome
+        case cancellationRequested = "cancellation_requested", generationReady = "generation_ready"
+    }
+    static func validID(_ value: String) -> Bool {
+        value.utf8.count == 32 && value.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
+    }
+    var valid: Bool {
+        scope == "managed_launch_receipt" && AnimationMonitorClient.validJobID(jobID) && Self.validID(launchID) && !generationReady &&
+        ((status == "accepted" && outcome == nil) || (status == "finished" && ["completed", "failed", "cancelled", "timed_out", "blocked", "not_selected", "cancelled_before_dispatch", "execution_uncertain"].contains(outcome ?? "")))
+    }
+}
+
+private struct AnimationManagedStatus: Decodable, Sendable {
+    let scope: String
+    let receipt: AnimationManagedReceipt?
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey { case scope, receipt, generationReady = "generation_ready" }
 }
