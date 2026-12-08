@@ -22,6 +22,7 @@ def execute_plan(
     device: str = "cuda",
     confirm_model_load: bool = False,
     telemetry_sink: Callable[[dict], None] | None = None,
+    synchronize_accelerator: bool = False,
 ) -> Path:
     """Run a planned generation using only model files already present locally.
 
@@ -48,6 +49,8 @@ def execute_plan(
         raise ValueError("output_path must end in .mp4 or .webm")
     if telemetry_sink is not None and not callable(telemetry_sink):
         raise ValueError("telemetry_sink must be callable")
+    if type(synchronize_accelerator) is not bool or (synchronize_accelerator and telemetry_sink is None):
+        raise ValueError("Synchronization requires an explicit boolean and telemetry sink")
     started_ns = perf_counter_ns() if telemetry_sink is not None else None
     target.parent.mkdir(parents=True, exist_ok=True)
 
@@ -67,7 +70,8 @@ def execute_plan(
     if device == "cpu":
         dtype = torch.float32
 
-    stages = StageTelemetry(torch, device) if telemetry_sink is not None else None
+    stages = (StageTelemetry(torch, device, synchronize_accelerator=synchronize_accelerator)
+              if telemetry_sink is not None else None)
 
     # local_files_only is the hard network/download gate. Do not set trust_remote_code.
     pipeline = ModularPipeline.from_pretrained(
