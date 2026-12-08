@@ -145,6 +145,9 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
 def _child(work: Path, staged: Path) -> None:
     from .adapters.wan_animate_2.executor import execute_plan
     from .worker_memory import WorkerMemory
+    from .job_progress import ProgressWriter
+    progress = ProgressWriter(work)
+    progress.mark("worker_setup")
     from .worker_evidence import workload_fingerprint, review_worker_evidence
     payload = json.loads((work / "request.json").read_text())
     args = payload["request"]
@@ -175,7 +178,9 @@ def _child(work: Path, staged: Path) -> None:
     reports = []
     execute_plan(plan, staged, device=backend, confirm_model_load=True,
                  telemetry_sink=reports.append, synchronize_accelerator=True, checkpoint=checkpoint,
-                 external_components=external, component_review=review, runtime_selection=runtime)
+                 external_components=external, component_review=review, runtime_selection=runtime,
+                 progress_sink=progress.mark)
+    progress.mark("finalising")
     if len(reports) != 1:
         raise RuntimeError("Expected one validated execution report")
     if identity is not None:
