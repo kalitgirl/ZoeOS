@@ -74,6 +74,8 @@ class LaunchReview:
             entry, result, diagnostic = self._preflight(job_id)
             if result['status'] != 'preflight_passed':
                 return result
+            if cancel is not None and cancel.is_set():
+                return {"job_id":job_id, "status":"cancelled_before_dispatch", "generation_ready":False}
             report = dispatch_reviewed(self.owner, entry.submission, approval_sha256=approval_sha256,
                 inventory=diagnostic['host'].inventory, host_report=diagnostic['host'], device_report=diagnostic,
                 confirm_model_load=True, timeout=timeout, cancel=cancel)
