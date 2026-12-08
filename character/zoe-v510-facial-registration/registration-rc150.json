@@ -1,0 +1,88 @@
+{
+  "baseline": "00d60aee4c33ebddcdbb764fa8c874333e38df13",
+  "assertions": 35,
+  "results": [
+    {
+      "name": "open",
+      "before": {
+        "collisions": 0,
+        "maxPenetration": 0,
+        "tipGap": 0.8585560039304626
+      },
+      "after": {
+        "collisions": 0,
+        "minGap": 0.04939217814504347,
+        "tipGap": 0.8585560039304626
+      },
+      "evaluations": 1,
+      "transition": {
+        "samples": 121,
+        "failures": [],
+        "allSamplesSafe": true,
+        "continuousCertified": false
+      }
+    },
+    {
+      "name": "point",
+      "before": {
+        "collisions": 2,
+        "maxPenetration": 0.039478116802878035,
+        "tipGap": 0.7979184420796852
+      },
+      "after": {
+        "collisions": 0,
+        "minGap": 0.002724096055990541,
+        "tipGap": 0.735418410661627
+      },
+      "evaluations": 4,
+      "transition": {
+        "samples": 121,
+        "failures": [],
+        "allSamplesSafe": true,
+        "continuousCertified": false
+      }
+    },
+    {
+      "name": "grasp",
+      "before": {
+        "collisions": 4,
+        "maxPenetration": 0.09914829746986493,
+        "tipGap": -0.008771472897318638
+      },
+      "after": {
+        "collisions": 0,
+        "minGap": 0.0019454709516666113,
+        "tipGap": 0.2608881786223498
+      },
+      "evaluations": 16,
+      "transition": {
+        "samples": 121,
+        "failures": [],
+        "allSamplesSafe": true,
+        "continuousCertified": false
+      }
+    },
+    {
+      "name": "pinch",
+      "before": {
+        "collisions": 1,
+        "maxPenetration": 0.17802391030913906,
+        "tipGap": -0.17802096097971293
+      },
+      "after": {
+        "collisions": 0,
+        "minGap": 0.001127743279884602,
+        "tipGap": 0.003999868845479315
+      },
+      "evaluations": 197,
+      "transition": {
+        "samples": 121,
+        "failures": [],
+        "allSamplesSafe": true,
+        "continuousCertified": false
+      }
+    }
+  ],
+  "activationAllowed": false,
+  "method": "static capsule proxy, no continuous or artwork contact certification"
+}
