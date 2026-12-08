@@ -16,6 +16,8 @@ enum AnimationControlCommand: Sendable {
     case inspect
     case queue
     case profiles
+    case preparedMedia
+    case submitPrepared(ticket: String, approvalSHA256: String)
     case cancel(jobID: String, attemptID: String)
     case priority(jobID: String, expected: Int, new: Int)
 
@@ -25,6 +27,12 @@ enum AnimationControlCommand: Sendable {
             case .inspect: return ["action": "inspect"]
             case .queue: return ["action": "queue"]
             case .profiles: return ["action": "profiles"]
+            case .preparedMedia: return ["action": "prepared_media"]
+            case let .submitPrepared(ticket, approvalSHA256):
+                guard AnimationPreparedReview.validDigest(ticket), AnimationPreparedReview.validDigest(approvalSHA256) else {
+                    throw AnimationMonitorError.invalidSelection
+                }
+                return ["action": "submit_prepared", "ticket": ticket, "approval_sha256": approvalSHA256, "approved": true]
             case let .cancel(jobID, attemptID):
                 guard AnimationMonitorClient.validJobID(jobID), attemptID.range(of: "^[a-f0-9]{32}$", options: .regularExpression) != nil else {
                     throw AnimationMonitorError.invalidSelection
@@ -72,6 +80,20 @@ struct AnimationControlClient: Sendable {
 
     func profiles() async throws -> AnimationProfileCatalogue {
         try AnimationProfileCatalogue.decode(await send(.profiles))
+    }
+
+    func preparedMedia() async throws -> AnimationPreparedReviews {
+        try AnimationPreparedReviews.decode(await send(.preparedMedia))
+    }
+
+    func submitPrepared(_ review: AnimationPreparedReview, approved: Bool) async throws -> AnimationQueuedReceipt {
+        guard approved, review.valid else { throw AnimationMonitorError.invalidSelection }
+        let data = try await send(.submitPrepared(ticket: review.ticket, approvalSHA256: review.approvalSHA256))
+        let result = try JSONDecoder().decode(AnimationQueuedReceipt.self, from: data)
+        guard result.jobID == review.jobID, result.status == "queued", !result.generationReady else {
+            throw AnimationMonitorError.invalidResponse
+        }
+        return result
     }
 
     func send(_ command: AnimationControlCommand) async throws -> Data {
@@ -185,5 +207,60 @@ struct AnimationRequestDraft: Equatable, Sendable {
             throw AnimationMonitorError.invalidSelection
         }
         return resolved
+    }
+}
+
+struct AnimationPreparedReview: Decodable, Sendable {
+    let ticket: String
+    let jobID: String
+    let profileID: String
+    let approvalSHA256: String
+    let referenceSHA256: String
+    let referenceBytes: Int
+    let drivingSHA256: String
+    let drivingBytes: Int
+    let generationReady: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case ticket, jobID = "job_id", profileID = "profile_id"
+        case approvalSHA256 = "approval_sha256", referenceSHA256 = "reference_sha256"
+        case referenceBytes = "reference_bytes", drivingSHA256 = "driving_sha256", drivingBytes = "driving_bytes"
+        case generationReady = "generation_ready"
+    }
+
+    static func validDigest(_ value: String) -> Bool {
+        value.utf8.count == 64 && value.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
+    }
+
+    var valid: Bool {
+        !generationReady && AnimationMonitorClient.validJobID(jobID) && AnimationMonitorClient.validJobID(profileID) &&
+        [ticket, approvalSHA256, referenceSHA256, drivingSHA256].allSatisfy(Self.validDigest) &&
+        (1...64 * 1024 * 1024).contains(referenceBytes) && (1...512 * 1024 * 1024).contains(drivingBytes)
+    }
+}
+
+struct AnimationPreparedReviews: Decodable, Sendable {
+    let scope: String
+    let reviews: [AnimationPreparedReview]
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, reviews, generationReady = "generation_ready"
+    }
+    static func decode(_ data: Data) throws -> Self {
+        guard data.count <= 65536 else { throw AnimationMonitorError.invalidResponse }
+        let result = try JSONDecoder().decode(Self.self, from: data)
+        guard result.scope == "prepared_media_reviews", !result.generationReady, result.reviews.count <= 8,
+              Set(result.reviews.map(\.ticket)).count == result.reviews.count,
+              result.reviews.allSatisfy(\.valid) else { throw AnimationMonitorError.invalidResponse }
+        return result
+    }
+}
+
+struct AnimationQueuedReceipt: Decodable, Sendable {
+    let jobID: String
+    let status: String
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case jobID = "job_id", status, generationReady = "generation_ready"
     }
 }
