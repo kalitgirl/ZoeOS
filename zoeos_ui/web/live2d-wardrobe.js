@@ -717,5 +717,32 @@
     }
     return Object.freeze({begin:controller.begin,stop:controller.stop,status:controller.status,update});
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController});
+  // Deterministic JSON for the semantic binding digest. The top-level digest
+  // field is omitted to avoid a self-referential hash. Raw file bytes have a
+  // separate digest in the detached, trusted review record.
+  function canonicalGarmentBinding(binding){
+    if(!record(binding))fail('calibrated_garment_binding');
+    const encode=value=>Array.isArray(value)?'['+value.map(encode).join(',')+']':
+      record(value)?'{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+encode(value[k])).join(',')+'}':JSON.stringify(value);
+    return encode(Object.fromEntries(Object.entries(binding).filter(([k])=>k!=='bindingSha256')));
+  }
+  async function loadCalibratedGarmentController(bytes,review,platform=null){
+    const sha=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+    if(!record(review)||!id(review.garmentId)||!['artworkSha256','rigSha256','bindingSha256','bindingFileSha256'].every(k=>sha(review[k]))||review.independentArtworkReviewed!==true||review.bindGeometryReviewed!==true)fail('garment_review_record');
+    const approved=copy(review);
+    if(!record(bytes))fail('garment_asset_bytes');
+    const take=(v,max)=>{if(!(v instanceof Uint8Array)||!v.byteLength||v.byteLength>max)fail('garment_asset_bytes');return new Uint8Array(v);};
+    const art=take(bytes.artworkBytes,32*1024*1024),rig=take(bytes.rigBytes,16*1024*1024),raw=take(bytes.bindingBytes,1024*1024);
+    const runtime=platform??{subtle:globalThis.crypto?.subtle,Encoder:globalThis.TextEncoder,Decoder:globalThis.TextDecoder};
+    if(typeof runtime.subtle?.digest!=='function'||typeof runtime.Encoder!=='function'||typeof runtime.Decoder!=='function')fail('garment_verification_unavailable');
+    const digest=async v=>{const hash=new Uint8Array(await runtime.subtle.digest('SHA-256',v));if(hash.length!==32)fail('garment_verification_unavailable');return Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('');};
+    const hashes=await Promise.all([digest(art),digest(rig),digest(raw)]);
+    if(hashes[0]!==approved.artworkSha256||hashes[1]!==approved.rigSha256||hashes[2]!==approved.bindingFileSha256)fail('garment_asset_digest_mismatch');
+    let binding;try{binding=JSON.parse(new runtime.Decoder('utf-8',{fatal:true}).decode(raw));}catch{fail('garment_binding_json');}
+    if(!record(binding)||binding.bindingSha256!==approved.bindingSha256)fail('garment_binding_digest_mismatch');
+    const semantic=await digest(new runtime.Encoder().encode(canonicalGarmentBinding(binding)));
+    if(semantic!==approved.bindingSha256)fail('garment_binding_digest_mismatch');
+    return createCalibratedGarmentController(binding,{...approved,artworkBytesVerified:true,rigBytesVerified:true,bindingBytesVerified:true});
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController});
 });

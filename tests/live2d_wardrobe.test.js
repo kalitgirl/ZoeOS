@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -754,4 +754,48 @@ test('actual renderer exports independent bind anchors for calibrated garment ad
  const frame=pose(anchors,{x:0,y:0},null,arms,legs,true);assert.deepEqual(frame.bindAnchors,anchors);assert.ok(c.update({...frame,sequence:1},skeletalClock()).ok);
  anchors.kneeR.x+=2;assert.equal(frame.bindAnchors.kneeR.x,20);
  const changed=pose(anchors,{x:0,y:0},null,arms,legs,true);assert.equal(c.update({...changed,sequence:2},skeletalClock(.02)).error,'garment_calibration_mismatch');
+});
+
+const verificationPlatform={subtle:require('node:crypto').webcrypto.subtle,Encoder:require('node:util').TextEncoder,Decoder:require('node:util').TextDecoder};
+const byteText=s=>new verificationPlatform.Encoder().encode(s);
+const digestText=async bytes=>Array.from(new Uint8Array(await verificationPlatform.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+async function reviewedBytes(){
+ const artworkBytes=byteText('fixture artwork'),rigBytes=byteText('fixture rig'),b=bindingFixture();
+ b.artworkSha256=await digestText(artworkBytes);b.rigSha256=await digestText(rigBytes);
+ b.bindingSha256=await digestText(byteText(canonicalGarmentBinding(b)));
+ const bindingBytes=byteText(JSON.stringify(b)),review={...bindingReceipt(b),bindingFileSha256:await digestText(bindingBytes)};
+ return {bytes:{artworkBytes,rigBytes,bindingBytes},review,b};
+}
+test('verified asset loader checks real digests and admits calibrated fixture',async()=>{
+ const {bytes,review}=await reviewedBytes();
+ const c=await loadCalibratedGarmentController(bytes,review,verificationPlatform);assert.ok(c.begin(1));
+ assert.ok(c.update(skeletalSnapshot(1,{}, {bindAnchors:bindingAnchors()}),skeletalClock()).sweepVerified);
+});
+test('each tampered file is rejected even when review flags remain true',async()=>{
+ const {bytes,review}=await reviewedBytes();
+ for(const k of Object.keys(bytes)){const changed=new Uint8Array(bytes[k]);changed[0]^=1;
+ await assert.rejects(loadCalibratedGarmentController({...bytes,[k]:changed},review,verificationPlatform),/garment_asset_digest_mismatch/);}
+});
+test('semantic geometry tampering rejects even if detached raw file digest matches',async()=>{
+ const {bytes,review,b}=await reviewedBytes();b.mesh.vertices[2].x+=.1;
+ const bindingBytes=byteText(JSON.stringify(b));
+ await assert.rejects(loadCalibratedGarmentController({...bytes,bindingBytes},{...review,bindingFileSha256:await digestText(bindingBytes)},verificationPlatform),/garment_binding_digest_mismatch/);
+});
+test('canonical binding digest ignores key order and only the top-level digest field',()=>{
+ const b=bindingFixture(),reordered=Object.fromEntries(Object.entries(b).reverse());
+ assert.equal(canonicalGarmentBinding(b),canonicalGarmentBinding(reordered));
+ assert.equal(canonicalGarmentBinding(b),canonicalGarmentBinding({...b,bindingSha256:'changed'}));
+ assert.ok(canonicalGarmentBinding(b)!==canonicalGarmentBinding({...b,mesh:{...b.mesh,bindingSha256:'changed'}}));
+});
+test('missing trust approval and unavailable crypto fail closed',async()=>{
+ const {bytes,review}=await reviewedBytes();
+ await assert.rejects(loadCalibratedGarmentController(bytes,{...review,bindGeometryReviewed:false},verificationPlatform),/garment_review_record/);
+ await assert.rejects(loadCalibratedGarmentController(bytes,review,{}),/garment_verification_unavailable/);
+ await assert.rejects(loadCalibratedGarmentController({...bytes,artworkBytes:new Uint8Array(0)},review,verificationPlatform),/garment_asset_bytes/);
+});
+test('verification owns byte copies before asynchronous digest and ignores later caller mutation',async()=>{
+ const {bytes,review}=await reviewedBytes();
+ const pending=loadCalibratedGarmentController(bytes,review,verificationPlatform);
+ bytes.bindingBytes.fill(0);review.bindGeometryReviewed=false;
+ const c=await pending;assert.ok(c.begin(1));
 });
