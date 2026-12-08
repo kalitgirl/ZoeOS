@@ -14,6 +14,8 @@ import unittest
 from unittest.mock import patch
 
 from Zoeanimation import isolated_worker as worker
+from Zoeanimation.job_journal import run_recoverable
+from Zoeanimation.job_progress import ProgressWriter, STAGES, inspect_progress
 from Zoeanimation.adapters.wan_animate_2.request import WanAnimate2Request, MODEL_IDS
 from Zoeanimation.checkpoint_selection import CheckpointSelection
 from Zoeanimation.component_inventory import REQUIRED
@@ -33,6 +35,12 @@ def fixture_child(work, staged, video, marker, mode):
                 marker.write_text("active")
                 if mode == "fail":
                     raise RuntimeError("simulated partial load")
+                if mode == "observe":
+                    deadline = monotonic() + 10
+                    while not marker.with_suffix(".release").exists():
+                        if monotonic() >= deadline:
+                            raise RuntimeError("monitor did not release fixture")
+                        sleep(.02)
                 if mode == "wait":
                     while True:
                         with marker.open("a") as stream:
@@ -57,7 +65,12 @@ def fixture_child(work, staged, video, marker, mode):
                "diffusers.utils": SimpleNamespace(load_image=lambda path: None,
                    load_video=lambda *a, **kw: ([], 24),
                    export_to_video=lambda frames, path, fps: shutil.copyfile(video, path))}
-    with patch.dict(sys.modules, runtime), patch("importlib.metadata.version", return_value="fixture"):
+    original_mark = ProgressWriter.mark
+    def trace_mark(writer, stage):
+        original_mark(writer, stage)
+        with marker.with_suffix(".stages").open("a") as stream:
+            stream.write(stage + "\n")
+    with patch.dict(sys.modules, runtime), patch("importlib.metadata.version", return_value="fixture"), patch.object(ProgressWriter, "mark", trace_mark):
         worker._child(work, staged)
 
 
@@ -102,7 +115,7 @@ class ReviewedWorkerIntegrationTests(unittest.TestCase):
         manifest.write_bytes(raw)
         return CheckpointSelection(str(self.root), model, rev, str(manifest), hashlib.sha256(raw).hexdigest())
 
-    def run_job(self, mode, **kwargs):
+    def run_job(self, mode, *, journal_id=None, **kwargs):
         real_popen = subprocess.Popen
         processes = []
         def spawn(command, **options):
@@ -113,9 +126,11 @@ class ReviewedWorkerIntegrationTests(unittest.TestCase):
             processes.append(proc)
             return proc
         with patch.object(worker.subprocess, "Popen", side_effect=spawn):
-            report = worker.run_isolated(self.request, self.output, confirm_model_load=True,
+            runner = worker.run_isolated if journal_id is None else run_recoverable
+            journal_args = {} if journal_id is None else {"journal_root": self.root, "job_id": journal_id}
+            report = runner(self.request, self.output, confirm_model_load=True,
                 checkpoint=self.primary, external_components=self.external,
-                component_review=self.review, timeout=20, **kwargs)
+                component_review=self.review, timeout=20, **journal_args, **kwargs)
         self.assertTrue(processes and all(p.poll() is not None for p in processes))
         self.assertEqual(list(self.root.glob(".zoe-animation-*")), [])
         return report
@@ -128,6 +143,36 @@ class ReviewedWorkerIntegrationTests(unittest.TestCase):
         self.assertEqual(telemetry["reviewed_component_loading"]["lock_sha256"], self.review.lock_sha256)
         self.assertEqual(telemetry["artifact_sha256"], hashlib.sha256(self.output.read_bytes()).hexdigest())
         self.assertFalse(telemetry["generation_ready"])
+
+    def test_live_stage_and_complete_trace(self):
+        observed = []
+        def monitor():
+            deadline = monotonic() + 12
+            try:
+                while monotonic() < deadline:
+                    if self.marker.exists():
+                        snapshot = inspect_progress(self.root, "observed")
+                        if snapshot["status"] == "active" and snapshot["stage"] == "model_loading":
+                            observed.append(snapshot)
+                            break
+                    sleep(.02)
+            finally:
+                self.marker.with_suffix(".release").touch()
+        thread = Thread(target=monitor, daemon=True)
+        thread.start()
+        try:
+            report = self.run_job("observe", journal_id="observed")
+        finally:
+            thread.join(timeout=13)
+        self.assertEqual(report["status"], "completed")
+        self.assertEqual(len(observed), 1)
+        self.assertIsNone(observed[0]["percent"])
+        self.assertIsNone(observed[0]["eta_seconds"])
+        self.assertEqual(self.marker.with_suffix(".stages").read_text().splitlines(), list(STAGES))
+        final = inspect_progress(self.root, "observed")
+        self.assertEqual(final["status"], "completed")
+        self.assertIsNone(final["stage"])
+        self.assertGreater(final["total_elapsed_seconds"], 0)
 
     def test_partial_failure_then_fresh_retry(self):
         self.assertEqual(self.run_job("fail")["status"], "failed")
