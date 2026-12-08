@@ -288,6 +288,7 @@ private struct AnimationRequestPreparationPanel: View {
     @State private var video: URL?
     @State private var prompt = ""
     @State private var draft: AnimationRequestDraft?
+    @State private var confirmHandover = false
     @State private var message: String?
     @State private var loading = false
 
@@ -299,7 +300,7 @@ private struct AnimationRequestPreparationPanel: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Prepare animation request").font(.headline)
-                Text("Local draft only. Host review and explicit submission are still required.")
+                Text("Prepare private local media for host review. Submission and model loading remain separate.")
                     .font(.caption).foregroundStyle(.secondary)
                 Button("Refresh approved profiles") { Task { await refresh() } }.disabled(loading)
                 if let catalogue {
@@ -336,11 +337,18 @@ private struct AnimationRequestPreparationPanel: View {
                     Text(draft.drivingVideo.lastPathComponent).font(.caption)
                     Text(draft.prompt).font(.caption)
                     Text("Not queued or approved for generation.").font(.caption).foregroundStyle(.secondary)
+                    Button("Prepare private media copies") { confirmHandover = true }.disabled(loading)
                 }
                 if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
             }.padding(12)
         }
         .task { await refresh() }
+        .confirmationDialog("Copy selected media to the private queue?", isPresented: $confirmHandover, titleVisibility: .visible, presenting: draft) { item in
+            Button("Prepare copies") { Task { await handover(item) } }
+            Button("Cancel", role: .cancel) { }
+        } message: { _ in
+            Text("The host will retain private copies for review. No generation will start.")
+        }
         .onChange(of: selectedID) { _ in draft = nil }
         .onChange(of: image) { _ in draft = nil }
         .onChange(of: video) { _ in draft = nil }
@@ -378,6 +386,19 @@ private struct AnimationRequestPreparationPanel: View {
         }
         message = nil
         return url
+    }
+
+    @MainActor private func handover(_ item: AnimationRequestDraft) async {
+        guard !loading, draft == item, let ownerURL else { return }
+        loading = true
+        defer { loading = false }
+        do {
+            let review = try await AnimationControlClient(ownerURL: ownerURL).handover(item, approved: true)
+            message = "Prepared \(review.jobID). Open Review host-prepared jobs to inspect and queue it."
+            draft = nil
+        } catch {
+            message = "Preparation outcome unavailable. Check host-prepared reviews before retrying."
+        }
     }
 
     private func reviewDraft() {
