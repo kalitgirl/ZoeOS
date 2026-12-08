@@ -2,6 +2,8 @@ import SwiftUI
 import AppKit
 
 struct AnimationMonitorPanel: View {
+    let ownerURL: URL?
+    @State private var managed = false
     @State private var journal: URL?
     @State private var jobID = ""
     @State private var selection: Selection?
@@ -16,6 +18,21 @@ struct AnimationMonitorPanel: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            Toggle("Owned queue controls", isOn: $managed)
+                .padding(12)
+            if managed {
+                ManagedAnimationControlPanel(ownerURL: ownerURL)
+                    .id(ownerURL)
+            } else {
+                readOnlyPanel
+            }
+        }
+        .frame(width: 300)
+        .onChange(of: managed) { _ in selection = nil }
+    }
+
+    private var readOnlyPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Animation monitor", systemImage: "waveform.path.ecg")
                 .font(.headline)
@@ -41,7 +58,7 @@ struct AnimationMonitorPanel: View {
                     selection = Selection(journal: journal, jobID: allJobs ? nil : jobID)
                 }
                 .disabled(selection != nil || journal == nil || (!allJobs && !AnimationMonitorClient.validJobID(jobID)))
-                Button("Stop") { selection = nil }
+                Button("Stop monitoring") { selection = nil }
                     .disabled(selection == nil)
             }
             Divider()
@@ -150,5 +167,103 @@ struct AnimationMonitorPanel: View {
 
     private func duration(_ seconds: Double) -> String {
         String(format: "%.1f s", seconds)
+    }
+}
+
+
+private struct ManagedAnimationControlPanel: View {
+    let ownerURL: URL?
+    @State private var jobs: [AnimationJobSnapshot] = []
+    @State private var available = false
+    @State private var busy = false
+    @State private var message: String?
+    @State private var confirming = false
+    @State private var pending: Pending?
+
+    private struct Pending {
+        let command: AnimationControlCommand
+        let label: String
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Host-owned queue").font(.headline)
+            Text("Controls only jobs attached to this ZoeOS session.")
+                .font(.caption).foregroundStyle(.secondary)
+            if !available { Text("Owned queue unavailable").font(.caption) }
+            if let message { Text(message).font(.caption) }
+            ScrollView {
+                ForEach(jobs, id: \.jobID) { job in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(job.jobID).font(.headline)
+                        LabeledContent("Status", value: job.status == "cancelled" ? "Cancellation recorded" : job.status.replacingOccurrences(of: "_", with: " ").capitalized)
+                        if job.cancellationRequested == true {
+                            Text("Cancellation requested — awaiting terminal record").font(.caption)
+                        } else if let attempt = job.attemptID {
+                            Button("Cancel generation", role: .destructive) {
+                                pending = Pending(command: .cancel(jobID: job.jobID, attemptID: attempt), label: "Cancel \(job.jobID)?")
+                                confirming = true
+                            }.disabled(!available || busy)
+                        }
+                        if let priority = job.priority {
+                            LabeledContent("Priority", value: String(priority))
+                            if job.status == "not_started", job.attemptID == nil, job.claimState == nil, job.batchState == nil {
+                                HStack {
+                                    Button("Lower") { choosePriority(job, priority, max(-100, priority - 5)) }
+                                        .disabled(!available || busy || priority == -100)
+                                    Button("Raise") { choosePriority(job, priority, min(100, priority + 5)) }
+                                        .disabled(!available || busy || priority == 100)
+                                }
+                            }
+                        }
+                    }.padding(8)
+                    Divider()
+                }
+            }
+        }
+        .padding(12)
+        .confirmationDialog(pending?.label ?? "Confirm control", isPresented: $confirming, titleVisibility: .visible, presenting: pending) { item in
+            Button("Confirm") { Task { await execute(item) } }
+            Button("Cancel", role: .cancel) { }
+        }
+        .task(id: ownerURL) {
+            guard let ownerURL, let client = try? AnimationControlClient(ownerURL: ownerURL) else { return }
+            while !Task.isCancelled {
+                if !busy {
+                    do {
+                        let snapshot = try await client.ownedQueue()
+                        guard !Task.isCancelled else { return }
+                        if !busy { jobs = snapshot.jobs; available = true }
+                    } catch {
+                        guard !Task.isCancelled else { return }
+                        available = false
+                        jobs = []
+                    }
+                }
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            }
+        }
+    }
+
+    private func choosePriority(_ job: AnimationJobSnapshot, _ old: Int, _ new: Int) {
+        pending = Pending(command: .priority(jobID: job.jobID, expected: old, new: new), label: "Change \(job.jobID) priority from \(old) to \(new)?")
+        confirming = true
+    }
+
+    @MainActor private func execute(_ item: Pending) async {
+        guard available, !busy, let ownerURL, let client = try? AnimationControlClient(ownerURL: ownerURL) else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try await client.send(item.command)
+            message = "Request accepted. Checking job state…"
+            let snapshot = try await client.ownedQueue()
+            jobs = snapshot.jobs
+            available = true
+        } catch {
+            message = "Control result unavailable. Refreshing before another request."
+            available = false
+            jobs = []
+        }
     }
 }
