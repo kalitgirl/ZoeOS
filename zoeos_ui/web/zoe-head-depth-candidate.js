@@ -1,0 +1,58 @@
+/* RC119: review-only depth proxy for original 136x147 head. No live activation. */
+(function(root,factory){
+ const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;
+ else root.ZoeHeadDepthCandidate=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const W=136,H=147,PX=68,PY=142,F=420,STRENGTH=.4;
+ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+ const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+ function valid(yaw,pitch){return Number.isFinite(yaw)&&Number.isFinite(pitch)&&Math.abs(yaw)<=12&&Math.abs(pitch)<=8;}
+ // Authored relief proxy, not measured anatomy. No hidden-side synthesis.
+ function depth(x,y){
+   const q=((x-68)/65)**2+((y-75)/76)**2;
+   const cap=24*Math.sqrt(Math.max(0,1-q));
+   const bump=(cx,cy,sx,sy)=>Math.exp(-(((x-cx)/sx)**2+((y-cy)/sy)**2));
+   return Math.max(0,cap+7*bump(68,101,13,16)+3*bump(37,106,19,19)+3*bump(99,106,19,19)-3*bump(41,86,16,10)-3*bump(94,86,16,10));
+ }
+ function project(x,y,yaw,pitch){
+   if(!valid(yaw,pitch)||!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>W-1||y<0||y>H-1)throw Error('invalid_projection');
+   if(yaw===0&&pitch===0)return [x,y];
+   const weight=STRENGTH*smooth(x/24)*smooth((W-1-x)/24)*smooth(y/24)*smooth((132-y)/36);
+   if(weight===0)return [x,y];
+   const dx=x-PX,dy=y-PY,z=depth(x,y),a=yaw*Math.PI/180,b=pitch*Math.PI/180;
+   const X=Math.cos(a)*dx+Math.sin(a)*z,Z=-Math.sin(a)*dx+Math.cos(a)*z;
+   const Y=Math.cos(b)*dy-Math.sin(b)*Z,zz=Math.sin(b)*dy+Math.cos(b)*Z;
+   const k=(F-z)/(F-zz);
+   return [x+weight*(PX+X*k-x),y+weight*(PY+Y*k-y)];
+ }
+ function mesh(yaw,pitch){
+   if(!valid(yaw,pitch))throw Error('invalid_axes');
+   const xs=[0,12,24,36,48,60,68,76,88,100,112,124,135],ys=[0,12,24,36,48,60,72,84,96,108,120,132,142,146];
+   const vertices=ys.flatMap(y=>xs.map(x=>({src:[x,y],dst:project(x,y,yaw,pitch)}))),triangles=[];
+   for(let j=0;j<ys.length-1;j++)for(let i=0;i<xs.length-1;i++){const a=j*xs.length+i,b=a+1,c=a+xs.length,d=c+1;triangles.push([a,b,d],[a,d,c]);}
+   return {vertices,triangles};
+ }
+ function cross(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+ function warp(pixels,yaw,pitch){
+   if(!(pixels instanceof Uint8Array||pixels instanceof Uint8ClampedArray)||pixels.length!==W*H*4||!valid(yaw,pitch))throw Error('invalid_head_pixels');
+   if(yaw===0&&pitch===0)return new Uint8ClampedArray(pixels);
+   const m=mesh(yaw,pitch),out=new Uint8ClampedArray(pixels.length),covered=new Uint8Array(W*H);
+   for(const indices of m.triangles){
+     const [a,b,c]=indices.map(i=>m.vertices[i]),det=cross(a.dst,b.dst,c.dst);
+     if(det<=0)throw Error('folded_head_triangle');
+     const minX=Math.max(0,Math.ceil(Math.min(a.dst[0],b.dst[0],c.dst[0])-1e-8)),maxX=Math.min(W-1,Math.floor(Math.max(a.dst[0],b.dst[0],c.dst[0])+1e-8));
+     const minY=Math.max(0,Math.ceil(Math.min(a.dst[1],b.dst[1],c.dst[1])-1e-8)),maxY=Math.min(H-1,Math.floor(Math.max(a.dst[1],b.dst[1],c.dst[1])+1e-8));
+     for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+       const p=[x,y],u=cross(p,b.dst,c.dst)/det,v=cross(a.dst,p,c.dst)/det,w=1-u-v;
+       if(Math.min(u,v,w)<-1e-8)continue;
+       const index=y*W+x;if(covered[index])continue;covered[index]=1;
+       const sx=clamp(Math.round(u*a.src[0]+v*b.src[0]+w*c.src[0]),0,W-1),sy=clamp(Math.round(u*a.src[1]+v*b.src[1]+w*c.src[1]),0,H-1);
+       out.set(pixels.subarray((sy*W+sx)*4,(sy*W+sx)*4+4),index*4);
+     }
+   }
+   if(covered.some(x=>!x))throw Error('uncovered_head_pixel');
+   return out;
+ }
+ return Object.freeze({depth,project,mesh,cross,warp,valid,W,H,STRENGTH});
+});
