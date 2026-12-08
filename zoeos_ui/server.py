@@ -773,6 +773,19 @@ def main(argv=None):
     args = parser.parse_args(argv)
     handler, voice_studio = create_voice_studio_handler(ZoeHandler, VOICEGEN, RUNTIME)
     httpd = ThreadingHTTPServer((args.host, args.port), handler)
+    configured_queue = os.environ.get("ZOEOS_OWNED_ANIMATION_QUEUE")
+    if configured_queue:
+        try:
+            if not args.parent_lease or args.host != "127.0.0.1":
+                raise ValueError("Owned queue requires native loopback parent")
+            from Zoeanimation.owned_queue import OwnedQueue
+            owned_queue = OwnedQueue(Path(configured_queue))
+            owned_queue.attach(httpd)
+            httpd.animation_owned_queue = owned_queue
+        except Exception:
+            httpd.server_close()
+            voice_studio.close()
+            raise RuntimeError("Could not attach configured private animation queue") from None
     port = httpd.server_port
     print(f"ZoeOS visual shell: http://{args.host}:{port}")
     print(f"ZoeCode owner session: http://127.0.0.1:{port}/session/{OWNER_SESSION.token}")
