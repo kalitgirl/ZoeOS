@@ -72,10 +72,14 @@ def _current_rss_bytes() -> int | None:
 class StageTelemetry:
     """Boundary samples only; never resets global allocator counters.
 
-    Host wall times are not synchronized accelerator kernel timings.
+    Optional synchronization measures host wall time including device completion,
+    not kernel-only time. Shared processes remain unsynchronized by default.
     RSS and allocator samples can miss temporary allocations between marks.
     """
-    def __init__(self, torch, backend: str):
+    def __init__(self, torch, backend: str, *, synchronize_accelerator: bool = False):
+        if type(synchronize_accelerator) is not bool:
+            raise ValueError("synchronize_accelerator must be boolean")
+        self._sync = synchronize_accelerator and backend in {"cuda", "mps"}
         self.torch = torch
         self.backend = backend
         self.stages = {}
@@ -86,8 +90,21 @@ class StageTelemetry:
                 self._device = torch.cuda.current_device()
             except Exception:
                 pass
+        self._synchronize()
         self._last_ns = perf_counter_ns()
         self._sample("start")
+        if self._sync:
+            self._last_ns = perf_counter_ns()
+
+    def _synchronize(self):
+        if not self._sync:
+            return
+        if self.backend == "cuda":
+            if self._device is None or self.torch.cuda.current_device() != self._device:
+                raise RuntimeError("Cannot synchronize: selected CUDA device changed or unknown")
+            self.torch.cuda.synchronize(self._device)
+        else:
+            self.torch.mps.synchronize()
 
     def _sample(self, label: str):
         allocated = None
@@ -107,6 +124,7 @@ class StageTelemetry:
     def mark(self, stage: str):
         if stage in self.stages:
             raise ValueError("Duplicate stage")
+        self._synchronize()
         now = perf_counter_ns()
         if now < self._last_ns:
             raise ValueError("Monotonic clock moved backwards")
@@ -123,7 +141,9 @@ class StageTelemetry:
             "max_sampled_rss_bytes": largest("rss_bytes"),
             "max_sampled_torch_allocated_bytes": largest("torch_allocated_bytes"),
             "cuda_device_index": self._device,
-            "accelerator_synchronized": False,
+            "accelerator_synchronized": self._sync,
+            "stage_timing_scope": ("device_synchronized_host_wall" if self._sync else "host_wall"),
+            "kernel_only_timing": False,
             "memory_scope": "boundary_samples_not_generation_peaks",
             "allocator_peak_counters_reset": False,
         }
