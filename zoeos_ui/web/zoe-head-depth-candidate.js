@@ -34,22 +34,31 @@
    return {vertices,triangles};
  }
  function cross(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+ // RC129: scalar raster kernel; keep triangle order, arithmetic order,
+ // coverage tolerance and rounding identical to RC128.
  function buildMap(yaw,pitch){
    const m=mesh(yaw,pitch),map=new Int32Array(W*H).fill(-1);
+   let remaining=map.length;
    for(const indices of m.triangles){
-     const [a,b,c]=indices.map(i=>m.vertices[i]),det=cross(a.dst,b.dst,c.dst);
+     const a=m.vertices[indices[0]],b=m.vertices[indices[1]],c=m.vertices[indices[2]];
+     const ax=a.dst[0],ay=a.dst[1],bx=b.dst[0],by=b.dst[1],cx=c.dst[0],cy=c.dst[1];
+     const cax=cx-ax,cay=cy-ay,det=(bx-ax)*cay-(by-ay)*cax;
      if(det<=0)throw Error('folded_head_triangle');
-     const minX=Math.max(0,Math.ceil(Math.min(a.dst[0],b.dst[0],c.dst[0])-1e-8)),maxX=Math.min(W-1,Math.floor(Math.max(a.dst[0],b.dst[0],c.dst[0])+1e-8));
-     const minY=Math.max(0,Math.ceil(Math.min(a.dst[1],b.dst[1],c.dst[1])-1e-8)),maxY=Math.min(H-1,Math.floor(Math.max(a.dst[1],b.dst[1],c.dst[1])+1e-8));
-     for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
-       const p=[x,y],u=cross(p,b.dst,c.dst)/det,v=cross(a.dst,p,c.dst)/det,w=1-u-v;
-       if(Math.min(u,v,w)<-1e-8)continue;
-       const index=y*W+x;if(map[index]!==-1)continue;
-       const sx=clamp(Math.round(u*a.src[0]+v*b.src[0]+w*c.src[0]),0,W-1),sy=clamp(Math.round(u*a.src[1]+v*b.src[1]+w*c.src[1]),0,H-1);
-       map[index]=sy*W+sx;
+     const minX=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-1e-8)),maxX=Math.min(W-1,Math.floor(Math.max(ax,bx,cx)+1e-8));
+     const minY=Math.max(0,Math.ceil(Math.min(ay,by,cy)-1e-8)),maxY=Math.min(H-1,Math.floor(Math.max(ay,by,cy)+1e-8));
+     const asx=a.src[0],asy=a.src[1],bsx=b.src[0],bsy=b.src[1],csx=c.src[0],csy=c.src[1];
+     for(let y=minY;y<=maxY;y++){
+       const cyy=cy-y,byy=by-y,yay=y-ay;
+       for(let x=minX;x<=maxX;x++){
+         const index=y*W+x;if(map[index]!==-1)continue;
+         const u=((bx-x)*cyy-byy*(cx-x))/det,v=((x-ax)*cay-yay*cax)/det,w=1-u-v;
+         if(u< -1e-8||v< -1e-8||w< -1e-8)continue;
+         const sx=clamp(Math.round(u*asx+v*bsx+w*csx),0,W-1),sy=clamp(Math.round(u*asy+v*bsy+w*csy),0,H-1);
+         map[index]=sy*W+sx;remaining--;
+       }
      }
    }
-   if(map.some(x=>x<0))throw Error('uncovered_head_pixel');
+   if(remaining!==0)throw Error('uncovered_head_pixel');
    return map;
  }
  // RC128: bounded exact-key geometry cache; never cache facial pixels.
