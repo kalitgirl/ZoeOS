@@ -277,7 +277,8 @@
     if(c.surface!==undefined&&typeof c.surface!=='boolean')return null;
     const surface=capsule||c.surface===true;
     if(c.resolveEdges===true&&!surface)return null;
-    return {a,b,radius:c.radius,surface,resolveEdges:c.resolveEdges===true};
+    if(c.id!==undefined&&(typeof c.id!=='string'||!c.id.trim()||c.id.length>128))return null;
+    return {a,b,radius:c.radius,surface,kind:capsule?'capsule':'circle',id:c.id,resolveEdges:c.resolveEdges===true};
   }
   function garmentNearest(p,a,b){
     const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
@@ -457,7 +458,7 @@
       Math.min(...tri.map((p,i)=>garmentSegmentDistance(p,tri[(i+1)%3],a,b)));
     function check(vertices,colliders){
       const eps=1e-5;let budget=100000;
-      if(previous&&(previous.colliders.length!==colliders.length||colliders.some((c,i)=>c.surface!==previous.colliders[i].surface)))return false;
+      if(previous&&(previous.colliders.length!==colliders.length||colliders.some((c,i)=>c.kind!==previous.colliders[i].kind||c.id!==previous.colliders[i].id)))return false;
       for(let i=0;i<colliders.length;i++){
         const c=colliders[i],p=previous?.colliders[i]??c;
         // Remove the common collider translation before bounding relative speed.
@@ -488,6 +489,8 @@
       let q,colliders;
       try{q=solver.step(input);if(!q.ok){solver.restore(saved);return q;}
         colliders=(input.colliders??[]).map(garmentCollider);
+        const named=colliders.filter(c=>c.id!==undefined).map(c=>c.id);
+        if(new Set(named).size!==named.length){solver.restore(saved);return {ok:false,error:'invalid_mesh_collider_identity'};}
         if(!check(q.vertices,colliders)){solver.restore(saved);return {ok:false,error:'mesh_sweep_unverified'};}
       }catch(e){solver.restore(saved);throw e;}
       previous={vertices:q.vertices.map(v=>({...v})),colliders};return {...q,sweepVerified:true};

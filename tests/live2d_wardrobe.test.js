@@ -569,3 +569,24 @@ test('legacy policy transition clears stale swept history even if endpoint solve
  assert.ok(s.step({...input,colliders:[capsule(25,5,25,15,1)]}).sweepVerified);
  assert.equal(s.checkpoint,undefined);assert.equal(s.restore,undefined);
 });
+
+test('swept collider identity cannot silently change or reorder',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric()),input={dt:0,x:0,y:0,continuousCollision:true};
+ const a={...capsule(-5,5,-5,15,1),id:'left'},b={...capsule(-8,5,-8,15,1),id:'right'};
+ assert.ok(s.step({...input,colliders:[a,b]}).ok);
+ assert.equal(s.step({...input,colliders:[b,a]}).error,'mesh_sweep_unverified');
+ assert.equal(s.step({...input,colliders:[a,{...b,id:'left'}]}).error,'invalid_mesh_collider_identity');
+ assert.ok(s.step({...input,colliders:[a,b]}).ok);
+});
+test('solid circle cannot masquerade as a capsule between frames',()=>{
+ const s=createGarmentMesh(meshFixture(),fabric()),input={dt:0,x:0,y:0,continuousCollision:true};
+ assert.ok(s.step({...input,colliders:[{x:-5,y:5,radius:1,surface:true,id:'limb'}]}).ok);
+ assert.equal(s.step({...input,colliders:[{...capsule(-5,5,-5,5,1),id:'limb'}]}).error,'mesh_sweep_unverified');
+});
+test('malformed collider identities reject without advancing the accepted trajectory',()=>{
+ const s=createBoundGarmentMesh(boundFixture(),fabric(),['ShoulderL','ShoulderR']),input={dt:0,x:0,y:0,continuousCollision:true,transforms:boneTransforms()};
+ const c={...capsule(-5,5,-5,15,1),id:'limb'};
+ assert.ok(s.step({...input,colliders:[c]}).ok);
+ for(const id of ['', ' ', 4, 'x'.repeat(129)])assert.equal(s.step({...input,colliders:[{...c,id}]}).error,'invalid_mesh_collider');
+ assert.ok(s.step({...input,colliders:[c]}).ok);
+});
