@@ -59,6 +59,15 @@ class JobControlSession:
                                   'cancellation_requested': event.is_set()}
                                  for job_id, (attempt, event) in sorted(self._active.items())],
                         'generation_ready': False}
+            if action == 'queue' and set(command) == {'action'}:
+                from .queue_monitor import snapshot_queue
+                snapshot = snapshot_queue(self._queue.root)
+                for job in snapshot['jobs']:
+                    entry = self._active.get(job['job_id'])
+                    job['attempt_id'] = entry[0] if entry else None
+                    job['cancellation_requested'] = entry[1].is_set() if entry else False
+                snapshot['scope'] = 'owned_queue_monitor'
+                return snapshot
             if action == 'cancel' and set(command) == {'action', 'job_id', 'attempt_id', 'approved'}:
                 if command['approved'] is not True:
                     raise ValueError('Explicit cancellation approval required')
