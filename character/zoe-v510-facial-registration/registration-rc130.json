@@ -1,0 +1,45 @@
+{
+  "assertions": 377,
+  "poses": 75,
+  "vertices": 13650,
+  "frames": 150,
+  "bytes": 11995200,
+  "stats": {
+    "entries": 8,
+    "hits": 74,
+    "misses": 74,
+    "limit": 8,
+    "bytes": 639744
+  },
+  "benchmark": {
+    "framesPerTrial": 40,
+    "trials": [
+      {
+        "old": 665,
+        "next": 455,
+        "oldProjection": 13,
+        "nextProjection": 1
+      },
+      {
+        "old": 511,
+        "next": 484,
+        "oldProjection": 12,
+        "nextProjection": 1
+      },
+      {
+        "old": 471,
+        "next": 476,
+        "oldProjection": 13,
+        "nextProjection": 2
+      }
+    ],
+    "median": {
+      "old": 511,
+      "next": 476,
+      "oldProjection": 13,
+      "nextProjection": 1
+    }
+  },
+  "baseline": "f7782f72b099b6be207c05964afa224383c0e28c",
+  "method": "offline JS isolate; exact source coordinates, pixel IDs and registered artwork; isolated grid projection compares old object mesh with new flat grid"
+}
