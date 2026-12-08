@@ -160,15 +160,39 @@ def native_checks():
         record('xcode-resources', 'blocked', reason='Xcode build did not pass')
 
 
+def checkout_provenance():
+    """Reject an unidentifiable checkout; record dirty trees without hiding them."""
+    log = OUT / 'checkout.txt'
+    commands = [['git', 'rev-parse', '--show-toplevel'], ['git', 'rev-parse', 'HEAD'],
+                ['git', 'status', '--porcelain']]
+    values = []
+    try:
+        with log.open('w') as stream:
+            for args in commands:
+                result = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=10)
+                stream.write(result.stdout + result.stderr)
+                if result.returncode != 0:
+                    record('checkout', 'blocked', reason='git provenance unavailable', log=str(log))
+                    return False
+                values.append(result.stdout.strip())
+        if Path(values[0]).resolve() != ROOT.resolve() or not values[1]:
+            record('checkout', 'blocked', reason='not the ZoeOS repository root', log=str(log))
+            return False
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        record('checkout', 'blocked', reason=str(exc), log=str(log))
+        return False
+    record('checkout', 'passed', commit=values[1], dirty=bool(values[2]), log=str(log))
+    return True
+
+
 def main():
     print('Evidence:', OUT, flush=True)
     if not (ROOT / 'tests/browser/serve.py').is_file():
         record('checkout', 'blocked', reason='run from a complete ZoeOS checkout')
         return 2
     try:
-        with (OUT / 'checkout.txt').open('w') as stream:
-            for args in (['git', 'rev-parse', 'HEAD'], ['git', 'status', '--porcelain']):
-                subprocess.run(args, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=10, check=False)
+        if not checkout_provenance():
+            return 2
         browser_checks()
         native_checks()
     except (OSError, subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
