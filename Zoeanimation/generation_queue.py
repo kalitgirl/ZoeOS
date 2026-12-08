@@ -65,8 +65,10 @@ class GenerationQueue:
         if _job_path(self.root, job_id).exists() or _job_path(self.root, job_id).is_symlink():
             raise ValueError("Job already has a journal")
 
-    def enqueue(self, job_id, output: Path, workload_sha256, configuration: Configuration, *, priority=0, approval_sha256=None):
+    def enqueue(self, job_id, output: Path, workload_sha256, configuration: Configuration, *, priority=0, approval_sha256=None, media_binding=None):
         self._new_id(job_id)
+        if media_binding is not None and approval_sha256 is None:
+            raise ValueError("Media binding requires reviewed submission")
         if approval_sha256 is not None and (not isinstance(approval_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", approval_sha256)):
             raise ValueError("Invalid review digest")
         if (not isinstance(output, Path) or not output.is_absolute()
@@ -89,6 +91,9 @@ class GenerationQueue:
                         json.dumps(asdict(configuration), sort_keys=True), priority))
             if approval_sha256 is not None:
                 db.execute("INSERT INTO reviewed_submission VALUES(?,?)", (job_id, approval_sha256))
+            if media_binding is not None:
+                from .media_retention import store_binding
+                store_binding(db, job_id, media_binding)
 
     def approve_retry(self, prior_id, new_id, *, approved=False):
         if approved is not True:
