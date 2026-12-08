@@ -59,6 +59,9 @@ class JobControlSession:
                                   'cancellation_requested': event.is_set()}
                                  for job_id, (attempt, event) in sorted(self._active.items())],
                         'generation_ready': False}
+            if action == 'profiles' and set(command) == {'action'}:
+                from .profile_catalogue import inspect_catalogue
+                return inspect_catalogue(self._queue)
             if action == 'queue' and set(command) == {'action'}:
                 from .queue_monitor import snapshot_queue
                 snapshot = snapshot_queue(self._queue.root)
