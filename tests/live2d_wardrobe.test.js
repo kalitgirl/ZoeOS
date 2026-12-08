@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage, replayGarmentAuthoringPipeline} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -973,4 +973,39 @@ test('coverage rejects malformed planes, unknown pose and empty target masks',()
 test('coverage alpha multiplication respects partial masks and configurable thresholds',()=>{
  const i=coverageFixture();i.targets[0].required=new Uint8Array([255,0,0,0,0,0]);
  i.layers[2].mask[0]=128;assert.equal(auditGarmentCoverage({...i,minCoverage:128}).passed,true);assert.equal(auditGarmentCoverage({...i,minCoverage:129}).passed,false);
+});
+
+const pipelineFixture=(count=60)=>{
+ const width=32,height=24,n=width*height,rgba=new Uint8Array(8*8*4);for(let i=3;i<rgba.length;i+=4)rgba[i]=255;
+ const space='rig-canvas-before-scene-composite',parts=[{id:'Body',kind:'body',order:0},{id:'Top',kind:'garment',garmentId:'Shirt',section:'front',order:1},{id:'Hair',kind:'hair',order:2}],overlaps=[['Body','Top'],['Top','Hair']];
+ const depth={space,parts,overlaps,poses:[{id:'Neutral',relations:overlaps.map(([behind,inFront])=>({behind,inFront}))}]};
+ return {partId:'Top',width,height,texture:{rgba,width:8,height:8,x:4,y:4,cellSize:4},anchors:[{vertex:0,bone:'Root',pinned:true}],material:fabric(),collision:{space,landmarks:{hipL:{x:100,y:100},hipR:{x:120,y:100}},selected:['hips'],radii:{hips:2}},depth,frames:Array.from({length:count},(_,i)=>{
+ const dx=Math.floor(i/10),body=new Uint8Array(n),required=new Uint8Array(n);
+ for(let y=4;y<12;y++)for(let x=4+dx;x<12+dx;x++){body[y*width+x]=255;required[y*width+x]=255;}
+ return {snapshot:{space,sequence:i,transforms:{Root:rigid(0,dx),HipL:rigid(),HipR:rigid()},unsupported:[]},clock:{time:i/60,x:0,y:0},poseId:'Neutral',layers:[{id:'Body',alpha:body},{id:'Hair',alpha:new Uint8Array(n)}],targets:[{id:'Body',required,garmentIds:['Top']}]};
+ })};
+};
+test('unified authoring replay rasterizes actual mesh UVs across sixty accepted moving frames',()=>{
+ const i=pipelineFixture(),before=[...i.texture.rgba],q=replayGarmentAuthoringPipeline(i);
+ assert.equal(q.passed,true);assert.equal(q.productionReady,false);assert.equal(q.frames.length,60);
+ assert.equal(q.frames.reduce((s,f)=>s+f.targets[0].coveredPixels,0),3840);assert.deepEqual([...i.texture.rgba],before);
+ assert.throws(()=>createCalibratedGarmentController(q,{}),/calibrated_garment_binding/);
+});
+test('unified replay stops at first masking coverage failure',()=>{
+ const i=pipelineFixture(3);i.frames[1].mask=new Uint8Array(i.width*i.height);
+ const q=replayGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.index,1);assert.equal(q.failure.stage,'coverage');assert.equal(q.frames.length,2);
+ assert.equal(q.frames[1].targets[0].gapPixels,64);
+});
+test('unified replay stops before rasterizing a rejected skeletal frame',()=>{
+ const i=pipelineFixture(3);i.frames[1].snapshot.unsupported=['Root'];
+ const q=replayGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.failure.stage,'physics');assert.equal(q.failure.index,1);assert.equal(q.frames.length,1);
+});
+test('unified replay does not fill transparent source texture holes',()=>{
+ const i=pipelineFixture(1);i.texture.rgba[(3*8+3)*4+3]=0;
+ const q=replayGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.frames[0].targets[0].gapPixels,1);
+});
+test('unified replay refuses externally supplied garment alpha and unsupported frame budgets',()=>{
+ const i=pipelineFixture(1);i.frames[0].layers[0]={id:'Top',alpha:new Uint8Array(i.width*i.height)};
+ assert.throws(()=>replayGarmentAuthoringPipeline(i),/garment_pipeline_frame/);
+ assert.throws(()=>replayGarmentAuthoringPipeline(pipelineFixture(121)),/garment_pipeline_input/);
 });
