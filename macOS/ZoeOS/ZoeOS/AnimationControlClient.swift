@@ -20,6 +20,8 @@ enum AnimationControlCommand: Sendable {
     case retrieveVideo(jobID: String)
     case preparePlayback(jobID: String)
     case playbackCache
+    case acquirePlayback(jobID: String)
+    case releasePlayback(leaseID: String)
     case launchPreflight(jobID: String)
     case startGeneration(jobID: String, approvalSHA256: String)
     case managedLaunchStatus
@@ -42,6 +44,12 @@ enum AnimationControlCommand: Sendable {
                 guard before.map({ $0 > 0 }) ?? true else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "generation_history", "before_seq": before.map { $0 as Any } ?? NSNull()]
             case .playbackCache: return ["action": "playback_cache"]
+            case let .acquirePlayback(jobID):
+                guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "acquire_playback", "job_id": jobID]
+            case let .releasePlayback(leaseID):
+                guard AnimationPreparedReview.validDigest(leaseID) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "release_playback", "lease_id": leaseID, "approved": true]
             case let .preparePlayback(jobID):
                 guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "prepare_playback", "job_id": jobID]
@@ -156,6 +164,20 @@ struct AnimationControlClient: Sendable {
         let result = try JSONDecoder().decode(AnimationPlaybackCache.self, from: await send(.playbackCache))
         guard result.valid else { throw AnimationMonitorError.invalidResponse }
         return result
+    }
+
+    func acquirePlayback(jobID: String) async throws -> AnimationVerifiedVideo {
+        let video = try JSONDecoder().decode(AnimationVerifiedVideo.self, from: await send(.acquirePlayback(jobID: jobID), timeout: 300))
+        guard video.valid, video.scope == "verified_playback_snapshot", video.jobID == jobID,
+              video.leaseID.map(AnimationPreparedReview.validDigest) == true else { throw AnimationMonitorError.invalidResponse }
+        return video
+    }
+
+    func releasePlayback(leaseID: String, stopped: Bool) async throws {
+        guard stopped else { throw AnimationMonitorError.invalidSelection }
+        let result = try JSONDecoder().decode(AnimationPlaybackRelease.self, from: await send(.releasePlayback(leaseID: leaseID)))
+        guard result.scope == "playback_lease_release", !result.generationReady else { throw AnimationMonitorError.invalidResponse }
+        // A repeat release is harmless when the earlier receipt was lost.
     }
 
     func preparePlayback(jobID: String) async throws -> AnimationVerifiedVideo {
@@ -517,6 +539,7 @@ struct AnimationVerifiedVideo: Decodable, Sendable {
     let scope: String
     let jobID: String
     let path: String
+    let leaseID: String?
     let artifactSHA256: String
     let artifactBytes: Int64
     let format: String
@@ -526,7 +549,7 @@ struct AnimationVerifiedVideo: Decodable, Sendable {
     enum CodingKeys: String, CodingKey {
         case scope, jobID = "job_id", path, artifactSHA256 = "artifact_sha256", artifactBytes = "artifact_bytes", format
         case contentIntegrityVerified = "content_integrity_verified", continuousIntegrityVerified = "continuous_integrity_verified"
-        case generationReady = "generation_ready"
+        case generationReady = "generation_ready", leaseID = "lease_id"
     }
     var valid: Bool {
         ["verified_local_video", "verified_playback_snapshot"].contains(scope) && AnimationMonitorClient.validJobID(jobID) && path.hasPrefix("/") &&
@@ -561,17 +584,19 @@ struct AnimationPlaybackCache: Decodable, Sendable {
         let format: String
         let artifactBytes: Int64
         let safeToDelete: Bool
+        let leaseCount: Int
         enum CodingKeys: String, CodingKey {
-            case artifactSHA256 = "artifact_sha256", format, artifactBytes = "artifact_bytes", safeToDelete = "safe_to_delete"
+            case artifactSHA256 = "artifact_sha256", format, artifactBytes = "artifact_bytes", safeToDelete = "safe_to_delete", leaseCount = "lease_count"
         }
         var valid: Bool {
             AnimationPreparedReview.validDigest(artifactSHA256) && ["mp4", "webm"].contains(format) &&
-            (1...2147483648).contains(artifactBytes) && !safeToDelete
+            (1...2147483648).contains(artifactBytes) && !safeToDelete && (0...32).contains(leaseCount)
         }
     }
     let scope: String
     let entries: [Entry]
     let count: Int
+    let activeLeases: Int
     let totalBytes: Int64
     let maxCopies: Int
     let maxTotalBytes: Int64
@@ -579,13 +604,21 @@ struct AnimationPlaybackCache: Decodable, Sendable {
     let automaticCleanup: Bool
     let generationReady: Bool
     enum CodingKeys: String, CodingKey {
-        case scope, entries, count, totalBytes = "total_bytes", maxCopies = "max_copies", maxTotalBytes = "max_total_bytes"
+        case scope, entries, count, activeLeases = "active_leases", totalBytes = "total_bytes", maxCopies = "max_copies", maxTotalBytes = "max_total_bytes"
         case contentIntegrityVerified = "content_integrity_verified", automaticCleanup = "automatic_cleanup", generationReady = "generation_ready"
     }
     var valid: Bool {
         scope == "playback_cache_inventory" && maxCopies == 8 && maxTotalBytes == 2147483648 &&
         count == entries.count && (0...8).contains(count) && entries.allSatisfy(\.valid) &&
         entries.reduce(Int64(0), { $0 + $1.artifactBytes }) == totalBytes &&
+        (0...32).contains(activeLeases) && entries.reduce(0, { $0 + $1.leaseCount }) <= activeLeases &&
         !contentIntegrityVerified && !automaticCleanup && !generationReady
     }
+}
+
+private struct AnimationPlaybackRelease: Decodable {
+    let scope: String
+    let released: Bool
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey { case scope, released, generationReady = "generation_ready" }
 }
