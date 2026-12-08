@@ -17,6 +17,7 @@ enum AnimationControlCommand: Sendable {
     case queue
     case profiles
     case preparedMedia
+    case preparedDetail(ticket: String)
     case submitPrepared(ticket: String, approvalSHA256: String)
     case cancel(jobID: String, attemptID: String)
     case priority(jobID: String, expected: Int, new: Int)
@@ -28,6 +29,9 @@ enum AnimationControlCommand: Sendable {
             case .queue: return ["action": "queue"]
             case .profiles: return ["action": "profiles"]
             case .preparedMedia: return ["action": "prepared_media"]
+            case let .preparedDetail(ticket):
+                guard AnimationPreparedReview.validDigest(ticket) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "prepared_detail", "ticket": ticket]
             case let .submitPrepared(ticket, approvalSHA256):
                 guard AnimationPreparedReview.validDigest(ticket), AnimationPreparedReview.validDigest(approvalSHA256) else {
                     throw AnimationMonitorError.invalidSelection
@@ -84,6 +88,15 @@ struct AnimationControlClient: Sendable {
 
     func preparedMedia() async throws -> AnimationPreparedReviews {
         try AnimationPreparedReviews.decode(await send(.preparedMedia))
+    }
+
+    func preparedDetail(_ review: AnimationPreparedReview) async throws -> AnimationPreparedDetail {
+        guard review.valid else { throw AnimationMonitorError.invalidSelection }
+        let data = try await send(.preparedDetail(ticket: review.ticket))
+        let detail = try JSONDecoder().decode(AnimationPreparedDetail.self, from: data)
+        guard detail.review == review, !detail.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              detail.prompt.utf8.count <= 4096 else { throw AnimationMonitorError.invalidResponse }
+        return detail
     }
 
     func submitPrepared(_ review: AnimationPreparedReview, approved: Bool) async throws -> AnimationQueuedReceipt {
@@ -210,7 +223,7 @@ struct AnimationRequestDraft: Equatable, Sendable {
     }
 }
 
-struct AnimationPreparedReview: Decodable, Sendable {
+struct AnimationPreparedReview: Decodable, Equatable, Sendable {
     let ticket: String
     let jobID: String
     let profileID: String
@@ -262,5 +275,15 @@ struct AnimationQueuedReceipt: Decodable, Sendable {
     let generationReady: Bool
     enum CodingKeys: String, CodingKey {
         case jobID = "job_id", status, generationReady = "generation_ready"
+    }
+}
+
+struct AnimationPreparedDetail: Decodable, Sendable {
+    let review: AnimationPreparedReview
+    let prompt: String
+    private enum CodingKeys: String, CodingKey { case prompt }
+    init(from decoder: Decoder) throws {
+        review = try AnimationPreparedReview(from: decoder)
+        prompt = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .prompt)
     }
 }
