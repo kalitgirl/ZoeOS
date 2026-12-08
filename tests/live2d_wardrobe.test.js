@@ -1104,3 +1104,31 @@ test('interaction authoring rejects missing depth, excessive compression and sam
  const k=layeredInteractionFixture(1);k.depth.parts.find(p=>p.id==='Right').garmentId='Shirt';
  assert.throws(()=>replayMultiGarmentAuthoringPipeline(k),/garment_interaction_pair/);
 });
+
+test('vertex depth validates 60 changing local fabric profiles at overlap polygon vertices',()=>{
+ const i=layeredInteractionFixture(60);
+ for(let n=0;n<i.frames.length;n++)i.frames[n].vertexDepthOffsets={Left:[0,0,0,0,0,0],Right:[-.2,.2,.2,-.2,.2,-.2].map(v=>v+.1*Math.sin(n/8))};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,true);assert.equal(q.frames.length,60);
+ assert.equal(q.frames.reduce((n,f)=>n+f.interactions[0].overlapSamples,0),1200);
+ assert.ok(q.frames.every(f=>f.interactions[0].depthModel==='vertex-affine'&&f.interactions[0].separation>=.7-1e-8));
+});
+test('local penetration is rejected even when nominal section depth is valid',()=>{
+ const i=layeredInteractionFixture(3);i.frames[1].vertexDepthOffsets={Left:[0,0,0,0,0,0],Right:[-2,0,0,0,0,0]};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.frames.length,1);assert.equal(q.failure.error,'garment_interaction_clearance');assert.equal(q.failure.pair.separation,-1);
+});
+test('affine depth evaluates actual overlap rather than distant low-depth vertices',()=>{
+ const i=layeredInteractionFixture(1);i.frames[0].vertexDepthOffsets={Left:[0,0,0,0,0,0],Right:[0,-2,-2,0,-2,0]};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,true);assert.ok(Math.abs(q.frames[0].interactions[0].separation)<1e-8);
+});
+test('vertex depth rejects missing sections, malformed counts, sparse and nonfinite values',()=>{
+ for(const offsets of [{Left:[0,0,0,0,0,0]}, {Left:[0],Right:[0,0,0,0,0,0]}, {Left:Array(6),Right:[0,0,0,0,0,0]}, {Left:[0,0,0,0,0,0],Right:[0,0,0,0,0,Infinity]}]){
+ const i=layeredInteractionFixture(1);i.frames[0].vertexDepthOffsets=offsets;
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(i),/garment_interaction_vertex_depth/);}
+ const i=layeredInteractionFixture(1);delete i.interactions;i.frames[0].vertexDepthOffsets={};
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(i),/garment_interaction_vertex_depth/);
+});
+test('zero vertex offsets preserve constant-depth overlap classification',()=>{
+ const i=layeredInteractionFixture(1),a=replayMultiGarmentAuthoringPipeline(i);
+ i.frames[0].vertexDepthOffsets={Left:Array(6).fill(0),Right:Array(6).fill(0)};
+ const b=replayMultiGarmentAuthoringPipeline(i);assert.equal(b.passed,true);assert.equal(b.frames[0].interactions[0].separation,a.frames[0].interactions[0].separation);
+});
