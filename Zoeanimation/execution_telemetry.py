@@ -58,3 +58,72 @@ def completed_artifact_telemetry(path: Path, started_ns: int, *, backend: str) -
         "quality_verified": False,
         "generation_ready": False,
     }
+
+
+def _current_rss_bytes() -> int | None:
+    try:
+        import psutil
+        value = psutil.Process().memory_info().rss
+        return value if type(value) is int and value >= 0 else None
+    except Exception:
+        return None
+
+
+class StageTelemetry:
+    """Boundary samples only; never resets global allocator counters.
+
+    Host wall times are not synchronized accelerator kernel timings.
+    RSS and allocator samples can miss temporary allocations between marks.
+    """
+    def __init__(self, torch, backend: str):
+        self.torch = torch
+        self.backend = backend
+        self.stages = {}
+        self.samples = []
+        self._device = None
+        if backend == "cuda":
+            try:
+                self._device = torch.cuda.current_device()
+            except Exception:
+                pass
+        self._last_ns = perf_counter_ns()
+        self._sample("start")
+
+    def _sample(self, label: str):
+        allocated = None
+        try:
+            if self.backend == "cuda" and self._device is not None:
+                allocated = self.torch.cuda.memory_allocated(self._device)
+            elif self.backend == "mps":
+                allocated = self.torch.mps.current_allocated_memory()
+        except Exception:
+            pass
+        self.samples.append({
+            "boundary": label,
+            "rss_bytes": _current_rss_bytes(),
+            "torch_allocated_bytes": allocated if type(allocated) is int and allocated >= 0 else None,
+        })
+
+    def mark(self, stage: str):
+        if stage in self.stages:
+            raise ValueError("Duplicate stage")
+        now = perf_counter_ns()
+        if now < self._last_ns:
+            raise ValueError("Monotonic clock moved backwards")
+        self.stages[stage] = (now - self._last_ns) / 1e9
+        self._sample(stage)
+        self._last_ns = perf_counter_ns()
+
+    def report(self) -> dict:
+        def largest(field):
+            return max((s[field] for s in self.samples if s[field] is not None), default=None)
+        return {
+            "stage_host_wall_seconds": dict(self.stages),
+            "memory_boundary_samples": [dict(s) for s in self.samples],
+            "max_sampled_rss_bytes": largest("rss_bytes"),
+            "max_sampled_torch_allocated_bytes": largest("torch_allocated_bytes"),
+            "cuda_device_index": self._device,
+            "accelerator_synchronized": False,
+            "memory_scope": "boundary_samples_not_generation_peaks",
+            "allocator_peak_counters_reset": False,
+        }
