@@ -47,7 +47,9 @@ async function enablePerPoseCapture(page){
 async function main(){
  const output=path.resolve(process.env.ZOE_SOLE_REPORT_DIR||'artifacts/zoe-v510-sole-pixels');
  fs.mkdirSync(output,{recursive:true});
- const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
+ const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage'],
+   ...(process.env.ZOEOS_BROWSER_EXECUTABLE
+     ? {executablePath:process.env.ZOEOS_BROWSER_EXECUTABLE} : {})});
  const samples=[],errors=[];
  try{
    const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
