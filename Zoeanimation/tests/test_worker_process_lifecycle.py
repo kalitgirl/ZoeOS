@@ -1,4 +1,5 @@
 """Exercise real POSIX guard/worker lifecycle with a harmless substitute child."""
+import hashlib
 import json
 import os
 import subprocess
@@ -35,12 +36,12 @@ class WorkerProcessLifecycleTests(unittest.TestCase):
             # Replace only the downstream model child, never load Torch.
             work, staged = command[-2:]
             code = """
-import json, sys, time
+import hashlib, json, sys, time
 from pathlib import Path
 work, staged, heartbeat = map(Path, sys.argv[1:4])
 mode = sys.argv[4]
 staged.write_bytes(b'fixture')
-(work / 'telemetry.json').write_text(json.dumps({'generation_ready': False}))
+(work / 'telemetry.json').write_text(json.dumps({'scope': 'executor_wall_time_and_artifact', 'generation_ready': False, 'artifact_bytes': 7, 'artifact_sha256': hashlib.sha256(b'fixture').hexdigest()}))
 if mode == 'fail':
     raise SystemExit(7)
 if mode == 'wait':
