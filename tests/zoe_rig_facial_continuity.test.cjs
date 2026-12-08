@@ -9,7 +9,7 @@ function extract(source) {
     const found=source.split('\n').filter(l=>l.startsWith(prefix));
     assert.equal(found.length,1,prefix);return found[0];
   };
-  const code=['function uiEase(', 'function attentionClamp(', 'function faceBounds(', 'function neutralFaceState(', 'const mouthKeys=', 'const mouthNeutral=', 'const visemeRows=', 'function visemeState(', 'function mouthMix(', 'function faceFromAttention(', 'function idleBlinkAt(', 'function solveAttention(', 'function sampleSpeech(', 'function startLiveSpeech(', 'function pushLiveSpeech(', 'function stopLiveSpeech('].map(line);
+  const code=['function uiEase(', 'function attentionClamp(', 'function faceBounds(', 'function neutralFaceState(', 'const mouthKeys=', 'const mouthNeutral=', 'const visemeRows=', 'function visemeState(', 'function mouthMix(', 'function faceFromAttention(', 'function idleBlinkAt(', 'function solveAttention(', 'function sampleSpeech(', 'function liveArticulationValid(', 'function liveArticulationSample(', 'function startLiveSpeech(', 'function pushLiveSpeech(', 'function stopLiveSpeech('].map(line);
   const a=source.indexOf('function conversationFace('), b=source.indexOf('function setConversationMode(',a);
   assert.ok(a>=0&&b>a);
   const runner=new Function('performance','requestAnimationFrame','cancelAnimationFrame','uiEl','stopSpeech','stopTimeline','setConversationMode','draw', 'let uiRun=false,liveVoiceMouth=null,liveVoiceRun=null,liveVoiceRAF=null,liveDemoTimers=[];\n'+code.join('\n')+'\n'+source.slice(a,b)+'\nreturn {faceBounds,neutralFaceState,visemeState,sampleSpeech,conversationFace,solveAttention,startLiveSpeech,pushLiveSpeech,stopLiveSpeech,mouth:()=>liveVoiceMouth};');
