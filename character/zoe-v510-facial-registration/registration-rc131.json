@@ -1,0 +1,50 @@
+{
+  "assertions": 351,
+  "poses": 87,
+  "frames": 174,
+  "bytes": 13914432,
+  "stats": {
+    "entries": 8,
+    "hits": 86,
+    "misses": 86,
+    "limit": 8,
+    "bytes": 639744
+  },
+  "regions": {
+    "fixedTriangles": 50,
+    "dynamicTriangles": 262,
+    "fixedSamples": 2614,
+    "fixedCoverageBytes": 5228
+  },
+  "benchmark": {
+    "framesPerTrial": 60,
+    "trials": [
+      {
+        "old": 698,
+        "next": 780
+      },
+      {
+        "old": 729,
+        "next": 714
+      },
+      {
+        "old": 701,
+        "next": 636
+      },
+      {
+        "old": 790,
+        "next": 642
+      },
+      {
+        "old": 774,
+        "next": 681
+      }
+    ],
+    "median": {
+      "old": 729,
+      "next": 681
+    }
+  },
+  "baseline": "ae7cc0272345d5a704f7ca7f1a77eb3e0364e11b",
+  "method": "offline JS isolate; actual registered head textures and unique pixel IDs; fixed triangles replayed in original order. Not browser timing."
+}
