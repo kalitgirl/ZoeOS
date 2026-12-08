@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -884,4 +884,32 @@ test('seam constraints do not bypass body collision rejection',()=>{
  const s=createGarmentMesh(seamFixture(),fabric());
  const q=s.step({dt:0,x:0,y:0,colliders:[{x:10,y:0,radius:2}]});
  assert.equal(q.ok,false);assert.equal(q.vertices,undefined);
+});
+
+const collisionDraftFixture=()=>{
+ const landmarks={chestL:{x:100,y:100},chestR:{x:140,y:100},underarmL:{x:105,y:120},underarmR:{x:135,y:120},shoulderL:{x:85,y:100},shoulderR:{x:155,y:100},elbowL:{x:75,y:145},elbowR:{x:165,y:145},wristL:{x:70,y:190},wristR:{x:170,y:190},abdomenTop:{x:120,y:130},abdomenBottom:{x:120,y:170},hipL:{x:100,y:180},hipR:{x:140,y:180},kneeL:{x:95,y:240},kneeR:{x:145,y:240}};
+ const selected=['shoulderL','shoulderR','underarmL','underarmR','upperArmL','upperArmR','forearmL','forearmR','chest','abdomen','hips','thighL','thighR'];
+ return {space:'rig-canvas-before-scene-composite',landmarks,selected,radii:Object.fromEntries(selected.map(k=>[k,4])),clearance:2};
+};
+test('anatomical collision draft uses explicit radii and bilateral bone landmarks without approving artwork',()=>{
+ const input=collisionDraftFixture(),before=JSON.stringify(input),q=prepareGarmentCollisionDraft(input);
+ assert.equal(q.regions.length,13);assert.equal(q.productionReady,false);assert.equal(q.collisionModel,'planar-exclusion-only');
+ assert.ok(q.regions.every(r=>r.radius===6&&r.resolveEdges));assert.equal(JSON.stringify(input),before);
+ const arm=q.regions.find(r=>r.id==='upperArmL');assert.deepEqual(arm.a,{bone:'ShoulderL',x:85,y:100});assert.deepEqual(arm.b,{bone:'ElbowL',x:75,y:145});
+ assert.throws(()=>createCalibratedGarmentController(q,{}),/calibrated_garment_binding/);
+});
+test('collision region drafts allow explicit garment-specific subsets and reject invalid measurements',()=>{
+ const i=collisionDraftFixture(),single={...i,selected:['hips'],radii:{hips:5}};
+ assert.equal(prepareGarmentCollisionDraft(single).regions.length,1);
+ for(const bad of [{...i,selected:['unknown']},{...i,clearance:-1},{...i,radii:{}},{...i,landmarks:{}},{...i,selected:[...i.selected,'hips']},{...single,radii:{hips:350}},{...single,landmarks:{hipL:{x:1,y:1},hipR:{x:1,y:1}}}])assert.throws(()=>prepareGarmentCollisionDraft(bad),/garment_collision_/);
+});
+test('all thirteen authored regions project through the existing adaptive controller for 120 frames',()=>{
+ const i=collisionDraftFixture(),q=prepareGarmentCollisionDraft(i);
+ const mesh={vertices:[{x:300,y:300,pinned:true,weights:[{bone:'Root',weight:1}]},{x:320,y:300,pinned:false,weights:[{bone:'Root',weight:1}]},{x:300,y:320,pinned:false,weights:[{bone:'Root',weight:1}]}],triangles:[[0,1,2]]};
+ const c=createSkeletalGarmentController(mesh,fabric(),['Root'],q.regions);assert.ok(c.begin(1));
+ const bones=[...new Set(['Root',...q.regions.flatMap(r=>[r.a.bone,r.b.bone])])];
+ for(let n=0;n<120;n++){const t=n/60,transforms=Object.fromEntries(bones.map((b,j)=>[b,rigid(b==='Root'?0:2*Math.sin(t*4+j),t*2,Math.sin(t*3+j)*.4)]));
+ const frame=c.update({space:i.space,sequence:n,transforms,unsupported:[]},{session:1,time:t,x:.2,y:.1});assert.ok(frame.ok);
+ for(const r of q.regions){const k=frame.colliders.find(v=>v.id===r.id),a=transforms[r.a.bone],b=transforms[r.b.bone];assert.equal(k.ax,a.a*r.a.x+a.c*r.a.y+a.e);assert.equal(k.by,b.b*r.b.x+b.d*r.b.y+b.f);}
+ }
 });
