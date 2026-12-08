@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage, replayGarmentAuthoringPipeline} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage, replayGarmentAuthoringPipeline, replayMultiGarmentAuthoringPipeline} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -1008,4 +1008,39 @@ test('unified replay refuses externally supplied garment alpha and unsupported f
  const i=pipelineFixture(1);i.frames[0].layers[0]={id:'Top',alpha:new Uint8Array(i.width*i.height)};
  assert.throws(()=>replayGarmentAuthoringPipeline(i),/garment_pipeline_frame/);
  assert.throws(()=>replayGarmentAuthoringPipeline(pipelineFixture(121)),/garment_pipeline_input/);
+});
+
+const multiPipelineFixture=(count=60)=>{
+ const base=pipelineFixture(count),space=base.depth.space;
+ const parts=[{id:'Body',kind:'body',order:0},{id:'Left',kind:'garment',garmentId:'Shirt',section:'panel',order:1},{id:'Right',kind:'garment',garmentId:'Shirt',section:'panel',order:2},{id:'Hair',kind:'hair',order:3}],overlaps=[['Body','Left'],['Body','Right'],['Left','Right'],['Right','Hair']];
+ const section=(partId,x,bone)=>{const rgba=new Uint8Array(4*8*4);for(let i=3;i<rgba.length;i+=4)rgba[i]=255;
+ return {partId,texture:{rgba,width:4,height:8,x,y:4,cellSize:4},anchors:[{vertex:0,bone,pinned:true}],material:base.material,collision:base.collision};};
+ return {width:base.width,height:base.height,depth:{space,parts,overlaps,poses:[{id:'Neutral',relations:overlaps.map(([behind,inFront])=>({behind,inFront}))}]},
+ sections:[section('Left',4,'Chest'),section('Right',8,'Spine')],
+ seams:[[{partId:'Left',vertex:1},{partId:'Right',vertex:0}],[{partId:'Left',vertex:2},{partId:'Right',vertex:3}],[{partId:'Left',vertex:4},{partId:'Right',vertex:5}]],
+ frames:base.frames.map(f=>({...f,snapshot:{...f.snapshot,transforms:{Chest:f.snapshot.transforms.Root,Spine:{...f.snapshot.transforms.Root},HipL:rigid(),HipR:rigid()}},targets:f.targets.map(t=>({...t,garmentIds:['Left','Right']}))}))};
+};
+test('multi-garment replay shares clock and validates 180 seam pairs and combined coverage',()=>{
+ const i=multiPipelineFixture(),q=replayMultiGarmentAuthoringPipeline(i);
+ assert.equal(q.passed,true);assert.equal(q.productionReady,false);assert.equal(q.frames.length,60);assert.equal(q.seamCount,3);
+ assert.equal(q.frames.reduce((s,f)=>s+f.targets[0].coveredPixels,0),3840);
+ assert.ok(q.frames.every(f=>f.sections.length===2&&f.maxSeamGap===0));
+});
+test('multi-garment replay rejects split seam before accepting frame',()=>{
+ const i=multiPipelineFixture(3);i.frames[1].snapshot.transforms.Spine.e=1;
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.frames.length,1);assert.equal(q.failure.stage,'seam');assert.equal(q.failure.gap,1);
+});
+test('multi-garment replay rejects any section physics failure atomically in report',()=>{
+ const i=multiPipelineFixture(3);i.frames[1].snapshot.unsupported=['Spine'];
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.frames.length,1);assert.equal(q.failure.partId,'Right');assert.equal(q.failure.stage,'physics');
+});
+test('multi-garment replay rejects combined coverage failure without accepting partial frame',()=>{
+ const i=multiPipelineFixture(3);i.frames[1].masks={Right:new Uint8Array(i.width*i.height)};
+ const q=replayMultiGarmentAuthoringPipeline(i);assert.equal(q.passed,false);assert.equal(q.frames.length,1);assert.equal(q.failure.stage,'coverage');assert.equal(q.failure.targets[0].gapPixels,32);
+});
+test('multi-garment replay rejects external garment alpha and invalid seam pairing',()=>{
+ const i=multiPipelineFixture(1);i.frames[0].layers[0]={id:'Left',alpha:new Uint8Array(i.width*i.height)};
+ assert.throws(()=>replayMultiGarmentAuthoringPipeline(i),/multi_garment_frame/);
+ const j=multiPipelineFixture(1);j.seams[0][1].vertex=1;assert.throws(()=>replayMultiGarmentAuthoringPipeline(j),/multi_garment_seam_rest_gap/);
+ const k=multiPipelineFixture(1);k.depth.parts.find(p=>p.id==='Right').garmentId='Other';assert.throws(()=>replayMultiGarmentAuthoringPipeline(k),/multi_garment_seam/);
 });
