@@ -2642,29 +2642,43 @@ function secondary1090HeadPoseAdvance(state,pose,dt){
  if(![tilt,yaw,pitch,dt].every(Number.isFinite)||dt<0)return secondary1090HeadState();
  return {...secondary1090HeadAdvance(state,tilt,dt),yawLag:secondary1090HeadAdvance(state.yawLag??secondary1090HeadState(),yaw,dt),pitchLag:secondary1090HeadAdvance(state.pitchLag??secondary1090HeadState(),pitch,dt)};
 }
-function secondary1090ComposeHead(base,head){const output={...base,hair:secondary1090Clamp(base.hair+head.angle,-5,5)};if(head.yawLag&&head.pitchLag){output.hairYaw=secondary1090Clamp(head.yawLag.angle,-2.5,2.5);output.hairPitch=secondary1090Clamp(head.pitchLag.angle,-2.5,2.5);}return output;}
+function secondary1090ComposeHead(base,head){const output={...base,hair:secondary1090Clamp(base.hair+head.angle,-5,5)};if(head.yawLag&&head.pitchLag){output.hairYaw=secondary1090Clamp(head.yawLag.angle,-2.5,2.5);output.hairPitch=secondary1090Clamp((base.hairPitch??0)+head.pitchLag.angle,-2.5,2.5);}return output;}
 // Anchored, positive-determinant rear-hair warp; the shared pivot is fixed.
 function secondary1090HairWarp(yaw=0,pitch=0,weight=1){
  const x=secondary1090Clamp(Number.isFinite(yaw)?yaw:0,-2.5,2.5),y=secondary1090Clamp(Number.isFinite(pitch)?pitch:0,-2.5,2.5),w=secondary1090Clamp(Number.isFinite(weight)?weight:0,0,1);
  const shear=x*.012*w,scale=1+y*.008*w;
  return [1,0,shear,scale,-100*shear,100*(1-scale)];
 }
-const secondary1090={state:secondary1090State(),head:secondary1090HeadState(),last:null,output:null};
-function secondary1090Reset(){secondary1090.state=secondary1090State();secondary1090.head=secondary1090HeadState();secondary1090.last=null;secondary1090.output=null;}
-function secondary1090Sample(){const v=surfaceVisual(environment),t=environment.last,prev=secondary1090.last; if(!Number.isFinite(v.x)||!Number.isFinite(t)){secondary1090Reset();return;}
- if(!prev||t<prev.t){secondary1090Reset();secondary1090.last={x:v.x,t};return;}
- if(t===prev.t)return;secondary1090.state=secondary1090Advance(secondary1090.state,v.x-prev.x,(t-prev.t)/1000);secondary1090.last={x:v.x,t};}
+// Vertical response samples the displayed root at a fixed rig-space height.
+function secondary1090VerticalY(v){return Number.isFinite(v?.y)&&Number.isFinite(v.anchor)&&Number.isFinite(v.scale)?v.y+(350-v.anchor)*v.scale:NaN;}
+function secondary1090VerticalState(){return {velocity:0,acceleration:0,angle:0,angularVelocity:0};}
+function secondary1090VerticalAdvance(s,dy,dt){
+ if(!Number.isFinite(dy)||!Number.isFinite(dt)||dt<0||dt>.25||Math.abs(dy)>45)return secondary1090VerticalState();
+ if(dt===0)return {...s};
+ const velocity=s.velocity+(secondary1090Clamp(dy/dt,-240,240)-s.velocity)*(-Math.expm1(-dt/.07));
+ const acceleration=s.acceleration+(secondary1090Clamp((velocity-s.velocity)/dt,-1600,1600)-s.acceleration)*(-Math.expm1(-dt/.055));
+ // Screen-positive downward acceleration stretches the hanging hair less; upward acceleration stretches it more.
+ const target=secondary1090Clamp(-.004*velocity-.0015*acceleration,-2,2);
+ let angle=s.angle,w=s.angularVelocity;const n=Math.ceil(dt*120),h=dt/n;
+ for(let i=0;i<n;i++){w+=(125*(target-angle)-19*w)*h;angle+=w*h;if(Math.abs(angle)>2){angle=secondary1090Clamp(angle,-2,2);w=0;}}
+ return {velocity,acceleration,angle,angularVelocity:w};
+}
+const secondary1090={state:secondary1090State(),vertical:secondary1090VerticalState(),head:secondary1090HeadState(),last:null,output:null};
+function secondary1090Reset(){secondary1090.state=secondary1090State();secondary1090.vertical=secondary1090VerticalState();secondary1090.head=secondary1090HeadState();secondary1090.last=null;secondary1090.output=null;}
+function secondary1090Sample(){const v=surfaceVisual(environment),y=secondary1090VerticalY(v),t=environment.last,prev=secondary1090.last; if(!Number.isFinite(v.x)||!Number.isFinite(y)||!Number.isFinite(t)){secondary1090Reset();return;}
+ if(!prev||t<prev.t){secondary1090Reset();secondary1090.last={x:v.x,y,t};return;}
+ if(t===prev.t)return;const dt=(t-prev.t)/1000;secondary1090.state=secondary1090Advance(secondary1090.state,v.x-prev.x,dt);secondary1090.vertical=secondary1090VerticalAdvance(secondary1090.vertical,y-prev.y,dt);secondary1090.last={x:v.x,y,t};}
 const secondary1090OldCore=drawCore;
 drawCore=function(){if(!uiEl('secondary1090On').checked||!environment?.enabled||envBusy()||calibrate.checked||motion910.rendering){secondary1090Reset();return secondary1090OldCore();}
  secondary1090Sample();const s=secondary1090.state,old=behaviourRender,baseHair=old?.hairOn?old.hair:0;
  const hairOn=uiEl('secondary1090Hair').checked,breathOn=uiEl('secondary1090Breath').checked;
- const output={chest:old?.chest??(breathOn?Math.sin(s.phase)*(.55+.35*s.effort):0),hair:secondary1090Clamp(baseHair+(hairOn?s.angle:0),-5,5),hairOn:!!old?.hairOn||hairOn};
+ const output={chest:old?.chest??(breathOn?Math.sin(s.phase)*(.55+.35*s.effort):0),hair:secondary1090Clamp(baseHair+(hairOn?s.angle:0),-5,5),hairOn:!!old?.hairOn||hairOn,hairPitch:secondary1090Clamp((old?.hairPitch??0)+(hairOn?secondary1090.vertical.angle:0),-2.5,2.5)};
  secondary1090.output={...output};behaviourRender=output;
  uiEl('secondary1090Status').textContent=`Hair ${output.hair.toFixed(2)}° · velocity ${s.velocity.toFixed(1)} px/s · effort ${Math.round(s.effort*100)}%`;
  try{return secondary1090OldCore();}finally{behaviourRender=old;}
 };
 for(const id of ['secondary1090On','secondary1090Hair','secondary1090Breath'])uiEl(id).onchange=()=>{secondary1090Reset();draw();if(environment.enabled)envPaint();};
-window.ZoeSecondaryMotion=Object.freeze({enable(on){uiEl('secondary1090On').checked=!!on;uiEl('secondary1090On').onchange();},status(){return {enabled:uiEl('secondary1090On').checked,...secondary1090.state,head:{...secondary1090.head},output:secondary1090.output?{...secondary1090.output}:null};},reset:secondary1090Reset});
+window.ZoeSecondaryMotion=Object.freeze({enable(on){uiEl('secondary1090On').checked=!!on;uiEl('secondary1090On').onchange();},status(){return {enabled:uiEl('secondary1090On').checked,...secondary1090.state,vertical:{...secondary1090.vertical},head:{...secondary1090.head},output:secondary1090.output?{...secondary1090.output}:null};},reset:secondary1090Reset});
 
 
 // v11.00: opt-in dynamics coordination; no new physical force model.
