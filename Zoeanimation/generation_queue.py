@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import sqlite3
 import secrets
+from .claim_accounting import budget_record, inspect_claim_record
 
 from .job_journal import _job_path, inspect_job
 from .resource_budget import Configuration, inspect_resources
@@ -28,6 +29,10 @@ class GenerationQueue:
             db.execute("""CREATE TABLE IF NOT EXISTS generation_claim (
                 slot INTEGER PRIMARY KEY CHECK(slot=1), job_id TEXT UNIQUE NOT NULL REFERENCES jobs(job_id),
                 token TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN (\'claimed\',\'dispatching\')))""")
+
+            db.execute("""CREATE TABLE IF NOT EXISTS generation_reservation (
+                slot INTEGER PRIMARY KEY REFERENCES generation_claim(slot) ON DELETE CASCADE,
+                budget_json TEXT NOT NULL)""")
 
     def _connect(self):
         if self.database.is_symlink():
@@ -141,11 +146,16 @@ class GenerationQueue:
         _job_path(self.root, job_id)
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            budgets = tuple(budgets)
             review = self._review_schedule(db, budgets, inventory)
             if review["candidate_job_id"] != job_id:
                 return None
+            row = db.execute("SELECT configuration FROM jobs WHERE job_id=?", (job_id,)).fetchone()
+            config = Configuration(**json.loads(row["configuration"]))
+            reserved = next(b for b in budgets if b.configuration == config)
             token = secrets.token_hex(32)
             db.execute("INSERT INTO generation_claim VALUES(1,?,?,?)", (job_id, token, "claimed"))
+            db.execute("INSERT INTO generation_reservation VALUES(1,?)", (budget_record(reserved),))
             return token
 
     def release_unstarted(self, job_id, token):
@@ -187,6 +197,9 @@ class GenerationQueue:
                 raise ValueError("Request does not match queued configuration/workload")
             if inspect_resources(config, budget, inventory)["status"] != "passed":
                 raise ValueError("Current resource check did not pass")
+            reserved = db.execute("SELECT budget_json FROM generation_reservation WHERE slot=1").fetchone()
+            if reserved is None or reserved["budget_json"] != budget_record(budget):
+                raise ValueError("Claim budget changed; release and review again")
             self._new_id(job_id)
             output = Path(row["output"])
             if output.exists() or output.is_symlink() or (row["retry_of"] is not None and not self._retry_still_allowed(row)):
@@ -218,3 +231,22 @@ class GenerationQueue:
                 raise ValueError("Terminal job recovery review required")
             db.execute("DELETE FROM generation_claim WHERE slot=1")
             return True
+
+    def inspect_claim(self):
+        """Inspect durable accounting and journal state; no token disclosure or mutation."""
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN")
+            row = db.execute("""SELECT c.job_id,c.state,j.output,j.configuration,r.budget_json
+                FROM generation_claim c JOIN jobs j ON j.job_id=c.job_id
+                LEFT JOIN generation_reservation r ON r.slot=c.slot WHERE c.slot=1""").fetchone()
+            return inspect_claim_record(self.root, dict(row) if row is not None else None)
+
+    def reconcile_claim(self, job_id, token, *, approved=False, processes_stopped=False):
+        """Release only a verified terminal dispatch after explicit operator review.
+
+        Missing, interrupted or ambiguous journals remain held. This does not
+        infer process death from a released file lease or elapsed time.
+        """
+        if approved is not True or processes_stopped is not True:
+            raise ValueError("Explicit recovery and shutdown confirmation required")
+        return self.release_finished(job_id, token, processes_stopped=True)
