@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft} = require('../zoeos_ui/web/live2d-wardrobe.js');
+const {SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage} = require('../zoeos_ui/web/live2d-wardrobe.js');
 
 // Numeric metadata fixtures exercise transactions only. They are not shipped
 // clothing, image files, Cubism exports or claims of production availability.
@@ -942,4 +942,35 @@ test('depth draft tie-breaking is deterministic when independent input parts are
  const i=depthDraftFixture();i.parts.forEach(p=>p.order=0);
  const a=prepareGarmentDepthDraft(i),b=prepareGarmentDepthDraft({...i,parts:[...i.parts].reverse()});
  assert.deepEqual(a.poses,b.poses);
+});
+
+const coverageFixture=()=>{
+ const parts=[{id:'Rear',kind:'garment',garmentId:'Top',section:'rear',order:0},{id:'Body',kind:'body',order:1},{id:'Front',kind:'garment',garmentId:'Top',section:'front',order:2},{id:'Hair',kind:'hair',order:3}];
+ const overlaps=[['Rear','Body'],['Body','Front'],['Front','Hair'],['Body','Hair']];
+ const depth={space:'rig-canvas-before-scene-composite',parts,overlaps,poses:[{id:'Neutral',relations:overlaps.map(([behind,inFront])=>({behind,inFront}))}]};
+ const alpha=(...a)=>new Uint8Array(a);
+ return {width:3,height:2,depth,poseId:'Neutral',layers:[{id:'Rear',alpha:alpha(255,255,255,255,255,255)},{id:'Body',alpha:alpha(255,255,255,0,255,255)},{id:'Front',alpha:alpha(255,255,0,255,128,255),mask:alpha(255,0,255,255,255,255)},{id:'Hair',alpha:alpha(0,255,0,0,0,0)}],targets:[{id:'Body',required:alpha(255,255,255,255,255,0),garmentIds:['Rear','Front']}]};
+};
+test('coverage audit distinguishes garment gaps, hair occlusion and missing body artwork',()=>{
+ const i=coverageFixture(),q=auditGarmentCoverage(i),t=q.targets[0];
+ assert.equal(q.passed,false);assert.equal(q.productionReady,false);assert.equal(t.requiredPixels,5);assert.equal(t.coveredPixels,1);assert.equal(t.gapPixels,3);assert.equal(t.missingBodyPixels,1);
+ assert.equal(t.hairOccludedGapPixels,1);assert.equal(t.visibleBodyGapPixels,2);assert.deepEqual([...t.gapMask],[0,255,255,255,255,0]);
+});
+test('garment alpha masking preserves original source bytes and produces independent outputs',()=>{
+ const i=coverageFixture(),before=i.layers.map(l=>[...l.alpha]),q=auditGarmentCoverage(i);
+ const front=q.maskedGarments.find(l=>l.id==='Front');assert.equal(front.clippedPixels,1);assert.deepEqual([...front.alpha],[255,0,0,255,128,255]);
+ front.alpha.fill(0);assert.deepEqual(i.layers.map(l=>[...l.alpha]),before);
+ assert.throws(()=>auditGarmentCoverage({...i,layers:i.layers.map(l=>l.id==='Body'?{...l,mask:l.alpha}:l)}),/garment_coverage_layer/);
+});
+test('coverage accepts fully covered required pixels and cannot count rear cloth as front coverage',()=>{
+ const i=coverageFixture();i.targets[0].required=new Uint8Array([255,0,0,0,0,255]);assert.equal(auditGarmentCoverage(i).passed,true);
+ i.targets[0].garmentIds=['Rear'];const q=auditGarmentCoverage(i);assert.equal(q.passed,false);assert.equal(q.targets[0].gapPixels,2);
+});
+test('coverage rejects malformed planes, unknown pose and empty target masks',()=>{
+ const i=coverageFixture();
+ for(const bad of [{...i,poseId:'Unknown'},{...i,targets:[{...i.targets[0],required:new Uint8Array(6)}]},{...i,layers:i.layers.slice(1)},{...i,minCoverage:0},{...i,layers:i.layers.map(l=>l.id==='Front'?{...l,alpha:new Uint8Array(1)}:l)}])assert.throws(()=>auditGarmentCoverage(bad),/garment_coverage_/);
+});
+test('coverage alpha multiplication respects partial masks and configurable thresholds',()=>{
+ const i=coverageFixture();i.targets[0].required=new Uint8Array([255,0,0,0,0,0]);
+ i.layers[2].mask[0]=128;assert.equal(auditGarmentCoverage({...i,minCoverage:128}).passed,true);assert.equal(auditGarmentCoverage({...i,minCoverage:129}).passed,false);
 });
