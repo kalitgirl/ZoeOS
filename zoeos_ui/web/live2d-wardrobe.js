@@ -1265,7 +1265,13 @@
       materials.set(k,{static:m.static,dynamic:m.dynamic});
     }
     if(raw.mode!==undefined&&!['centroid','local'].includes(raw.mode))fail('garment_friction_policy');
-    return {...raw,materials};
+    const stability=raw.stability;
+    if(stability!==undefined&&(raw.mode!=='local'||!record(stability)||
+      ![stability.enterCompression,stability.exitCompression,stability.speedHysteresis,stability.pressureTime,stability.maxRisePerSecond].every(Number.isFinite)||
+      stability.exitCompression<0||stability.enterCompression<=stability.exitCompression||stability.enterCompression>10||
+      stability.speedHysteresis<0||stability.speedHysteresis>.5||stability.pressureTime<=0||stability.pressureTime>1||
+      stability.maxRisePerSecond<=0||stability.maxRisePerSecond>10))fail('garment_friction_stability');
+    return {...raw,materials,stability:stability===undefined?null:{...stability}};
   }
   function garmentFrictionFeedback(policy,contact,posed,time,previous){
     const centroids=new Map(),loads=new Map(),pairs=[];
@@ -1306,7 +1312,7 @@
   // point, compare the motion of the same barycentric material coordinates
   // in the previous accepted frame, not the motion of the overlap polygon.
   function garmentLocalFriction(policy,plan,poseId,sections,posed,offsets,time,previous,budget){
-    const pose=plan.poses.find(p=>p.id===poseId),positions=new Map(),loads=new Map(),active=new Set(),pairs=[];
+    const pose=plan.poses.find(p=>p.id===poseId),positions=new Map(),loads=new Map(),active=new Set(),pairs=[],patchState=new Map();
     for(const [k,q] of posed){positions.set(k,q.vertices.map(v=>({...v})));loads.set(k,q.vertices.map(()=>({x:0,y:0})));}
     const dt=previous?time-previous.time:0;
     const weights=(t,p)=>{const a=garmentCross(t[0],t[1],t[2]);if(a<=1e-8)fail('garment_interaction_degenerate');
@@ -1314,7 +1320,7 @@
     for(const pair of plan.pairs){
       const inner=pair.inner,outer=pair.outer,triA=sections.get(inner).attachment.mesh.triangles,triB=sections.get(outer).attachment.mesh.triangles;
       budget.left-=triA.length*triB.length;if(budget.left<0)fail('garment_interaction_budget');
-      let contacts=0,stick=0,slide=0,newContacts=0,maxCompression=0,maxSpeed=0;
+      let contacts=0,stick=0,slide=0,newContacts=0,maxCompression=0,maxSpeed=0,transitions=0,maxRise=0,maxPatchLoad=0,released=0;
       const geom=(k,t)=>t.map(i=>({...positions.get(k)[i],z:pose.depths[k]+(offsets?.get(k)[i]??0)}));
       const patches=[];
       for(let i=0;i<triA.length;i++)for(let j=0;j<triB.length;j++){
@@ -1322,18 +1328,33 @@
         const poly=garmentOverlapPolygon(a,b);if(poly.length<3)fail('garment_interaction_overlap_polygon');
         const point={x:poly.reduce((n,p)=>n+p.x,0)/poly.length,y:poly.reduce((n,p)=>n+p.y,0)/poly.length};
         const compression=Math.max(0,(plan.thickness[inner]+plan.thickness[outer])/2-(garmentDepthAt(b,point)-garmentDepthAt(a,point)));
-        if(compression<=1e-8)continue;
-        const key=inner+':'+outer+':'+i+':'+j;active.add(key);contacts++;maxCompression=Math.max(maxCompression,compression);
-        if(!previous?.active.has(key)||dt<=0){newContacts++;continue;}
+        const key=inner+':'+outer+':'+i+':'+j,stable=policy.stability,old=previous?.patchState?.get(key);
+        const threshold=stable?(old?stable.exitCompression:stable.enterCompression):1e-8;
+        if(compression<=Math.max(threshold,1e-8))continue;
+        active.add(key);contacts++;maxCompression=Math.max(maxCompression,compression);
+        const pressure=stable?Math.min(compression,(old?.pressure??0)+(compression-(old?.pressure??0))*(1-Math.exp(-Math.max(dt,0)/stable.pressureTime))):compression;
+        if(!previous?.active.has(key)||dt<=0){newContacts++;patchState.set(key,{pressure,mode:'new-contact',magnitude:0,x:0,y:0});continue;}
         const wa=weights(a,point),wb=weights(b,point);
         const motion=(k,t,w)=>t.reduce((v,index,n)=>{const p=positions.get(k)[index],q=previous.positions.get(k)[index];return {x:v.x+w[n]*(p.x-q.x)/dt,y:v.y+w[n]*(p.y-q.y)/dt};},{x:0,y:0});
         const u=motion(inner,triA[i],wa),v=motion(outer,triB[j],wb),dx=v.x-u.x,dy=v.y-u.y,speed=Math.hypot(dx,dy);
         maxSpeed=Math.max(maxSpeed,speed);
-        const mi=policy.materials.get(inner),mo=policy.materials.get(outer),normal=Math.min(1,compression*policy.normalGain),demand=speed*policy.slipGain;
-        const sticking=speed<=policy.staticSpeed&&demand<=Math.min(mi.static,mo.static)*normal;
+        const mi=policy.materials.get(inner),mo=policy.materials.get(outer),normal=Math.min(1,pressure*policy.normalGain),demand=speed*policy.slipGain;
+        const speedLimit=policy.staticSpeed*(stable?(old?.mode==='stick'?1+stable.speedHysteresis:old?.mode==='slide'?1-stable.speedHysteresis:1):1);
+        const sticking=speed<=speedLimit&&demand<=Math.min(mi.static,mo.static)*normal;
+        const mode=sticking?'stick':'slide';
         if(sticking)stick++;else slide++;
-        const magnitude=Math.min(policy.maxLoad,sticking?demand:Math.min(demand,Math.min(mi.dynamic,mo.dynamic)*normal));
-        if(speed>1e-10)patches.push({a:triA[i],b:triB[j],wa,wb,x:dx/speed*magnitude,y:dy/speed*magnitude});
+        if(old&&old.mode!=='new-contact'&&old.mode!==mode)transitions++;
+        let magnitude=Math.min(policy.maxLoad,sticking?demand:Math.min(demand,Math.min(mi.dynamic,mo.dynamic)*normal));
+        const nx=speed>1e-10?dx/speed:0,ny=speed>1e-10?dy/speed:0;
+        if(stable){
+          // Immediate release on separation, reversal or a reduced physical cap.
+          // Limit increases only: never retain a force that aids sliding.
+          const base=old&&nx*old.x+ny*old.y>0?old.magnitude:0;
+          magnitude=Math.min(magnitude,base+stable.maxRisePerSecond*dt);
+          maxRise=Math.max(maxRise,Math.max(0,magnitude-base));
+        }
+        patchState.set(key,{pressure,mode,magnitude,x:nx,y:ny});maxPatchLoad=Math.max(maxPatchLoad,magnitude);
+        if(speed>1e-10)patches.push({a:triA[i],b:triB[j],wa,wb,x:nx*magnitude,y:ny*magnitude});
       }
       // Average patch loads to avoid contact-count amplification. Pinned
       // vertices receive no force; their reaction is absorbed by the host.
@@ -1341,11 +1362,12 @@
         if(sections.get(k).attachment.mesh.vertices[index].pinned)return;
         const l=loads.get(k)[index];l.x+=sign*p.x*w[j]/contacts;l.y+=sign*p.y*w[j]/contacts;
       });
-      pairs.push({inner,outer,contacts,stick,slide,newContacts,maxCompression,maxSpeed});
+      if(policy.stability&&previous)for(const key of previous.active)if(key.startsWith(inner+':'+outer+':')&&!active.has(key))released++;
+      pairs.push({inner,outer,contacts,stick,slide,newContacts,maxCompression,maxSpeed,...(policy.stability?{transitions,maxRise,maxPatchLoad,released}: {})});
     }
     const peak=Math.max(0,...[...loads.values()].flat().map(v=>Math.hypot(v.x,v.y))),scale=peak>policy.maxLoad?policy.maxLoad/peak:1;
     for(const list of loads.values())for(const v of list){v.x*=scale;v.y*=scale;}
-    return {time,positions,active,vertexLoads:loads,loads:new Map(),pairs};
+    return {time,positions,active,patchState,vertexLoads:loads,loads:new Map(),pairs};
   }
   function replayMultiGarmentAuthoringPipeline(input){
     if(!record(input)||!Number.isInteger(input.width)||!Number.isInteger(input.height)||
