@@ -6,6 +6,8 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
+from itertools import islice
 
 from .isolated_worker import run_isolated
 from .worker_publication import verify_staged_artifact
@@ -78,14 +80,20 @@ def inspect_job(journal_root: Path, job_id: str) -> dict:
     """Read a job only; a released lease does not prove descendants are gone."""
     job = _job_path(journal_root, job_id)
     result = {"job_id": job_id, "status": "needs_review", "output_matches_record": False,
-              "staging_present": False, "automatic_retry": False, "generation_ready": False}
+              "staging_present": False, "staging_path": None,
+              "automatic_retry": False, "generation_ready": False}
     if job.is_symlink() or not job.is_dir():
         raise FileNotFoundError(job)
+    info = job.stat()
+    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+        return result
     try:
-        fd = os.open(job / "lease", os.O_RDONLY | os.O_NOFOLLOW)
+        fd = os.open(job / "lease", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except FileNotFoundError:
         return dict(result, status="uninitialised")
     with os.fdopen(fd, "rb") as lease:
+        if not stat.S_ISREG(os.fstat(lease.fileno()).st_mode):
+            return result
         try:
             fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -93,6 +101,8 @@ def inspect_job(journal_root: Path, job_id: str) -> dict:
         try:
             fd = os.open(job / "record.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             with os.fdopen(fd, "rb") as stream:
+                if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                    return result
                 raw = stream.read(65537)
             if len(raw) > 65536:
                 return result
@@ -105,7 +115,10 @@ def inspect_job(journal_root: Path, job_id: str) -> dict:
             if not output.is_absolute():
                 return result
             result["staging_present"] = bool(staging and staging.parent == output.parent
-                and staging.name.startswith(".zoe-animation-") and staging.exists())
+                and staging.name.startswith(".zoe-animation-") and not staging.is_symlink()
+                and staging.is_dir())
+            if result["staging_present"]:
+                result["staging_path"] = str(staging.resolve())
             if record.get("artifact") is not None:
                 try:
                     verify_staged_artifact(output, record["artifact"])
@@ -124,3 +137,49 @@ def inspect_job(journal_root: Path, job_id: str) -> dict:
             return result
         except (OSError, ValueError, TypeError, KeyError):
             return result
+
+
+def discover_recovery(journal_root: Path, output_root: Path, *, max_entries: int = 1000) -> dict:
+    """Bounded, read-only restart discovery; unmatched staging is never safe to delete.
+
+    Only immediate children of explicitly selected directories are examined.
+    Active or damaged records may conceal associations; no process IDs are used.
+    """
+    _job_path(journal_root, "validation")
+    if (not isinstance(output_root, Path) or not output_root.is_absolute()
+            or output_root.is_symlink() or not output_root.is_dir()):
+        raise ValueError("Expected absolute output directory")
+    if type(max_entries) is not int or not 1 <= max_entries <= 10000:
+        raise ValueError("Invalid discovery limit")
+
+    def children(root):
+        with os.scandir(root) as entries:
+            paths = [Path(entry.path) for entry in islice(entries, max_entries + 1)]
+        if len(paths) > max_entries:
+            raise ValueError("Recovery discovery limit exceeded")
+        return sorted(paths)
+
+    jobs = []
+    for path in children(journal_root):
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", path.name):
+            continue
+        if path.is_symlink() or not path.is_dir():
+            continue
+        try:
+            jobs.append(inspect_job(journal_root, path.name))
+        except (OSError, ValueError):
+            jobs.append({"job_id": path.name, "status": "needs_review"})
+    recorded = {job.get("staging_path") for job in jobs if job.get("staging_path")}
+    staging = []
+    for path in children(output_root):
+        if not path.name.startswith(".zoe-animation-"):
+            continue
+        if path.is_symlink() or not path.is_dir():
+            continue
+        resolved = str(path.resolve())
+        staging.append({"path": resolved, "association": "recorded" if resolved in recorded
+                        else "not_matched_to_visible_record", "safe_to_delete": False})
+    return {"scope": "read_only_restart_discovery", "jobs": jobs, "staging": staging,
+            "active_or_uncertain_jobs": any(job["status"] in {"active", "needs_review", "uninitialised"}
+                                            for job in jobs),
+            "automatic_retry": False, "automatic_cleanup": False, "generation_ready": False}
