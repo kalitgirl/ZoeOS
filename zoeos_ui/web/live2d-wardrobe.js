@@ -1246,6 +1246,58 @@
     }
     return {ok:true,offsets:corrected,delta,stats:{constraints:constraints.length,iterations,changedVertices,maxCorrection,maxFrameChange,maxPinnedCorrection}};
   }
+
+  // Coarse tangential friction feedback for the reference replay. The next
+  // accepted solver step receives bounded opposing loads, not a post-solve
+  // vertex edit. Section centroid motion is a proxy for tangential slip.
+  function garmentFrictionPolicy(raw,interaction){
+    if(!interaction||!record(raw)||!record(raw.materials)||Object.keys(raw.materials).length!==Object.keys(interaction.thickness).length||
+      !Number.isFinite(raw.normalGain)||raw.normalGain<=0||raw.normalGain>10||
+      !Number.isFinite(raw.slipGain)||raw.slipGain<=0||raw.slipGain>10||
+      !Number.isFinite(raw.staticSpeed)||raw.staticSpeed<=0||raw.staticSpeed>100||
+      !Number.isFinite(raw.maxLoad)||raw.maxLoad<=0||raw.maxLoad>.5)fail('garment_friction_policy');
+    const materials=new Map();
+    for(const k of Object.keys(interaction.thickness)){
+      const m=Object.hasOwn(raw.materials,k)?raw.materials[k]:null;
+      if(!record(m)||![m.static,m.dynamic].every(Number.isFinite)||m.dynamic<0||m.static<m.dynamic||m.static>2)fail('garment_friction_material');
+      materials.set(k,{static:m.static,dynamic:m.dynamic});
+    }
+    return {...raw,materials};
+  }
+  function garmentFrictionFeedback(policy,contact,posed,time,previous){
+    const centroids=new Map(),loads=new Map(),pairs=[];
+    for(const [k,q] of posed){
+      const n=q.vertices.length;
+      centroids.set(k,{x:q.vertices.reduce((s,v)=>s+v.x,0)/n,y:q.vertices.reduce((s,v)=>s+v.y,0)/n});
+      loads.set(k,{x:0,y:0});
+    }
+    const dt=previous?time-previous.time:0;
+    for(const p of contact.pairs){
+      const key=p.inner+':'+p.outer;
+      const active=p.overlap&&p.compression>1e-8;
+      const old=previous?.active.has(key)&&dt>0;
+      let vx=0,vy=0,magnitude=0,mode=active?'new-contact':'separated';
+      if(active&&old){
+        const a=centroids.get(p.inner),b=centroids.get(p.outer),u=previous.centroids.get(p.inner),v=previous.centroids.get(p.outer);
+        vx=((b.x-a.x)-(v.x-u.x))/dt;vy=((b.y-a.y)-(v.y-u.y))/dt;
+        const speed=Math.hypot(vx,vy),normal=Math.min(1,p.compression*policy.normalGain);
+        const mi=policy.materials.get(p.inner),mo=policy.materials.get(p.outer);
+        const staticLimit=Math.min(mi.static,mo.static)*normal,dynamicLimit=Math.min(mi.dynamic,mo.dynamic)*normal;
+        const demand=speed*policy.slipGain;
+        mode=speed<=policy.staticSpeed&&demand<=staticLimit?'stick':'slide';
+        magnitude=Math.min(policy.maxLoad,mode==='stick'?demand:Math.min(demand,dynamicLimit));
+        if(speed>1e-10){
+          const x=vx/speed*magnitude,y=vy/speed*magnitude;
+          loads.get(p.inner).x+=x;loads.get(p.inner).y+=y;loads.get(p.outer).x-=x;loads.get(p.outer).y-=y;
+        }
+      }
+      pairs.push({inner:p.inner,outer:p.outer,active,mode,relativeSpeed:Math.hypot(vx,vy),load:magnitude});
+    }
+    // Global uniform scaling preserves pairwise opposite loads.
+    const peak=Math.max(0,...[...loads.values()].map(v=>Math.hypot(v.x,v.y))),scale=peak>policy.maxLoad?policy.maxLoad/peak:1;
+    for(const v of loads.values()){v.x*=scale;v.y*=scale;}
+    return {time,centroids,loads,active:new Set(pairs.filter(p=>p.active).map(p=>p.inner+':'+p.outer)),pairs:pairs.map(p=>({...p,load:p.load*scale}))};
+  }
   function replayMultiGarmentAuthoringPipeline(input){
     if(!record(input)||!Number.isInteger(input.width)||!Number.isInteger(input.height)||
       input.width<1||input.height<1||input.width>2048||input.height>2048||
@@ -1256,6 +1308,7 @@
     const depth=prepareGarmentDepthDraft(input.depth),garmentParts=depth.parts.filter(p=>p.kind==='garment');
     if(garmentParts.length!==input.sections.length||input.width*input.height*input.frames.length*depth.parts.length>16777216)fail('multi_garment_budget_or_parts');
     const interaction=input.interactions===undefined?null:prepareGarmentInteractionDraft(input.depth,input.interactions);
+    const friction=input.friction===undefined?null:garmentFrictionPolicy(input.friction,interaction);
     const correction=input.depthCorrection??null;
     if(input.depthCorrection!==undefined&&(!interaction||!record(correction)||!Number.isFinite(correction.maxCorrection)||correction.maxCorrection<=0||correction.maxCorrection>10||
       !Number.isFinite(correction.maxFrameChange)||correction.maxFrameChange<=0||correction.maxFrameChange>10||
@@ -1313,7 +1366,7 @@
         groups.push({members,controller,offsets});
       }
     }else for(const [partId,s] of sections)groups.push({members:[partId],controller:s.controller});
-    const frames=[],budget={left:33554432},interactionBudget={left:2097152};let previousCorrection=null;
+    const frames=[],budget={left:33554432},interactionBudget={left:2097152};let previousCorrection=null,previousFriction=null;
     const report=(passed,failure=null)=>({schema:'zoe-multi-garment-authoring-replay-v1',space:depth.space,status:'authoring-only',productionReady:false,
       passed,failure,prepared:[...sections].map(([partId,s])=>({partId,vertices:s.draft.vertices.length,triangles:s.draft.triangles.length,regions:s.collision.regions.length})),
       seamCount:seams.length,coupled:input.coupled===true,solverGroups:groups.map(g=>[...g.members]),interactionPairCount:interaction?.pairs.length??0,frames});
@@ -1324,9 +1377,16 @@
         !Array.isArray(frame.targets)||!frame.targets.length||
         frame.targets.some(t=>!record(t)||!Array.isArray(t.garmentIds)||!t.garmentIds.length||t.garmentIds.some(k=>!sections.has(k)))||
         (frame.masks!==undefined&&(!record(frame.masks)||Object.keys(frame.masks).some(k=>!sections.has(k)))))fail('multi_garment_frame');
-      const posed=new Map();
+      const posed=new Map(),appliedFriction=[];
       for(const g of groups){
-        const q=g.controller.update(frame.snapshot,{...frame.clock,session:1});
+        const load=g.members.reduce((a,k)=>{const v=previousFriction?.loads.get(k);return {x:a.x+(v?.x??0),y:a.y+(v?.y??0)};},{x:0,y:0});
+        load.x/=g.members.length;load.y/=g.members.length;
+        const x=frame.clock.x,y=frame.clock.y;
+        const valid=Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x)<=1&&Math.abs(y)<=1;
+        // Preserve original input validation; do not clamp invalid host loads.
+        const ax=friction&&valid?Math.max(-1,Math.min(1,x+load.x)):x,ay=friction&&valid?Math.max(-1,Math.min(1,y+load.y)):y;
+        if(friction&&valid)appliedFriction.push({members:[...g.members],x:ax-x,y:ay-y});
+        const q=g.controller.update(frame.snapshot,{...frame.clock,x:ax,y:ay,session:1});
         if(!q.ok)return report(false,{index:i,stage:'physics',partId:g.members[0],...(g.members.length>1?{group:[...g.members]}:{}),error:q.error});
         for(const partId of g.members){
           const offset=g.offsets?.get(partId)??0,count=sections.get(partId).draft.vertices.length;
@@ -1358,7 +1418,8 @@
         targets:frame.targets,minCoverage:input.minCoverage,minBodyAlpha:input.minBodyAlpha});
       if(!coverage.passed)return report(false,{index:i,stage:'coverage',error:'garment_coverage_failed',targets:coverage.targets.map(({gapMask,...t})=>t)});
       if(adjustment)previousCorrection=adjustment.delta;
-      frames.push({index:i,sequence:frame.snapshot.sequence,time:frame.clock.time,maxSeamGap,coveragePassed:true,...(contact?{interactions:contact.pairs}:{}),...(adjustment?{depthCorrection:adjustment.stats}:{}),
+      if(friction)previousFriction=garmentFrictionFeedback(friction,contact,posed,frame.clock.time,previousFriction);
+      frames.push({index:i,sequence:frame.snapshot.sequence,time:frame.clock.time,maxSeamGap,coveragePassed:true,...(contact?{interactions:contact.pairs}:{}),...(adjustment?{depthCorrection:adjustment.stats}:{}),...(friction?{friction:{pairs:previousFriction.pairs,applied:appliedFriction}}:{}),
         sections:[...posed].map(([partId,q])=>({partId,substeps:q.substeps,maxEdgeStrain:q.maxEdgeStrain})),
         targets:coverage.targets.map(({gapMask,...t})=>t)});
     }
