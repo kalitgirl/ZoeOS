@@ -1369,6 +1369,52 @@
     for(const list of loads.values())for(const v of list){v.x*=scale;v.y*=scale;}
     return {time,positions,active,patchState,vertexLoads:loads,loads:new Map(),pairs};
   }
+
+  // Conservative continuous certificate for linear interpolation of accepted
+  // XY and depth endpoints. No claim about the actual nonlinear solver path.
+  function garmentInteractionSweep(plan,sections,previous,current,policy,budget){
+    const pose0=plan.poses.find(p=>p.id===previous.poseId),pose1=plan.poses.find(p=>p.id===current.poseId);
+    if(!pose0||!pose1)fail('garment_interaction_pose');
+    let intervals=0,trianglePairs=0,deepest=0;
+    const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
+    const tri=(state,pose,k,t)=>t.map(i=>({...state.posed.get(k).vertices[i],z:pose.depths[k]+(state.offsets?.get(k)[i]??0)}));
+    for(const p of plan.pairs){
+      const a=sections.get(p.inner).attachment.mesh.triangles,b=sections.get(p.outer).attachment.mesh.triangles;
+      const ordered=[pose0,pose1].every(q=>q.drawOrder.indexOf(p.inner)<q.drawOrder.indexOf(p.outer));
+      const required=Math.max(1e-6,(plan.thickness[p.inner]+plan.thickness[p.outer])/2+p.clearance-p.maxCompression);
+      for(const ta of a)for(const tb of b){
+        trianglePairs++;
+        const a0=tri(previous,pose0,p.inner,ta),a1=tri(current,pose1,p.inner,ta),b0=tri(previous,pose0,p.outer,tb),b1=tri(current,pose1,p.outer,tb);
+        const at=(v,w,t)=>v.map((x,i)=>mix(x,w[i],t));
+        function interval(lo,hi,level){
+          if(--budget.left<0)return 'garment_interaction_sweep_budget';
+          intervals++;deepest=Math.max(deepest,level);
+          const al=at(a0,a1,lo),ah=at(a0,a1,hi),bl=at(b0,b1,lo),bh=at(b0,b1,hi);
+          // All projected positions lie in the convex hull of the endpoint
+          // triangles. A separating axis on those hulls certifies no overlap.
+          const A=[...al,...ah],B=[...bl,...bh],mid=(lo+hi)/2,am=at(a0,a1,mid),bm=at(b0,b1,mid);
+          for(const axis of [{x:1,y:0},{x:0,y:1},...[am,bm].flatMap(t=>t.map((v,i)=>({x:t[(i+1)%3].y-v.y,y:v.x-t[(i+1)%3].x}))) ]){
+            const len=Math.hypot(axis.x,axis.y);if(len<1e-10)continue;
+            const project=v=>(axis.x*v.x+axis.y*v.y)/len,ap=A.map(project),bp=B.map(project);
+            if(Math.max(...ap)<=Math.min(...bp)||Math.max(...bp)<=Math.min(...ap))return null;
+          }
+          // Every interpolated depth lies within the endpoint vertex ranges.
+          if(ordered&&Math.min(...B.map(v=>v.z))-Math.max(...A.map(v=>v.z))>=required)return null;
+          if(garmentCross(am[0],am[1],am[2])<=1e-8||garmentCross(bm[0],bm[1],bm[2])<=1e-8)return 'garment_interaction_sweep_unverified';
+          if(garmentTriangleOverlap(am,bm)){
+            const poly=garmentOverlapPolygon(am,bm);
+            if(poly.length<3)return 'garment_interaction_sweep_unverified';
+            if(!ordered||poly.some(v=>garmentDepthAt(bm,v)-garmentDepthAt(am,v)<required-1e-8))return 'garment_interaction_sweep_collision';
+          }
+          if(level>=policy.maxDepth)return 'garment_interaction_sweep_unverified';
+          return interval(lo,mid,level+1)||interval(mid,hi,level+1);
+        }
+        const error=interval(0,1,0);
+        if(error)return {ok:false,error,pair:{inner:p.inner,outer:p.outer},intervals,trianglePairs,deepest};
+      }
+    }
+    return {ok:true,intervals,trianglePairs,deepest,model:'linear-endpoint-conservative'};
+  }
   function replayMultiGarmentAuthoringPipeline(input){
     if(!record(input)||!Number.isInteger(input.width)||!Number.isInteger(input.height)||
       input.width<1||input.height<1||input.width>2048||input.height>2048||
@@ -1379,6 +1425,8 @@
     const depth=prepareGarmentDepthDraft(input.depth),garmentParts=depth.parts.filter(p=>p.kind==='garment');
     if(garmentParts.length!==input.sections.length||input.width*input.height*input.frames.length*depth.parts.length>16777216)fail('multi_garment_budget_or_parts');
     const interaction=input.interactions===undefined?null:prepareGarmentInteractionDraft(input.depth,input.interactions);
+    const sweep=input.interactionSweep??null;
+    if(input.interactionSweep!==undefined&&(!interaction||!record(sweep)||!Number.isInteger(sweep.maxDepth)||sweep.maxDepth<0||sweep.maxDepth>12))fail('garment_interaction_sweep_policy');
     const friction=input.friction===undefined?null:garmentFrictionPolicy(input.friction,interaction);
     const correction=input.depthCorrection??null;
     if(input.depthCorrection!==undefined&&(!interaction||!record(correction)||!Number.isFinite(correction.maxCorrection)||correction.maxCorrection<=0||correction.maxCorrection>10||
@@ -1437,7 +1485,7 @@
         groups.push({members,controller,offsets});
       }
     }else for(const [partId,s] of sections)groups.push({members:[partId],controller:s.controller});
-    const frames=[],budget={left:33554432},interactionBudget={left:2097152};let previousCorrection=null,previousFriction=null;
+    const frames=[],budget={left:33554432},interactionBudget={left:2097152};let previousCorrection=null,previousFriction=null,previousSweep=null;const sweepBudget={left:2097152};
     const report=(passed,failure=null)=>({schema:'zoe-multi-garment-authoring-replay-v1',space:depth.space,status:'authoring-only',productionReady:false,
       passed,failure,prepared:[...sections].map(([partId,s])=>({partId,vertices:s.draft.vertices.length,triangles:s.draft.triangles.length,regions:s.collision.regions.length})),
       seamCount:seams.length,coupled:input.coupled===true,solverGroups:groups.map(g=>[...g.members]),interactionPairCount:interaction?.pairs.length??0,frames});
@@ -1482,6 +1530,9 @@
       }
       const contact=interaction?checkGarmentInteractions(interaction,frame.poseId,sections,posed,interactionBudget,offsets):null;
       if(contact&&!contact.ok)return report(false,{index:i,stage:'interaction',error:contact.error,pair:contact.pair});
+      const sweepState={poseId:frame.poseId,posed,offsets};
+      const swept=sweep&&previousSweep?garmentInteractionSweep(interaction,sections,previousSweep,sweepState,sweep,sweepBudget):null;
+      if(swept&&!swept.ok)return report(false,{index:i,stage:'interaction-sweep',error:swept.error,pair:swept.pair,intervals:swept.intervals});
       const layers=[...frame.layers];
       for(const [partId,s] of sections){
         const alpha=rasterGarmentDraftAlpha(s.attachment.mesh,posed.get(partId).vertices,s.texture,input.width,input.height,budget);
@@ -1490,9 +1541,10 @@
       const coverage=auditGarmentCoverage({width:input.width,height:input.height,depth:input.depth,poseId:frame.poseId,layers,
         targets:frame.targets,minCoverage:input.minCoverage,minBodyAlpha:input.minBodyAlpha});
       if(!coverage.passed)return report(false,{index:i,stage:'coverage',error:'garment_coverage_failed',targets:coverage.targets.map(({gapMask,...t})=>t)});
+      if(sweep)previousSweep=sweepState;
       if(adjustment)previousCorrection=adjustment.delta;
       if(friction)previousFriction=friction.mode==='local'?garmentLocalFriction(friction,interaction,frame.poseId,sections,posed,offsets,frame.clock.time,previousFriction,interactionBudget):garmentFrictionFeedback(friction,contact,posed,frame.clock.time,previousFriction);
-      frames.push({index:i,sequence:frame.snapshot.sequence,time:frame.clock.time,maxSeamGap,coveragePassed:true,...(contact?{interactions:contact.pairs}:{}),...(adjustment?{depthCorrection:adjustment.stats}:{}),...(friction?{friction:{pairs:previousFriction.pairs,applied:appliedFriction,...(friction.mode==='local'?{localApplied}: {})}}:{}),
+      frames.push({index:i,sequence:frame.snapshot.sequence,time:frame.clock.time,maxSeamGap,coveragePassed:true,...(contact?{interactions:contact.pairs}:{}),...(adjustment?{depthCorrection:adjustment.stats}:{}),...(swept?{interactionSweep:swept}:{}),...(friction?{friction:{pairs:previousFriction.pairs,applied:appliedFriction,...(friction.mode==='local'?{localApplied}: {})}}:{}),
         sections:[...posed].map(([partId,q])=>({partId,substeps:q.substeps,maxEdgeStrain:q.maxEdgeStrain})),
         targets:coverage.targets.map(({gapMask,...t})=>t)});
     }
