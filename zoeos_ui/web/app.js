@@ -118,7 +118,7 @@ function setStatus({ state, gesture, emotion, anchor, speaking, prop, metadata }
   statusRevision += 1;
   if (state) stateLabel.textContent = state;
   if (anchor) anchorLabel.textContent = anchor;
-  if (emotion) moodText.textContent = `${emotion} · present`;
+  if (emotion) {moodText.textContent = `${emotion} · present`;window.ZoeV510RegisteredFace?.reportAffect?.(emotion);}
   if (activity) {
     const value = speaking ? '100%' : (gesture && gesture !== 'idle' ? '94%' : '87%');
     activity.childNodes[0].nodeValue = value;
