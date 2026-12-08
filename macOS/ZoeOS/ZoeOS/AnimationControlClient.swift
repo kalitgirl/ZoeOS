@@ -16,6 +16,8 @@ enum AnimationControlCommand: Sendable {
     case inspect
     case queue
     case profiles
+    case generationHistory(before: Int64?)
+    case retrieveVideo(jobID: String)
     case launchPreflight(jobID: String)
     case startGeneration(jobID: String, approvalSHA256: String)
     case managedLaunchStatus
@@ -34,6 +36,12 @@ enum AnimationControlCommand: Sendable {
             case .inspect: return ["action": "inspect"]
             case .queue: return ["action": "queue"]
             case .profiles: return ["action": "profiles"]
+            case let .generationHistory(before):
+                guard before.map({ $0 > 0 }) ?? true else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "generation_history", "before_seq": before.map { $0 as Any } ?? NSNull()]
+            case let .retrieveVideo(jobID):
+                guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "retrieve_video", "job_id": jobID]
             case let .launchPreflight(jobID):
                 guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "launch_preflight", "job_id": jobID, "approved": true]
@@ -122,6 +130,20 @@ struct AnimationControlClient: Sendable {
         let value = try JSONDecoder().decode(AnimationManagedStatus.self, from: await send(.managedLaunchStatus))
         guard value.scope == "managed_launch_status", !value.generationReady, value.receipt?.valid != false else { throw AnimationMonitorError.invalidResponse }
         return value.receipt
+    }
+
+    func generationHistory(before: Int64? = nil) async throws -> AnimationHistoryPage {
+        let page = try JSONDecoder().decode(AnimationHistoryPage.self, from: await send(.generationHistory(before: before)))
+        guard page.valid, before.map({ boundary in page.nextBeforeSeq.map { $0 < boundary } ?? true }) ?? true else {
+            throw AnimationMonitorError.invalidResponse
+        }
+        return page
+    }
+
+    func retrieveVideo(jobID: String) async throws -> AnimationVerifiedVideo {
+        let video = try JSONDecoder().decode(AnimationVerifiedVideo.self, from: await send(.retrieveVideo(jobID: jobID), timeout: 300))
+        guard video.valid, video.jobID == jobID else { throw AnimationMonitorError.invalidResponse }
+        return video
     }
 
     func profiles() async throws -> AnimationProfileCatalogue {
@@ -439,4 +461,67 @@ private struct AnimationManagedStatus: Decodable, Sendable {
     let receipt: AnimationManagedReceipt?
     let generationReady: Bool
     enum CodingKeys: String, CodingKey { case scope, receipt, generationReady = "generation_ready" }
+}
+
+struct AnimationHistoryItem: Decodable, Sendable, Identifiable {
+    let jobID: String
+    let recordedStatus: String
+    let artifactCandidate: Bool
+    var id: String { jobID }
+    enum CodingKeys: String, CodingKey {
+        case jobID = "job_id", recordedStatus = "recorded_status", artifactCandidate = "artifact_candidate"
+    }
+    var valid: Bool {
+        AnimationMonitorClient.validJobID(jobID) &&
+        ["needs_review", "not_started", "started", "running", "prepared", "completed", "failed", "cancelled", "timed_out"].contains(recordedStatus) &&
+        artifactCandidate == (recordedStatus == "completed")
+    }
+}
+
+struct AnimationHistoryPage: Decodable, Sendable {
+    let scope: String
+    let items: [AnimationHistoryItem]
+    let nextBeforeSeq: Int64?
+    let contentIntegrityVerified: Bool
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, items, nextBeforeSeq = "next_before_seq"
+        case contentIntegrityVerified = "content_integrity_verified", generationReady = "generation_ready"
+    }
+    var valid: Bool {
+        scope == "owned_generation_history" && !contentIntegrityVerified && !generationReady && items.count <= 20 &&
+        Set(items.map(\.jobID)).count == items.count && items.allSatisfy(\.valid) &&
+        (nextBeforeSeq.map { $0 > 0 && items.count == 20 } ?? true)
+    }
+}
+
+struct AnimationVerifiedVideo: Decodable, Sendable {
+    let scope: String
+    let jobID: String
+    let path: String
+    let artifactSHA256: String
+    let artifactBytes: Int64
+    let format: String
+    let contentIntegrityVerified: Bool
+    let continuousIntegrityVerified: Bool
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, jobID = "job_id", path, artifactSHA256 = "artifact_sha256", artifactBytes = "artifact_bytes", format
+        case contentIntegrityVerified = "content_integrity_verified", continuousIntegrityVerified = "continuous_integrity_verified"
+        case generationReady = "generation_ready"
+    }
+    var valid: Bool {
+        scope == "verified_local_video" && AnimationMonitorClient.validJobID(jobID) && path.hasPrefix("/") &&
+        AnimationPreparedReview.validDigest(artifactSHA256) && (1...2 * 1024 * 1024 * 1024).contains(artifactBytes) &&
+        ["mp4", "webm"].contains(format) && URL(fileURLWithPath: path).pathExtension.lowercased() == format &&
+        contentIntegrityVerified && !continuousIntegrityVerified && !generationReady
+    }
+    func localURL() throws -> URL {
+        guard valid else { throw AnimationMonitorError.invalidResponse }
+        let url = URL(fileURLWithPath: path)
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard values.isRegularFile == true, values.isSymbolicLink == false,
+              values.fileSize.map({ Int64($0) == artifactBytes }) == true else { throw AnimationMonitorError.invalidResponse }
+        return url
+    }
 }
