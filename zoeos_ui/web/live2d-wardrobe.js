@@ -1061,5 +1061,81 @@
     }
     return report(true);
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage, replayGarmentAuthoringPipeline});
+
+  // Multi-section reference replay. A frame is reported only after every
+  // independent solver, explicit inter-section seam and coverage audit passes.
+  // Seam checks are endpoint checks, not a coupled cloth solver.
+  function replayMultiGarmentAuthoringPipeline(input){
+    if(!record(input)||!Number.isInteger(input.width)||!Number.isInteger(input.height)||
+      input.width<1||input.height<1||input.width>2048||input.height>2048||
+      !Array.isArray(input.frames)||!input.frames.length||input.frames.length>120||
+      !Array.isArray(input.sections)||input.sections.length<2||input.sections.length>16||
+      !Array.isArray(input.seams)||input.seams.length>256)fail('multi_garment_input');
+    const depth=prepareGarmentDepthDraft(input.depth),garmentParts=depth.parts.filter(p=>p.kind==='garment');
+    if(garmentParts.length!==input.sections.length||input.width*input.height*input.frames.length*depth.parts.length>16777216)fail('multi_garment_budget_or_parts');
+    const expected=new Map(garmentParts.map(p=>[p.id,p])),sections=new Map();
+    let textureBytes=0,totalVertices=0;
+    for(const s of input.sections){
+      if(!record(s)||!expected.has(s.partId)||sections.has(s.partId)||!record(s.texture))fail('multi_garment_section');
+      textureBytes+=s.texture.rgba?.byteLength??0;
+      if(textureBytes>33554432)fail('multi_garment_texture_budget');
+      const draft=prepareGarmentMeshDraft(s.texture),attachment=prepareGarmentAttachmentDraft(draft,s.anchors),collision=prepareGarmentCollisionDraft(s.collision);
+      totalVertices+=draft.vertices.length;if(totalVertices>4096)fail('multi_garment_mesh_budget');
+      const texture={width:s.texture.width,height:s.texture.height,rgba:new Uint8Array(s.texture.rgba)};
+      const controller=createSkeletalGarmentController(attachment.mesh,s.material,attachment.boneIds,collision.regions);
+      controller.begin(1);
+      sections.set(s.partId,{draft,attachment,collision,texture,controller,boundary:new Set(draft.boundaryEdges.flat())});
+    }
+    const used=new Set(),seams=input.seams.map(pair=>{
+      if(!Array.isArray(pair)||pair.length!==2)fail('multi_garment_seam');
+      const endpoints=pair.map(p=>{
+        const s=record(p)?sections.get(p.partId):null;
+        if(!s||!Number.isInteger(p.vertex)||!s.boundary.has(p.vertex))fail('multi_garment_seam');
+        const k=p.partId+':'+p.vertex;if(used.has(k))fail('multi_garment_seam');used.add(k);
+        return {partId:p.partId,vertex:p.vertex};
+      });
+      const [a,b]=endpoints;
+      if(a.partId===b.partId||expected.get(a.partId).garmentId!==expected.get(b.partId).garmentId)fail('multi_garment_seam');
+      const u=sections.get(a.partId).attachment.mesh.vertices[a.vertex],v=sections.get(b.partId).attachment.mesh.vertices[b.vertex];
+      if(Math.hypot(u.x-v.x,u.y-v.y)>1e-8)fail('multi_garment_seam_rest_gap');
+      return endpoints;
+    });
+    const frames=[],budget={left:33554432};
+    const report=(passed,failure=null)=>({schema:'zoe-multi-garment-authoring-replay-v1',space:depth.space,status:'authoring-only',productionReady:false,
+      passed,failure,prepared:[...sections].map(([partId,s])=>({partId,vertices:s.draft.vertices.length,triangles:s.draft.triangles.length,regions:s.collision.regions.length})),
+      seamCount:seams.length,frames});
+    for(let i=0;i<input.frames.length;i++){
+      const frame=input.frames[i];
+      if(!record(frame)||!record(frame.snapshot)||!record(frame.clock)||!Array.isArray(frame.layers)||
+        frame.layers.length!==depth.parts.length-sections.size||frame.layers.some(l=>!record(l)||sections.has(l.id))||
+        !Array.isArray(frame.targets)||!frame.targets.length||
+        frame.targets.some(t=>!record(t)||!Array.isArray(t.garmentIds)||!t.garmentIds.length||t.garmentIds.some(k=>!sections.has(k)))||
+        (frame.masks!==undefined&&(!record(frame.masks)||Object.keys(frame.masks).some(k=>!sections.has(k)))))fail('multi_garment_frame');
+      const posed=new Map();
+      for(const [partId,s] of sections){
+        const q=s.controller.update(frame.snapshot,{...frame.clock,session:1});
+        if(!q.ok)return report(false,{index:i,stage:'physics',partId,error:q.error});
+        posed.set(partId,q);
+      }
+      let maxSeamGap=0;
+      for(const [a,b] of seams){
+        const u=posed.get(a.partId).vertices[a.vertex],v=posed.get(b.partId).vertices[b.vertex];
+        const gap=Math.hypot(u.x-v.x,u.y-v.y);maxSeamGap=Math.max(maxSeamGap,gap);
+        if(gap>1e-5)return report(false,{index:i,stage:'seam',error:'multi_garment_seam_gap',parts:[a.partId,b.partId],gap});
+      }
+      const layers=[...frame.layers];
+      for(const [partId,s] of sections){
+        const alpha=rasterGarmentDraftAlpha(s.attachment.mesh,posed.get(partId).vertices,s.texture,input.width,input.height,budget);
+        layers.push({id:partId,alpha,...(frame.masks&&Object.hasOwn(frame.masks,partId)?{mask:frame.masks[partId]}:{})});
+      }
+      const coverage=auditGarmentCoverage({width:input.width,height:input.height,depth:input.depth,poseId:frame.poseId,layers,
+        targets:frame.targets,minCoverage:input.minCoverage,minBodyAlpha:input.minBodyAlpha});
+      if(!coverage.passed)return report(false,{index:i,stage:'coverage',error:'garment_coverage_failed',targets:coverage.targets.map(({gapMask,...t})=>t)});
+      frames.push({index:i,sequence:frame.snapshot.sequence,time:frame.clock.time,maxSeamGap,coveragePassed:true,
+        sections:[...posed].map(([partId,q])=>({partId,substeps:q.substeps,maxEdgeStrain:q.maxEdgeStrain})),
+        targets:coverage.targets.map(({gapMask,...t})=>t)});
+    }
+    return report(true);
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft, prepareGarmentDepthDraft, auditGarmentCoverage, replayGarmentAuthoringPipeline, replayMultiGarmentAuthoringPipeline});
 });
