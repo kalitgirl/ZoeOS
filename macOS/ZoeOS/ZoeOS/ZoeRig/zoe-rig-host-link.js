@@ -94,16 +94,31 @@
   // The engine clock advances only when scene evaluation actually runs.
   // Distinguish a repeated clock from an empty or unavailable frame.
   function createFrameReader(readStatus, readPNG) {
-    let session=null, clock=-1;
-    return function read() {
+    let session=null, clock=-1, observedClock=-1;
+    function sample(){
       const s=readStatus();
-      if (!s?.active || !Number.isSafeInteger(s.session) || !Number.isFinite(s.animation?.time) || s.animation.time<0)
+      return s?.active===true&&Number.isSafeInteger(s.session)&&s.session>=0&&Number.isFinite(s.animation?.time)&&s.animation.time>=0
+        ? {session:s.session,clock:s.animation.time}:null;
+    }
+    return function read() {
+      let before,after,png;
+      try{before=sample();}catch(e){return {status:'unavailable'};}
+      if(!before)return {status:'unavailable'};
+      if(session!==null&&before.session<session)return {status:'unchanged'};
+      if(session!==before.session){session=before.session;clock=-1;observedClock=-1;}
+      if(before.clock<observedClock||before.clock<=clock)return {status:'unchanged'};
+      observedClock=before.clock;
+      // Do not consume a clock on a blank/failed encode. Recheck the owner
+      // and clock before publishing; a changed engine cannot label old pixels.
+      try{png=readPNG();after=sample();}catch(e){return {status:'unavailable'};}
+      if(!after||after.session!==before.session||after.clock!==before.clock){
+        if(after&&after.session>session){session=after.session;clock=-1;observedClock=after.clock;}
+        else if(after&&after.session===session)observedClock=Math.max(observedClock,after.clock);
         return {status:'unavailable'};
-      const t=s.animation.time;
-      if(session===s.session && t<=clock) return {status:'unchanged'};
-      session=s.session;clock=t;
-      const png=readPNG();
-      return png ? {status:'frame',png,session,clock} : {status:'blank'};
+      }
+      if(!png)return {status:'blank'};
+      clock=before.clock;
+      return {status:'frame',png,session,clock};
     };
   }
   function createGeometryMirror(overlay, navigation) {
