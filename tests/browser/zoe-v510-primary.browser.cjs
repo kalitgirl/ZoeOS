@@ -4,7 +4,9 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 
 (async () => {
- const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
+ const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage'],
+   ...(process.env.ZOEOS_BROWSER_EXECUTABLE
+     ? {executablePath:process.env.ZOEOS_BROWSER_EXECUTABLE} : {})});
  try {
    const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'});
    const errs=[];
