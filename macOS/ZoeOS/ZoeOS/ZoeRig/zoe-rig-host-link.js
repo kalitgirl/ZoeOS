@@ -171,12 +171,47 @@
     const cue=d.cues.find(c=>c.start<=estimated&&estimated<c.end);
     return {status:'estimated',shape:cue?.viseme??'REST',ageMs:age,estimatedAudioTime:estimated};
   }
-  function create(engine, cognitive, controls = null, geometry = null, now = () => performance.now(), wallNow = () => Date.now()) {
+  function create(engine, cognitive, controls = null, geometry = null, now = () => performance.now(), wallNow = () => Date.now(), timers = null) {
     let owned = null, previous = null, blocked = false, voiceOwned = false;
     let travel = null, seen = null;
     let lastVoiceShape = null, lastVoiceAt = -Infinity, voiceTiming = null, voiceDelivery = null;
+    let cueTimer=null,cueTicket=0;
+    function cancelCue(){
+      cueTicket++;
+      if(cueTimer!==null){timers?.clear(cueTimer);cueTimer=null;}
+    }
+    function scheduleCue(timing,dispatch){
+      if(!timers||!voiceOwned||!timing?.delivery)return;
+      const result=resolveVoiceDelivery(timing,wallNow());
+      if(result.shape===null)return;
+      const d=timing.delivery,t=result.estimatedAudioTime;
+      const boundary=Math.min(d.through,...d.cues.flatMap(c=>[c.start,c.end]).filter(v=>v>t));
+      // Expire at the earlier of the validated window and packet age limit.
+      // A late callback resolves from the current clock, never replays history.
+      const delay=Math.max(1,Math.ceil(Math.min((boundary-t)*1000/d.rate,151-result.ageMs,100-(now()-lastVoiceAt))));
+      const ticket=cueTicket,session=owned;
+      cueTimer=timers.set(()=>{
+        if(ticket!==cueTicket)return;
+        cueTimer=null;
+        if(owned!==session||!engine.status().active||engine.status().session!==session||!engine.status().voice){
+          voiceOwned=false;cancelCue();return;
+        }
+        const next=resolveVoiceDelivery(timing,wallNow());voiceDelivery=next;
+        try{
+          if(next.shape===null){
+            dispatch('voiceStop',{});voiceOwned=false;cancelCue();return;
+          }
+          const at=now();
+          if(next.shape!==lastVoiceShape||at-lastVoiceAt>=100){
+            dispatch('voiceFrame',{viseme:next.shape});lastVoiceShape=next.shape;lastVoiceAt=at;
+          }
+          scheduleCue(timing,dispatch);
+        }catch(e){voiceOwned=false;cancelCue();voiceDelivery={status:'dispatch-failed'};}
+      },delay);
+    }
     function releaseTravel() { if (travel) controls?.restore(travel.gait); travel = null; }
     function stop() {
+      cancelCue();
       if (owned !== null && engine.status().active && engine.status().session === owned) engine.stop();
       releaseTravel(); seen = null; geometry?.reset();
       owned = null; previous = null; voiceOwned = false;
@@ -195,7 +230,7 @@
       }
       if (blocked || !contexts.includes(packet.context)) return false;
       if (owned !== null && (!engine.status().active || engine.status().session !== owned)) {
-        releaseTravel(); geometry?.reset(); owned = null; previous = null; voiceOwned = false; blocked = true; return false;
+        cancelCue();releaseTravel(); geometry?.reset(); owned = null; previous = null; voiceOwned = false; blocked = true; return false;
       }
       if (owned === null) {
         if (engine.status().active) { blocked = true; return false; }
@@ -224,6 +259,7 @@
       const focus = packet.faceViewer === true;
       if (focus) dispatch('focus',{x:350,y:180,duration:.9});
       else if (previous?.focus) cognitive.focus(null);
+      cancelCue();
       let shape = packet.context === 'speaking' && packet.visemeSource === 'timed-cues'
         && visemes.has(packet.viseme) ? packet.viseme : null;
       if(timing!==undefined&&timing!==null){
@@ -259,6 +295,7 @@
         voiceOwned = false;
         cognitive.setContext(packet.context);
       }
+      if(shape!==null&&voiceOwned&&timing?.delivery)scheduleCue(timing,dispatch);
       if (controls && !geometryMode) {
         const target = movementTarget(packet.motion);
         const scene = engine.status().scene;
@@ -314,6 +351,7 @@
         if (control && change && control.value===change.applied) control.value=change.before;
       }
     }, root.ZoeHostOverlay && root.ZoeInterfaceNavigation
-      ? createGeometryMirror(root.ZoeHostOverlay,root.ZoeInterfaceNavigation) : null);
+      ? createGeometryMirror(root.ZoeHostOverlay,root.ZoeInterfaceNavigation) : null,
+      ()=>root.performance.now(),()=>Date.now(),{set:(fn,delay)=>root.setTimeout(fn,delay),clear:id=>root.clearTimeout(id)});
   }
 })(typeof window !== 'undefined' ? window : globalThis);
