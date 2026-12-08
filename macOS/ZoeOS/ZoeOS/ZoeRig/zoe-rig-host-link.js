@@ -172,7 +172,7 @@
     const remaining=cue?(cue.end-estimated)*1000/d.rate:0;
     const next=cue?d.cues.find(c=>Math.abs(c.start-cue.end)<1e-8&&c!==cue):null;
     const articulation=cue&&remaining>0?{remainingMs:Math.min(200,remaining),...(next&&cue.end<d.through&&remaining<=200?{nextViseme:next.viseme}:{})}:null;
-    return {status:'estimated',shape:cue?.viseme??'REST',ageMs:age,estimatedAudioTime:estimated,articulation};
+    return {status:'estimated',shape:cue?.viseme??'REST',ageMs:age,estimatedAudioTime:estimated,articulation,articulationDeadlineMs:cue?d.sampledAtMs+(cue.end-timing.audioTime)*1000/d.rate:null};
   }
   function create(engine, cognitive, controls = null, geometry = null, now = () => performance.now(), wallNow = () => Date.now(), timers = null) {
     let owned = null, previous = null, blocked = false, voiceOwned = false;
@@ -180,7 +180,15 @@
     let lastVoiceShape = null, lastVoiceAt = -Infinity, voiceTiming = null, voiceDelivery = null;
     let cueTimer=null,cueTicket=0,lastArticulation=null;
     function voiceFields(shape,result){return {viseme:shape,...(engine.status().voiceArticulation===1&&result?.shape===shape&&result.articulation?result.articulation:{})};}
-    function articulationKey(fields){return fields.nextViseme??null;}
+    // Compare absolute deadlines, not shrinking remaining durations. A cue
+    // revision or repeated same-shape boundary must reach the renderer, but
+    // ordinary samples of the same media timeline must not restart attacks.
+    function articulationKey(fields,result){
+      return fields.remainingMs===undefined?null:{next:fields.nextViseme??null,deadline:result.articulationDeadlineMs};
+    }
+    function articulationChanged(a,b){
+      return a===null||b===null?a!==b:a.next!==b.next||Math.abs(a.deadline-b.deadline)>2;
+    }
     function cancelCue(){
       cueTicket++;
       if(cueTimer!==null){timers?.clear(cueTimer);cueTimer=null;}
@@ -207,8 +215,8 @@
             dispatch('voiceStop',{});voiceOwned=false;cancelCue();return;
           }
           const at=now();
-          const fields=voiceFields(next.shape,next),key=articulationKey(fields);
-          if(next.shape!==lastVoiceShape||key!==lastArticulation||at-lastVoiceAt>=100){
+          const fields=voiceFields(next.shape,next),key=articulationKey(fields,next);
+          if(next.shape!==lastVoiceShape||articulationChanged(key,lastArticulation)||at-lastVoiceAt>=100){
             dispatch('voiceFrame',fields);lastVoiceShape=next.shape;lastVoiceAt=at;lastArticulation=key;
           }
           scheduleCue(timing,dispatch);
@@ -292,8 +300,8 @@
         // The existing renderer settles in 55 ms and rests after 250 ms.
         // This is a delivery throttle, not a replacement audio clock.
         const at = now();
-        const fields=voiceFields(shape,voiceDelivery),key=articulationKey(fields);
-        if (voiceOwned && (shape !== lastVoiceShape || key!==lastArticulation || at - lastVoiceAt >= 100)) {
+        const fields=voiceFields(shape,voiceDelivery),key=articulationKey(fields,voiceDelivery);
+        if (voiceOwned && (shape !== lastVoiceShape || articulationChanged(key,lastArticulation) || at - lastVoiceAt >= 100)) {
           dispatch('voiceFrame',fields);
           lastVoiceShape = shape; lastVoiceAt = at;lastArticulation=key;
         }
