@@ -42,6 +42,11 @@ class ExecutorTelemetryTests(unittest.TestCase):
         self.assertEqual(len(reports), 1)
         self.assertEqual(reports[0]["artifact_sha256"], hashlib.sha256(b"fixture").hexdigest())
         self.assertFalse(reports[0]["generation_ready"])
+        self.assertEqual(list(reports[0]["stage_host_wall_seconds"]),
+                         ["model_loading", "input_preparation", "inference", "video_encoding", "video_validation"])
+        self.assertEqual(len(reports[0]["memory_boundary_samples"]), 6)
+        self.assertIsNone(reports[0]["peak_vram_bytes"])
+        self.assertFalse(reports[0]["allocator_peak_counters_reset"])
         self.factory.assert_called_once_with(MODEL_IDS["base"], local_files_only=True)
 
     def test_failed_validation_has_no_report(self):
