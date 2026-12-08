@@ -64,6 +64,12 @@ class JobControlSession:
         if action == 'playback_cache' and set(command) == {'action'}:
             from .output_management import inspect_cache
             return inspect_cache(self._queue)
+        if action == 'acquire_playback' and set(command) == {'action', 'job_id'}:
+            from .playback_snapshot import prepare_playback
+            return prepare_playback(self._queue, command['job_id'], lease=True)
+        if action == 'release_playback' and set(command) == {'action', 'lease_id', 'approved'}:
+            from .playback_leases import release_playback
+            return release_playback(self._queue, command['lease_id'], approved=command['approved'])
         if action == 'prepare_playback' and set(command) == {'action', 'job_id'}:
             from .playback_snapshot import prepare_playback
             return prepare_playback(self._queue, command['job_id'])
