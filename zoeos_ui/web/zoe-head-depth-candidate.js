@@ -34,10 +34,8 @@
    return {vertices,triangles};
  }
  function cross(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
- function warp(pixels,yaw,pitch){
-   if(!(pixels instanceof Uint8Array||pixels instanceof Uint8ClampedArray)||pixels.length!==W*H*4||!valid(yaw,pitch))throw Error('invalid_head_pixels');
-   if(yaw===0&&pitch===0)return new Uint8ClampedArray(pixels);
-   const m=mesh(yaw,pitch),out=new Uint8ClampedArray(pixels.length),covered=new Uint8Array(W*H);
+ function buildMap(yaw,pitch){
+   const m=mesh(yaw,pitch),map=new Int32Array(W*H).fill(-1);
    for(const indices of m.triangles){
      const [a,b,c]=indices.map(i=>m.vertices[i]),det=cross(a.dst,b.dst,c.dst);
      if(det<=0)throw Error('folded_head_triangle');
@@ -46,13 +44,35 @@
      for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
        const p=[x,y],u=cross(p,b.dst,c.dst)/det,v=cross(a.dst,p,c.dst)/det,w=1-u-v;
        if(Math.min(u,v,w)<-1e-8)continue;
-       const index=y*W+x;if(covered[index])continue;covered[index]=1;
+       const index=y*W+x;if(map[index]!==-1)continue;
        const sx=clamp(Math.round(u*a.src[0]+v*b.src[0]+w*c.src[0]),0,W-1),sy=clamp(Math.round(u*a.src[1]+v*b.src[1]+w*c.src[1]),0,H-1);
-       out.set(pixels.subarray((sy*W+sx)*4,(sy*W+sx)*4+4),index*4);
+       map[index]=sy*W+sx;
      }
    }
-   if(covered.some(x=>!x))throw Error('uncovered_head_pixel');
+   if(map.some(x=>x<0))throw Error('uncovered_head_pixel');
+   return map;
+ }
+ // RC128: bounded exact-key geometry cache; never cache facial pixels.
+ const CACHE_LIMIT=8,maps=new Map();
+ let hits=0,misses=0;
+ function cachedMap(yaw,pitch){
+   const key=yaw+':'+pitch;
+   if(maps.has(key)){const m=maps.get(key);maps.delete(key);maps.set(key,m);hits++;return m;}
+   const m=buildMap(yaw,pitch);misses++;
+   maps.set(key,m);if(maps.size>CACHE_LIMIT)maps.delete(maps.keys().next().value);
+   return m;
+ }
+ function clearCache(){maps.clear();hits=misses=0;}
+ function cacheStats(){return {entries:maps.size,hits,misses,limit:CACHE_LIMIT,bytes:maps.size*W*H*4};}
+ function warp(pixels,yaw,pitch){
+   if(!(pixels instanceof Uint8Array||pixels instanceof Uint8ClampedArray)||pixels.length!==W*H*4||!valid(yaw,pitch))throw Error('invalid_head_pixels');
+   if(yaw===0&&pitch===0)return new Uint8ClampedArray(pixels);
+   const map=cachedMap(yaw,pitch),out=new Uint8ClampedArray(pixels.length);
+   for(let i=0;i<map.length;i++){
+     const src=map[i]*4,dst=i*4;
+     out[dst]=pixels[src];out[dst+1]=pixels[src+1];out[dst+2]=pixels[src+2];out[dst+3]=pixels[src+3];
+   }
    return out;
  }
- return Object.freeze({depth,project,mesh,cross,warp,valid,W,H,STRENGTH});
+ return Object.freeze({depth,project,mesh,cross,warp,valid,W,H,STRENGTH,clearCache,cacheStats});
 });
