@@ -102,7 +102,7 @@ final class ZoeRigLiveLink: ObservableObject {
         timer = nil
         if value {
             target?.evaluateJavaScript("window.ZoeRigHostLink?.begin()")
-            timer = Timer.scheduledTimer(withTimeInterval: overlayMode ? 1.0 / 30.0 : 0.10, repeats: true) { [weak self] _ in
+            timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
                 self?.sample()
             }
         } else {
@@ -210,7 +210,12 @@ final class ZoeRigLiveLink: ObservableObject {
                 let elapsed = max(0, now - (self.requestStarted ?? now))
                 self.requestStarted = nil
                 self.busy = false
-                guard useOverlay else { return }
+                guard useOverlay else {
+                    // Faster cue polling during speaking; idle retains 10 Hz.
+                    let interval: TimeInterval = (packet["context"] as? String == "speaking") ? 1.0 / 30.0 : 0.10
+                    self.nextRequestAt = now + max(0, interval - elapsed)
+                    return
+                }
                 // Backpressure: 5–30 requests/s, reserving headroom for drawing and decoding.
                 self.latencyAverage = 0.8 * self.latencyAverage + 0.2 * elapsed
                 self.requestInterval = min(0.20, max(1.0 / 30.0, self.latencyAverage * 1.25))
