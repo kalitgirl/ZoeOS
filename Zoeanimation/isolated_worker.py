@@ -30,7 +30,8 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
                  device="cpu", timeout=3600, cancel: Event | None = None,
                  checkpoint: CheckpointSelection | None = None,
                  external_components: dict[str, CheckpointSelection] | None = None,
-                 component_review: ComponentReview | None = None) -> dict:
+                 component_review: ComponentReview | None = None,
+                 _journal_event=None) -> dict:
     if confirm_model_load is not True:
         raise ValueError("Explicit model loading consent required")
     if os.name != "posix":
@@ -56,6 +57,8 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
         payload.update(reference_image=plan.reference_image,
                        driving_video=plan.driving_video)
         (work / "request.json").write_text(json.dumps({"request": payload, "device": device, "checkpoint": asdict(checkpoint) if checkpoint is not None else None, "reviewed_job": reviewed}))
+        if _journal_event is not None:
+            _journal_event("staging", work, None)
         staged = work / ("output" + output.suffix.lower())
         result = work / "exit.json"
         read_fd, write_fd = os.pipe()
@@ -113,6 +116,9 @@ def run_isolated(request: WanAnimate2Request, output: Path, *, confirm_model_loa
                 raise ValueError("Worker telemetry exceeds limit")
             telemetry = json.loads(raw)
             verify_staged_artifact(staged, telemetry)
+            if _journal_event is not None:
+                _journal_event("prepared", work, telemetry)
+                verify_staged_artifact(staged, telemetry)
             if cancel is not None and cancel.is_set():
                 report["status"] = "cancelled"
                 return report
