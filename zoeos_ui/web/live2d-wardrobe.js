@@ -854,5 +854,47 @@
       boundaryEdges:[...edgeCounts].filter(([,c])=>c===1).map(([e])=>e.split(':').map(Number)),
       required:['review attachment landmarks and seam deformation','review collision regions and material','verify calibrated binding and rendered motion']};
   }
-  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft});
+
+  // Explicit planar exclusion regions for cloth outside the body silhouette.
+  // Do not infer body thickness, depth/occlusion or approval from landmarks.
+  function prepareGarmentCollisionDraft(input){
+    const definitions={
+      shoulderL:[['Chest','chestL'],['ShoulderL','shoulderL']],
+      shoulderR:[['Chest','chestR'],['ShoulderR','shoulderR']],
+      underarmL:[['Chest','underarmL'],['ShoulderL','shoulderL']],
+      underarmR:[['Chest','underarmR'],['ShoulderR','shoulderR']],
+      upperArmL:[['ShoulderL','shoulderL'],['ElbowL','elbowL']],
+      upperArmR:[['ShoulderR','shoulderR'],['ElbowR','elbowR']],
+      forearmL:[['ElbowL','elbowL'],['WristL','wristL']],
+      forearmR:[['ElbowR','elbowR'],['WristR','wristR']],
+      chest:[['Chest','chestL'],['Chest','chestR']],
+      abdomen:[['Spine','abdomenTop'],['Pelvis','abdomenBottom']],
+      hips:[['HipL','hipL'],['HipR','hipR']],
+      thighL:[['HipL','hipL'],['KneeL','kneeL']],
+      thighR:[['HipR','hipR'],['KneeR','kneeR']]
+    };
+    if(!record(input)||input.space!=='rig-canvas-before-scene-composite'||!record(input.landmarks)||
+       !record(input.radii)||!Array.isArray(input.selected)||!input.selected.length||
+       input.selected.length>Object.keys(definitions).length||new Set(input.selected).size!==input.selected.length||
+       input.selected.some(k=>typeof k!=='string'||!Object.hasOwn(definitions,k))||
+       Object.keys(input.radii).length!==input.selected.length)fail('garment_collision_draft');
+    const clearance=input.clearance??0;
+    if(!Number.isFinite(clearance)||clearance<0||clearance>100)fail('garment_collision_clearance');
+    const endpoint=([bone,key])=>{
+      const p=Object.hasOwn(input.landmarks,key)?input.landmarks[key]:null;
+      if(!record(p)||![p.x,p.y].every(Number.isFinite)||p.x<0||p.x>700||p.y<0||p.y>1000)fail('garment_collision_landmark');
+      return {bone,x:p.x,y:p.y};
+    };
+    const regions=Object.keys(definitions).filter(k=>input.selected.includes(k)).map(id=>{
+      const radius=Object.hasOwn(input.radii,id)?input.radii[id]:null;
+      if(!Number.isFinite(radius)||radius<=0||radius>350||radius+clearance>350)fail('garment_collision_radius');
+      const [a,b]=definitions[id].map(endpoint);
+      if(Math.hypot(a.x-b.x,a.y-b.y)<1e-5)fail('garment_collision_degenerate');
+      return {id,a,b,radius:radius+clearance,resolveEdges:true};
+    });
+    return {schema:'zoe-garment-collision-draft-v1',space:input.space,status:'authoring-only',productionReady:false,
+      collisionModel:'planar-exclusion-only',clearance,regions,
+      required:['review garment-specific silhouette exclusions','calibrate radii against actual artwork','validate overlapping fabric and depth separately','verify rendered motion and calibrated binding']};
+  }
+  return Object.freeze({SLOTS, validateCatalog, createController, createGarmentMesh, createBoundGarmentMesh, createGarmentFrameController, createSkeletalGarmentController, createCalibratedGarmentController, canonicalGarmentBinding, loadCalibratedGarmentController, prepareGarmentMeshDraft, prepareGarmentAttachmentDraft, prepareGarmentCollisionDraft});
 });
