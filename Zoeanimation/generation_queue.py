@@ -132,3 +132,89 @@ class GenerationQueue:
         return (status["status"] in {"failed", "cancelled", "timed_out"}
                 and status.get("output_path") == row["output"]
                 and not status["staging_present"] and not status["output_matches_record"])
+
+
+    def claim_next(self, job_id, budgets, inventory, *, approved=False):
+        """Atomically claim the reviewed top eligible job; one slot per queue."""
+        if approved is not True:
+            raise ValueError("Explicit claim approval required")
+        _job_path(self.root, job_id)
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            review = self._review_schedule(db, budgets, inventory)
+            if review["candidate_job_id"] != job_id:
+                return None
+            token = secrets.token_hex(32)
+            db.execute("INSERT INTO generation_claim VALUES(1,?,?,?)", (job_id, token, "claimed"))
+            return token
+
+    def release_unstarted(self, job_id, token):
+        """Only an undispatched claim can be released without recovery review."""
+        with closing(self._connect()) as db, db:
+            row = db.execute("DELETE FROM generation_claim WHERE slot=1 AND job_id=? AND token=? AND state='claimed'",
+                             (job_id, token))
+            return row.rowcount == 1
+
+    def dispatch_claim(self, job_id, token, request, *, checkpoint, external_components,
+                       component_review, budget, inventory, confirm_model_load=False,
+                       timeout=3600, cancel=None):
+        """Explicit CPU-only dispatch; an ambiguous interruption retains the slot."""
+        from .adapters.wan_animate_2.request import prepare_request
+        from .checkpoint_selection import CheckpointSelection
+        from .reviewed_job import encode_reviewed_job
+        from .worker_evidence import workload_fingerprint
+        from .job_journal import run_recoverable
+
+        if confirm_model_load is not True:
+            raise ValueError("Explicit model loading consent required")
+        plan = prepare_request(request)
+        if not isinstance(checkpoint, CheckpointSelection) or checkpoint.model_id != plan.model_id:
+            raise ValueError("Exact checkpoint required")
+        if encode_reviewed_job(checkpoint, external_components, component_review) is None:
+            raise ValueError("Explicit component review required")
+        config = Configuration(plan.adapter_id, checkpoint.revision, "cpu", "fp32",
+                               plan.width, plan.height, plan.segment_frame_length, "none")
+        workload = workload_fingerprint(plan)
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT jobs.*, generation_claim.state FROM jobs
+                JOIN generation_claim ON jobs.job_id=generation_claim.job_id
+                WHERE generation_claim.slot=1 AND jobs.job_id=? AND generation_claim.token=?""",
+                (job_id, token)).fetchone()
+            if row is None or row["state"] != "claimed":
+                raise ValueError("Claim unavailable or already dispatched")
+            if Configuration(**json.loads(row["configuration"])) != config or row["workload"] != workload:
+                raise ValueError("Request does not match queued configuration/workload")
+            if inspect_resources(config, budget, inventory)["status"] != "passed":
+                raise ValueError("Current resource check did not pass")
+            self._new_id(job_id)
+            output = Path(row["output"])
+            if output.exists() or output.is_symlink() or (row["retry_of"] is not None and not self._retry_still_allowed(row)):
+                raise ValueError("Output or retry state changed")
+            db.execute("UPDATE generation_claim SET state='dispatching' WHERE slot=1")
+        # No finally-release: exceptions and parent death require explicit recovery.
+        report = run_recoverable(request, output, journal_root=self.root, job_id=job_id,
+                                 checkpoint=checkpoint, external_components=external_components,
+                                 component_review=component_review, device="cpu",
+                                 confirm_model_load=True, timeout=timeout, cancel=cancel)
+        self.release_finished(job_id, token, processes_stopped=True)
+        return report
+
+    def release_finished(self, job_id, token, *, processes_stopped=False):
+        """Require caller-confirmed shutdown and a matching terminal journal."""
+        if processes_stopped is not True:
+            raise ValueError("Explicit confirmation of process shutdown required")
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT jobs.output FROM jobs JOIN generation_claim
+                ON jobs.job_id=generation_claim.job_id WHERE generation_claim.slot=1
+                AND jobs.job_id=? AND generation_claim.token=? AND generation_claim.state='dispatching'""",
+                (job_id, token)).fetchone()
+            if row is None:
+                return False
+            status = inspect_job(self.root, job_id)
+            if (status["status"] not in {"completed", "failed", "cancelled", "timed_out"}
+                    or status["staging_present"] or status.get("output_path") != row["output"]):
+                raise ValueError("Terminal job recovery review required")
+            db.execute("DELETE FROM generation_claim WHERE slot=1")
+            return True
