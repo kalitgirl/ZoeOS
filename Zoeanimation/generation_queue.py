@@ -167,13 +167,15 @@ class GenerationQueue:
 
     def dispatch_claim(self, job_id, token, request, *, checkpoint, external_components,
                        component_review, budget, inventory, confirm_model_load=False,
-                       timeout=3600, cancel=None):
-        """Explicit CPU-only dispatch; an ambiguous interruption retains the slot."""
+                       timeout=3600, cancel=None, runtime_selection=None, host_report=None):
+        """Explicit dispatch; an ambiguous interruption retains the slot."""
         from .adapters.wan_animate_2.request import prepare_request
         from .checkpoint_selection import CheckpointSelection
         from .reviewed_job import encode_reviewed_job
         from .worker_evidence import workload_fingerprint
         from .job_journal import run_recoverable
+        from .runtime_selection import RuntimeSelection
+        from .host_inventory import HostInventoryReport
 
         if confirm_model_load is not True:
             raise ValueError("Explicit model loading consent required")
@@ -182,7 +184,15 @@ class GenerationQueue:
             raise ValueError("Exact checkpoint required")
         if encode_reviewed_job(checkpoint, external_components, component_review) is None:
             raise ValueError("Explicit component review required")
-        config = Configuration(plan.adapter_id, checkpoint.revision, "cpu", "fp32",
+        runtime = RuntimeSelection("cpu", "fp32") if runtime_selection is None else runtime_selection
+        if not isinstance(runtime, RuntimeSelection):
+            raise ValueError("Explicit runtime selection required")
+        if runtime.backend != "cpu":
+            if (not isinstance(host_report, HostInventoryReport) or host_report.inventory != inventory
+                    or host_report.device_index != runtime.device_index
+                    or runtime.device_index not in (None, 0)):
+                raise ValueError("Accelerator dispatch requires matching inventory for logical device zero or Metal")
+        config = Configuration(plan.adapter_id, checkpoint.revision, runtime.backend, runtime.precision,
                                plan.width, plan.height, plan.segment_frame_length, "none")
         workload = workload_fingerprint(plan)
         with closing(self._connect()) as db, db:
@@ -202,13 +212,16 @@ class GenerationQueue:
                 raise ValueError("Claim budget changed; release and review again")
             self._new_id(job_id)
             output = Path(row["output"])
+            if runtime.backend != "cpu" and Path(host_report.storage_root).stat().st_dev != output.parent.stat().st_dev:
+                raise ValueError("Inventory storage volume mismatch")
             if output.exists() or output.is_symlink() or (row["retry_of"] is not None and not self._retry_still_allowed(row)):
                 raise ValueError("Output or retry state changed")
             db.execute("UPDATE generation_claim SET state='dispatching' WHERE slot=1")
         # No finally-release: exceptions and parent death require explicit recovery.
         report = run_recoverable(request, output, journal_root=self.root, job_id=job_id,
                                  checkpoint=checkpoint, external_components=external_components,
-                                 component_review=component_review, device="cpu",
+                                 component_review=component_review, device=runtime.torch_device,
+                                 runtime_selection=runtime,
                                  confirm_model_load=True, timeout=timeout, cancel=cancel)
         self.release_finished(job_id, token, processes_stopped=True)
         return report
