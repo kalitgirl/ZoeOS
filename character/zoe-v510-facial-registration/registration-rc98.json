@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "status": "refined_blink_review_not_runtime_ready",
+  "baseline": "70b2edcd46a4d8d4491808f555244a0193201389",
+  "canonical_head_blob": "528cd72ba6861393a5bfdb35fde696a5e3fce2e1",
+  "parted_mouth_blob": "90ad07e0d5c2ff230b7d884ed10cc7afed03559d",
+  "method": "Optional RC98 extension to RC97: translate additional up-to-three-pixel upper lash fringe rather than stretch it, and gradually suppress residual purple chroma only in closing aperture after 80% closure. No new artwork. RC97 default retained.",
+  "timing": {
+    "close_ms": 100,
+    "hold_ms": 35,
+    "open_ms": 140,
+    "cycle_ms": 275,
+    "curve": "smoothstep",
+    "samples_checked": 276
+  },
+  "combined_pixel_checks": 525,
+  "changed_outside_eye_regions": 0,
+  "changed_alpha": 0,
+  "contralateral_crosstalk": 0,
+  "changed_mouth_channels": 0,
+  "neutral_exact": true,
+  "invalid_inputs_rejected": 7,
+  "encoded_combined_roundtrips": 5,
+  "baseline_closed_proxy": [
+    {
+      "darkPixelProxy": 150,
+      "purplePixelProxy": 3
+    },
+    {
+      "darkPixelProxy": 153,
+      "purplePixelProxy": 3
+    }
+  ],
+  "refined_proxy_counts": [
+    {
+      "closure": 0,
+      "left": {
+        "darkPixelProxy": 292,
+        "purplePixelProxy": 95
+      },
+      "right": {
+        "darkPixelProxy": 281,
+        "purplePixelProxy": 103
+      }
+    },
+    {
+      "closure": 0.25,
+      "left": {
+        "darkPixelProxy": 251,
+        "purplePixelProxy": 74
+      },
+      "right": {
+        "darkPixelProxy": 245,
+        "purplePixelProxy": 76
+      }
+    },
+    {
+      "closure": 0.5,
+      "left": {
+        "darkPixelProxy": 216,
+        "purplePixelProxy": 52
+      },
+      "right": {
+        "darkPixelProxy": 209,
+        "purplePixelProxy": 56
+      }
+    },
+    {
+      "closure": 0.75,
+      "left": {
+        "darkPixelProxy": 183,
+        "purplePixelProxy": 31
+      },
+      "right": {
+        "darkPixelProxy": 176,
+        "purplePixelProxy": 34
+      }
+    },
+    {
+      "closure": 1,
+      "left": {
+        "darkPixelProxy": 145,
+        "purplePixelProxy": 0
+      },
+      "right": {
+        "darkPixelProxy": 151,
+        "purplePixelProxy": 0
+      }
+    }
+  ],
+  "limitations": [
+    "Measured colour-threshold proxy only; zero purple pixels does not prove anatomical closure.",
+    "Still resampled texture rather than independent lash geometry; visual stretching reduced but not eliminated.",
+    "Timing function executed, real browser animation not executed.",
+    "No actual audio synchronisation in this review; mouth remains independently adjustable.",
+    "Node wrapper not executed; no production changes."
+  ]
+}

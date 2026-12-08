@@ -1,0 +1,119 @@
+{
+  "schema": "zoe-directional-foot-references-v1",
+  "coordinateSpace": "original reference image pixels; visually estimated, not pixel-segmented",
+  "identity": "zoe-v510",
+  "liveActivation": false,
+  "views": [
+    {
+      "view": "profile_left",
+      "path": "zoeos_ui/assets/approved/zoeos-character-full-body-profile-facing-left-white-background.jpg",
+      "blob": "f5d768ede134e46537735384bd6cdcae0bd0abfc",
+      "width": 960,
+      "height": 1280,
+      "footRegion": {
+        "left": 330,
+        "top": 1070,
+        "width": 265,
+        "height": 145
+      },
+      "feet": [
+        {
+          "label": "screen_left_far",
+          "ankle": [
+            447,
+            1115
+          ],
+          "heel": [
+            474,
+            1169
+          ],
+          "toe": [
+            348,
+            1189
+          ]
+        },
+        {
+          "label": "screen_right_near",
+          "ankle": [
+            530,
+            1113
+          ],
+          "heel": [
+            572,
+            1144
+          ],
+          "toe": [
+            457,
+            1190
+          ]
+        }
+      ],
+      "limitations": [
+        "feet overlap",
+        "near heel elevated",
+        "anatomical side mapping not confirmed"
+      ]
+    },
+    {
+      "view": "three_quarter_left",
+      "path": "zoeos_ui/assets/approved/zoeos-character-full-body-three-quarter-white-background.jpg",
+      "blob": "af43f27730598ee005190337ab0634d6e2b00c41",
+      "width": 960,
+      "height": 1280,
+      "footRegion": {
+        "left": 295,
+        "top": 1100,
+        "width": 295,
+        "height": 145
+      },
+      "feet": [
+        {
+          "label": "screen_left",
+          "ankle": [
+            400,
+            1146
+          ],
+          "heel": [
+            425,
+            1194
+          ],
+          "toe": [
+            313,
+            1217
+          ]
+        },
+        {
+          "label": "screen_right",
+          "ankle": [
+            540,
+            1155
+          ],
+          "heel": [
+            570,
+            1198
+          ],
+          "toe": [
+            469,
+            1224
+          ]
+        }
+      ],
+      "limitations": [
+        "not isolated transparent sprites",
+        "anatomical side mapping not confirmed"
+      ]
+    }
+  ],
+  "missing": [
+    "independently aligned transparent profile_left feet",
+    "profile_right reference",
+    "three_quarter_right reference",
+    "heel-to-toe contact keyforms",
+    "calf seam validation"
+  ],
+  "policy": {
+    "allowAutomaticMirror": false,
+    "allowReferenceAsSprite": false,
+    "allowUncalibratedRotation": false
+  }
+}

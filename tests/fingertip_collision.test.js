@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {plan}=require('../zoeos_ui/web/fingertip-target.js');
+const landmarks=Object.fromEntries(['thumb','index','middle','ring','little'].map((name,i)=>[name,{base:{x:20,y:i*5},heading:0,lengths:i===0?[12,10]:[15,10,8]}]));
+const base={shoulder:{x:0,y:0},target:{x:110,y:10},upper:40,forearm:35,landmarks,side:'R'};
+test('clear obstacle preserves reachable pose',()=>{const p=plan({...base,obstacles:[{left:200,top:200,width:10,height:10}]});assert.equal(p.status,'ready');assert.equal(p.collisionChecks.obstacleCount,1);assert.equal(p.collisionChecks.renderedVerified,false);});
+test('thin full-height barrier prevents crossing',()=>{const p=plan({...base,obstacles:[{left:50,top:-200,width:1,height:400}]});assert.equal(p.reason,'collision_blocked');assert.equal(p.executionAuthorized,false);});
+test('obstacle at index tip prevents contact',()=>{assert.equal(plan({...base,obstacles:[{left:109,top:9,width:2,height:2}]}).reason,'collision_blocked');});
+test('padding creates clearance around the tip',()=>{assert.equal(plan({...base,obstacles:[{left:112,top:9,width:1,height:2}],padding:2}).reason,'collision_blocked');});
+test('invalid policies fail closed',()=>{assert.throws(()=>plan({...base,padding:-1}));assert.throws(()=>plan({...base,obstacles:[{left:0,top:0,width:NaN,height:1}]}));});

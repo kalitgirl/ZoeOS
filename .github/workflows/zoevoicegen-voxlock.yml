@@ -1,0 +1,47 @@
+name: ZoeVoiceGen VoxLock offline contracts
+
+on:
+  pull_request:
+    paths:
+      - 'modules/ZoeVoiceGen/voxlock_*.py'
+      - 'modules/ZoeVoiceGen/whisper_*.py'
+      - 'tests/test_voxlock_*.py'
+      - 'tests/test_whisper_native_provision.py'
+      - 'tests/test_whisper_smoke_pair.py'
+      - 'tests/test_smoke_reference_score.py'
+      - '.github/workflows/zoevoicegen-voxlock.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HF_HUB_OFFLINE: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install focused test dependencies
+        run: python -m pip install --disable-pip-version-check numpy==2.3.5 huggingface_hub==1.16.1
+      - name: Record tested revision and environment
+        run: |
+          git rev-parse HEAD
+          python --version
+          python -c "import numpy, huggingface_hub; print(numpy.__version__, huggingface_hub.__version__)"
+      - name: Compile focused sources
+        run: |
+          python -m compileall -q modules/ZoeVoiceGen/voxlock_*.py modules/ZoeVoiceGen/whisper_*.py tests/test_voxlock_*.py tests/test_whisper_native_provision.py tests/test_whisper_smoke_pair.py tests/test_smoke_reference_score.py
+      - name: Execute offline contracts
+        run: |
+          python -m unittest discover -s tests -p 'test_voxlock_*.py' -v
+          python -m unittest discover -s tests -p 'test_whisper_native_provision.py' -v
+          python -m unittest discover -s tests -p 'test_whisper_smoke_pair.py' -v
+          python -m unittest discover -s tests -p 'test_smoke_reference_score.py' -v

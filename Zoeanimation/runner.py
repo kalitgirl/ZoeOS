@@ -6,6 +6,7 @@ graph. Only downloaded MP4s with validated video streams enter the artifact
 registry; an inventory check is never described as a completed GPU render.
 """
 from __future__ import annotations
+from contextlib import nullcontext
 
 import hashlib
 import json
@@ -80,7 +81,8 @@ class AnimationRunner:
     """
 
     def __init__(self, runtime_root: str | Path, env: Mapping[str, str] | None = None,
-                 uploads_root: str | Path | None = None):
+                 uploads_root: str | Path | None = None, activity_bus=None):
+        self.activity_bus = activity_bus
         self.runtime_root = Path(runtime_root).resolve()
         self.uploads_root = Path(uploads_root).resolve() if uploads_root is not None else self.runtime_root / "uploads"
         self.artifacts_root = self.runtime_root / "animation" / "artifacts"
@@ -368,6 +370,12 @@ class AnimationRunner:
                 "duration_seconds": duration, "frames": stream.get("nb_frames"), "validator": "ffprobe"}
 
     def execute(self, payload: dict[str, Any]) -> dict[str, Any]:
+        scope = (self.activity_bus.activity_scope("animation", owner_authorized=True)
+                 if self.activity_bus is not None else nullcontext())
+        with scope:
+            return self._execute(payload)
+
+    def _execute(self, payload: dict[str, Any]) -> dict[str, Any]:
         prompt_id = None
         temporary = None
         artifact = None

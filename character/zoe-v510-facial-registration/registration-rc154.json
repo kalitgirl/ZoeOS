@@ -1,0 +1,11 @@
+{
+  "baseline": "9ce04174cca2e5b7bf202999cd016d8675b1f91d",
+  "assertions": 4413,
+  "targets": 294,
+  "frames": 726,
+  "maxTargetError": 1.8009947187522675e-11,
+  "maxBoneError": 5.684341886080802e-14,
+  "maxGripError": 4.742874840267547e-16,
+  "activationAllowed": false,
+  "limitations": "planar arm IK and hand-relative object proxy; no obstacle or artwork validation"
+}

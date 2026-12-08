@@ -1,0 +1,44 @@
+{
+  "assertions": 349,
+  "poses": 87,
+  "frames": 174,
+  "bytes": 13914432,
+  "stats": {
+    "entries": 8,
+    "hits": 86,
+    "misses": 86,
+    "limit": 8,
+    "bytes": 639744
+  },
+  "benchmark": {
+    "framesPerTrial": 60,
+    "trials": [
+      {
+        "old": 2602,
+        "next": 979,
+        "oldStatic": 191,
+        "nextStatic": 220
+      },
+      {
+        "old": 2563,
+        "next": 1023,
+        "oldStatic": 190,
+        "nextStatic": 170
+      },
+      {
+        "old": 2577,
+        "next": 1113,
+        "oldStatic": 207,
+        "nextStatic": 204
+      }
+    ],
+    "median": {
+      "old": 2577,
+      "next": 1023,
+      "oldStatic": 191,
+      "nextStatic": 204
+    }
+  },
+  "baseline": "863b34dd744e4b7f7d8e19f56a2896e93bbfd7bb",
+  "method": "offline JS isolate, unique source-pixel IDs and actual registered artwork; no browser FPS claim"
+}

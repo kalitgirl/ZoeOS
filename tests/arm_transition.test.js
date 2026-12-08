@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {verify}=require('../zoeos_ui/web/arm-transition.js');
+const base={shoulder:{x:0,y:0},upper:40,forearm:35,start:{shoulder:-60,elbow:0},end:{shoulder:60,elbow:0}};
+test('clear sweep is accepted',()=>assert.equal(verify({...base,obstacles:[{left:100,top:100,width:5,height:5}]}).status,'ready'));
+test('clear endpoints do not excuse intermediate collision',()=>assert.equal(verify({...base,obstacles:[{left:49,top:-1,width:2,height:2}]}).reason,'collision'));
+test('thin off-centre barrier is not missed',()=>{const p=verify({...base,obstacles:[{left:59,top:19,width:.01,height:.01}]});assert.equal(p.status,'blocked');});
+test('endpoint collision blocks movement',()=>assert.equal(verify({...base,obstacles:[{left:19,top:-35,width:2,height:2}]}).reason,'collision'));
+test('uncertainty fails closed at subdivision limit',()=>assert.equal(verify({...base,maxDepth:0,obstacles:[{left:80,top:0,width:1,height:1}]}).reason,'uncertain_clearance'));
+test('invalid limits and padding rejected',()=>{assert.throws(()=>verify({...base,end:{shoulder:0,elbow:151}}));assert.throws(()=>verify({...base,padding:-1}));});

@@ -38,6 +38,8 @@ def chat_payload(message):
     clean = re.sub(r"^(?:/skill\s+evolution\b|zoe\s+evolution\b)\s*:?\s*", "", raw, flags=re.I).strip().lower()
     if clean in {"", "propose", "next", "recommend"}:
         return {"action": "propose"}
+    if clean in {"strategy", "compare strategies"}:
+        return {"action": "strategy"}
     if clean == "prepare" or re.search(NATURAL_PATTERNS[3], raw, re.I):
         return {"action": "prepare"}
     if clean in {"help", "status", "health"}:
@@ -110,9 +112,10 @@ class EvolutionRunner:
                 "Ask me 'What should we improve next?' or 'Review your development progress'. "
                 "I use recorded skill outcomes and verified development history to explain a testable next step. "
                 "Say 'Prepare my next Evolution step' to use a current verified learning snapshot. "
+                "Use /skill evolution strategy to compare alternative ranking priorities. "
                 "A proposal does not change code."
             )}
-        if action not in {"status", "propose", "prepare"}:
+        if action not in {"status", "propose", "prepare", "strategy"}:
             raise ValueError("Unsupported Evolution action.")
         outcomes, executions, evidence = self._sources()
         counts = Counter(row["status"] for row in executions)
@@ -175,6 +178,16 @@ class EvolutionRunner:
         verification = SafeEvolutionProposalEngine.verify(proposal)
         if not verification.ok:
             raise ValueError("Evolution proposal failed its replay verification.")
+        if action == "strategy":
+            from .strategy_comparison import compare_strategies
+            comparison = compare_strategies(proposal)
+            lines = ["Strategy comparison (advisory; no changes applied):"]
+            for name, view in comparison["profiles"].items():
+                lines.append(f"- {name}: {view['preferred']}")
+            lines.append("The original selection is stable across these policy views." if comparison["selection_stable"] else "The preferred candidate changes with the ranking priorities; review the trade-offs before choosing.")
+            return {**self.health(), "action": "strategy", "comparison": comparison,
+                    "proposal": proposal, "evidence": evidence, "verification": verification.to_dict(),
+                    "message": "\n".join(lines)}
         selected = proposal["selected_candidate"]
         learning = selected["learning"]
         if selected["candidate_id"] in {row["candidate_id"] for row in diagnostics}:

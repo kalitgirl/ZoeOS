@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {pose}=require('../zoeos_ui/web/hand-poses.js');
+const landmarks=Object.fromEntries(['thumb','index','middle','ring','little'].map((name,i)=>[name,{base:{x:20,y:i*5},heading:0,lengths:i===0?[12,10]:[15,10,8]}]));
+const base={landmarks,wristOrigin:{x:100,y:100},side:'R'};
+test('point extends index and curls other digits',()=>{const p=pose({...base,to:'point'});assert.deepEqual(p.indexTip,{x:153,y:105});assert.deepEqual(p.digits.index.flexion,[0,0,0]);assert.ok(p.digits.middle.flexion[1]>0);assert.equal(p.exactContactVerified,false);});
+test('all poses and transition preserve segment lengths',()=>{for(const to of ['point','open','grasp','relaxed'])for(const progress of [0,.25,.5,.75,1]){const p=pose({...base,to,progress});for(const [name,d] of Object.entries(p.digits))for(const [i,length] of landmarks[name].lengths.entries())assert.ok(Math.abs(Math.hypot(d.joints[i+1].x-d.joints[i].x,d.joints[i+1].y-d.joints[i].y)-length)<1e-9);}});
+test('transition matches endpoints',()=>{assert.deepEqual(pose({...base,to:'point',progress:0}),pose(base));assert.deepEqual(pose({...base,from:'open',to:'point',progress:1}),pose({...base,to:'point'}));});
+test('mirroring and wrist heading transform the tip',()=>{assert.deepEqual(pose({...base,side:'L',to:'point'}).indexTip,{x:153,y:95});const p=pose({...base,heading:Math.PI/2,to:'point'});assert.ok(Math.abs(p.indexTip.x-95)<1e-9);assert.ok(Math.abs(p.indexTip.y-153)<1e-9);});
+test('missing calibration and invalid poses fail closed',()=>{for(const override of [{landmarks:{}},{to:'unknown'},{progress:NaN},{side:'X'}])assert.throws(()=>pose({...base,...override}));});

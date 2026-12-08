@@ -1,0 +1,345 @@
+{
+  "schema_version": 1,
+  "status": "articulation_review_not_runtime_ready",
+  "baseline": "e08abff70d19976b3898ecd5b29f47aefd8326ff",
+  "source": {
+    "canonical_html_blob": "528cd72ba6861393a5bfdb35fde696a5e3fce2e1",
+    "parted_b_blob": "90ad07e0d5c2ff230b7d884ed10cc7afed03559d"
+  },
+  "method": "Piecewise vertical inverse warp to interpolated lip landmarks, then single composite texture blend. Original neutral and RC94 open exact endpoints. x-dependent taper and mouth mask; no changes to alpha or other facial layers.",
+  "closedRows": [
+    113,
+    119,
+    123.7,
+    124.6,
+    132,
+    139
+  ],
+  "openRows": [
+    113,
+    119.5,
+    123.5,
+    127,
+    132,
+    139
+  ],
+  "frames": [
+    {
+      "opening": 0,
+      "changedPixels": 0,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 0,
+      "minLandmarkGap": 0.8999999999999915,
+      "maxWarp": 2.2702702702702737
+    },
+    {
+      "opening": 0.05,
+      "changedPixels": 468,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 0,
+      "minLandmarkGap": 1.0300000000000011,
+      "maxWarp": 2.1923076923076934
+    },
+    {
+      "opening": 0.1,
+      "changedPixels": 625,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 0,
+      "minLandmarkGap": 1.1599999999999824,
+      "maxWarp": 2.111731843575427
+    },
+    {
+      "opening": 0.15,
+      "changedPixels": 686,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 0,
+      "minLandmarkGap": 1.289999999999992,
+      "maxWarp": 2.0284090909090935
+    },
+    {
+      "opening": 0.2,
+      "changedPixels": 731,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 0,
+      "minLandmarkGap": 1.4200000000000017,
+      "maxWarp": 1.8028169014084483
+    },
+    {
+      "opening": 0.25,
+      "changedPixels": 754,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 0,
+      "minLandmarkGap": 1.549999999999983,
+      "maxWarp": 1.588235294117652
+    },
+    {
+      "opening": 0.3,
+      "changedPixels": 795,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 0,
+      "minLandmarkGap": 1.6799999999999926,
+      "maxWarp": 1.5089820359281418
+    },
+    {
+      "opening": 0.35,
+      "changedPixels": 794,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 1,
+      "minLandmarkGap": 1.8100000000000023,
+      "maxWarp": 1.4268292682926784
+    },
+    {
+      "opening": 0.4,
+      "changedPixels": 794,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 5,
+      "minLandmarkGap": 1.9399999999999977,
+      "maxWarp": 1.341614906832291
+    },
+    {
+      "opening": 0.45,
+      "changedPixels": 795,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 13,
+      "minLandmarkGap": 2.069999999999993,
+      "maxWarp": 1.2531645569620338
+    },
+    {
+      "opening": 0.5,
+      "changedPixels": 816,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 18,
+      "minLandmarkGap": 2.200000000000003,
+      "maxWarp": 1.1612903225806406
+    },
+    {
+      "opening": 0.55,
+      "changedPixels": 858,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 23,
+      "minLandmarkGap": 2.3299999999999983,
+      "maxWarp": 1.30263157894737
+    },
+    {
+      "opening": 0.6,
+      "changedPixels": 859,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 28,
+      "minLandmarkGap": 2.4599999999999937,
+      "maxWarp": 1.41463414634147
+    },
+    {
+      "opening": 0.65,
+      "changedPixels": 859,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 37,
+      "minLandmarkGap": 2.589999999999989,
+      "maxWarp": 1.4555984555984622
+    },
+    {
+      "opening": 0.7,
+      "changedPixels": 858,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 37,
+      "minLandmarkGap": 2.719999999999999,
+      "maxWarp": 1.492647058823536
+    },
+    {
+      "opening": 0.75,
+      "changedPixels": 858,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 37,
+      "minLandmarkGap": 2.8500000000000085,
+      "maxWarp": 1.6071428571428754
+    },
+    {
+      "opening": 0.8,
+      "changedPixels": 859,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 39,
+      "minLandmarkGap": 2.9799999999999898,
+      "maxWarp": 1.751824817518255
+    },
+    {
+      "opening": 0.85,
+      "changedPixels": 859,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 43,
+      "minLandmarkGap": 3.1099999999999994,
+      "maxWarp": 1.9029850746268693
+    },
+    {
+      "opening": 0.9,
+      "changedPixels": 859,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 48,
+      "minLandmarkGap": 3.240000000000009,
+      "maxWarp": 2.061068702290086
+    },
+    {
+      "opening": 0.95,
+      "changedPixels": 859,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 54,
+      "minLandmarkGap": 3.3699999999999903,
+      "maxWarp": 2.2265625
+    },
+    {
+      "opening": 1,
+      "changedPixels": 859,
+      "outsideMaskChanged": 0,
+      "alphaChanged": 0,
+      "cavityPixels": 56,
+      "minLandmarkGap": 3.5,
+      "maxWarp": 2.4000000000000057
+    }
+  ],
+  "adjacentPixelChanges": [
+    {
+      "opening": 0.05,
+      "maxChannelDelta": 10,
+      "meanChangedChannelDelta": 2.103448275862069
+    },
+    {
+      "opening": 0.1,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 1.9171062547098718
+    },
+    {
+      "opening": 0.15,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 1.9696472518457753
+    },
+    {
+      "opening": 0.2,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 1.9026128266033253
+    },
+    {
+      "opening": 0.25,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 1.9391447368421053
+    },
+    {
+      "opening": 0.3,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 1.8463901689708142
+    },
+    {
+      "opening": 0.35,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 1.9534081104400345
+    },
+    {
+      "opening": 0.4,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 1.9061748195669608
+    },
+    {
+      "opening": 0.45,
+      "maxChannelDelta": 8,
+      "meanChangedChannelDelta": 1.9748045178105995
+    },
+    {
+      "opening": 0.5,
+      "maxChannelDelta": 8,
+      "meanChangedChannelDelta": 2.004128819157721
+    },
+    {
+      "opening": 0.55,
+      "maxChannelDelta": 8,
+      "meanChangedChannelDelta": 1.819220430107527
+    },
+    {
+      "opening": 0.6,
+      "maxChannelDelta": 8,
+      "meanChangedChannelDelta": 2.0794871794871796
+    },
+    {
+      "opening": 0.65,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 2.015322580645161
+    },
+    {
+      "opening": 0.7,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 2.1083404987102323
+    },
+    {
+      "opening": 0.75,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 2.065800162469537
+    },
+    {
+      "opening": 0.8,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 1.9602102102102101
+    },
+    {
+      "opening": 0.85,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 2.0526735833998404
+    },
+    {
+      "opening": 0.9,
+      "maxChannelDelta": 10,
+      "meanChangedChannelDelta": 2.0728744939271255
+    },
+    {
+      "opening": 0.95,
+      "maxChannelDelta": 9,
+      "meanChangedChannelDelta": 1.9829250185597624
+    },
+    {
+      "opening": 1,
+      "maxChannelDelta": 10,
+      "meanChangedChannelDelta": 2.2023701002734732
+    }
+  ],
+  "cavityProxy": {
+    "bounds": [
+      60,
+      120,
+      76,
+      130
+    ],
+    "criterion": "R < 165 and G < 85",
+    "monotonic": true,
+    "note": "Thresholded dark pixels, not a physical cavity segmentation or proof of no ghosting."
+  },
+  "checks": {
+    "invalidInputsRejected": 7,
+    "neutralExact": true,
+    "rc94OpenExact": true,
+    "deterministicMidpoint": true,
+    "roundtripFrames": 21,
+    "outsideMaskChanged": 0,
+    "alphaChanged": 0
+  },
+  "limitations": [
+    "Landmarks are estimates, not independently articulated 3D geometry.",
+    "Warped texture interpolation, not authored mesh or phoneme-specific speech.",
+    "No full-character renderer, blink animation or real audio playback test.",
+    "Node wrapper not executed."
+  ]
+}

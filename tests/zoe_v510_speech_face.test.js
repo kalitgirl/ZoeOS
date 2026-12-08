@@ -1,0 +1,34 @@
+const test=require('node:test');const assert=require('node:assert/strict');
+const api=require('../zoeos_ui/web/zoe-v510-primary.js');
+function checks(api){
+ let n=0,t=100;const check=(v,m)=>{if(!v)throw Error(m);n++};
+ const s=api.createSpeechFace(()=>t),b=[-.5,1,1,.5,.8],start=id=>s.event("start",{artifact_id:id}),mouth=(id,opening,active=true)=>s.event("mouth",{artifact_id:id,opening,active});
+ check(s.compose(b)===b,"before speech unchanged");
+ check(!mouth("a",.7),"no start rejected");
+ check(!start("invalid id"),"invalid id rejected");
+ check(start("a")&&s.compose(b)[4]===0,"start neutral");
+ check(mouth("a",.7),"active sample");
+ let f=s.compose(b);check(f.slice(0,4).join(",")===b.slice(0,4).join(",")&&f[4]===.7,"eyes preserved");
+ check(b[4]===.8,"base immutable");f[4]=1;check(s.compose(b)[4]===.7,"output isolated");
+ check(s.compose(null).join(",")==="0,0,0,0,0.7","expired eye pose not reused");
+ check(!mouth("wrong",1)&&s.compose(b)[4]===.7,"other artifact ignored");
+ check(mouth("a",0,false)&&s.compose(b)[4]===0,"pause neutral");
+ check(mouth("a",.6)&&s.compose(b)[4]===.6,"same artifact resumes");
+ t=350;check(s.compose(b)[4]===.6,"expiry boundary");
+ t=351;check(s.compose(b)[4]===0,"sample expiry");
+ t=100;check(s.compose(b)[4]===0,"expired not resurrected");
+ mouth("a",.6);t=99;check(s.compose(b)[4]===0,"backward clock");
+ t=100;mouth("a",.8);check(!mouth("a",NaN)&&s.compose(b)[4]===0,"invalid opening clears");
+ mouth("a",.8);check(!mouth("a",1,"true")&&s.compose(b)[4]===0,"invalid flag clears");
+ mouth("a",.8);check(!s.event("end",{artifact_id:"wrong"})&&s.compose(b)[4]===.8,"wrong end ignored");
+ start("b");check(!mouth("a",.9)&&s.compose(b)[4]===0,"superseded sample rejected");
+ mouth("b",.6);check(s.event("end",{artifact_id:"b"})&&s.compose(b)[4]===0,"end neutral");
+ check(!mouth("b",1),"after end rejected");
+ start("c");mouth("c",.7);s.event("cancel");check(!mouth("c",.7)&&s.compose(b)[4]===0,"cancel neutral");
+ start("d");mouth("d",.7);s.event("error");check(!mouth("d",.7)&&s.compose(b)[4]===0,"error neutral");
+ start("e");mouth("e",.7);s.clear();check(!mouth("e",.7)&&s.compose(null)===null,"visibility reset");
+ check(s.compose(b)===b,"reset releases ownership");
+ start("f");t=NaN;check(!mouth("f",.7)&&s.compose(b)[4]===0,"invalid clock rejected");
+ return n;
+}
+test('speech samples preserve eyes, expire and retire with playback',()=>assert.equal(checks(api),27));

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RC145 · Original artwork and skeletal hand review</title>
+<style>
+body{font:15px system-ui,sans-serif;background:#211b2b;color:#f1e8ff;margin:20px}main{display:grid;grid-template-columns:minmax(0,700px) minmax(240px,320px);gap:20px;align-items:start}#frame{height:min(72vh,900px);overflow:hidden;background:#31273e;position:relative}iframe{border:0;width:700px;height:1000px;transform-origin:top left;position:absolute;top:0;left:0}label{display:block;margin:12px 0}input[type=range]{width:100%}button{padding:9px;margin:4px}small{color:#cab9df} @media(max-width:800px){main{grid-template-columns:1fr}#frame{height:55vh}}
+</style></head><body>
+<h1>RC145 · Original artwork and skeletal hand review</h1>
+<p>Original v5.10 artwork. Experimental affine motion with optional local depth proxy; not verified perspective reconstruction.</p>
+<p><a href="/web/zoe-five-digit-review.html" style="color:#cfb2ff">Open the separate five-digit skeletal hand review (not texture-bound)</a></p><p id="status" role="status">Not loaded</p><main><div id="frame"></div><section>
+<button id="start">Load verified artwork</button><button id="reset" disabled>Return to neutral</button>
+<fieldset id="controls" disabled><legend>Independent review controls</legend><label><input type="checkbox" id="walking"> In-place alternating gait (experimental)</label><label><input type="checkbox" id="groundContact"> Reduced lateral sway, calibrated ankle anchor and level support foot (experimental)</label><label><input type="checkbox" id="rollover"> Heel-to-toe contact proxy (experimental; requires ankle anchoring)</label><label><input type="checkbox" id="ankleCollar"> Local ankle collar deformation (requires rollover)</label><label><input type="checkbox" id="ankleAdaptive"> Artwork-calibrated adaptive collar (requires collar)</label><label><input type="checkbox" id="kneeCollar"> Artwork-calibrated knee collar (requires ankle collar and rollover)</label><label><input type="checkbox" id="hipCollar"> Artwork-calibrated hip collar (requires knee collar)</label><label><input type="checkbox" id="shoulderCollar"> Artwork-calibrated shoulder collar</label><label><input type="checkbox" id="elbowCollar"> Artwork-calibrated elbow collar (requires shoulder collar)</label><label><input type="checkbox" id="wristCollar"> Independent wrist articulation (requires shoulder and elbow collars)</label><label>Screen-left wrist <input id="wristL" type="range" min="-30" max="30" value="0"></label><label>Screen-right wrist <input id="wristR" type="range" min="-30" max="30" value="0"></label><label><input type="checkbox" id="digitReview"> Experimental thumb and grouped-finger deformation (requires wrist controls)</label><label>Screen-left thumb <input id="thumbL" type="range" min="-3" max="3" step=".5" value="0"></label><label>Screen-left finger group <input id="fingersL" type="range" min="-4" max="4" step=".5" value="0"></label><label>Screen-right thumb <input id="thumbR" type="range" min="-3" max="3" step=".5" value="0"></label><label>Screen-right finger group <input id="fingersR" type="range" min="-4" max="4" step=".5" value="0"></label><label><input type="checkbox" id="autoBlink"> Autonomous blinking</label>
+<label><input type="checkbox" id="depthEnabled"> Experimental local depth warp (off by default)</label>
+<label>Head roll <input id="roll" type="range" min="-2" max="2" step=".1" value="0"></label>
+<label>Head yaw approximation <input id="yaw" type="range" min="-12" max="12" step=".5" value="0"></label>
+<label>Head pitch approximation <input id="pitch" type="range" min="-8" max="8" step=".5" value="0"></label>
+<label>Horizontal gaze <input id="gx" type="range" min="-1" max="1" step=".1" value="0"></label>
+<label>Vertical gaze <input id="gy" type="range" min="-1" max="1" step=".1" value="0"></label>
+<label>Left eyelid <input id="left" type="range" min="0" max="1" step=".1" value="0"></label>
+<label>Right eyelid <input id="right" type="range" min="0" max="1" step=".1" value="0"></label>
+<label>Jaw opening <input id="mouth" type="range" min="0" max="1" step=".1" value="0"></label>
+<label>Image-left cheek <input id="lc" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-right cheek <input id="rc" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-left lip corner <input id="ls" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-right lip corner <input id="rs" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-left brow <input id="lb" type="range" min="-1" max="1" step=".1" value="0"></label><label>Image-right brow <input id="rb" type="range" min="-1" max="1" step=".1" value="0"></label><label>Expression preset <select id="mood"><option>neutral</option><option>happy</option><option>curious</option><option>concerned</option><option>focused</option></select></label><label>Preset strength <input id="moodStrength" type="range" min="0" max="1" step=".1" value="1"></label><label>Speech shape <select id="viseme"><option value="">Manual opening</option><option>REST</option><option>MBP</option><option>FV</option><option>TH</option><option>TD</option><option>KG</option><option>CH</option><option>SZ</option><option>N</option><option>R</option><option>L</option><option>A</option><option>E</option><option>I</option><option>O</option><option>U</option></select></label></fieldset><fieldset id="timed" disabled><legend>Local aligned speech review</legend><label>Audio file <input id="localAudio" type="file" accept="audio/*"></label><label>Aligned cue JSON or ZoeVoiceGen final-audio alignment JSON <input id="cueFile" type="file" accept=".json,application/json"></label><label>Exact UTF-8 transcript file (required for ZoeVoiceGen alignment) <input id="transcriptFile" type="file" accept=".txt,text/plain"></label><label><input id="reviewUnknown" type="checkbox"> Include unknown-confidence cues for local inspection only</label><small>Hash matching proves consistency, not timing accuracy. No production activation.</small><audio id="media" controls preload="metadata"></audio><button id="bindClip" type="button">Bind selected cues</button><button id="cancelClip" type="button">Cancel timed review</button><p id="cueStatus" role="status">No timed clip</p></fieldset><small>Display-frame sampling during local audio playback; idle pacing remains 80 ms. Actual frame rate depends on rendering cost. No speech synthesis. Hair lag uses the candidate's motion clock. Main ZoeOS remains unchanged.</small>
+</section></main>
+<script src="/web/zoe-v510-primary.js"></script><script src="/web/zoe-head-axes-candidate.js"></script><script src="/web/zoe-face-depth-composition.js"></script><script src="/web/zoe-expression-candidate.js"></script><script src="/web/zoe-viseme-candidate.js"></script><script src="/web/zoe-alignment-review.js"></script><script src="/web/zoe-review-frame-clock.js"></script><script src="/web/zoe-unified-face-review.js"></script><script src="/web/zoe-whole-character-review.js"></script><script src="/web/zoe-review-ground-contact.js"></script><script src="/web/zoe-ankle-collar-review.js"></script><script src="/web/zoe-shoulder-collar-review.js"></script><script src="/web/zoe-elbow-collar-review.js"></script><script src="/web/zoe-wrist-collar-review.js"></script><script src="/web/zoe-hand-digit-review.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),status=$('status'),ids=['roll','yaw','pitch','gx','gy','left','right','mouth','lc','rc','ls','rs','lb','rb'];
+const value=id=>Number($(id).value),neutral=()=>ids.forEach(id=>{$(id).value='0';});
+let frame=null,token=null,timer=null,ready=false,started=0,lastInit=-Infinity;
+const frameGate=window.ZoeReviewFrameClock.createGate();
+let mediaURL=null,timedActive=false,clipRevision=0,loadRevision=0;const sampler=window.ZoeVisemeCandidate.createMediaSampler();
+function cancelClip(){loadRevision++;sampler.clear();timedActive=false;$('media').pause();$('viseme').value='';$('mouth').value='0';$('cueStatus').textContent='Timed review cleared';}
+$('localAudio').onchange=()=>{cancelClip();if(mediaURL)URL.revokeObjectURL(mediaURL);mediaURL=null;$('media').removeAttribute('src');const f=$('localAudio').files[0];if(f){mediaURL=URL.createObjectURL(f);$('media').src=mediaURL;}};
+$('cueFile').onchange=cancelClip;$('transcriptFile').onchange=cancelClip;$('reviewUnknown').onchange=cancelClip;
+$('bindClip').onclick=async()=>{cancelClip();const rev=loadRevision;try{const f=$('cueFile').files[0];if(!mediaURL||!f||f.size>500000)throw Error('Select local audio and cue JSON under 500 KB');const data=JSON.parse(await f.text());let clip=data,message='Unbound external cue preview; audio identity not verified.';
+ if(data.schema===window.ZoeAlignmentReview.SCHEMA){
+   const transcript=$('transcriptFile').files[0],audio=$('localAudio').files[0];
+   if(!transcript||transcript.size>20000)throw Error('Select exact transcript file');
+   const result=await window.ZoeAlignmentReview.prepare(data,audio,await transcript.text(),{allowUnknownForReview:$('reviewUnknown').checked});
+   clip=result.clip;message='Audio and transcript hashes match. '+result.unknown+' unknown-confidence cues; '+result.omitted+' omitted. Timing accuracy unverified.';
+ }
+ if(rev!==loadRevision)return;clipRevision=sampler.bind($('media'),clip);timedActive=true;$('cueStatus').textContent=message;}catch(e){if(rev===loadRevision)$('cueStatus').textContent=String(e.message);}};
+$('cancelClip').onclick=cancelClip;
+const primary=window.ZoeV510Primary,candidate=window.ZoeHeadAxesCandidate;
+const motion=candidate.create(()=>performance.now()),mood=window.ZoeExpressionCandidate.createMood(()=>performance.now());
+const whole=window.ZoeWholeCharacterReview.create(primary);
+const resetWhole=()=>{whole.reset();$('walking').checked=false;$('groundContact').checked=false;$('rollover').checked=false;$('ankleCollar').checked=false;$('ankleAdaptive').checked=false;$('kneeCollar').checked=false;$('hipCollar').checked=false;$('shoulderCollar').checked=false;$('elbowCollar').checked=false;$('wristCollar').checked=false;$('wristL').value=0;$('wristR').value=0;$('digitReview').checked=false;for(const id of ['thumbL','fingersL','thumbR','fingersR'])$(id).value=0;$('autoBlink').checked=false;};
+const resetMood=()=>{$('mood').value='neutral';$('viseme').value='';mood.reset();};
+function fit(){if(frame){const scale=Math.min($('frame').clientWidth/700,$('frame').clientHeight/1000);frame.style.transform='scale('+scale+')';}}
+function stop(reason){cancelClip();$('timed').disabled=true;if(timer!==null)cancelAnimationFrame(timer);timer=null;frameGate.reset();lastInit=-Infinity;ready=false;motion.reset();resetWhole();if(frame)frame.remove();frame=null;token=null;$('controls').disabled=true;$('reset').disabled=true;$('start').disabled=false;status.textContent=reason;}
+function tick(){
+ timer=null;if(!frame||document.hidden)return;
+ timer=requestAnimationFrame(tick);
+ const now=performance.now();
+ if(!ready){if(now-started>20000){stop('Artwork startup timed out');return;}if(now-lastInit>=80){lastInit=now;frame.contentWindow.postMessage({channel:primary.CHANNEL,version:1,type:'init',token},'*');}return;}
+ if(frameGate.timedOut(now)){stop('Review renderer did not acknowledge a frame');return;}
+ const media=$('media'),fast=$('walking').checked||$('autoBlink').checked||(timedActive&&!media.paused&&!media.ended&&!media.seeking&&media.readyState>=2);
+ const sequence=frameGate.next(now,fast);if(sequence===null)return;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const sample=motion.step(['roll','yaw','pitch'].map(value),!reduced),emotion=mood.step($('mood').value,value('moodStrength'),!reduced);
+ const body=whole.step(now,{walking:$('walking').checked,reduced,face:['gx','gy','left','right','mouth'].map(value),autoBlink:$('autoBlink').checked,balanced:$('groundContact').checked,rollover:$('rollover').checked});
+ const mix=(ids,offsets)=>ids.map((id,i)=>Math.max(-1,Math.min(1,value(id)+offsets[i])));
+ frame.contentWindow.postMessage({channel:primary.CHANNEL,version:1,type:'pose',token,sequence,pose:body.pose,groundContact:body.active&&!reduced&&$('groundContact').checked,rollover:body.rollover??null,ankleCollar:$('ankleCollar').checked,ankleAdaptive:$('ankleAdaptive').checked,kneeCollar:$('kneeCollar').checked,hipCollar:$('hipCollar').checked,shoulderCollar:$('shoulderCollar').checked&&!reduced,elbowCollar:$('elbowCollar').checked&&!reduced,wristAngles:$('wristCollar').checked&&!reduced?[value('wristL'),value('wristR')]:null,digitAngles:$('digitReview').checked&&!reduced?['thumbL','fingersL','thumbR','fingersR'].map(value):null,face:body.face,viseme:timedActive?null:($('viseme').value||null),timedSample:timedActive?sampler.sample(clipRevision):null,hair:body.hair,headAxes:sample.axes,hairLag:sample.lag,depthEnabled:!reduced&&$('depthEnabled').checked,expression:reduced?[0,0,0,0]:mix(['lc','rc','ls','rs'],emotion.expression),brows:reduced?[0,0]:mix(['lb','rb'],emotion.brows)},'*');
+}
+window.addEventListener('message',e=>{
+ if(!frame||e.source!==frame.contentWindow||e.data?.channel!==primary.CHANNEL||e.data?.version!==1||e.data?.token!==token)return;
+ if(e.data.type==='failed'){stop('Candidate draw failed');return;}
+ if(e.data.type==='frameAck'){if(typeof e.data.rendered==='boolean')frameGate.acknowledge(e.data.sequence);return;}
+ if(e.data.type==='ready'){ready=true;$('controls').disabled=false;$('timed').disabled=false;$('reset').disabled=false;status.textContent='Verified source loaded — experimental review, not visual approval';}
+});
+$('start').onclick=async()=>{
+ $('start').disabled=true;status.textContent='Verifying source checksums…';
+ try{
+ const source=await primary.verifySource(window),distal=await primary.repairAndVerifyDistalHierarchy(window,source),ik=await primary.repairAndVerifyIKConnectors(window,distal),face=await primary.verifyFaceSource(window);
+ const load=async path=>{const res=await fetch(path,{cache:'no-store'});if(!res.ok)throw Error('candidate_source_unavailable');return res.text();};
+ const depthSource=await load('/web/zoe-head-depth-candidate.js'),compositionSource=await load('/web/zoe-face-depth-composition.js');
+ const expressionSource=await load('/web/zoe-expression-candidate.js');
+ const visemeSource=await load('/web/zoe-viseme-candidate.js');
+ const unifiedSource=await load('/web/zoe-unified-face-review.js');
+ const contactSource=await load('/web/zoe-review-ground-contact.js');
+ const collarSource=await load('/web/zoe-ankle-collar-review.js');
+ const shoulderSource=await load('/web/zoe-shoulder-collar-review.js');
+ const elbowSource=await load('/web/zoe-elbow-collar-review.js');
+ const wristSource=await load('/web/zoe-wrist-collar-review.js');
+ const digitSource=await load('/web/zoe-hand-digit-review.js');
+ const staged=window.ZoeReviewFrameClock.attach(window.ZoeHandDigitReview.attach(window.ZoeWristCollarReview.attach(window.ZoeElbowCollarReview.attach(window.ZoeShoulderCollarReview.attach(window.ZoeAnkleCollarReview.attach(window.ZoeReviewGroundContact.attach(window.ZoeUnifiedFaceReview.attach(window.ZoeVisemeCandidate.attach(window.ZoeExpressionCandidate.attach(window.ZoeFaceDepthComposition.attach(candidate.attach(primary.attachHeadRoll(primary.attachRearHair(primary.attachRegisteredFace(ik,face)))),depthSource,compositionSource),expressionSource),visemeSource),unifiedSource),contactSource),collarSource),shoulderSource),elbowSource),wristSource),digitSource));
+ token=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
+ frame=document.createElement('iframe');frame.title='Zoe original artwork head review';frame.setAttribute('sandbox','allow-scripts');frame.srcdoc=staged;$('frame').append(frame);fit();started=performance.now();lastInit=-Infinity;frameGate.reset();timer=requestAnimationFrame(tick);
+ }catch(e){stop('Unable to load verified artwork: '+String(e?.message||e));}
+};
+$('reset').onclick=()=>{neutral();motion.reset();resetWhole();resetMood();cancelClip();};
+window.addEventListener('resize',fit);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(timer!==null)cancelAnimationFrame(timer);timer=null;cancelClip();neutral();$('depthEnabled').checked=false;motion.reset();resetWhole();resetMood();frameGate.reset();}else if(frame){if(!ready){started=performance.now();lastInit=-Infinity;}if(timer===null)timer=requestAnimationFrame(tick);}});
+window.addEventListener('pagehide',()=>{stop('Review closed');if(mediaURL)URL.revokeObjectURL(mediaURL);});
+</script></body></html>

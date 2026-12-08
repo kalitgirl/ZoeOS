@@ -1,0 +1,16 @@
+{
+  "assertions": 9678,
+  "minimumArea": 0.8680830329908019,
+  "maximumDisplacement": 3.4089403053817953,
+  "changed": 24,
+  "configurations": 25,
+  "vertices": 182,
+  "triangles": 312,
+  "baseline": "ab9bd702b4901c7caf0ca5caf733805844f640bb",
+  "headLayer": 1,
+  "neckSourceRows": "132–146",
+  "strength": 0.4,
+  "method": "Actual original decoded head PNG; nearest-neighbour inverse triangle raster. Authored depth proxy; not real anatomy or hidden-side reconstruction.",
+  "productionReady": false,
+  "browserExecuted": false
+}

@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import uuid
 import wave
+from contextlib import nullcontext
 from urllib import error, request
 
 
@@ -153,7 +154,8 @@ class ZoeVoiceGenRunner:
     a clearly identified UI fallback outside this runner.
     """
 
-    def __init__(self, runtime_root: str | os.PathLike | None = None):
+    def __init__(self, runtime_root: str | os.PathLike | None = None, *, activity_bus=None):
+        self.activity_bus = activity_bus
         root = runtime_root or os.getenv("ZOEVOICEGEN_RUNTIME_ROOT") or ".zoeos_runtime/voicegen"
         self.runtime_root = Path(root)
         self.audio_root = self.runtime_root / "audio"
@@ -369,6 +371,14 @@ class ZoeVoiceGenRunner:
 
     def synthesize(self, text: str, *, mode: str | None = None, reference_audio=None,
                    mark_synthetic: bool | None = None) -> dict:
+        scope = (self.activity_bus.activity_scope("speech_output", owner_authorized=True)
+                 if self.activity_bus is not None else nullcontext())
+        with scope:
+            return self._synthesize(text, mode=mode, reference_audio=reference_audio,
+                                    mark_synthetic=mark_synthetic)
+
+    def _synthesize(self, text: str, *, mode: str | None = None, reference_audio=None,
+                    mark_synthetic: bool | None = None) -> dict:
         selected_mode = mode or self.default_mode
         mark = self.synthetic_marking if mark_synthetic is None else bool(mark_synthetic)
         clean, reference = self._validate_request(text, selected_mode, reference_audio)

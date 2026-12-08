@@ -1,0 +1,15 @@
+{
+  "status": "canvas_review_binding_not_runtime_ready",
+  "baseline": "396197230ff6fbea192906059d3d4b338f2931b6",
+  "original_head_exact": true,
+  "original_layers_unchanged": true,
+  "configurations": 405,
+  "patches": 59,
+  "assertions": 477,
+  "method": "Executed actual JS selection logic for all 405 combinations of 9 gaze directions, three closure values per eye and five mouth values; exact patch comparisons, byte lengths, invalid inputs, inline syntax, source equality. No browser canvas execution.",
+  "limitations": [
+    "Opt-in manual controls only; no runtime metadata transport.",
+    "External local JS asset required; sandbox or standalone file loading may block it; original head fallback.",
+    "No native Live2D activation, head yaw/pitch or expression binding; no full character visual inspection or latest wardrobe check."
+  ]
+}

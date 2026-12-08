@@ -1,0 +1,103 @@
+{
+  "baseline": "e6864845bdcc3ed4bcfe6d5381d8e3b0fdba11a5",
+  "assertions": 29331,
+  "frames": 1210,
+  "pairChecks": 3534,
+  "certified": 8,
+  "reroutes": 2,
+  "motionChecks": 27360,
+  "results": [
+    {
+      "side": "L",
+      "name": "small",
+      "directGap": 1.3901167889576305,
+      "directNodes": 1
+    },
+    {
+      "side": "L",
+      "name": "medium",
+      "directGap": 1.3901167889576305,
+      "directNodes": 1,
+      "reroute": {
+        "t": 0.3,
+        "radius": 2,
+        "center": [
+          159.22977357443966,
+          556.1446447794996,
+          42.176
+        ],
+        "waypoints": [
+          {
+            "shoulder": 0,
+            "elbow": 0,
+            "wrist": 0
+          },
+          {
+            "shoulder": -15,
+            "elbow": 30,
+            "wrist": 30
+          },
+          {
+            "shoulder": 25,
+            "elbow": 20,
+            "wrist": -10
+          }
+        ],
+        "minimumGap": 0.07850546334307994
+      }
+    },
+    {
+      "side": "L",
+      "name": "large",
+      "directGap": 1.3901167889576305,
+      "directNodes": 1
+    },
+    {
+      "side": "R",
+      "name": "small",
+      "directGap": 16.049797270811485,
+      "directNodes": 1
+    },
+    {
+      "side": "R",
+      "name": "medium",
+      "directGap": 16.049797270811485,
+      "directNodes": 1,
+      "reroute": {
+        "t": 0.3,
+        "radius": 2,
+        "center": [
+          545.6800492281197,
+          554.3925902394706,
+          42.176
+        ],
+        "waypoints": [
+          {
+            "shoulder": 0,
+            "elbow": 0,
+            "wrist": 0
+          },
+          {
+            "shoulder": -30,
+            "elbow": 30,
+            "wrist": 0
+          },
+          {
+            "shoulder": -25,
+            "elbow": -20,
+            "wrist": 10
+          }
+        ],
+        "minimumGap": 0.022870940576045207
+      }
+    },
+    {
+      "side": "R",
+      "name": "large",
+      "directGap": 16.049797270811485,
+      "directNodes": 1
+    }
+  ],
+  "activationAllowed": false,
+  "method": "fixed sphere environment and rigid grip proxy; no pickup or release clearance"
+}

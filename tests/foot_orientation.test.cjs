@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {solve}=require('../zoeos_ui/web/foot-orientation.js');
+const base={ankle:{x:300,y:890},heel:{x:-10,y:20},toe:{x:30,y:20},sole:{x:10,y:20},lowerRotation:0,desiredHeading:0,flexionSign:1};
+test('right-facing source remains right-facing',()=>{const p=solve(base);assert.equal(p.status,'ready');assert.ok(p.toe.x>p.heel.x);});
+test('left-facing source remains left-facing without sprite mirroring',()=>{const p=solve({...base,heel:{x:10,y:20},toe:{x:-30,y:20},desiredHeading:Math.PI,flexionSign:-1});assert.equal(p.status,'ready');assert.ok(p.toe.x<p.heel.x);});
+test('independent ankle pitch counteracts lower leg rotation',()=>{const p=solve({...base,lowerRotation:Math.PI/6});assert.ok(Math.abs(p.rotation)<1e-9);assert.ok(Math.abs(p.flexion+30)<1e-9);});
+test('unsupported reversal is limited rather than flipped',()=>{const p=solve({...base,desiredHeading:Math.PI});assert.equal(p.status,'orientation_limited');assert.ok(Math.abs(p.flexion)<=50);});
+test('sole stays at requested ground point',()=>{const groundTarget={x:300,y:945},p=solve({...base,desiredHeading:.2,groundTarget});assert.ok(Math.hypot(p.sole.x-groundTarget.x,p.sole.y-groundTarget.y)<1e-9);assert.equal(p.executionAuthorized,false);});
+test('invalid or coincident source landmarks rejected',()=>{assert.throws(()=>solve({...base,toe:base.heel}));assert.throws(()=>solve({...base,flexionSign:0}));assert.throws(()=>solve({...base,lowerRotation:NaN}));});

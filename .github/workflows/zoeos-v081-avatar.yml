@@ -32,6 +32,46 @@ jobs:
       - name: Compile Python
         run: python -m compileall -q zoeos_integration zoeos_ui skills tests run_zoeos.py Zoeanimation
 
+      - name: Verify local voice cognition and memory contracts without model weights
+        env:
+          OPENAI_API_KEY: ""
+          ZOEOS_ALLOW_PAID_SPEECH: "0"
+          HF_HUB_OFFLINE: "1"
+          GITLAB_OBSERVABILITY_EXPORT: "false"
+        run: |
+          python - <<'PY'
+          import pathlib
+          import unittest
+
+          names = (
+              'test_voice_turn_transcription.py',
+              'test_voice_confirmation.py',
+              'test_voice_sequence.py',
+              'test_confirmed_voice_binding.py',
+              'test_voice_cognitive_reply.py',
+              'test_local_gguf_transport.py',
+              'test_local_voice_context.py',
+              'test_local_voice_session.py',
+              'test_speech_mouth_envelope.py',
+              'test_voice_memory_context.py',
+              'test_voice_turn_lifecycle.py',
+              'test_cognitive_memory_integration.py',
+          )
+          suite = unittest.TestSuite()
+          loader = unittest.TestLoader()
+          for name in names:
+              if not (pathlib.Path('tests') / name).is_file():
+                  raise SystemExit(f'Missing required test: {name}')
+              group = loader.discover('tests', pattern=name)
+              count = group.countTestCases()
+              if not count:
+                  raise SystemExit(f'No tests discovered: {name}')
+              print(f'{name}: {count}', flush=True)
+              suite.addTests(group)
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          raise SystemExit(0 if result.wasSuccessful() else 1)
+          PY
+
       - name: Test ChatBox media upload and model context
         run: python -m unittest discover -s tests -p 'test_chat_*.py' -v
 
@@ -92,6 +132,9 @@ jobs:
           node --test tests/live2d_motion.test.js tests/live2d_package.test.js tests/live2d_wardrobe.test.js
           node --test tests/live2d_core_preview.test.js tests/live2d_draft_motions.test.js tests/live2d_playback.test.js
           node --test tests/chat_attachments.test.js
+          node --test tests/zoespeech_live_deadline.test.js tests/zoespeech_voice_output.test.js tests/zoespeech_avatar_events.test.js
+          node --test tests/live2d_facial_parameters.test.js
+          node --test tests/zoe_v510_registered_face.test.js tests/zoe_v510_face_lease.test.js tests/zoe_v510_speech_face.test.js tests/zoe_v510_auto_blink.test.js tests/zoe_v510_visual_attention.test.js
           node --test tests/animation_setup.test.js
 
       - name: Check painted avatar integration

@@ -1,0 +1,11 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {plan}=require('../zoeos_ui/web/ui-occlusion.js');
+const base={avatar:{left:10,top:20,width:100,height:100},viewport:{left:0,top:0,width:300,height:300}};
+const panel={left:60,top:20,width:50,height:100,protected:false};
+test('behind panel clips the intersecting half in avatar coordinates',()=>{const p=plan({...base,panels:[panel]});assert.equal(p.visibleFraction,.5);assert.deepEqual(p.visibleRects,[{left:0,top:0,width:50,height:100}]);});
+test('foreground can overlap ordinary panels but not protected content',()=>{assert.equal(plan({...base,depth:'front',panels:[panel]}).visibleFraction,1);assert.equal(plan({...base,depth:'front',panels:[{...panel,protected:true}]}).visibleFraction,.5);});
+test('overlapping masks do not double count area',()=>{assert.equal(plan({...base,panels:[panel,panel]}).visibleFraction,.5);});
+test('complete occlusion requests repositioning',()=>{const p=plan({...base,panels:[{...base.avatar,protected:true}]});assert.equal(p.status,'reposition_required');assert.equal(p.visibleFraction,0);});
+test('viewport clips and keeps authorization false',()=>{const p=plan({...base,viewport:{left:35,top:0,width:300,height:300}});assert.equal(p.visibleFraction,.75);assert.equal(p.executionAuthorized,false);});
+test('invalid inputs fail closed',()=>{assert.throws(()=>plan({...base,panels:[{...panel,protected:undefined}]}));assert.throws(()=>plan({...base,minVisible:NaN}));});

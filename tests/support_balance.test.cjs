@@ -1,0 +1,10 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {estimate}=require('../zoeos_ui/web/support-balance.js');
+const base={position:{x:.5,depth:.4},left:{contact:true,world:{x:.48,depth:.4}},right:{contact:true,world:{x:.52,depth:.4}}};
+test('centred double support distributes weight evenly',()=>{const p=estimate(base);assert.equal(p.support,'double');assert.equal(p.weights.left,.5);assert.equal(p.weights.right,.5);assert.equal(p.insideSupport,true);});
+test('shift towards left increases left support',()=>{const p=estimate({...base,position:{x:.49,depth:.4}});assert.ok(Math.abs(p.weights.left-.75)<1e-9);});
+test('single foot receives all support and correction is bounded',()=>{const p=estimate({...base,right:{...base.right,contact:false},position:{x:.8,depth:.4}});assert.equal(p.weights.left,1);assert.equal(p.weights.right,0);assert.equal(p.insideSupport,false);assert.ok(Math.abs(p.correction.x+.025)<1e-9);});
+test('airborne phase has no fictitious support',()=>{const p=estimate({...base,left:{...base.left,contact:false},right:{...base.right,contact:false}});assert.equal(p.support,'airborne');assert.equal(p.weights,null);assert.deepEqual(p.correction,{x:0,depth:0});});
+test('coincident feet are stable and input remains unchanged',()=>{const q={...base,right:{contact:true,world:{...base.left.world}}};const before=JSON.stringify(q);assert.equal(estimate(q).weights.left,.5);assert.equal(JSON.stringify(q),before);});
+test('invalid geometry rejected',()=>{assert.throws(()=>estimate({...base,position:{x:NaN,depth:0}}));assert.throws(()=>estimate({...base,maxShift:-1}));});

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "status": "isolated_audio_review_not_runtime_ready",
+  "baseline": "6492c44fad2b6164977ed8dd1c50e616856e678b",
+  "source_blobs": {
+    "head_html": "528cd72ba6861393a5bfdb35fde696a5e3fce2e1",
+    "parted_b": "90ad07e0d5c2ff230b7d884ed10cc7afed03559d",
+    "generator": "3f9bd9e3836c26532937f8b4fd7fbe50dcf62531"
+  },
+  "frame_count": 21,
+  "patch_rect": {
+    "x": 45,
+    "y": 113,
+    "w": 47,
+    "h": 27
+  },
+  "patches_exact_reconstruction": 21,
+  "patch_fully_opaque": false,
+  "assertions_passed": 41,
+  "actual_pcm_fixture": {
+    "kind": "synthetic constant amplitude PCM16, not speech",
+    "levels": [
+      0,
+      0.4595,
+      1
+    ]
+  },
+  "clock": "Mirrors RC91 currentTime interpolation and neutral reset; isolated review controller, not a production event subscription.",
+  "limitations": [
+    "Browser UI and physical playback not executed.",
+    "Actual ZoeVoice synthesis not tested.",
+    "Clock tested with simulated audio object and timers; actual pixel data and PCM parsing executed.",
+    "No active blinking, no phoneme recognition, no runtime changes."
+  ]
+}

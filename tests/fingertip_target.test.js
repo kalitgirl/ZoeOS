@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {plan}=require('../zoeos_ui/web/fingertip-target.js');
+const landmarks=Object.fromEntries(['thumb','index','middle','ring','little'].map((name,i)=>[name,{base:{x:20,y:i*5},heading:0,lengths:i===0?[12,10]:[15,10,8]}]));
+const base={shoulder:{x:0,y:0},target:{x:110,y:10},upper:40,forearm:35,landmarks,side:'R'};
+test('index tip hits target while wrist remains offset',()=>{const p=plan(base);assert.equal(p.status,'ready');assert.ok(p.tipError<1e-6);assert.notDeepEqual(p.arm.wrist,base.target);assert.equal(p.exactContactVerified,false);});
+test('both sides preserve arm lengths and wrist limit',()=>{for(const side of ['L','R']){const p=plan({...base,side});assert.equal(p.status,'ready');const a=p.arm;assert.ok(Math.abs(Math.hypot(a.elbow.x-a.shoulder.x,a.elbow.y-a.shoulder.y)-40)<1e-8);assert.ok(Math.abs(Math.hypot(a.wrist.x-a.elbow.x,a.wrist.y-a.elbow.y)-35)<1e-8);assert.ok(Math.abs(p.wristDeviation)<=20+1e-9);}});
+test('far targets require repositioning',()=>assert.equal(plan({...base,target:{x:500,y:0}}).status,'reposition_required'));
+test('reduced motion suppresses planning',()=>assert.equal(plan({...base,reducedMotion:true}).status,'neutral'));
+test('missing landmarks and invalid targets rejected',()=>{assert.throws(()=>plan({...base,landmarks:{}}));assert.throws(()=>plan({...base,target:{x:NaN,y:0}}));});

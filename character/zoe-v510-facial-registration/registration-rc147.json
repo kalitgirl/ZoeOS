@@ -1,0 +1,25 @@
+{
+  "source": "6e56cd677f0a049ace1ba8c46f3a6512785ed299",
+  "assertions": 14472,
+  "results": [
+    {
+      "side": "L",
+      "bytes": 15488,
+      "opaquePalm": 1085,
+      "opaqueThumb": 132,
+      "opaqueFingerGroup": 649,
+      "fullPixels": 3872
+    },
+    {
+      "side": "R",
+      "bytes": 13416,
+      "opaquePalm": 996,
+      "opaqueThumb": 154,
+      "opaqueFingerGroup": 592,
+      "fullPixels": 3354
+    }
+  ],
+  "invalidManifests": 11,
+  "activationAllowed": false,
+  "limitations": "All inspected hand textures have fused finger silhouettes; future manifest is structural only."
+}

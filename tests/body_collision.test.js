@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {validate}=require('../zoeos_ui/web/body-collision.js');
+const base={head:{left:40,top:0,width:20,height:20},torso:{left:30,top:30,width:40,height:50},arms:[{shoulder:{x:20,y:35},elbow:{x:10,y:55},wrist:{x:5,y:75}},{shoulder:{x:80,y:35},elbow:{x:90,y:55},wrist:{x:95,y:75}}]};
+test('clear separated arms accepted',()=>assert.equal(validate(base).status,'clear'));
+test('arm through torso is rejected',()=>assert.ok(validate({...base,arms:[{shoulder:{x:20,y:35},elbow:{x:50,y:55},wrist:{x:80,y:75}},base.arms[1]]}).collisions.some(x=>x.region==='torso')));
+test('arm through head is rejected',()=>assert.ok(validate({...base,arms:[{shoulder:{x:20,y:35},elbow:{x:50,y:10},wrist:{x:80,y:5}},base.arms[1]]}).collisions.some(x=>x.region==='head')));
+test('external interface obstacle blocks arm',()=>assert.ok(validate({...base,externalObstacles:[{left:0,top:50,width:15,height:15}]}).status==='blocked'));
+test('crossing arms are detected as self collision',()=>assert.ok(validate({...base,arms:[{shoulder:{x:20,y:35},elbow:{x:50,y:55},wrist:{x:80,y:75}},{shoulder:{x:80,y:35},elbow:{x:50,y:55},wrist:{x:20,y:75}}],armClearance:4}).collisions.some(x=>x.region==='self_collision')));
+test('invalid calibration rejected',()=>{assert.throws(()=>validate({...base,head:{left:0,top:0,width:-1,height:2}}));assert.throws(()=>validate({...base,arms:[base.arms[0]]}));});

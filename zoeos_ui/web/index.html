@@ -97,6 +97,9 @@
         <div class="runtime-status-row"><span>Cognitive</span><b id="cognitiveProviderStatus">Checking…</b></div>
         <div class="runtime-status-row"><span>Voice</span><b id="voiceOutputStatus">Checking…</b></div>
         <div class="runtime-status-row"><span>Avatar</span><b id="avatarRigStatus">Loading…</b></div>
+        <label class="runtime-status-row"><span>Experimental facial animation</span><input id="registeredFaceToggle" type="checkbox" disabled aria-describedby="registeredFaceNote"></label>
+        <small id="registeredFaceNote">Session-only opt-in for registered gaze, blinking and server voice mouth cues. Browser voice fallback remains available.</small>
+        <label class="runtime-status-row"><span>Experimental conversational expressions</span><input id="registeredEmotionToggle" type="checkbox" disabled></label>
         <div class="runtime-status-row"><span>ZoeForge</span><b id="forgeHealthMini">Checking…</b></div>
         <div class="runtime-status-row"><span>Learning</span><b id="learningStatus">Checking…</b></div>
       </article>
@@ -216,6 +219,10 @@
     <button type="button" id="attachBtn" class="attach-audio" aria-label="Attach audio for ZoeVoiceGen" title="Attach audio for ZoeVoiceGen">♫</button>
     <input id="chatAttachmentInput" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac" multiple hidden>
     <input id="chatInput" maxlength="4000" placeholder="Give Zoe a task or ask a question…" aria-label="Give Zoe a task or ask a question">
+    <button type="button" id="conversationBtn" class="mic" aria-label="Conversation mode: automatically resume listening after replies" aria-pressed="false" title="Conversation mode (review speech before sending)">↻</button>
+    <button type="button" id="voiceConfirmBtn" class="mic" aria-label="Voice-confirmed send: say Zoe send" aria-pressed="false" title="Enable voice-confirmed sending (say Zoe send)" disabled>✓</button>
+    <button type="button" id="acousticInterruptBtn" class="mic" aria-label="Experimental acoustic interruption for headphone use" aria-pressed="false" title="Experimental: interrupt Zoe by speaking while wearing headphones" disabled>◈</button>
+    <button type="button" id="wakeBtn" class="mic" aria-label="Local Hey Zoe wake listening" aria-pressed="false" title="Enable local Hey Zoe wake listening">Z</button>
     <button type="button" id="micBtn" class="mic" aria-label="Speak to Zoe">◉</button>
     <button class="send" aria-label="Send">↑</button>
   </form>
@@ -233,7 +240,17 @@
 <script src="/web/zoe-v5-motion-bridge.js"></script>
 <script src="/web/zoe-v5-preview-publisher.js"></script>
 <script src="/web/zoe-v510-foot-targets.js"></script>
+<script src="/web/gait-foot-roll.js"></script>
+<script src="/web/zoe-expression-candidate.js"></script>
 <script src="/web/zoe-v510-primary.js"></script>
+<script src="/web/zoespeech-endpoint.js"></script>
+<script src="/web/zoespeech-live.js"></script>
+<script src="/web/zoespeech-cloud-live.js"></script>
+<script src="/web/zoespeech-conversation.js"></script>
+<script src="/web/zoespeech-transcript.js"></script>
+<script src="/web/zoespeech-barge-in.js"></script>
+<script src="/web/zoespeech-keyword.js"></script>
+<script src="/web/zoespeech-wake.js"></script>
 <script src="/web/app.js"></script>
 <script src="/web/model-assets.js"></script>
 <script src="/web/live2d-authoring.js"></script>

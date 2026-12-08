@@ -96,6 +96,11 @@ class AvatarActivityController:
         self._character_continuity = continuity
         return self.set_character_context()
 
+    def personality_traits(self):
+        if self._character_continuity is None:
+            return {}
+        return self._character_continuity.state['personality']
+
     def set_character_context(
         self, *, energy: float = 0.5, stress: float = 0.0,
         reduced_motion: bool = False,
