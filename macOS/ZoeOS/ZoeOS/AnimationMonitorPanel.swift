@@ -220,6 +220,10 @@ private struct ManagedAnimationControlPanel: View {
                         if let priority = job.priority {
                             LabeledContent("Priority", value: String(priority))
                             if job.status == "not_started", job.attemptID == nil, job.claimState == nil, job.batchState == nil {
+                                Button("Review hardware preflight") {
+                                    pending = Pending(command: .launchPreflight(jobID: job.jobID), label: "Probe local hardware for \(job.jobID)? No model will load.")
+                                    confirming = true
+                                }.disabled(!available || busy)
                                 HStack {
                                     Button("Lower") { choosePriority(job, priority, max(-100, priority - 5)) }
                                         .disabled(!available || busy || priority == -100)
@@ -267,8 +271,13 @@ private struct ManagedAnimationControlPanel: View {
         busy = true
         defer { busy = false }
         do {
-            _ = try await client.send(item.command)
-            message = "Request accepted. Checking job state…"
+            if case let .launchPreflight(jobID) = item.command {
+                let report = try await client.launchPreflight(jobID: jobID, approved: true)
+                message = report.status == "preflight_passed" ? "Preflight passed for \(jobID). Model not loaded; host execution approval required." : "Preflight blocked: " + report.reasons.joined(separator: ", ")
+            } else {
+                _ = try await client.send(item.command)
+                message = "Request accepted. Checking job state…"
+            }
             let snapshot = try await client.ownedQueue()
             jobs = snapshot.jobs
             available = true
