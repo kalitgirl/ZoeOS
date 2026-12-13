@@ -630,6 +630,8 @@ private struct AnimationHistoryPanel: View {
     @State private var previewGenerator: AVAssetImageGenerator?
     @State private var previewCache = AnimationPreviewCache<AnimationDecodedPreview>()
     @State private var memoryPressureSource: DispatchSourceMemoryPressure?
+    @State private var memoryPressureEpoch = UUID()
+    @State private var releaseUncertain = false
     @State private var cache: AnimationPlaybackCache?
     @State private var video: AnimationVerifiedVideo?
     @State private var player: AVPlayer?
@@ -723,8 +725,13 @@ private struct AnimationHistoryPanel: View {
                     }
                     if let player { VideoPlayer(player: player).frame(minHeight: 160) }
                     Text("Verified private playback copy; continuous integrity is not guaranteed.").font(.caption)
-                    Button("Save verified video as…") { Task { await saveVideo(video) } }.disabled(busy)
-                    Button("Stop playback and release copy") { Task { await stopPlayback() } }.disabled(busy)
+                    Button("Save verified video as…") { Task { await saveVideo(video) } }.disabled(busy || releaseUncertain)
+                    Button(releaseUncertain ? "Retry stopped-playback release" : "Stop playback and release copy") {
+                        Task { await stopPlayback() }
+                    }.disabled(busy)
+                    if releaseUncertain {
+                        Button("Check uncertain release") { Task { await reconcileRelease() } }.disabled(busy)
+                    }
                     Text(video.artifactSHA256).font(.caption.monospaced()).textSelection(.enabled)
                 }
                 if let message { Text(message).font(.caption) }
@@ -740,6 +747,7 @@ private struct AnimationHistoryPanel: View {
         .task { visible = true; startMemoryPressureMonitor(); await load(nil) }
         .onDisappear {
             visible = false
+            memoryPressureEpoch = UUID()
             memoryPressureSource?.cancel()
             memoryPressureSource = nil
             cancelPreview()
@@ -751,11 +759,13 @@ private struct AnimationHistoryPanel: View {
 
     @MainActor private func startMemoryPressureMonitor() {
         guard memoryPressureSource == nil else { return }
+        let epoch = UUID()
+        memoryPressureEpoch = epoch
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.normal, .warning, .critical], queue: .main)
         source.setEventHandler { [weak source] in
             guard let pressure = source?.data else { return }
             Task { @MainActor in
-                guard visible, memoryPressureSource != nil else { return }
+                guard visible, memoryPressureSource != nil, memoryPressureEpoch == epoch else { return }
                 if pressure.contains(.critical) {
                     previewCache.setActiveCapacity(0)
                     decodedPreview = nil
@@ -765,6 +775,11 @@ private struct AnimationHistoryPanel: View {
                     previewCache.setActiveCapacity(2)
                 } else if pressure.contains(.normal) {
                     previewCache.setActiveCapacity(previewCache.capacity)
+                    if let selected = video, player != nil, !busy, !releaseUncertain,
+                       decodedPreview == nil, previewTask == nil, selected.format == "mp4",
+                       let url = try? selected.localURL() {
+                        startPreview(url: url, selected: selected, saved: nil)
+                    }
                 }
             }
         }
@@ -861,7 +876,7 @@ private struct AnimationHistoryPanel: View {
     }
 
     @MainActor private func saveVideo(_ selected: AnimationVerifiedVideo) async {
-        guard !busy, video?.leaseID == selected.leaseID else { return }
+        guard !busy, !releaseUncertain, video?.leaseID == selected.leaseID else { return }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = selected.jobID + "." + selected.format
         panel.allowedFileTypes = [selected.format]
@@ -880,7 +895,7 @@ private struct AnimationHistoryPanel: View {
     }
 
     @MainActor private func stopPlayback() async {
-        guard !busy, let leaseID = video?.leaseID, let ownerURL else { return }
+        guard !busy, let selected = video, let leaseID = selected.leaseID, let ownerURL else { return }
         busy = true
         defer { busy = false }
         player?.pause(); player?.replaceCurrentItem(with: nil); player = nil
@@ -890,9 +905,40 @@ private struct AnimationHistoryPanel: View {
         guard video?.leaseID == leaseID else { return }
         do {
             try await AnimationControlClient(ownerURL: ownerURL).releasePlayback(leaseID: leaseID, stopped: true)
-            video = nil; cache = nil; decodedPreview = nil
-            message = "Playback lease released."
-        } catch { message = "Release unconfirmed; lease retained for recovery." }
+            finishStoppedRelease("Playback lease released or already absent.")
+        } catch {
+            releaseUncertain = true
+            await reconcileKnownStoppedLease(selected, ownerURL: ownerURL)
+        }
+    }
+
+    @MainActor private func finishStoppedRelease(_ text: String) {
+        video = nil; cache = nil; decodedPreview = nil
+        releaseUncertain = false
+        message = text
+    }
+
+    @MainActor private func reconcileRelease() async {
+        guard !busy, releaseUncertain, player == nil, previewTask == nil,
+              let selected = video, let ownerURL else { return }
+        busy = true
+        defer { busy = false }
+        await reconcileKnownStoppedLease(selected, ownerURL: ownerURL)
+    }
+
+    @MainActor private func reconcileKnownStoppedLease(_ selected: AnimationVerifiedVideo, ownerURL: URL) async {
+        guard player == nil, previewTask == nil, video?.leaseID == selected.leaseID else { return }
+        do {
+            let active = try await AnimationControlClient(ownerURL: ownerURL).inspectPlaybackLease(video: selected)
+            guard video?.leaseID == selected.leaseID else { return }
+            if active {
+                message = "Lease still active. Playback is stopped locally; retry the release explicitly."
+            } else {
+                finishStoppedRelease("Release reconciled: the selected lease is absent.")
+            }
+        } catch {
+            message = "Release outcome unknown. Retained for review; no automatic cleanup."
+        }
     }
 
     @MainActor private func viewVideo(_ jobID: String) async {
@@ -906,6 +952,7 @@ private struct AnimationHistoryPanel: View {
             let acquisition = try await AnimationControlClient(ownerURL: ownerURL).acquirePlaybackWithPreview(jobID: jobID)
             let result = acquisition.video
             video = result
+            releaseUncertain = false
             cache = nil
             guard visible, !Task.isCancelled else { return }
             let url = try result.localURL()
