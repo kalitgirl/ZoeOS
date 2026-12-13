@@ -12,15 +12,14 @@ from unittest.mock import patch
 
 from Zoeanimation import job_journal
 from Zoeanimation.job_control import JobControlSession
-from Zoeanimation.tests.test_control_http import ControlHTTPTests, GateFixture
-from Zoeanimation.tests.test_generation_claim import QueueClaimTests
+from Zoeanimation.tests import test_control_http, test_generation_claim
 
 
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc') and shutil.which('ffmpeg')
                      and shutil.which('ffprobe'), 'macOS Swift and FFmpeg required')
 class NativeMediaLifecycleTests(unittest.TestCase):
-    setUp = QueueClaimTests.setUp
-    start = ControlHTTPTests.start
+    setUp = test_generation_claim.QueueClaimTests.setUp
+    start = test_control_http.ControlHTTPTests.start
 
     def test_native_media_lifecycle(self):
         repository = Path(__file__).resolve().parents[2]
@@ -39,7 +38,7 @@ class NativeMediaLifecycleTests(unittest.TestCase):
         with patch.object(job_journal,'run_isolated',side_effect=run):
             job_journal.run_recoverable(None,output,journal_root=self.root,job_id='first')
         # Only this isolated owner transport uses the synthetic token.
-        with patch.object(GateFixture, 'token', 'A'*43):
+        with patch.object(test_control_http.GateFixture, 'token', 'A'*43):
             self.start(JobControlSession(self.queue))
             with tempfile.TemporaryDirectory() as outside:
                 root = Path(outside).resolve()
@@ -51,9 +50,10 @@ class NativeMediaLifecycleTests(unittest.TestCase):
                     check=True,timeout=120)
                 result = subprocess.run([str(executable),
                     f'http://127.0.0.1:{self.server.server_port}/session/{"A"*43}',
-                    str(repository),str(root/'export.mp4')],check=True,
+                    str(repository),str(root/'export.mp4')],check=False,
                     capture_output=True,text=True,timeout=60)
                 print(result.stdout, end='')
+                self.assertEqual(result.returncode,0,result.stderr)
                 self.assertEqual(sum(line.startswith('PASS ') for line in result.stdout.splitlines()),8)
                 self.assertEqual((root/'export.mp4').read_bytes(),data)
         self.assertEqual(output.read_bytes(), data)
