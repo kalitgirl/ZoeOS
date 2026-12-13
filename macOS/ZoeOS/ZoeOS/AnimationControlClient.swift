@@ -270,7 +270,9 @@ struct AnimationControlClient: Sendable {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(token, forHTTPHeaderField: "X-ZoeOS-Owner-Token")
-        request.httpBody = try JSONSerialization.data(withJSONObject: command.body)
+        let body = try JSONSerialization.data(withJSONObject: command.body, options: .withoutEscapingSlashes)
+        guard body.count <= 32768 else { throw AnimationMonitorError.invalidSelection }
+        request.httpBody = body
         let config = URLSessionConfiguration.ephemeral
         config.httpShouldSetCookies = false
         config.httpCookieStorage = nil
