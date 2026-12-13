@@ -315,3 +315,73 @@ class PublishedVideoTests(unittest.TestCase):
         self.assertEqual(result['artifact_sha256'],hashlib.sha256(self.output.read_bytes()).hexdigest())
         self.assertEqual(result['artifact_bytes'],self.output.stat().st_size)
         self.assertEqual(history(owner.queue)['items'][0]['recorded_status'],'completed')
+
+    def test_published_animation_lifecycle_across_restart(self):
+        import base64
+        import tempfile
+        from Zoeanimation.owned_queue import OwnedQueue
+        from Zoeanimation.output_history import search_library
+        from Zoeanimation.playback_snapshot import prepare_playback
+        from Zoeanimation.playback_leases import (inspect_playback_lease, release_playback,
+            inspect_lease_recovery, recover_abandoned_leases)
+        from Zoeanimation.preview_catalogue import preview_catalogue, inspect_catalogue
+        from Zoeanimation.output_management import export_video, inspect_cache
+
+        # Existing subprocess integration fixture exercises guarded publication;
+        # it does not load a real generation model.
+        self.launch_fixture.LaunchReviewTests.test_guarded_worker_completion_and_replay(self)
+        original = self.output.read_bytes()
+        digest = hashlib.sha256(original).hexdigest()
+        owner = OwnedQueue(self.root)
+        page = search_library(owner.queue, query='media')
+        self.assertEqual([item['job_id'] for item in page['items']], ['media'])
+        self.assertGreater(page['items'][0]['completed_unix_ns'], 0)
+        self.assertFalse(page['content_integrity_verified'])
+        first = prepare_playback(owner.queue,'media',lease=True,include_preview=True)
+        self.assertEqual(first['artifact_sha256'],digest)
+        self.assertIsNone(first['saved_preview'])
+        self.assertEqual(Path(first['path']).read_bytes(),original)
+
+        # Synthetic JPEG framing tests persistence, not ImageIO decoding.
+        jpeg = b'\xff\xd8fixture\xff\xd9'
+        payload = dict(duration=None,width=None,height=None,nominal_fps=None,
+                       embedded_creation_seconds=None,jpeg=base64.b64encode(jpeg).decode(),
+                       thumbnail_sha256=hashlib.sha256(jpeg).hexdigest())
+        self.assertTrue(preview_catalogue(owner.queue,first['lease_id'],payload=payload)['stored'])
+        self.assertTrue(release_playback(owner.queue,first['lease_id'],approved=True)['released'])
+
+        owner = OwnedQueue(self.root)
+        restored = prepare_playback(owner.queue,'media',lease=True,include_preview=True)
+        self.assertEqual(restored['saved_preview'],payload)
+        self.assertEqual(restored['path'],first['path'])
+        self.assertEqual(inspect_catalogue(owner.queue)['count'],1)
+        self.assertFalse(inspect_playback_lease(owner.queue,first['lease_id'],'media',digest,'mp4')['active'])
+        self.assertTrue(inspect_playback_lease(owner.queue,restored['lease_id'],'media',digest,'mp4')['active'])
+
+        with tempfile.TemporaryDirectory() as outside:
+            destination = Path(outside).resolve()/'export.mp4'
+            receipt = export_video(owner.queue,'media',destination,approved=True,expected_sha256=digest)
+            self.assertEqual(receipt['artifact_sha256'],digest)
+            self.assertEqual(receipt['artifact_bytes'],len(original))
+            self.assertEqual(destination.read_bytes(),original)
+            with self.assertRaises(ValueError):
+                export_video(owner.queue,'media',destination,approved=True,expected_sha256=digest)
+            with self.assertRaises(ValueError):
+                export_video(owner.queue,'media',destination.with_name('wrong.mp4'),approved=True,expected_sha256='0'*64)
+            self.assertEqual(destination.read_bytes(),original)
+
+        # Simulate an interrupted client with a retained lease. Trusted-host
+        # recovery requires external confirmation and the exact reviewed inventory.
+        review = inspect_lease_recovery(owner.queue)
+        self.assertEqual(review['count'],1)
+        with self.assertRaises(ValueError):
+            recover_abandoned_leases(owner.queue,review['snapshot_sha256'],approved=True)
+        recovery = recover_abandoned_leases(owner.queue,review['snapshot_sha256'],
+                                           approved=True,all_viewers_stopped=True)
+        self.assertEqual(recovery['released_count'],1)
+        self.assertFalse(recovery['files_deleted'])
+        self.assertEqual(inspect_cache(owner.queue)['active_leases'],0)
+        self.assertEqual(inspect_cache(owner.queue)['count'],1)
+        self.assertEqual(self.output.read_bytes(),original)
+        self.assertEqual(Path(restored['path']).read_bytes(),original)
+        self.assertEqual(inspect_catalogue(owner.queue)['count'],1)
