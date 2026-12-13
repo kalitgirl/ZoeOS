@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "stage": "RC174",
+  "testedCommit": "31abaf661e2c15ba9d59c55eb1060fcfd7f9ec2d",
+  "environment": "Intel macOS; native Metal on all enumerated devices; Swift compiler",
+  "results": [
+    {
+      "comparedPixels": 5600000,
+      "device": "Intel(R) UHD Graphics 630",
+      "differingPixels": 920,
+      "drawCalls": 136,
+      "exactFrames": 0,
+      "frames": 8,
+      "gpuTimingSamples": 8,
+      "indexBuffers": 1,
+      "layers": 17,
+      "maxChannelDelta": 1,
+      "medianGPUms": 0.3544999999576248,
+      "medianWallMS": 10.03445,
+      "overlapSamples": 201104,
+      "pixelsAboveTwo": 0,
+      "textureUploads": 17,
+      "triangles": 17408,
+      "vertexBuffers": 1
+    },
+    {
+      "comparedPixels": 5600000,
+      "device": "AMD Radeon Pro 5500M",
+      "differingPixels": 6352,
+      "drawCalls": 136,
+      "exactFrames": 0,
+      "frames": 8,
+      "gpuTimingSamples": 8,
+      "indexBuffers": 1,
+      "layers": 17,
+      "maxChannelDelta": 1,
+      "medianGPUms": 0.38003999907232355,
+      "medianWallMS": 8.166905,
+      "overlapSamples": 201104,
+      "pixelsAboveTwo": 0,
+      "textureUploads": 17,
+      "triangles": 17408,
+      "vertexBuffers": 1
+    }
+  ],
+  "scope": "All 17 embedded PNG textures decoded into premultiplied sRGB RGBA8. Ordered rear hair, legs and feet, arms and hands, torso, head and front fringe. Eight frames per device with global translations and shared affine shear, 700x1000 transparent output. GPU fixed-function source-over compared with independent integer source-over CPU inverse sampling reference. One shared vertex buffer and one index buffer per device, 17 texture uploads. Wall time includes command completion and texture readback. Review tolerance at most one channel level, not an exact raster acceptance gate.",
+  "limitations": [
+    "No exact full-frame equivalence; observed channel differences up to 1/255; rounding is a plausible cause, not isolated",
+    "Layer order approximates canonical base sprite order, excluding procedural seams and other overlays",
+    "No independent skeletal mesh articulation, garment or speech integration",
+    "Nearest texel sampling only; not Canvas2D equivalence",
+    "No sustained frame-rate or display-presentation measurement, application integration or automatic native fallback",
+    "Production activation remains disabled"
+  ],
+  "activationAllowed": false
+}
