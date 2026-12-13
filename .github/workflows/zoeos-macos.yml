@@ -4,6 +4,8 @@ on:
     paths:
       - 'macOS/**'
       - 'tests/native_bootstrap.swift'
+      - 'tests/zoe_rig_asset_integrity.test.cjs'
+      - 'scripts/verify-zoe-rig-assets.cjs'
       - 'zoeos_ui/server.py'
       - '.github/workflows/zoeos-macos.yml'
 permissions:
@@ -18,5 +20,28 @@ jobs:
         run: |
           swiftc macOS/ZoeOS/ZoeOS/NativeBackendProtocol.swift tests/native_bootstrap.swift -o /tmp/zoe-bootstrap-tests
           /tmp/zoe-bootstrap-tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate rig host activity adapter
+        run: |
+          node --check macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js
+          node --check macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-character-state.js
+          node --test tests/zoe_rig_host_link.test.cjs
+      - name: Verify canonical rig manifest and assets
+        run: |
+          node scripts/verify-zoe-rig-assets.cjs
+          node --test tests/zoe_rig_asset_integrity.test.cjs
       - name: Build native shell without signing
         run: xcodebuild -project macOS/ZoeOS/ZoeOS.xcodeproj -scheme ZoeOS -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/ZoeOSDerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Verify rig resource in built application
+        run: |
+          cmp macOS/ZoeOS/ZoeOS/ZoeRig/Zoe_Rig_v12.93.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Zoe_Rig_v12.93.html
+          cmp macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-host-link.js /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/zoe-rig-host-link.js
+
+          cmp macOS/ZoeOS/ZoeOS/ZoeRig/manifest.json /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/manifest.json
+          cmp macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_v13.42_Consolidated.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Candidates/Zoe_Rig_v13.42_Consolidated.html
+          cmp macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_v13.4_UpperBody.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Candidates/Zoe_Rig_v13.4_UpperBody.html
+          cmp macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/ZoeStyles_Review.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Candidates/ZoeStyles_Review.html
+          cmp macOS/ZoeOS/ZoeOS/ZoeRig/zoe-rig-character-state.js /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/zoe-rig-character-state.js
+          cmp macOS/ZoeOS/ZoeOS/ZoeRig/Candidates/Zoe_Rig_Combined_Surface_Candidate.html /tmp/ZoeOSDerivedData/Build/Products/Debug/ZoeOS.app/Contents/Resources/ZoeRig/Candidates/Zoe_Rig_Combined_Surface_Candidate.html

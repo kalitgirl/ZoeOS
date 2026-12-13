@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "package": "ZoeRig",
+  "releaseStatus": "development",
+  "bundledRigVersion": "12.93",
+  "assets": [
+    {
+      "path": "Zoe_Rig_v12.93.html",
+      "role": "embedded character artwork, rig and animations",
+      "sha256": "65e375527ab269ec1fe770675a809b11e12f3916f3115699798fa65858160bb6"
+    },
+    {
+      "path": "zoe-rig-host-link.js",
+      "role": "native activity, motion and timed viseme adapter"
+    },
+    {
+      "path": "Candidates/Zoe_Rig_v13.42_Consolidated.html",
+      "role": "standalone development review; not the active native rig",
+      "sha256": "8770c5db16e29797813b7ec76ec1508455a0bb7aa9c053f18b9fe6340ed11c2b"
+    },
+    {
+      "path": "Candidates/Zoe_Rig_v13.4_UpperBody.html",
+      "role": "isolated upper-body animation review",
+      "sha256": "991cf9776062816d12e234672f894bcf45ad1a48d004782f8567d6b821d8a61b"
+    },
+    {
+      "path": "Candidates/ZoeStyles_Review.html",
+      "role": "isolated latest style preview snapshot; no native style persistence",
+      "sha256": "751f647a8048ff9a4258fec6e1c66e64f0329f706b3164f6896220f9ebd44497"
+    },
+    {
+      "path": "zoe-rig-character-state.js",
+      "role": "read-only review reconciliation and animation ownership diagnostics"
+    },
+    {
+      "path": "Candidates/Zoe_Rig_Combined_Surface_Candidate.html",
+      "role": "combined v13.49 continuous knee and v13.6 shared limb raster prototype; isolated review only",
+      "sha256": "372f20fa578a8705bae6dc1227ca97e64bbdc15fadf08bc18875dc81aa66b179"
+    }
+  ],
+  "voice": {
+    "providerModule": "modules/ZoeVoiceGen",
+    "playbackAdapter": "zoeos_ui/web/voice-output.js",
+    "timedCueProducer": "unverified",
+    "clock": "active audio playback",
+    "missingCuePolicy": "no synthetic phonemes"
+  },
+  "promotion": {
+    "candidateFullBody": "13.42.00",
+    "candidateHands": "12.95",
+    "status": "Combined surface candidate bundled for review; baseline v12.93 remains active. Live full-character integration, styling and native validation pending.",
+    "required": [
+      "whole-body artwork continuity",
+      "bilateral knee and foot orientation",
+      "hands and finger contact",
+      "blink eyelashes visible",
+      "hair motion",
+      "gait and gesture transitions",
+      "real voice and viseme synchronisation",
+      "native resource and playback validation"
+    ],
+    "experimental3D": "excluded"
+  },
+  "characterSystems": {
+    "contract": "character-systems.json",
+    "status": "architecture-contract-only",
+    "components": [
+      "ZoePersonality",
+      "ZoeMemory",
+      "ZoeEvolution",
+      "ZoeStyles",
+      "ZoeVoice"
+    ],
+    "styleComponents": [
+      "ZoeMakeup",
+      "ZoeHair",
+      "ZoeClothes",
+      "ZoeTattoo",
+      "ZoeScars"
+    ]
+  }
+}

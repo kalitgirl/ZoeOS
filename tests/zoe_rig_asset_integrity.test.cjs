@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {verifyAssets,REQUIRED_HASHES}=require('../scripts/verify-zoe-rig-assets.cjs');
+const clone=x=>JSON.parse(JSON.stringify(x));
+const fixture=()=>({schemaVersion:1,package:'ZoeRig',assets:REQUIRED_HASHES.map(path=>({path,sha256:'a'.repeat(64)}))});
+test('canonical required assets are checked',()=>{const r=verifyAssets(fixture(),p=>p,()=> 'a'.repeat(64));assert.equal(r.length,REQUIRED_HASHES.length);assert.ok(r.every(x=>x.hashed));});
+test('tampered asset fails',()=>assert.throws(()=>verifyAssets(fixture(),p=>p,p=>p===REQUIRED_HASHES[0]?'b'.repeat(64):'a'.repeat(64)),/Checksum mismatch/));
+test('missing required digest and removed entry fail',()=>{let m=fixture();delete m.assets[0].sha256;assert.throws(()=>verifyAssets(m,()=>'',()=>''),/Missing required checksum/);m=fixture();m.assets.shift();assert.throws(()=>verifyAssets(m,()=>'',()=>''),/Missing required checksum/);});
+test('unsafe paths and duplicate paths fail',()=>{for(const path of ['../outside','/outside','C:\\outside','Candidates/../../x',REQUIRED_HASHES[0]]){const m=fixture();m.assets.push({path});assert.throws(()=>verifyAssets(m,()=>'',()=>''),/Invalid asset path|Duplicate asset/);}});
+test('malformed hash or missing asset fails',()=>{const m=fixture();m.assets[0].sha256='x';assert.throws(()=>verifyAssets(m,()=>'',()=>''),/Invalid checksum/);assert.throws(()=>verifyAssets(fixture(),()=>{throw Error('missing file')},()=>''),/missing file/);});

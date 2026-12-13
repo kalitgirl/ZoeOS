@@ -34,9 +34,22 @@ test('invalid camera, projection, invisible or extreme positions fail closed',()
  assert.equal(foot.validTargets({left:{contact:true,point:{x:NaN,y:0}},
                                 right:{contact:false,point:{x:0,y:0}}}),false);
 });
-test('this is a standalone coordinate adapter, not a premature live feature switch',()=>{
+test('coordinate bounds are inclusive and reject just-outside values on either foot',()=>{
+ assert.equal(foot.WIDTH,700);assert.equal(foot.HEIGHT,1000);
+ const t={left:{contact:true,point:{x:-700,y:-1000}},
+          right:{contact:false,point:{x:1400,y:2000}}};
+ assert.equal(foot.validTargets(t),true);
+ for(const [side,key,value] of [['left','x',-700.01],['left','y',-1000.01],
+                                  ['right','x',1400.01],['right','y',2000.01]]){
+  const bad=structuredClone(t);bad[side].point[key]=value;
+  assert.equal(foot.validTargets(bad),false);
+ }
+});
+test('integrated foot targets are room-only, validated and fall back to contacts',()=>{
  const fs=require('node:fs'),path=require('node:path');
  const primary=fs.readFileSync(path.join(__dirname,'../zoeos_ui/web/zoe-v510-primary.js'),'utf8');
- assert.ok(!primary.includes('ZoeV510FootTargets'),'separate branch must not silently activate coordinates');
- assert.equal(foot.WIDTH,700);assert.equal(foot.HEIGHT,1000);
+ assert.match(primary,/const worldTargets=snap\.presence\?\.mode==='room'\s*&& frameRect/);
+ assert.match(primary,/&& win\.ZoeV510FootTargets && win\.ZoeCharacter\?\.project\s*\? win\.ZoeV510FootTargets\.targets\(snap,frameRect,win\.ZoeCharacter\.project\)\s*:\s*null;/);
+ assert.match(primary,/const targets=worldTargets && win\.ZoeV510FootTargets\.validTargets\(worldTargets\)\s*\? worldTargets : null;/);
+ assert.match(primary,/token,pose,contacts,targets\},'\*'\);/);
 });

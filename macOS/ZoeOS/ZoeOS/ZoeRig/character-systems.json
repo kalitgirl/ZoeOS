@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "package": "ZoeRig",
+  "status": "architecture-contract-only",
+  "identity": {
+    "authority": "character/ZoeOS_Character_Manifest_v1.0.json",
+    "policy": "One canonical adult anime-style Zoe; immutable underlying identity, mutable styling; experimental 3D excluded"
+  },
+  "components": {
+    "ZoePersonality": {
+      "provider": "zoeos_integration/personality.py",
+      "motionProvider": "zoeos_integration/motion_personality.py",
+      "contract": "bounded traits, experiences, mood and intent influence speech, expression, gesture and style choices"
+    },
+    "ZoeMemory": {
+      "provider": "zoeos_integration/viewpoint_memory.py",
+      "providerScope": "evidence-backed viewpoints only",
+      "conversationProviderStatus": "not verified or wired",
+      "contract": "session context, time-limited recall, evidence-backed promotion to longer retention; repetition alone does not establish truth; user correction, deletion and retention controls",
+      "storage": "private runtime data outside Git and read-only application resources"
+    },
+    "ZoeEvolution": {
+      "provider": "skills/evolution/manifest.json",
+      "contract": "versioned character growth and validated development proposals; existing owner authorization, identity and rollback gates remain in force"
+    },
+    "ZoeStyles": {
+      "status": "planned asset interfaces",
+      "ZoeMakeup": {
+        "binding": "face-local layered textures",
+        "requirements": [
+          "preserve facial identity",
+          "preserve lashes during blink"
+        ]
+      },
+      "ZoeHair": {
+        "binding": "head-local layers and hair dynamics",
+        "requirements": [
+          "front/back occlusion",
+          "independent physics",
+          "approved haircuts selectable"
+        ],
+        "plannedPreset": "Lilac Layered Waves"
+      },
+      "ZoeClothes": {
+        "binding": "body mesh and joint-local deformation",
+        "requirements": [
+          "persistent wardrobe selection",
+          "pose compatibility",
+          "layer ordering",
+          "no detached garments"
+        ],
+        "assetRegistration": {
+          "schemaVersion": 1,
+          "status": "authoring-only",
+          "productionReady": false,
+          "productionGarments": [],
+          "referenceSources": [
+            {
+              "assetId": "zoeos-reference-live2d-character-sheet",
+              "registryPath": "zoeos_ui/assets/approved/registry.json",
+              "sha256": "c72f1995a21cbe14df5c82a718464aa33a220eec5899739323c8a392bedd8a46",
+              "usage": "composite reference only",
+              "independentArtwork": false
+            }
+          ],
+          "previewSources": [
+            {
+              "path": "Candidates/ZoeStyles_Review.html",
+              "sha256": "751f647a8048ff9a4258fec6e1c66e64f0329f706b3164f6896220f9ebd44497",
+              "kind": "generated-body-layer-overlay",
+              "presets": [
+                "purple_knit",
+                "charcoal_knit"
+              ],
+              "layers": [
+                {
+                  "index": 2,
+                  "name": "Torso · original source",
+                  "src": "data/layer_14.png",
+                  "bounds": {
+                    "x": 256,
+                    "y": 201,
+                    "w": 188,
+                    "h": 305
+                  },
+                  "proposedBones": [
+                    "Chest",
+                    "Spine",
+                    "Pelvis"
+                  ]
+                },
+                {
+                  "index": 3,
+                  "name": "Upper arm · screen right",
+                  "src": "data/layer_13.png",
+                  "bounds": {
+                    "x": 404,
+                    "y": 234,
+                    "w": 71,
+                    "h": 162
+                  },
+                  "proposedBones": [
+                    "ShoulderR"
+                  ]
+                },
+                {
+                  "index": 4,
+                  "name": "Upper arm · screen left",
+                  "src": "data/layer_12.png",
+                  "bounds": {
+                    "x": 229,
+                    "y": 233,
+                    "w": 68,
+                    "h": 163
+                  },
+                  "proposedBones": [
+                    "ShoulderL"
+                  ]
+                },
+                {
+                  "index": 5,
+                  "name": "Forearm · screen right",
+                  "src": "data/layer_11.png",
+                  "bounds": {
+                    "x": 433,
+                    "y": 362,
+                    "w": 46,
+                    "h": 152
+                  },
+                  "proposedBones": [
+                    "ElbowR"
+                  ]
+                },
+                {
+                  "index": 6,
+                  "name": "Forearm · screen left",
+                  "src": "data/layer_10.png",
+                  "bounds": {
+                    "x": 223,
+                    "y": 364,
+                    "w": 44,
+                    "h": 149
+                  },
+                  "proposedBones": [
+                    "ElbowL"
+                  ]
+                },
+                {
+                  "index": 9,
+                  "name": "Thigh · screen right",
+                  "src": "data/layer_07.png",
+                  "bounds": {
+                    "x": 355,
+                    "y": 469,
+                    "w": 88,
+                    "h": 237
+                  },
+                  "proposedBones": [
+                    "HipR"
+                  ]
+                },
+                {
+                  "index": 10,
+                  "name": "Thigh · screen left",
+                  "src": "data/layer_06.png",
+                  "bounds": {
+                    "x": 254,
+                    "y": 469,
+                    "w": 92,
+                    "h": 237
+                  },
+                  "proposedBones": [
+                    "HipL"
+                  ]
+                }
+              ],
+              "bindingReviewed": false,
+              "productionReady": false
+            }
+          ],
+          "requiredForAdmission": [
+            "independent transparent garment artwork",
+            "reviewed mesh and skeletal weights",
+            "reviewed anatomical collision regions",
+            "verified artwork rig and binding hashes",
+            "actual renderer and native playback review"
+          ],
+          "notes": "Proposed bones are authoring targets, not calibrated weights. Reference images and generated previews do not qualify as independent production garments."
+        }
+      },
+      "ZoeTattoo": {
+        "binding": "skin-local UV or deformable anchors",
+        "requirements": [
+          "persistent placement",
+          "follow bending and occlusion",
+          "explicit approval for permanent changes"
+        ]
+      },
+      "ZoeScars": {
+        "binding": "skin-local UV or deformable anchors",
+        "requirements": [
+          "persistent placement",
+          "explicit approval for permanent changes"
+        ]
+      }
+    },
+    "ZoeVoice": {
+      "provider": "modules/ZoeVoiceGen",
+      "adapter": "zoeos_ui/web/voice-output.js",
+      "contract": "one playback clock, real timed visemes when available"
+    }
+  },
+  "coordination": {
+    "runtime": "single character state and renderer",
+    "flow": [
+      "memory/context",
+      "personality and intent",
+      "approved evolution and style state",
+      "voice, expression and motion scheduling",
+      "unified rig rendering"
+    ],
+    "styleChanges": "atomic compatible selection with rollback; never change base geometry implicitly",
+    "privacy": "do not bundle personal memories, credentials or private audio into version control",
+    "reviewState": {
+      "adapter": "zoe-rig-character-state.js",
+      "scope": "read-only candidate diagnostics",
+      "fields": [
+        "engine session and clock",
+        "animation owner",
+        "bilateral knees and leg attachment",
+        "body alignment",
+        "upper performance",
+        "hair motion",
+        "approved style identifiers"
+      ],
+      "promotion": "always false until visual and native release gates are implemented"
+    }
+  },
+  "validation": {
+    "status": "pending implementation and end-to-end validation",
+    "required": [
+      "resolve provider versions and interfaces",
+      "persist and reload style state",
+      "test style changes across poses and facial expressions",
+      "verify memory consent, correction and retention",
+      "verify synchronized speech, expression and movement",
+      "native Xcode build and playback"
+    ]
+  }
+}

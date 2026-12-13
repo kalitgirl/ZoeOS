@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "status": "bundled-isolated-review",
+  "body_source": "13.42.00",
+  "hand_source": "12.95.00",
+  "entrypoint": "Candidates/Zoe_Rig_v13.42_Consolidated.html",
+  "sha256": "8770c5db16e29797813b7ec76ec1508455a0bb7aa9c053f18b9fe6340ed11c2b",
+  "validation": {
+    "javascript_syntax_blocks": 16,
+    "embedded_artwork_payloads_preserved": 17,
+    "browser_hand_geometry_states": 164,
+    "browser_hand_render_checks": 36,
+    "knee_checks": 84,
+    "reachable_foot_targets": 40,
+    "eyelash_closures_sampled": 4
+  },
+  "constraints": [
+    "Refinement opt-in; no live pivot replacement",
+    "Retain existing bundled v12.93 and native fallback; consolidated candidate is review-only",
+    "No new animated haircut; v13.42 reference registration is neutral-only",
+    "Voice producer, real timed visemes, full character playback, native Xcode build and production promotion pending",
+    "Separate 3D model excluded"
+  ],
+  "reconciliation": {
+    "status": "static-source-audit; not promoted",
+    "candidateGitBlob": "df2fce8126804e017621659e3f600bc8f8a97bec",
+    "checks": {
+      "embeddedBaselineArtwork": 17,
+      "syntaxBlocks": 16
+    },
+    "newerBranches": [
+      {
+        "track": "full-body",
+        "version": "13.46.00",
+        "sha256": "416328f9e2fa78029ce63b5eeb28bed17314928aa94f9c8ab17fa7a2d369e866",
+        "syntaxBlocks": 13,
+        "baselineEmbeddedArtwork": 17,
+        "status": "not bundled; visual and merge validation pending"
+      },
+      {
+        "track": "hand-arm",
+        "version": "13.3",
+        "sha256": "1652dbb69b7a9ff3698e3699112f9109e594236c35c4e9c5ac738b4760dd0d53",
+        "syntaxBlocks": 16,
+        "baselineEmbeddedArtwork": 17,
+        "status": "not bundled; cross-branch integration pending"
+      }
+    ],
+    "calibration": "v13.47 manual reference candidate remains unapplied",
+    "historicalValidation": "previous archive reports geometry and lash results; not rerun in this change",
+    "latest": {
+      "body": {
+        "version": "13.47.00",
+        "sha256": "14d3e58ff1a1d85439e880d6efc666cc269a89cbff3268cc50106bbcc90c476e",
+        "gitBlobExpected": "d22b372ae5a1f35c70dd64236dec8ff03ee5d092",
+        "syntaxBlocks": 13,
+        "baselinePayloadsRetained": 17,
+        "browserStartup": "passed; no page errors",
+        "status": "local archive verified; separate source inaccessible to repository transfer; not bundled",
+        "historicalLimitations": "residual hip and knee seams; unchanged head scale"
+      },
+      "upperBody": {
+        "version": "13.4",
+        "path": "Candidates/Zoe_Rig_v13.4_UpperBody.html",
+        "sha256": "991cf9776062816d12e234672f894bcf45ad1a48d004782f8567d6b821d8a61b",
+        "syntaxBlocks": 17,
+        "baselinePayloadsRetained": 17,
+        "browserStartup": "passed; no page errors",
+        "status": "isolated review"
+      },
+      "styles": {
+        "path": "Candidates/ZoeStyles_Review.html",
+        "sha256": "bbf850ff2ebac888270c585184dd8bb4e931ffe1b165564f3ddb8c691b6d2a4a",
+        "syntaxBlocks": 17,
+        "priorStylePayloadsRetained": 17,
+        "priorStylePackageOriginalPartsMatched": 16,
+        "status": "isolated latest snapshot; browser startup checked on preceding v0.3 archive, not latest snapshot"
+      }
+    },
+    "stateAdapter": {
+      "path": "zoe-rig-character-state.js",
+      "scope": "review-only read-only snapshot",
+      "status": "implemented; no cross-branch render merge",
+      "checks": 5
+    },
+    "combinedSurface": {
+      "path": "Candidates/Zoe_Rig_Combined_Surface_Candidate.html",
+      "sha256": "372f20fa578a8705bae6dc1227ca97e64bbdc15fadf08bc18875dc81aa66b179",
+      "gitBlob": "10d68c155a3876aa24f2cac293b8fe5aafb07622",
+      "bodySource": "v13.49.00",
+      "bodySourceSha256": "e12839b38ac6786d06d0d321ac49314b6fa49ca1e895cbf7a195d8f3fc984713",
+      "upperSource": "v13.6 generic shared-edge limb raster path only",
+      "status": "bundled-isolated-review",
+      "checks": {
+        "javascriptSyntaxBlocks": 13,
+        "embeddedPayloadsUnchanged": 17,
+        "renderedLegs": 20,
+        "sharedMesh": 15,
+        "legacyFallback": 5,
+        "minimumAreaRatio": 0.23327063056002012,
+        "geometryUnchanged": true,
+        "sourceRestored": true,
+        "armPoseRenders": 6,
+        "armTestMeshBatches": 56,
+        "armTestMeshFallbacks": 0,
+        "browserPageErrors": 0
+      },
+      "limits": [
+        "Not a full upper-body animation merge",
+        "No new style or wardrobe persistence",
+        "Sharp bends and contact-affine correction retain legacy renderer",
+        "No visual seam-quality or native release validation"
+      ]
+    }
+  }
+}
