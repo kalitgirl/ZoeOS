@@ -546,13 +546,13 @@ private struct PreparedSubmissionPanel: View {
 
 private struct AnimationHistoryPanel: View {
     let ownerURL: URL?
-    @State private var page: AnimationHistoryPage?
-    @State private var libraryItems: [AnimationHistoryItem] = []
+    @State private var page: AnimationLibraryPage?
+    @State private var submittedQuery = ""
+    @State private var submittedCompletedOnly = true
     @State private var search = ""
     @State private var completedOnly = true
     @State private var thumbnail: NSImage?
     @State private var durationSeconds: Double?
-    private let libraryLimit = 500
     @State private var cache: AnimationPlaybackCache?
     @State private var video: AnimationVerifiedVideo?
     @State private var player: AVPlayer?
@@ -560,24 +560,16 @@ private struct AnimationHistoryPanel: View {
     @State private var visible = false
     @State private var message: String?
 
-    private var matchingItems: [AnimationHistoryItem] {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        return libraryItems.filter { item in
-            (!completedOnly || item.artifactCandidate) &&
-            (query.isEmpty || item.jobID.localizedCaseInsensitiveContains(query) ||
-                item.recordedStatus.replacingOccurrences(of: "_", with: " ").localizedCaseInsensitiveContains(query))
-        }
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Animation library").font(.headline)
                 Text("Recorded job states; select a completed animation to verify its output.").font(.caption)
-                TextField("Search loaded jobs by ID or status", text: $search)
+                TextField("Search ID, status or requested settings", text: $search)
                     .textFieldStyle(.roundedBorder)
-                Toggle("Completed animations only", isOn: $completedOnly)
-                Button("Refresh latest jobs") { Task { await load(nil) } }.disabled(busy || video != nil)
+                    .disabled(busy || video != nil)
+                Toggle("Completed animations only", isOn: $completedOnly).disabled(busy || video != nil)
+                Button("Search library / refresh") { Task { await load(nil) } }.disabled(busy || video != nil || search.unicodeScalars.count > 256)
                 Button("Inspect playback cache") { Task { await inspectCache() } }.disabled(busy)
                 if let cache {
                     Text("Playback copies: \(cache.count) / \(cache.maxCopies)").font(.caption)
@@ -586,12 +578,22 @@ private struct AnimationHistoryPanel: View {
                     Text("Automatic cleanup disabled. Stop all viewers before trusted-host cleanup.").font(.caption)
                 }
                 if let page {
-                    Text("\(matchingItems.count) matches · \(libraryItems.count) loaded jobs").font(.caption)
-                    if matchingItems.isEmpty { Text("No matching loaded jobs.").font(.caption) }
-                    ForEach(matchingItems) { item in
+                    Text("Results for: " + (submittedQuery.isEmpty ? "All jobs" : submittedQuery)).font(.caption)
+                    Text("\(page.items.count) matches · \(page.scannedCount) records scanned on this page").font(.caption)
+                    if page.items.isEmpty {
+                        Text(page.nextBeforeSeq == nil ? "No matches in this final block." : "No matches in this block; continue searching older records.").font(.caption)
+                    }
+                    ForEach(page.items) { item in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(item.jobID).font(.headline)
                             Text(item.recordedStatus.replacingOccurrences(of: "_", with: " ").capitalized).font(.caption)
+                            let settings = item.requestedMetadata
+                            if let adapter = settings.adapter { Text("Requested adapter: " + adapter).font(.caption) }
+                            if let revision = settings.modelRevision { Text("Requested revision: " + revision).font(.caption).lineLimit(2).textSelection(.enabled) }
+                            if let width = settings.width, let height = settings.height {
+                                Text("Requested size: \(width) × \(height)").font(.caption)
+                            }
+                            if let frames = settings.frames { Text("Requested frames: \(frames)").font(.caption) }
                             if item.artifactCandidate {
                                 Button("Prepare verified playback copy") { Task { await viewVideo(item.jobID) } }.disabled(busy || video != nil)
                             }
@@ -599,13 +601,12 @@ private struct AnimationHistoryPanel: View {
                         Divider()
                     }
                     if let next = page.nextBeforeSeq {
-                        if libraryItems.count < libraryLimit {
-                            Button("Load more older jobs") { Task { await load(next) } }.disabled(busy || video != nil)
-                            Text("Search covers loaded jobs only; older jobs remain.").font(.caption)
-                        } else {
-                            Text("500-job display limit reached; older jobs are not searched.").font(.caption)
-                        }
+                        Button("Continue search through older records") { Task { await load(next) } }
+                            .disabled(busy || video != nil || search != submittedQuery || completedOnly != submittedCompletedOnly)
+                    } else {
+                        Text("End of search.").font(.caption)
                     }
+                    Text("Requested settings are queue records, not decoded video measurements.").font(.caption)
                 }
                 if let video {
                     Text(video.jobID).font(.headline)
@@ -652,22 +653,16 @@ private struct AnimationHistoryPanel: View {
         thumbnail = nil; durationSeconds = nil
         do {
             guard let ownerURL else { throw AnimationMonitorError.unavailable }
-            if before != nil && (before != page?.nextBeforeSeq || libraryItems.count >= libraryLimit) { return }
-            let result = try await AnimationControlClient(ownerURL: ownerURL).generationHistory(before: before)
+            if before != nil && (before != page?.nextBeforeSeq || search != submittedQuery || completedOnly != submittedCompletedOnly) { return }
+            let query = before == nil ? search : submittedQuery
+            let filter = before == nil ? completedOnly : submittedCompletedOnly
+            let result = try await AnimationControlClient(ownerURL: ownerURL).animationLibrary(query: query, completedOnly: filter, before: before)
             guard !Task.isCancelled else { return }
-            if before == nil {
-                libraryItems = result.items
-            } else {
-                let existing = Set(libraryItems.map(\.jobID))
-                guard result.items.allSatisfy({ !existing.contains($0.jobID) }),
-                      libraryItems.count + result.items.count <= libraryLimit else {
-                    throw AnimationMonitorError.invalidResponse
-                }
-                libraryItems.append(contentsOf: result.items)
-            }
+            submittedQuery = query
+            submittedCompletedOnly = filter
             page = result
         } catch {
-            message = "Animation library page unavailable. Previously loaded jobs are retained."
+            message = "Animation library page unavailable. Previous results are retained."
         }
     }
 
