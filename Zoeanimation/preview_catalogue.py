@@ -64,6 +64,38 @@ def _validate(payload):
     return raw
 
 
+def _read_preview(db, key):
+    """Read derived bytes only; callers must establish verified video identity first."""
+    exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='animation_preview_catalogue'").fetchone()
+    if not exists:
+        return None
+    row = db.execute('SELECT length(CAST(payload AS BLOB)),payload_sha256 FROM animation_preview_catalogue WHERE digest=? AND format=? AND size=?', key).fetchone()
+    if row is None or type(row[0]) is not int or not 0 < row[0] <= MAX_PAYLOAD_BYTES:
+        return None
+    raw = db.execute('SELECT payload FROM animation_preview_catalogue WHERE digest=? AND format=? AND size=?', key).fetchone()[0]
+    if not isinstance(raw, str) or hashlib.sha256(raw.encode()).hexdigest() != row[1]:
+        return None
+    try:
+        value = json.loads(raw)
+        _validate(value)
+    except (ValueError, TypeError, RecursionError, UnicodeError):
+        return None
+    return value
+
+
+def read_after_verified_acquisition(queue, digest, fmt, size):
+    """Internal only: call inside playback cache lock after full acquisition verification.
+
+    No public request can provide a verified identity to this function. A read
+    failure is handled by the caller as an unavailable derivative, not a failed video.
+    """
+    if fmt != 'mp4':
+        return None
+    with closing(queue._connect()) as db, db:
+        db.execute('BEGIN')
+        return _read_preview(db, (digest, fmt, size))
+
+
 def preview_catalogue(queue, lease_id, *, payload=None):
     """Read or save a native-supplied derivative under a currently verified lease.
 
@@ -78,22 +110,8 @@ def preview_catalogue(queue, lease_id, *, payload=None):
         result = dict(scope='owned_preview_catalogue', artifact_sha256=digest, format=fmt,
                       artifact_bytes=size, preview=None, stored=False, generation_ready=False)
         db.execute('BEGIN IMMEDIATE')
-        exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='animation_preview_catalogue'").fetchone()
         if payload is None:
-            if not exists:
-                return result
-            row = db.execute('SELECT length(payload),payload_sha256 FROM animation_preview_catalogue WHERE digest=? AND format=? AND size=?', key).fetchone()
-            if row is None or not 0 < row[0] <= MAX_PAYLOAD_BYTES:
-                return result
-            raw = db.execute('SELECT payload FROM animation_preview_catalogue WHERE digest=? AND format=? AND size=?', key).fetchone()[0]
-            if not isinstance(raw, str) or hashlib.sha256(raw.encode()).hexdigest() != row[1]:
-                return result
-            try:
-                value = json.loads(raw)
-                _validate(value)
-            except (ValueError, TypeError, RecursionError):
-                return result
-            result['preview'] = value
+            result['preview'] = _read_preview(db, key)
             return result
         raw = _validate(payload)
         db.execute('''CREATE TABLE IF NOT EXISTS animation_preview_catalogue (
