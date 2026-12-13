@@ -26,6 +26,7 @@ enum AnimationControlCommand: Sendable {
     case previewCatalogue(leaseID: String)
     case storePreview(leaseID: String, preview: AnimationStoredPreview)
     case acquirePlayback(jobID: String)
+    case acquirePlaybackWithPreview(jobID: String)
     case releasePlayback(leaseID: String)
     case launchPreflight(jobID: String)
     case startGeneration(jobID: String, approvalSHA256: String)
@@ -69,6 +70,9 @@ enum AnimationControlCommand: Sendable {
             case let .acquirePlayback(jobID):
                 guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "acquire_playback", "job_id": jobID]
+            case let .acquirePlaybackWithPreview(jobID):
+                guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "acquire_playback", "job_id": jobID, "include_preview": true]
             case let .releasePlayback(leaseID):
                 guard AnimationPreparedReview.validDigest(leaseID) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "release_playback", "lease_id": leaseID, "approved": true]
@@ -234,6 +238,20 @@ struct AnimationControlClient: Sendable {
         guard video.valid, video.scope == "verified_playback_snapshot", video.jobID == jobID,
               video.leaseID.map(AnimationPreparedReview.validDigest) == true else { throw AnimationMonitorError.invalidResponse }
         return video
+    }
+
+    func acquirePlaybackWithPreview(jobID: String) async throws -> AnimationPlaybackAcquisition {
+        let data = try await send(.acquirePlaybackWithPreview(jobID: jobID), timeout: 300)
+        let video = try JSONDecoder().decode(AnimationVerifiedVideo.self, from: data)
+        guard video.valid, video.scope == "verified_playback_snapshot", video.jobID == jobID,
+              video.leaseID.map(AnimationPreparedReview.validDigest) == true else {
+            throw AnimationMonitorError.invalidResponse
+        }
+        // A bad optional derivative must not discard the valid lease receipt.
+        let envelope = try? JSONDecoder().decode(AnimationOptionalSavedPreview.self, from: data)
+        let preview = envelope?.savedPreview
+        return AnimationPlaybackAcquisition(video: video,
+            savedPreview: video.format == "mp4" && preview?.valid == true ? preview : nil)
     }
 
     func releasePlayback(leaseID: String, stopped: Bool) async throws {
@@ -713,6 +731,18 @@ struct AnimationCatalogueRemoval: Decodable, Sendable {
     enum CodingKeys: String, CodingKey {
         case scope, removed, artifactSHA256 = "artifact_sha256", format, artifactBytes = "artifact_bytes"
         case filesDeleted = "files_deleted", playbackLeasesChanged = "playback_leases_changed", generationReady = "generation_ready"
+    }
+}
+
+struct AnimationPlaybackAcquisition: Sendable {
+    let video: AnimationVerifiedVideo
+    let savedPreview: AnimationStoredPreview?
+}
+
+private struct AnimationOptionalSavedPreview: Decodable {
+    let savedPreview: AnimationStoredPreview?
+    enum CodingKeys: String, CodingKey {
+        case savedPreview = "saved_preview"
     }
 }
 
