@@ -171,3 +171,22 @@ python -m unittest Zoeanimation.tests.test_onnx_cpu_probe Zoeanimation.tests.tes
 ```
 
 Real animation inference remains gated on a compatible, explicitly reviewed runtime and exact model revision, licence, operator/precision support, validated model-specific memory budget, and actual end-to-end output evidence. ONNX is only a research candidate, not a replacement for the existing PyTorch/Diffusers animation executor. No model-specific licence was reapproved or changed. Interactive acceptance and hosted CI remain open.
+
+
+## ZAS-LTX-133 — CoreML assignment and discrete AMD Metal computation
+
+On the connected Intel Mac, Metal enumerated the Intel UHD 630 and AMD Radeon Pro 5500M. The Radeon reported a recommended maximum working set of 8,573,157,376 bytes, not a measurement of free VRAM or a reservation.
+
+The new CoreML diagnostic explicitly requests CPUOnly or CPUAndGPU with the NeuralNetwork model format and records actual ONNX Runtime node profiling. For the 256-square dynamic-input FP32 MatMul, both configurations executed on CPUExecutionProvider. Registration of CoreMLExecutionProvider did not establish GPU execution. The diagnostic never promotes a model or claims GPU execution from provider assignment alone.
+
+Separately, the new native Swift smoke compiled with `swiftc -O -parse-as-library macOS/ZoeOS/Tests/MetalComputeSmoke.swift -o /tmp/zoe-metal-smoke-133` and executed on the Radeon Pro 5500M using explicit MetalPerformanceShaders matrix multiplication, managed buffers and synchronized CPU readback. It completed 45 timed calls (15 per size after three warmups) with all 1,376,256 elements of the final outputs matching independent Float64 references exactly. Exit 0; 11.77 seconds including compilation and reference checking.
+
+| Square matrix dimension | Median wall ms | Maximum wall ms | Three buffer bytes | Final verified elements |
+| --- | ---: | ---: | ---: | ---: |
+| 256 | 0.433350 | 0.468098 | 786432 | 65536 |
+| 512 | 1.433441 | 1.538301 | 3145728 | 262144 |
+| 1024 | 1.619500 | 2.822712 | 12582912 | 1048576 |
+
+Timing includes encoding, submission, synchronization, completion and output readback, not just kernel execution. Inputs differ from the earlier ONNX CPU probe, and there is no controlled same-input speedup comparison. The exact reference uses bounded binary fractions, so zero error is not evidence of arbitrary model numerical equivalence. Buffer bytes exclude driver allocations and other runtime overhead. No sustained memory, thermal or end-to-end animation benchmark has been performed.
+
+Candidate `b68fda1b9b90aff16b5b1e4ca3c4e897cc52826f`: seven targeted ONNX and CoreML tests passed in 0.194 seconds on the Mac. The earlier full animation regression suite was not repeated here. Native MPS matrix execution is demonstrated, but no PyTorch MPS/ROCm support, ONNX GPU execution, model operator compatibility, licence approval or real generation readiness follows from it. No model downloads, system-wide installs or routing changes. Hosted CI and interactive application acceptance remain unresolved.
