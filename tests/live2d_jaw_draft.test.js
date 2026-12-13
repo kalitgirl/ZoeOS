@@ -55,3 +55,13 @@ test('invalid texture and mutating articulation callback fail closed',()=>{
  assert.throws(()=>renderJawDraft(neutral,texture(),true),/invalid_jaw_draft_texture/);
  assert.throws(()=>renderJawDraft(neutral,texture(),src=>src[0]=99),/jaw_draft_source_mutated/);
 });
+
+test('opt-in alpha warp moves a synthetic chin boundary without altering attachment strip',()=>{
+ const src=new Uint8ClampedArray(136*147*4);
+ for(let y=0;y<147;y++)for(let x=0;x<136;x++){const i=(y*136+x)*4;src[i]=200;src[i+1]=100;src[i+2]=80;src[i+3]=(y<130||x>=64&&x<=72)?255:0;}
+ const pose={...neutral,jaw:1},a=renderJawDraft(pose,src,undefined,{silhouette:true}),b=renderJawDraft(pose,src);
+ assert.ok(a.metrics.alphaChanged>0);assert.equal(b.metrics.alphaChanged,0);assert.equal(a.metrics.covered,720);
+ for(let y=139;y<147;y++)for(let x=0;x<136;x++)for(let c=0;c<4;c++){const i=(y*136+x)*4+c;assert.equal(a.pixels[i],src[i]);}
+ assert.deepEqual(renderJawDraft(neutral,src,undefined,{silhouette:true}).pixels,src);
+ return a.metrics;
+});
