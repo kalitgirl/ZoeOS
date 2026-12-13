@@ -56,6 +56,53 @@ run()
                                     text=True, timeout=10)
             self.assertEqual(result.stdout.strip(), "13")
 
+    def test_memory_pressure_cache_limits(self):
+        panel = Path(__file__).resolve().parents[2] / "macOS/ZoeOS/ZoeOS/AnimationMonitorPanel.swift"
+        source = panel.read_text()
+        start = source.index("private struct AnimationPreviewKey: Hashable")
+        end = source.index("private struct AnimationDecodedPreview", start)
+        cache = source[start:end]
+        smoke = r'''
+private func run() {
+    var cache = AnimationPreviewCache<Int>()
+    let keys = (0..<9).map { AnimationPreviewKey(digest: String($0), bytes: 1, format: "mp4") }
+    var checks = 0
+    func check(_ condition: @autoclosure () -> Bool) { precondition(condition()); checks += 1 }
+    for i in 0..<8 { cache.insert(i, for: keys[i]) }
+    check(cache.entries.count == 8)
+    check(cache.value(for: keys[0]) == 0)
+    cache.setActiveCapacity(2)
+    check(cache.activeCapacity == 2)
+    check(cache.entries.count == 2)
+    check(cache.value(for: keys[0]) == 0)
+    check(cache.value(for: keys[7]) == 7)
+    check(cache.value(for: keys[1]) == nil)
+    cache.setActiveCapacity(0)
+    check(cache.entries.isEmpty)
+    cache.insert(8, for: keys[8])
+    check(cache.entries.isEmpty)
+    cache.setActiveCapacity(99)
+    check(cache.activeCapacity == 8)
+    cache.insert(8, for: keys[8])
+    check(cache.value(for: keys[8]) == 8)
+    cache.setActiveCapacity(-1)
+    check(cache.activeCapacity == 0)
+    check(cache.entries.isEmpty)
+    print(checks)
+}
+run()
+'''
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            file = root / "main.swift"
+            executable = root / "pressure-test"
+            file.write_text("import Foundation\n" + cache + smoke)
+            subprocess.run(["swiftc", str(file), "-o", str(executable)], check=True,
+                           capture_output=True, text=True, timeout=60)
+            result = subprocess.run([str(executable)], check=True, capture_output=True,
+                                    text=True, timeout=10)
+            self.assertEqual(result.stdout.strip(), "13")
+
     def test_cancel_join_precedes_release(self):
         panel = Path(__file__).resolve().parents[2] / "macOS/ZoeOS/ZoeOS/AnimationMonitorPanel.swift"
         source = panel.read_text()
