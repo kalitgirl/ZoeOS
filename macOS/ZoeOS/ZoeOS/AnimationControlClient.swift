@@ -17,6 +17,7 @@ enum AnimationControlCommand: Sendable {
     case queue
     case profiles
     case generationHistory(before: Int64?)
+    case animationLibrary(query: String, completedOnly: Bool, before: Int64?)
     case retrieveVideo(jobID: String)
     case preparePlayback(jobID: String)
     case playbackCache
@@ -43,6 +44,12 @@ enum AnimationControlCommand: Sendable {
             case let .generationHistory(before):
                 guard before.map({ $0 > 0 }) ?? true else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "generation_history", "before_seq": before.map { $0 as Any } ?? NSNull()]
+            case let .animationLibrary(query, completedOnly, before):
+                guard query.unicodeScalars.count <= 256, before.map({ $0 > 0 }) ?? true else {
+                    throw AnimationMonitorError.invalidSelection
+                }
+                return ["action": "animation_library", "query": query, "completed_only": completedOnly,
+                        "before_seq": before.map { $0 as Any } ?? NSNull()]
             case .playbackCache: return ["action": "playback_cache"]
             case let .acquirePlayback(jobID):
                 guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
@@ -149,6 +156,15 @@ struct AnimationControlClient: Sendable {
     func generationHistory(before: Int64? = nil) async throws -> AnimationHistoryPage {
         let page = try JSONDecoder().decode(AnimationHistoryPage.self, from: await send(.generationHistory(before: before)))
         guard page.valid, before.map({ boundary in page.nextBeforeSeq.map { $0 < boundary } ?? true }) ?? true else {
+            throw AnimationMonitorError.invalidResponse
+        }
+        return page
+    }
+
+    func animationLibrary(query: String, completedOnly: Bool, before: Int64? = nil) async throws -> AnimationLibraryPage {
+        let page = try JSONDecoder().decode(AnimationLibraryPage.self, from: await send(.animationLibrary(query: query, completedOnly: completedOnly, before: before)))
+        guard page.valid, (!completedOnly || page.items.allSatisfy({ $0.artifactCandidate })),
+              before.map({ boundary in page.nextBeforeSeq.map { $0 < boundary } ?? true }) ?? true else {
             throw AnimationMonitorError.invalidResponse
         }
         return page
@@ -532,6 +548,60 @@ struct AnimationHistoryPage: Decodable, Sendable {
         scope == "owned_generation_history" && !contentIntegrityVerified && !generationReady && items.count <= 20 &&
         Set(items.map(\.jobID)).count == items.count && items.allSatisfy(\.valid) &&
         (nextBeforeSeq.map { $0 > 0 && items.count == 20 } ?? true)
+    }
+}
+
+struct AnimationRequestedMetadata: Decodable, Sendable {
+    let adapter: String?
+    let modelRevision: String?
+    let backend: String?
+    let precision: String?
+    let width: Int?
+    let height: Int?
+    let frames: Int?
+    enum CodingKeys: String, CodingKey {
+        case adapter, modelRevision = "model_revision", backend, precision, width, height, frames
+    }
+    var valid: Bool {
+        [adapter, modelRevision, backend, precision].compactMap { $0 }.allSatisfy {
+            !$0.isEmpty && $0.unicodeScalars.count <= 256 && $0.rangeOfCharacter(from: .controlCharacters) == nil
+        } && [width, height, frames].compactMap { $0 }.allSatisfy { (1...1000000).contains($0) }
+    }
+}
+
+struct AnimationLibraryItem: Decodable, Sendable, Identifiable {
+    let jobID: String
+    let recordedStatus: String
+    let artifactCandidate: Bool
+    let requestedMetadata: AnimationRequestedMetadata
+    var id: String { jobID }
+    enum CodingKeys: String, CodingKey {
+        case jobID = "job_id", recordedStatus = "recorded_status", artifactCandidate = "artifact_candidate"
+        case requestedMetadata = "requested_metadata"
+    }
+    var valid: Bool {
+        AnimationMonitorClient.validJobID(jobID) &&
+        ["needs_review", "not_started", "started", "running", "prepared", "completed", "failed", "cancelled", "timed_out"].contains(recordedStatus) &&
+        artifactCandidate == (recordedStatus == "completed") && requestedMetadata.valid
+    }
+}
+
+struct AnimationLibraryPage: Decodable, Sendable {
+    let scope: String
+    let items: [AnimationLibraryItem]
+    let scannedCount: Int
+    let nextBeforeSeq: Int64?
+    let contentIntegrityVerified: Bool
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, items, scannedCount = "scanned_count", nextBeforeSeq = "next_before_seq"
+        case contentIntegrityVerified = "content_integrity_verified", generationReady = "generation_ready"
+    }
+    var valid: Bool {
+        scope == "owned_animation_library" && !contentIntegrityVerified && !generationReady &&
+        (0...200).contains(scannedCount) && items.count <= min(scannedCount, 20) &&
+        Set(items.map(\.jobID)).count == items.count && items.allSatisfy(\.valid) &&
+        (nextBeforeSeq.map { $0 > 0 && scannedCount > 0 && (items.count == 20 || scannedCount == 200) } ?? true)
     }
 }
 
