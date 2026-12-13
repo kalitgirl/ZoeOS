@@ -90,6 +90,11 @@
       "path": "Candidates/zoe-rig-mesh-topology-review.js",
       "role": "RC169 exact torso mesh topology and unique vertex evaluator; isolated review only",
       "sha256": "b323d66077ac0f6ea95b8ebc56d26aeb729ac84b4916eb34eab4d1c46f17b708"
+    },
+    {
+      "path": "Candidates/zoe-rig-gpu-review-gate.js",
+      "role": "RC170 GPU raster comparison and conservative review eligibility gate",
+      "sha256": "63a49e854387b4661c5de528d185c687132ac94d166db42871aaf5784a5dd99c"
     }
   ],
   "voice": {
@@ -205,6 +210,14 @@
       "validationScript": "scripts/verify-zoe-rc169-mesh-topology.cjs",
       "activationAllowed": false,
       "scope": "torso triangle input reuse, canonical affine arithmetic and draw order unchanged"
+    },
+    "gpuMesh": {
+      "status": "review-only; GPU candidate rejected for exact raster and recovery mismatch",
+      "adapter": "Candidates/zoe-rig-gpu-review-gate.js",
+      "validationScript": "scripts/verify-zoe-rc170-gpu-mesh.cjs",
+      "activationAllowed": false,
+      "preferredRenderer": "existing Canvas2D",
+      "hardwareObserved": "Intel UHD Graphics 630 via ANGLE Metal"
     }
   }
 }
