@@ -243,6 +243,13 @@
       "preferredReferencePolicy": "readback",
       "activationAllowed": false,
       "scope": "independent renderer realms and CPU Canvas2D readback hint; no active renderer changes"
+    },
+    "nativeMetalFoundation": {
+      "status": "review-only",
+      "source": "scripts/native/zoe-rc173-metal.swift",
+      "validationScript": "scripts/verify-zoe-rc173-metal.py",
+      "activationAllowed": false,
+      "scope": "standalone native indexed textured mesh with nearest texel sampling and premultiplied original artwork; no canonical renderer substitution"
     }
   }
 }
