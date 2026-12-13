@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "stage": "RC167",
+  "testedCommit": "6ed68a54618dbc36725ca68cbe1186fe1e79e5ff",
+  "environment": "Intel Mac, headless Chrome, GPU disabled, real wall clock",
+  "results": {
+    "allLimbs": {
+      "exact": 24,
+      "restored": 24,
+      "configComparisons": 1,
+      "cache": {
+        "hits": 130,
+        "misses": 110,
+        "evictions": 99,
+        "entries": 11,
+        "bytes": 30800000,
+        "maxBytes": 33554432,
+        "activationAllowed": false
+      },
+      "finalCache": {
+        "hits": 132,
+        "misses": 118,
+        "evictions": 107,
+        "entries": 11,
+        "bytes": 30800000,
+        "maxBytes": 33554432,
+        "activationAllowed": false
+      },
+      "bypasses": 50,
+      "baselineWalking": {
+        "medianMs": 383.90000000037253,
+        "p95Ms": 398.40000000037253,
+        "samples": 18
+      },
+      "optimizedWalking": {
+        "medianMs": 396.19999999925494,
+        "p95Ms": 533.9000000003725,
+        "samples": 18
+      },
+      "baselineArmChanges": {
+        "medianMs": 375.5,
+        "p95Ms": 426.90000000037253,
+        "samples": 6
+      },
+      "optimizedArmChanges": {
+        "medianMs": 452.09999999962747,
+        "p95Ms": 496.30000000074506,
+        "samples": 6
+      },
+      "activationAllowed": false
+    },
+    "stableArms": {
+      "policy": "stable-arms",
+      "exact": 24,
+      "restored": 24,
+      "configComparisons": 1,
+      "cache": {
+        "hits": 119,
+        "misses": 4,
+        "evictions": 0,
+        "entries": 4,
+        "bytes": 11200000,
+        "maxBytes": 33554432,
+        "activationAllowed": false
+      },
+      "finalCache": {
+        "hits": 120,
+        "misses": 6,
+        "evictions": 0,
+        "entries": 6,
+        "bytes": 16800000,
+        "maxBytes": 33554432,
+        "activationAllowed": false
+      },
+      "bypasses": 174,
+      "baselineWalking": {
+        "medianMs": 391.69999999925494,
+        "p95Ms": 1078.5,
+        "samples": 18
+      },
+      "optimizedWalking": {
+        "medianMs": 373.3999999985099,
+        "p95Ms": 433.90000000037253,
+        "samples": 18
+      },
+      "baselineArmChanges": {
+        "medianMs": 617.6999999992549,
+        "p95Ms": 867.4000000003725,
+        "samples": 6
+      },
+      "optimizedArmChanges": {
+        "medianMs": 381.40000000037253,
+        "p95Ms": 401.8999999985099,
+        "samples": 6
+      },
+      "activationAllowed": false
+    }
+  },
+  "scope": "Two separate paired runs; each compared 24 full canonical preview frames plus a mesh-strength change. Original masking and blend order retained. Timings include preview readback. The all-limb policy was tested before adding stable-arm admission; retained as explicit comparison option.",
+  "limitations": [
+    "Single paired run per policy; baseline timing varied substantially, particularly six arm-change samples",
+    "No proof of sustained frame-rate improvement",
+    "32 MiB budget accounts for nominal raster bytes, not browser overhead",
+    "Only isolated canonical preview; no production activation, garment continuity, live voice or native certification"
+  ]
+}
