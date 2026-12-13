@@ -21,6 +21,8 @@ enum AnimationControlCommand: Sendable {
     case retrieveVideo(jobID: String)
     case preparePlayback(jobID: String)
     case playbackCache
+    case previewCatalogue(leaseID: String)
+    case storePreview(leaseID: String, preview: AnimationStoredPreview)
     case acquirePlayback(jobID: String)
     case releasePlayback(leaseID: String)
     case launchPreflight(jobID: String)
@@ -51,6 +53,12 @@ enum AnimationControlCommand: Sendable {
                 return ["action": "animation_library", "query": query, "completed_only": completedOnly,
                         "before_seq": before.map { $0 as Any } ?? NSNull()]
             case .playbackCache: return ["action": "playback_cache"]
+            case let .previewCatalogue(leaseID):
+                guard AnimationPreparedReview.validDigest(leaseID) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "preview_catalogue", "lease_id": leaseID]
+            case let .storePreview(leaseID, preview):
+                guard AnimationPreparedReview.validDigest(leaseID), preview.valid else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "store_preview", "lease_id": leaseID, "payload": preview.payload]
             case let .acquirePlayback(jobID):
                 guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "acquire_playback", "job_id": jobID]
@@ -168,6 +176,21 @@ struct AnimationControlClient: Sendable {
             throw AnimationMonitorError.invalidResponse
         }
         return page
+    }
+
+    func previewCatalogue(video: AnimationVerifiedVideo, storing preview: AnimationStoredPreview? = nil) async throws -> AnimationPreviewReceipt {
+        guard video.valid, video.scope == "verified_playback_snapshot", let leaseID = video.leaseID else {
+            throw AnimationMonitorError.invalidSelection
+        }
+        let command: AnimationControlCommand = preview.map { .storePreview(leaseID: leaseID, preview: $0) } ?? .previewCatalogue(leaseID: leaseID)
+        let receipt = try JSONDecoder().decode(AnimationPreviewReceipt.self, from: await send(command, timeout: 300))
+        guard receipt.scope == "owned_preview_catalogue", !receipt.generationReady,
+              receipt.artifactSHA256 == video.artifactSHA256, receipt.format == video.format,
+              receipt.artifactBytes == video.artifactBytes, receipt.preview?.valid != false,
+              (preview == nil ? !receipt.stored : receipt.preview == nil) else {
+            throw AnimationMonitorError.invalidResponse
+        }
+        return receipt
     }
 
     func retrieveVideo(jobID: String) async throws -> AnimationVerifiedVideo {
@@ -574,15 +597,17 @@ struct AnimationLibraryItem: Decodable, Sendable, Identifiable {
     let recordedStatus: String
     let artifactCandidate: Bool
     let requestedMetadata: AnimationRequestedMetadata
+    let completedUnixNS: Int64?
     var id: String { jobID }
     enum CodingKeys: String, CodingKey {
         case jobID = "job_id", recordedStatus = "recorded_status", artifactCandidate = "artifact_candidate"
-        case requestedMetadata = "requested_metadata"
+        case requestedMetadata = "requested_metadata", completedUnixNS = "completed_unix_ns"
     }
     var valid: Bool {
         AnimationMonitorClient.validJobID(jobID) &&
         ["needs_review", "not_started", "started", "running", "prepared", "completed", "failed", "cancelled", "timed_out"].contains(recordedStatus) &&
-        artifactCandidate == (recordedStatus == "completed") && requestedMetadata.valid
+        artifactCandidate == (recordedStatus == "completed") && requestedMetadata.valid &&
+        (completedUnixNS.map { $0 > 0 && artifactCandidate } ?? true)
     }
 }
 
@@ -602,6 +627,49 @@ struct AnimationLibraryPage: Decodable, Sendable {
         (0...200).contains(scannedCount) && items.count <= min(scannedCount, 20) &&
         Set(items.map(\.jobID)).count == items.count && items.allSatisfy(\.valid) &&
         (nextBeforeSeq.map { $0 > 0 && scannedCount > 0 && (items.count == 20 || scannedCount == 200) } ?? true)
+    }
+}
+
+struct AnimationStoredPreview: Decodable, Sendable {
+    let duration: Double?
+    let width: Int?
+    let height: Int?
+    let nominalFPS: Double?
+    let embeddedCreationSeconds: Double?
+    let jpeg: String
+    let thumbnailSHA256: String
+    enum CodingKeys: String, CodingKey {
+        case duration, width, height, nominalFPS = "nominal_fps", embeddedCreationSeconds = "embedded_creation_seconds"
+        case jpeg, thumbnailSHA256 = "thumbnail_sha256"
+    }
+    var valid: Bool {
+        (duration.map { $0.isFinite && $0 > 0 && $0 <= 1e9 } ?? true) &&
+        (nominalFPS.map { $0.isFinite && $0 > 0 && $0 <= 10000 } ?? true) &&
+        (embeddedCreationSeconds.map { $0.isFinite && $0 > 0 && $0 <= 253402300799 } ?? true) &&
+        (width == nil) == (height == nil) &&
+        [width, height].compactMap { $0 }.allSatisfy { (1...1000000).contains($0) } &&
+        jpeg.utf8.count <= 21336 && AnimationPreparedReview.validDigest(thumbnailSHA256)
+    }
+    var payload: [String: Any] {
+        ["duration": duration.map { $0 as Any } ?? NSNull(),
+         "width": width.map { $0 as Any } ?? NSNull(), "height": height.map { $0 as Any } ?? NSNull(),
+         "nominal_fps": nominalFPS.map { $0 as Any } ?? NSNull(),
+         "embedded_creation_seconds": embeddedCreationSeconds.map { $0 as Any } ?? NSNull(),
+         "jpeg": jpeg, "thumbnail_sha256": thumbnailSHA256]
+    }
+}
+
+struct AnimationPreviewReceipt: Decodable, Sendable {
+    let scope: String
+    let artifactSHA256: String
+    let artifactBytes: Int64
+    let format: String
+    let preview: AnimationStoredPreview?
+    let stored: Bool
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, artifactSHA256 = "artifact_sha256", artifactBytes = "artifact_bytes", format, preview, stored
+        case generationReady = "generation_ready"
     }
 }
 
