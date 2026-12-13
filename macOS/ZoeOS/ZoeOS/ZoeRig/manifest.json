@@ -95,6 +95,11 @@
       "path": "Candidates/zoe-rig-gpu-review-gate.js",
       "role": "RC170 GPU raster comparison and conservative review eligibility gate",
       "sha256": "63a49e854387b4661c5de528d185c687132ac94d166db42871aaf5784a5dd99c"
+    },
+    {
+      "path": "Candidates/zoe-rig-gpu-raster-review.js",
+      "role": "RC171 shader precision and multisample raster diagnostics; isolated review only",
+      "sha256": "b2bf156dcd20680daf39c306bb143a765e1a4f0e57239f4a61dab77e2c595a1e"
     }
   ],
   "voice": {
@@ -218,6 +223,13 @@
       "activationAllowed": false,
       "preferredRenderer": "existing Canvas2D",
       "hardwareObserved": "Intel UHD Graphics 630 via ANGLE Metal"
+    },
+    "gpuRasterAccuracy": {
+      "status": "review-only; no GPU configuration approved",
+      "adapter": "Candidates/zoe-rig-gpu-raster-review.js",
+      "validationScript": "scripts/verify-zoe-rc171-gpu-raster.cjs",
+      "activationAllowed": false,
+      "scope": "four isolated WebGL precision and antialias configurations; CPU control variability detected"
     }
   }
 }
