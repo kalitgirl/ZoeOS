@@ -85,6 +85,11 @@
       "path": "Candidates/zoe-rig-regional-raster-review.js",
       "role": "RC168 integer-aligned connector support bounds and experimental scratch pool; isolated review only",
       "sha256": "4023189ef058ce5f08d13ef979f3c02c4b40d208ecec0bd28efad9b4ae7075c9"
+    },
+    {
+      "path": "Candidates/zoe-rig-mesh-topology-review.js",
+      "role": "RC169 exact torso mesh topology and unique vertex evaluator; isolated review only",
+      "sha256": "b323d66077ac0f6ea95b8ebc56d26aeb729ac84b4916eb34eab4d1c46f17b708"
     }
   ],
   "voice": {
@@ -193,6 +198,13 @@
       "preferredPolicy": "full-coordinate",
       "croppedPolicy": "failed exact raster comparison; not approved",
       "scope": "bounded connector mask composition retaining canonical raster coordinates"
+    },
+    "meshTopology": {
+      "status": "review-only",
+      "adapter": "Candidates/zoe-rig-mesh-topology-review.js",
+      "validationScript": "scripts/verify-zoe-rc169-mesh-topology.cjs",
+      "activationAllowed": false,
+      "scope": "torso triangle input reuse, canonical affine arithmetic and draw order unchanged"
     }
   }
 }
