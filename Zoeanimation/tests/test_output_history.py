@@ -126,6 +126,51 @@ class OutputHistoryTests(unittest.TestCase):
             preview_catalogue(restarted, new['lease_id'])
         self.assertEqual(Path(new['path']).read_bytes(), original)
 
+    def test_catalogue_inspection_and_reviewed_removal(self):
+        import base64
+        from contextlib import closing
+        from Zoeanimation.playback_snapshot import prepare_playback
+        from Zoeanimation.playback_leases import inspect_lease_recovery
+        from Zoeanimation.preview_catalogue import (preview_catalogue, inspect_catalogue,
+                                                      remove_catalogue_preview)
+        output = self.completed()
+        original = output.read_bytes()
+        receipt = prepare_playback(self.queue, 'first', lease=True)
+        lease = receipt['lease_id']
+        key = (receipt['artifact_sha256'], receipt['format'], receipt['artifact_bytes'])
+        jpeg = b'\xff\xd8fixture\xff\xd9'
+        payload = dict(duration=1.2,width=64,height=64,nominal_fps=24,
+                       embedded_creation_seconds=None,jpeg=base64.b64encode(jpeg).decode(),
+                       thumbnail_sha256=hashlib.sha256(jpeg).hexdigest())
+        empty = inspect_catalogue(self.queue)
+        self.assertEqual(empty['count'], 0)
+        preview_catalogue(self.queue, lease, payload=payload)
+        review = inspect_catalogue(self.queue)
+        self.assertEqual(review['count'], 1)
+        self.assertTrue(review['entries'][0]['payload_integrity_valid'])
+        self.assertGreater(review['payload_bytes'], 0)
+        self.assertFalse(review['source_integrity_verified'])
+        with self.assertRaises(ValueError):
+            remove_catalogue_preview(self.queue, *key, review['snapshot_sha256'])
+        with self.assertRaises(ValueError):
+            remove_catalogue_preview(self.queue, *key, empty['snapshot_sha256'], approved=True)
+        # Change the bytes but not their stored hash; review must still become stale.
+        with closing(self.queue._connect()) as db, db:
+            db.execute("UPDATE animation_preview_catalogue SET payload=replace(payload, '1.2', '1.3')")
+        damaged = inspect_catalogue(self.queue)
+        self.assertFalse(damaged['entries'][0]['payload_integrity_valid'])
+        self.assertNotEqual(damaged['snapshot_sha256'], review['snapshot_sha256'])
+        with self.assertRaises(ValueError):
+            remove_catalogue_preview(self.queue, *key, review['snapshot_sha256'], approved=True)
+        leases_before = inspect_lease_recovery(self.queue)
+        result = remove_catalogue_preview(self.queue, *key, damaged['snapshot_sha256'], approved=True)
+        self.assertTrue(result['removed'])
+        self.assertFalse(result['files_deleted'])
+        self.assertEqual(inspect_catalogue(self.queue)['count'], 0)
+        self.assertEqual(inspect_lease_recovery(self.queue), leases_before)
+        self.assertEqual(output.read_bytes(), original)
+        self.assertEqual(Path(receipt['path']).read_bytes(), original)
+
     def test_recorded_completion_and_legacy_unknown(self):
         self.completed()
         record_path = self.root/'first'/'record.json'
