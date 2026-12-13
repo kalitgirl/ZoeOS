@@ -93,6 +93,10 @@ class JobControlSession:
         if action == 'acquire_playback' and set(command) == {'action', 'job_id'}:
             from .playback_snapshot import prepare_playback
             return prepare_playback(self._queue, command['job_id'], lease=True)
+        if action == 'inspect_playback_lease' and set(command) == {'action', 'lease_id', 'job_id', 'artifact_sha256', 'format'}:
+            from .playback_leases import inspect_playback_lease
+            return inspect_playback_lease(self._queue, command['lease_id'], command['job_id'],
+                                          command['artifact_sha256'], command['format'])
         if action == 'release_playback' and set(command) == {'action', 'lease_id', 'approved'}:
             from .playback_leases import release_playback
             return release_playback(self._queue, command['lease_id'], approved=command['approved'])
