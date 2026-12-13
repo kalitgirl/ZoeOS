@@ -605,6 +605,7 @@ private struct AnimationHistoryPanel: View {
     @State private var search = ""
     @State private var completedOnly = true
     @State private var decodedPreview: AnimationDecodedPreview?
+    @State private var previewLoading = false
     @State private var previewCache = AnimationPreviewCache<AnimationDecodedPreview>()
     @State private var cache: AnimationPlaybackCache?
     @State private var video: AnimationVerifiedVideo?
@@ -690,7 +691,8 @@ private struct AnimationHistoryPanel: View {
                         Image(nsImage: thumbnail).resizable().scaledToFit().frame(maxHeight: 140)
                             .accessibilityLabel("Preview frame of selected animation")
                     } else if video.format == "mp4" {
-                        Text("Thumbnail unavailable or not yet decoded.").font(.caption)
+                        if previewLoading { ProgressView("Loading preview…").controlSize(.small) }
+                        else { Text("Thumbnail unavailable or not decoded.").font(.caption) }
                     }
                     if let player { VideoPlayer(player: player).frame(minHeight: 160) }
                     Text("Verified private playback copy; continuous integrity is not guaranteed.").font(.caption)
@@ -844,21 +846,24 @@ private struct AnimationHistoryPanel: View {
         decodedPreview = nil
         do {
             guard let ownerURL else { throw AnimationMonitorError.unavailable }
-            let result = try await AnimationControlClient(ownerURL: ownerURL).acquirePlayback(jobID: jobID)
+            let acquisition = try await AnimationControlClient(ownerURL: ownerURL).acquirePlaybackWithPreview(jobID: jobID)
+            let result = acquisition.video
             video = result
             cache = nil
             guard visible, !Task.isCancelled else { return }
             let url = try result.localURL()
             if result.format == "mp4" {
                 player = AVPlayer(url: url)
-                await loadPreview(url: url, selected: result)
+                previewLoading = true
+                defer { previewLoading = false }
+                await loadPreview(url: url, selected: result, saved: acquisition.savedPreview)
             } else { message = "WebM verified; native playback is not enabled for this format." }
         } catch { message = "Video missing, changed or not available for verified playback." }
     }
 
     // A cache hit is allowed only after a fresh verified playback acquisition.
     // Embedded dates are container metadata, not proof of generation time.
-    @MainActor private func loadPreview(url: URL, selected: AnimationVerifiedVideo) async {
+    @MainActor private func loadPreview(url: URL, selected: AnimationVerifiedVideo, saved: AnimationStoredPreview?) async {
         guard let leaseID = selected.leaseID, previewIsCurrent(leaseID) else { return }
         let key = AnimationPreviewKey(digest: selected.artifactSHA256,
                                       bytes: selected.artifactBytes, format: selected.format)
@@ -866,9 +871,7 @@ private struct AnimationHistoryPanel: View {
             decodedPreview = existing
             return
         }
-        if let ownerURL, let client = try? AnimationControlClient(ownerURL: ownerURL),
-           let receipt = try? await client.previewCatalogue(video: selected),
-           let stored = receipt.preview, let recovered = decodeStoredPreview(stored) {
+        if let saved, let recovered = decodeStoredPreview(saved) {
             guard previewIsCurrent(leaseID) else { return }
             previewCache.insert(recovered, for: key)
             decodedPreview = recovered
