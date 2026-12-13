@@ -80,6 +80,11 @@
       "path": "Candidates/zoe-rig-anatomical-cache-review.js",
       "role": "RC167 bounded exact-key anatomical connector raster cache; isolated review only",
       "sha256": "c9a37d72a9476ff4bb09c65fe0e10d42c473b3f65f10a51ca63a8ae4f39d056d"
+    },
+    {
+      "path": "Candidates/zoe-rig-regional-raster-review.js",
+      "role": "RC168 integer-aligned connector support bounds and experimental scratch pool; isolated review only",
+      "sha256": "4023189ef058ce5f08d13ef979f3c02c4b40d208ecec0bd28efad9b4ae7075c9"
     }
   ],
   "voice": {
@@ -179,6 +184,15 @@
       "policy": "stable-arms",
       "maxRasterBytes": 33554432,
       "scope": "unmasked connector raster reuse only; changing regions use original renderer"
+    },
+    "regionalRaster": {
+      "status": "review-only",
+      "adapter": "Candidates/zoe-rig-regional-raster-review.js",
+      "validationScript": "scripts/verify-zoe-rc168-regional-raster.cjs",
+      "activationAllowed": false,
+      "preferredPolicy": "full-coordinate",
+      "croppedPolicy": "failed exact raster comparison; not approved",
+      "scope": "bounded connector mask composition retaining canonical raster coordinates"
     }
   }
 }
