@@ -48,6 +48,29 @@ def release_playback(queue, lease_id, *, approved=False):
     return dict(scope='playback_lease_release', released=removed == 1, generation_ready=False)
 
 
+def inspect_playback_lease(queue, lease_id, job_id, digest, fmt):
+    """Reconcile a known lease after a lost response, without releasing anything.
+
+    Absence means no matching token exists at inspection time, not that every
+    viewer has stopped. An existing token with mismatched identity is rejected.
+    """
+    if (not isinstance(lease_id, str) or not re.fullmatch(r'[a-f0-9]{64}', lease_id)
+            or not isinstance(digest, str) or not re.fullmatch(r'[a-f0-9]{64}', digest)
+            or fmt not in ('mp4','webm')):
+        raise ValueError('Invalid playback lease identity')
+    _job_path(queue.root, job_id)
+    with _cache_lock(queue.root), closing(queue._connect()) as db, db:
+        db.execute('BEGIN')
+        exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='playback_lease'").fetchone()
+        row = db.execute('SELECT job_id,artifact_sha256,format FROM playback_lease WHERE lease_id=?', (lease_id,)).fetchone() if exists else None
+        if row is not None and tuple(row) != (job_id,digest,fmt):
+            raise ValueError('Playback lease identity mismatch')
+    return dict(scope='owned_playback_lease_status', job_id=job_id,
+                artifact_sha256=digest, format=fmt, active=row is not None,
+                viewers_stopped_verified=False, automatic_release=False,
+                generation_ready=False)
+
+
 def _recovery_snapshot(db):
     exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='playback_lease'").fetchone()
     rows = db.execute('SELECT lease_id,artifact_sha256,format,job_id FROM playback_lease ORDER BY lease_id LIMIT ?', (MAX_LEASES+1,)).fetchall() if exists else []
