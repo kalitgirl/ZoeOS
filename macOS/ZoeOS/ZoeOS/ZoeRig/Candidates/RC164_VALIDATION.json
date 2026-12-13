@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "stage": "RC164",
+  "testedCommit": "253c07efe3a15306d83fbd3e3cea10f4f6120418",
+  "environment": "Intel Mac, Chrome 158.0.8127.108 headless, GPU disabled; real wall clock, no virtual time",
+  "result": {
+    "preparation": {
+      "preparationMs": 71750.09999999963,
+      "directSubmission": {
+        "medianMs": 398.90000000037253,
+        "p95Ms": 551.7999999988824
+      },
+      "exactComparisons": 15,
+      "revision": 1,
+      "frames": 163,
+      "bytes": 23431908,
+      "maxBytes": 67108864,
+      "activationAllowed": false
+    },
+    "directPlayback": {
+      "displayedFrames": 8,
+      "sourceFrames": 163,
+      "skippedFrames": 155,
+      "elapsedMs": 3273.300000000745,
+      "nominalMs": 2592,
+      "uniqueFramesPerSecond": 2.444016741514123,
+      "decodeAndSubmit": {
+        "medianMs": 376.5,
+        "p95Ms": 560.6000000014901
+      },
+      "displayIntervals": {
+        "medianMs": 387.69999999925494,
+        "p95Ms": 571.4000000003725
+      }
+    },
+    "playback": [
+      {
+        "displayedFrames": 154,
+        "sourceFrames": 163,
+        "skippedFrames": 9,
+        "elapsedMs": 2605,
+        "nominalMs": 2592,
+        "uniqueFramesPerSecond": 59.117082533589254,
+        "decodeAndSubmit": {
+          "medianMs": 4.5,
+          "p95Ms": 8.299999998882413
+        },
+        "displayIntervals": {
+          "medianMs": 16.699999999254942,
+          "p95Ms": 19.299999998882413
+        }
+      },
+      {
+        "displayedFrames": 157,
+        "sourceFrames": 163,
+        "skippedFrames": 6,
+        "elapsedMs": 2604.2000000011176,
+        "nominalMs": 2592,
+        "uniqueFramesPerSecond": 60.287228323451586,
+        "decodeAndSubmit": {
+          "medianMs": 4.5,
+          "p95Ms": 8.900000000372529
+        },
+        "displayIntervals": {
+          "medianMs": 16.600000001490116,
+          "p95Ms": 19
+        }
+      },
+      {
+        "displayedFrames": 156,
+        "sourceFrames": 163,
+        "skippedFrames": 7,
+        "elapsedMs": 2604,
+        "nominalMs": 2592,
+        "uniqueFramesPerSecond": 59.90783410138249,
+        "decodeAndSubmit": {
+          "medianMs": 4.400000000372529,
+          "p95Ms": 5.199999999254942
+        },
+        "displayIntervals": {
+          "medianMs": 16.699999999254942,
+          "p95Ms": 18
+        }
+      }
+    ],
+    "sourceCanvasRestored": true,
+    "activationAllowed": false
+  },
+  "scope": "One direct playback and three cached playback runs of the identical 163-keyframe clip. Frame counts are unique source frames submitted to canvas, not measured monitor presentation FPS. Fifteen decoded frames compared byte-for-byte against direct canonical output. Cache preparation is excluded from cached playback timing.",
+  "limitations": [
+    "Fixed clip only; not live rig deformation",
+    "Preparation required for each cache",
+    "PNG byte budget excludes temporary decoded bitmap and browser overhead",
+    "No native rendering, live audio, garment continuity or visual-quality certification"
+  ]
+}
