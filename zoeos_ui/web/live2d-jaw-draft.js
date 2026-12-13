@@ -48,7 +48,8 @@
  // head transform afterwards; projected world vertices are not used twice.
  // A fresh original is supplied for every frame. Existing mouth rendering
  // runs exactly once before this bounded secondary lower-face warp.
- function renderJawDraft(pose,original,articulate){
+ function renderJawDraft(pose,original,articulate,options={}){
+  const silhouette=options.silhouette===true;
   const mesh=prepareJawDraft(pose),w=mesh.texture.width,h=mesh.texture.height;
   if(!(original instanceof Uint8Array||original instanceof Uint8ClampedArray)||original.length!==w*h*4||
     (articulate!==undefined&&typeof articulate!=='function'))throw TypeError('invalid_jaw_draft_texture');
@@ -65,8 +66,9 @@
    // Preserve the articulated input alpha mask exactly. This is an
    // interior texture experiment, not a moving chin silhouette.
    if(alpha>1e-8)for(let c=0;c<3;c++)dst[o+c]=rgb[c]/alpha;
+   if(silhouette){dst[o+3]=alpha;if(dst[o+3]===0)dst.fill(0,o,o+3);}
   };
-  let shared=0,covered=0,changed=0;
+  let shared=0,covered=0,changed=0,alphaChanged=0;
   for(const tri of mesh.triangles){
    const v=tri.map(i=>mesh.vertices[i]),q=v.map(p=>({x:p.localX,y:p.localY}));
    // Raster only the interior rectangular deformation domain.
@@ -83,8 +85,8 @@
     }
   }
   if(covered!==48*15)throw Error('jaw_draft_raster_gap');
-  for(let i=0;i<dst.length;i+=4)if(dst[i]!==base[i]||dst[i+1]!==base[i+1]||dst[i+2]!==base[i+2])changed++;
-  return {schema:'zoe-jaw-texture-draft-v1',status:'authoring-only',productionReady:false,pixels:dst,metrics:{covered,shared,changed,warpPasses:1,articulationPasses:articulate?1:0}};
+  for(let i=0;i<dst.length;i+=4){if(dst[i]!==base[i]||dst[i+1]!==base[i+1]||dst[i+2]!==base[i+2])changed++;if(dst[i+3]!==base[i+3])alphaChanged++;}
+  return {schema:'zoe-jaw-texture-draft-v1',status:'authoring-only',productionReady:false,pixels:dst,metrics:{covered,shared,changed,alphaChanged,silhouette,warpPasses:1,articulationPasses:articulate?1:0}};
  }
  return Object.freeze({prepareJawDraft,renderJawDraft});
 });
