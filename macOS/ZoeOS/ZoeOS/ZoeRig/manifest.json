@@ -65,6 +65,11 @@
       "path": "Candidates/RC164_Realtime_Review.html",
       "role": "RC164 fixed-clip cached playback review",
       "sha256": "eac21ef9de8019c2778449437f5c387505255ee78e38e93c44ee21f55ac89c75"
+    },
+    {
+      "path": "Candidates/zoe-rig-face-regions-review.js",
+      "role": "RC165 isolated exact eye and mouth region evaluator; not active renderer",
+      "sha256": "6bd7265eb59c6b41ed5068a47de75622c36d41fa0fb05b8169566a4cd44265b4"
     }
   ],
   "voice": {
@@ -139,6 +144,14 @@
       "activationAllowed": false,
       "liveDeformation": false,
       "liveVoice": false
+    },
+    "faceRegions": {
+      "status": "review-only",
+      "adapter": "Candidates/zoe-rig-face-regions-review.js",
+      "validationScript": "scripts/verify-zoe-rc165-face-regions.cjs",
+      "activationAllowed": false,
+      "fullBodyBypass": false,
+      "liveAudio": false
     }
   }
 }
