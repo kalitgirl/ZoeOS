@@ -21,6 +21,8 @@ enum AnimationControlCommand: Sendable {
     case retrieveVideo(jobID: String)
     case preparePlayback(jobID: String)
     case playbackCache
+    case inspectPreviewCatalogue
+    case removeCataloguePreview(entry: AnimationCatalogueEntry, snapshot: String)
     case previewCatalogue(leaseID: String)
     case storePreview(leaseID: String, preview: AnimationStoredPreview)
     case acquirePlayback(jobID: String)
@@ -53,6 +55,11 @@ enum AnimationControlCommand: Sendable {
                 return ["action": "animation_library", "query": query, "completed_only": completedOnly,
                         "before_seq": before.map { $0 as Any } ?? NSNull()]
             case .playbackCache: return ["action": "playback_cache"]
+            case .inspectPreviewCatalogue: return ["action": "inspect_preview_catalogue"]
+            case let .removeCataloguePreview(entry, snapshot):
+                guard entry.valid, AnimationPreparedReview.validDigest(snapshot) else { throw AnimationMonitorError.invalidSelection }
+                return ["action": "remove_catalogue_preview", "artifact_sha256": entry.digest,
+                        "format": entry.format, "artifact_bytes": entry.size, "snapshot_sha256": snapshot, "approved": true]
             case let .previewCatalogue(leaseID):
                 guard AnimationPreparedReview.validDigest(leaseID) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "preview_catalogue", "lease_id": leaseID]
@@ -176,6 +183,23 @@ struct AnimationControlClient: Sendable {
             throw AnimationMonitorError.invalidResponse
         }
         return page
+    }
+
+    func inspectPreviewCatalogue() async throws -> AnimationCatalogueInventory {
+        let value = try JSONDecoder().decode(AnimationCatalogueInventory.self, from: await send(.inspectPreviewCatalogue))
+        guard value.valid else { throw AnimationMonitorError.invalidResponse }
+        return value
+    }
+
+    func removeCataloguePreview(entry: AnimationCatalogueEntry, inventory: AnimationCatalogueInventory, approved: Bool) async throws {
+        guard approved, inventory.valid, inventory.entries.contains(entry) else { throw AnimationMonitorError.invalidSelection }
+        let result = try JSONDecoder().decode(AnimationCatalogueRemoval.self,
+            from: await send(.removeCataloguePreview(entry: entry, snapshot: inventory.snapshotSHA256)))
+        guard result.scope == "owned_preview_catalogue_removal", result.removed, !result.filesDeleted,
+              !result.playbackLeasesChanged, !result.generationReady, result.artifactSHA256 == entry.digest,
+              result.format == entry.format, result.artifactBytes == entry.size else {
+            throw AnimationMonitorError.invalidResponse
+        }
     }
 
     func previewCatalogue(video: AnimationVerifiedVideo, storing preview: AnimationStoredPreview? = nil) async throws -> AnimationPreviewReceipt {
@@ -629,6 +653,66 @@ struct AnimationLibraryPage: Decodable, Sendable {
         (0...200).contains(scannedCount) && items.count <= min(scannedCount, 20) &&
         Set(items.map(\.jobID)).count == items.count && items.allSatisfy(\.valid) &&
         (nextBeforeSeq.map { $0 > 0 && scannedCount > 0 && (items.count == 20 || scannedCount == 200) } ?? true)
+    }
+}
+
+struct AnimationCatalogueEntry: Decodable, Sendable, Equatable, Identifiable {
+    let digest: String
+    let format: String
+    let size: Int64
+    let payloadBytes: Int
+    let payloadSHA256: String
+    let observedPayloadSHA256: String
+    let payloadIntegrityValid: Bool
+    var id: String { "\(digest)-\(format)-\(size)" }
+    enum CodingKeys: String, CodingKey {
+        case digest, format, size, payloadBytes = "payload_bytes", payloadSHA256 = "payload_sha256"
+        case observedPayloadSHA256 = "observed_payload_sha256", payloadIntegrityValid = "payload_integrity_valid"
+    }
+    var valid: Bool {
+        AnimationPreparedReview.validDigest(digest) && format == "mp4" && (1...2147483648).contains(size) &&
+        (1...24576).contains(payloadBytes) && AnimationPreparedReview.validDigest(payloadSHA256) &&
+        AnimationPreparedReview.validDigest(observedPayloadSHA256) &&
+        (!payloadIntegrityValid || observedPayloadSHA256 == payloadSHA256)
+    }
+}
+
+struct AnimationCatalogueInventory: Decodable, Sendable {
+    let scope: String
+    let entries: [AnimationCatalogueEntry]
+    let snapshotSHA256: String
+    let count: Int
+    let maxEntries: Int
+    let payloadBytes: Int
+    let maxPayloadBytes: Int
+    let sourceIntegrityVerified: Bool
+    let automaticCleanup: Bool
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, entries, snapshotSHA256 = "snapshot_sha256", count, maxEntries = "max_entries"
+        case payloadBytes = "payload_bytes", maxPayloadBytes = "max_payload_bytes"
+        case sourceIntegrityVerified = "source_integrity_verified", automaticCleanup = "automatic_cleanup", generationReady = "generation_ready"
+    }
+    var valid: Bool {
+        scope == "owned_preview_catalogue_inventory" && !sourceIntegrityVerified && !automaticCleanup && !generationReady &&
+        maxEntries == 32 && maxPayloadBytes == 786432 && count == entries.count && count <= maxEntries &&
+        entries.allSatisfy(\.valid) && Set(entries.map(\.id)).count == count &&
+        payloadBytes == entries.reduce(0, { $0 + $1.payloadBytes }) && AnimationPreparedReview.validDigest(snapshotSHA256)
+    }
+}
+
+struct AnimationCatalogueRemoval: Decodable, Sendable {
+    let scope: String
+    let removed: Bool
+    let artifactSHA256: String
+    let format: String
+    let artifactBytes: Int64
+    let filesDeleted: Bool
+    let playbackLeasesChanged: Bool
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, removed, artifactSHA256 = "artifact_sha256", format, artifactBytes = "artifact_bytes"
+        case filesDeleted = "files_deleted", playbackLeasesChanged = "playback_leases_changed", generationReady = "generation_ready"
     }
 }
 
