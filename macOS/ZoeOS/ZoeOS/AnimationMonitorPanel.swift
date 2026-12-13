@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import AVKit
 import AVFoundation
+import Dispatch
 import CryptoKit
 import ImageIO
 
@@ -557,9 +558,22 @@ private struct AnimationPreviewCache<Value> {
     private(set) var entries: [AnimationPreviewKey: Value] = [:]
     private var order: [AnimationPreviewKey] = []
     let capacity: Int
+    private(set) var activeCapacity: Int
 
     init(capacity: Int = 8) {
         self.capacity = max(1, min(8, capacity))
+        self.activeCapacity = self.capacity
+    }
+
+    mutating func setActiveCapacity(_ limit: Int) {
+        activeCapacity = max(0, min(capacity, limit))
+        trim()
+    }
+
+    private mutating func trim() {
+        while order.count > activeCapacity {
+            entries.removeValue(forKey: order.removeFirst())
+        }
     }
 
     mutating func value(for key: AnimationPreviewKey) -> Value? {
@@ -573,9 +587,7 @@ private struct AnimationPreviewCache<Value> {
         order.removeAll { $0 == key }
         entries[key] = value
         order.append(key)
-        while order.count > capacity {
-            entries.removeValue(forKey: order.removeFirst())
-        }
+        trim()
     }
 
     mutating func clear() {
@@ -617,6 +629,7 @@ private struct AnimationHistoryPanel: View {
     @State private var previewAsset: AVURLAsset?
     @State private var previewGenerator: AVAssetImageGenerator?
     @State private var previewCache = AnimationPreviewCache<AnimationDecodedPreview>()
+    @State private var memoryPressureSource: DispatchSourceMemoryPressure?
     @State private var cache: AnimationPlaybackCache?
     @State private var video: AnimationVerifiedVideo?
     @State private var player: AVPlayer?
@@ -724,14 +737,39 @@ private struct AnimationHistoryPanel: View {
         } message: { _ in
             Text("The original video, playback copy and playback lease will be preserved.")
         }
-        .task { visible = true; await load(nil) }
+        .task { visible = true; startMemoryPressureMonitor(); await load(nil) }
         .onDisappear {
             visible = false
+            memoryPressureSource?.cancel()
+            memoryPressureSource = nil
             cancelPreview()
             player?.pause(); player?.replaceCurrentItem(with: nil); player = nil
             decodedPreview = nil
             previewCache.clear()
         }
+    }
+
+    @MainActor private func startMemoryPressureMonitor() {
+        guard memoryPressureSource == nil else { return }
+        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.normal, .warning, .critical], queue: .main)
+        source.setEventHandler { [weak source] in
+            guard let pressure = source?.data else { return }
+            Task { @MainActor in
+                guard visible, memoryPressureSource != nil else { return }
+                if pressure.contains(.critical) {
+                    previewCache.setActiveCapacity(0)
+                    decodedPreview = nil
+                    cancelPreview()
+                    message = "Memory pressure: optional previews cleared; playback retained."
+                } else if pressure.contains(.warning) {
+                    previewCache.setActiveCapacity(2)
+                } else if pressure.contains(.normal) {
+                    previewCache.setActiveCapacity(previewCache.capacity)
+                }
+            }
+        }
+        memoryPressureSource = source
+        source.resume()
     }
 
     private func sortedItems(_ items: [AnimationLibraryItem]) -> [AnimationLibraryItem] {
@@ -880,7 +918,8 @@ private struct AnimationHistoryPanel: View {
 
     // One preview task per selected lease; never run a new decoder until the old one is joined.
     @MainActor private func startPreview(url: URL, selected: AnimationVerifiedVideo, saved: AnimationStoredPreview?) {
-        guard previewTask == nil, let leaseID = selected.leaseID, previewIsCurrent(leaseID) else { return }
+        guard previewTask == nil, previewCache.activeCapacity > 0,
+              let leaseID = selected.leaseID, previewIsCurrent(leaseID) else { return }
         previewLoading = true
         previewTask = Task { @MainActor in
             defer {
