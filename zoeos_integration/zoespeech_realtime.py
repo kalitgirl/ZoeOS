@@ -38,6 +38,9 @@ class Session:
         self.send_lock = threading.Lock()
         self.partial = ""
         self.final = None
+        self.item_id = None
+        self.partials = {}
+        self.completed = {}
         self.error = None
         self.ready = False
         self.committed = False
@@ -77,25 +80,53 @@ class Session:
         except Exception:
             pass
 
+    def event(self, event):
+        """Accept a final only for the provider-acknowledged committed item."""
+        if not isinstance(event, dict):
+            return
+        with self.lock:
+            if self.closed or self.error or self.final is not None:
+                return
+            kind, item = event.get("type"), event.get("item_id")
+            if kind in {"session.updated", "transcription_session.updated"}:
+                self.ready = True
+                return
+            if kind == "error":
+                self.error = "live_provider_error"
+                return
+            if not isinstance(item, str) or not item or len(item) > 256:
+                return
+            if kind == "input_audio_buffer.committed":
+                if self.committed and self.item_id is None:
+                    self.item_id = item
+            elif kind == "conversation.item.input_audio_transcription.delta":
+                delta = event.get("delta")
+                if isinstance(delta, str) and (item in self.partials or len(self.partials) < 4):
+                    self.partials[item] = (self.partials.get(item, "") + delta)[:50000]
+            elif kind == "conversation.item.input_audio_transcription.completed":
+                transcript = event.get("transcript")
+                if self.committed and isinstance(transcript, str) and (item in self.completed or len(self.completed) < 4):
+                    self.completed[item] = transcript[:50000]
+            elif kind == "conversation.item.input_audio_transcription.failed":
+                if self.item_id == item or self.item_id is None:
+                    self.error = "live_provider_error"
+            if self.item_id is not None:
+                self.partial = self.partials.get(self.item_id, "")
+                if self.item_id in self.completed and not self.error:
+                    self.final = self.completed[self.item_id]
+            elif self.partials:
+                self.partial = next(iter(self.partials.values()))
+
     def receive(self):
         import websocket
         while not self.closed:
             try:
                 raw = self.socket.recv()
-                if not raw:
+                if not raw or len(raw) > 1_000_000:
                     break
-                event = json.loads(raw)
-                kind = event.get("type")
+                self.event(json.loads(raw))
                 with self.lock:
-                    if kind in {"session.updated", "transcription_session.updated"}:
-                        self.ready = True
-                    elif kind == "conversation.item.input_audio_transcription.delta":
-                        self.partial = (self.partial + str(event.get("delta", "")))[:50000]
-                    elif kind == "conversation.item.input_audio_transcription.completed":
-                        self.final = str(event.get("transcript", ""))[:50000]
-                        break
-                    elif kind in {"error", "conversation.item.input_audio_transcription.failed"}:
-                        self.error = "live_provider_error"
+                    if self.final is not None or self.error:
                         break
             except websocket.WebSocketTimeoutException:
                 continue
@@ -178,6 +209,7 @@ def action(operation, body):
                     if session.count < 4800:
                         raise TranscriptionError("live_audio_too_short", 400)
                     session.committed = True
+                    session.completed.clear()
                     event = {"type": "input_audio_buffer.commit"}
                 else:
                     raise TranscriptionError("unknown_live_operation", 404)

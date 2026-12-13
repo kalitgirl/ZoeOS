@@ -62,3 +62,20 @@ test('cloud endpoint detector commits only after speech followed by sustained pa
   assert.equal(vad.push(new Float32Array(24000)), false);
   assert.equal(vad.push(new Float32Array(4800)), true);
 });
+
+
+test('cloud area resampling preserves fractional phase across blocks and clamps invalid samples', () => {
+  const {pcmEncoder} = require('../zoeos_ui/web/zoespeech-cloud-live.js');
+  const input = new Float32Array(44100).fill(0.25);
+  input[123] = NaN;
+  function encode(block) {
+    const out = [], encoder = pcmEncoder(44100, data => out.push(Buffer.from(data, 'base64')));
+    for (let i=0; i<input.length; i+=block) encoder.push(input.subarray(i, i+block));
+    encoder.flush();
+    return Buffer.concat(out);
+  }
+  const one = encode(44100), many = encode(127);
+  assert.equal(one.length, 48000);
+  assert.deepEqual(one, many);
+  assert.equal(one.readInt16LE(0), 8191);
+});

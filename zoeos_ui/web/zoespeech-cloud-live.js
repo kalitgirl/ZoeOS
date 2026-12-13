@@ -2,8 +2,9 @@
 (function (root) {
   'use strict';
   function pcmEncoder(rate, emit) {
-    if (rate < 24000) throw new Error('unsupported_sample_rate');
-    let phase = 0, sum = 0, count = 0, used = 0;
+    if (!Number.isFinite(rate) || rate < 24000 || rate > 192000) throw new Error('unsupported_sample_rate');
+    const ratio = rate / 24000;
+    let left = ratio, sum = 0, used = 0;
     const packet = new Int16Array(12000);
     function flush() {
       if (!used) return;
@@ -16,14 +17,18 @@
     }
     return {
       push(samples) {
-        for (const x of samples) {
-          phase += 24000; sum += x; count++;
-          if (phase >= rate) {
-            phase -= rate;
-            const v = Math.max(-1, Math.min(1, sum / count));
-            packet[used++] = v < 0 ? v * 32768 : v * 32767;
-            sum = count = 0;
-            if (used === packet.length) flush();
+        for (const raw of samples) {
+          const x = Number.isFinite(raw) ? Math.max(-1, Math.min(1, raw)) : 0;
+          let remaining = 1;
+          while (remaining > 1e-9) {
+            const take = Math.min(remaining, left);
+            sum += x * take; left -= take; remaining -= take;
+            if (left < 1e-9) {
+              const v = Math.max(-1, Math.min(1, sum / ratio));
+              packet[used++] = v < 0 ? v * 32768 : v * 32767;
+              left = ratio; sum = 0;
+              if (used === packet.length) flush();
+            }
           }
         }
       }, flush

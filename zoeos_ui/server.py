@@ -546,12 +546,15 @@ class ZoeHandler(BaseHTTPRequestHandler):
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
             try:
-                if self.headers.get("Transfer-Encoding") or self.headers.get("Content-Type", "").split(";")[0] != "application/json":
+                if parsed.query or self.headers.get("Transfer-Encoding") or self.headers.get("Content-Type", "").split(";")[0] != "application/json":
                     raise ValueError("invalid_content_type")
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 0 < length <= 70_000:
                     raise ValueError("invalid_body_size")
-                body = json.loads(self.rfile.read(length))
+                raw = self.rfile.read(length)
+                if len(raw) != length:
+                    raise ValueError("incomplete_live_request")
+                body = json.loads(raw)
                 if not isinstance(body, dict):
                     raise ValueError("invalid_body")
                 operation = parsed.path.rsplit("/", 1)[-1]
