@@ -40,6 +40,21 @@
     {
       "path": "Candidates/zoe-rig-locomotion-retarget-review.js",
       "role": "RC162 source-calibrated locomotion retarget diagnostics; not loaded by the active renderer"
+    },
+    {
+      "path": "Candidates/zoe-rig-pose-clip-review.js",
+      "role": "RC163 isolated clip compiler and guarded preview owner",
+      "sha256": "95194ecc513d240dd09e4b950e695eece995ed3f512189d321e7e4a01ad6a5bd"
+    },
+    {
+      "path": "Candidates/RC163_Walk_Review.json",
+      "role": "RC163 generated canonical motion-preview clip",
+      "sha256": "fe0a798daf30ed70218292c12cee9ca05a4d4c9a089513d5eb40c24929eb5988"
+    },
+    {
+      "path": "Candidates/RC163_Canonical_Walk_Review.html",
+      "role": "RC163 isolated original-artwork playback review",
+      "sha256": "c135bda8f56f8aed6c7edaaa52706909b1c1fbbe712c907206a8b5a31ee22ed4"
     }
   ],
   "voice": {
@@ -95,6 +110,16 @@
       "atomic pose ownership and rollback",
       "wardrobe, hair and real timed viseme integration",
       "browser and native continuous artwork validation"
-    ]
+    ],
+    "canonicalPreview": {
+      "status": "review-only",
+      "entry": "Candidates/RC163_Canonical_Walk_Review.html",
+      "clip": "Candidates/RC163_Walk_Review.json",
+      "frames": 163,
+      "durationSeconds": 2.592,
+      "activationAllowed": false,
+      "liveVoice": false,
+      "nativeIntegration": false
+    }
   }
 }

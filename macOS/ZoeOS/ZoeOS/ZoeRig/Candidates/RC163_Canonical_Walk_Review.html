@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RC163 canonical artwork walk review</title>
+<style>body{background:#241d30;color:#f3eaff;font:16px system-ui;max-width:800px;margin:2rem auto;padding:0 1rem}canvas{width:100%;height:auto;border:1px solid #ad96ce;background:#e9e0f0}button{padding:.5rem;margin:.2rem}iframe{position:absolute;left:-12000px;width:1100px;height:900px;border:0}pre{white-space:pre-wrap}</style></head><body>
+<h1>RC163 · Canonical artwork walk review</h1><p>Isolated v12.93 renderer, using the existing motion-preview API. The active application and original rig file are not modified. No live speech, interface activation, or production motion owner.</p>
+<button id="play" disabled>Play</button><button id="pause" disabled>Pause</button><label>Frame <input type="range" id="scrub" min="0" max="0" step="1" value="0" disabled></label>
+<canvas id="view" width="700" height="600" aria-label="Original Zoe artwork walking preview"></canvas><pre id="report" role="status">Loading…</pre>
+<iframe id="rig" title="Isolated canonical artwork renderer" aria-hidden="true" tabindex="-1"></iframe>
+<script src="zoe-rig-locomotion-retarget-review.js"></script><script src="zoe-rig-pose-clip-review.js"></script><script>
+'use strict';
+const $=id=>document.getElementById(id),report=$('report'),ctx=$('view').getContext('2d'),rig=$('rig');
+let clip,controller,preview,index=0,raf=0,started=0,revision=0;
+const pause=()=>{revision++;if(raf)cancelAnimationFrame(raf);raf=0;};
+function frame(i){
+ if(!Number.isInteger(i)||i<0||i>=clip.keyframes.length)throw Error('invalid_index');
+ controller.render(clip.keyframes[i].t);ctx.drawImage(preview,0,0);index=i;$('scrub').value=i;report.textContent='Canonical preview · frame '+(i+1)+' / '+clip.keyframes.length;
+}
+function fail(e){pause();$('play').disabled=$('pause').disabled=$('scrub').disabled=true;report.textContent='RC163 FAIL '+e.message;}
+function play(){
+ pause();started=performance.now()-clip.keyframes[index].t*1000;const token=revision;
+ const tick=now=>{if(token!==revision||document.hidden)return;try{let i=index;while(i+1<clip.keyframes.length&&clip.keyframes[i+1].t<=(now-started)/1000)i++;if(i!==index)frame(i);if(index+1<clip.keyframes.length)raf=requestAnimationFrame(tick);}catch(e){fail(e);}};
+ if(index===clip.keyframes.length-1){frame(0);started=performance.now();}
+ raf=requestAnimationFrame(tick);
+}
+$('play').onclick=play;$('pause').onclick=pause;$('scrub').oninput=()=>{pause();try{frame(Number($('scrub').value));}catch(e){fail(e);}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+const loaded=new Promise((resolve,reject)=>{rig.onload=resolve;rig.onerror=()=>reject(Error('rig_load_failed'));});rig.src='../Zoe_Rig_v12.93.html';
+function pixels(canvas){return canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;}
+function hash(data){let h=2166136261;for(let i=0;i<data.length;i++){h^=data[i];h=Math.imul(h,16777619);}return (h>>>0).toString(16);}
+function foreground(data){let n=0;for(let i=0;i<data.length;i+=4)if(data[i]!==233||data[i+1]!==224||data[i+2]!==240)n++;return n;}
+(async()=>{
+ await loaded;
+ const response=await fetch('RC163_Walk_Review.json');if(!response.ok)throw Error('clip_fetch_failed');clip=await response.json();
+ const api=rig.contentWindow,source=rig.contentDocument.getElementById('c');preview=rig.contentDocument.getElementById('motionPreview');
+ if(!source||!preview)throw Error('missing_canvas');
+ const baseline=pixels(source),read=ZoeRigLocomotionRetargetReview.inspect(api);
+ if(!read.readCompatible)throw Error('calibration_not_ready:'+JSON.stringify(read));
+ controller=ZoeRigPoseClipReview.create(api);controller.load(clip);
+ $('scrub').max=clip.keyframes.length-1;frame(0);
+ if(new URLSearchParams(location.search).has('verify')){
+  const hashes=new Set();let minimum=Infinity,restored=0;
+  const full=new URLSearchParams(location.search).get('verify')==='full';
+  const ids=full?clip.keyframes.map((_,i)=>i):[...new Set([0,1,12,26,39,52,65,78,91,104,117,130,143,clip.keyframes.length-1])].filter(i=>i<clip.keyframes.length);
+  for(const i of ids){frame(i);const data=pixels(preview);hashes.add(hash(data));minimum=Math.min(minimum,foreground(data));const after=pixels(source);if(after.length===baseline.length&&after.every((v,j)=>v===baseline[j]))restored++;}
+  if(minimum<1000||hashes.size<5||restored!==ids.length)throw Error('raster_or_restore_failed');
+  frame(Math.floor(clip.keyframes.length/3));
+  report.textContent='RC163 PASS '+JSON.stringify({sampledFrames:ids.length,distinctRasters:hashes.size,minForegroundPixels:minimum,sourceCanvasRestored:restored,totalClipFrames:clip.keyframes.length,readCompatible:read.readCompatible,activationAllowed:false});
+ }else report.textContent='Ready · '+clip.keyframes.length+' canonical preview keys';
+ $('play').disabled=$('pause').disabled=$('scrub').disabled=false;
+})().catch(fail);
+</script></body></html>
