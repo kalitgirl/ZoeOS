@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "stage": "RC170",
+  "testedCommit": "a932b5bf3f83670faa1b723fba40fe56396eaaf5",
+  "environment": "Intel Mac, headless Chrome, GPU enabled, real wall clock; ANGLE Metal hardware reported by WebGL",
+  "results": {
+    "initial": {
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+      "vendor": "Google Inc. (Intel)",
+      "frames": 16,
+      "exact": 0,
+      "restored": 0,
+      "changed": 350885,
+      "total": 6720000,
+      "maxDelta": 49,
+      "channels": 716564,
+      "sum": 2347509,
+      "status": {
+        "ready": true,
+        "reason": "WebGL ready",
+        "batches": 448,
+        "triangles": 34048,
+        "uploads": 9,
+        "fallbacks": 0
+      },
+      "afterLoss": {
+        "ready": false,
+        "reason": "Context lost; Canvas2D fallback",
+        "batches": 448,
+        "triangles": 34048,
+        "uploads": 9,
+        "fallbacks": 28
+      },
+      "contextLost": true,
+      "fallbackExact": false,
+      "baseline": {
+        "medianMs": 92.90000000037253,
+        "p95Ms": 837.4000000003725,
+        "samples": 16
+      },
+      "gpu": {
+        "medianMs": 92.59999999962747,
+        "p95Ms": 263.5,
+        "samples": 16
+      },
+      "verdict": {
+        "software": false,
+        "reviewEligible": false,
+        "reasons": [
+          "raster_or_restore_mismatch",
+          "fallback_not_verified"
+        ],
+        "activationAllowed": false
+      }
+    },
+    "diagnostic": {
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+      "vendor": "Google Inc. (Intel)",
+      "frames": 16,
+      "exact": 0,
+      "restored": 0,
+      "changed": 385884,
+      "total": 6720000,
+      "maxDelta": 49,
+      "channels": 787205,
+      "sum": 2441643,
+      "status": {
+        "ready": true,
+        "reason": "WebGL ready",
+        "batches": 448,
+        "triangles": 34048,
+        "uploads": 9,
+        "fallbacks": 0
+      },
+      "afterLoss": {
+        "ready": false,
+        "reason": "Context lost; Canvas2D fallback",
+        "batches": 448,
+        "triangles": 34048,
+        "uploads": 9,
+        "fallbacks": 28
+      },
+      "contextLost": true,
+      "fallbackExact": false,
+      "fallbackDiff": {
+        "pixels": 420000,
+        "changed": 12257,
+        "channels": 18990,
+        "maxDelta": 9,
+        "sum": 20205,
+        "exact": false
+      },
+      "fallbackAgainstPostLossCPU": {
+        "pixels": 420000,
+        "changed": 0,
+        "channels": 0,
+        "maxDelta": 0,
+        "sum": 0,
+        "exact": true
+      },
+      "cpuControl": {
+        "previewExact": 4,
+        "canvasExact": 4,
+        "canvasMaxDelta": 0,
+        "previewMaxDelta": 0
+      },
+      "cpuRestore": 16,
+      "gpuRestore": 16,
+      "cpuRestoreMax": 0,
+      "gpuRestoreMax": 0,
+      "baseline": {
+        "medianMs": 101.5,
+        "p95Ms": 340,
+        "samples": 16
+      },
+      "gpu": {
+        "medianMs": 121.09999999962747,
+        "p95Ms": 272.40000000037253,
+        "samples": 16
+      },
+      "verdict": {
+        "software": false,
+        "reviewEligible": false,
+        "reasons": [
+          "raster_or_restore_mismatch",
+          "fallback_not_verified"
+        ],
+        "activationAllowed": false
+      }
+    }
+  },
+  "scope": "Existing canonical WebGL renderer compared with Canvas2D on 16 paired preview frames per run. Diagnostic run adds four repeated CPU controls and immediate source-canvas restoration comparisons. Context-loss extension triggered real loss and fallback; post-loss CPU output matched fallback exactly, but pre-loss output did not. Initial canvas comparison was against an earlier baseline, not immediate pre-render state.",
+  "limitations": [
+    "GPU candidate failed exact raster equivalence and pre-loss fallback equivalence",
+    "Reason for pre/post-loss CPU output differences not isolated",
+    "No consistent median speed benefit; tail latency improved in these two small runs",
+    "No native Metal or sustained display FPS certification",
+    "Production renderer unchanged; no live voice or garment continuity certification"
+  ]
+}
