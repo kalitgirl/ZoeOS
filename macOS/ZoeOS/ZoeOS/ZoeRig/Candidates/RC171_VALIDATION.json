@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 1,
+  "stage": "RC171",
+  "testedCommit": "b359e7ae353ca0d510619a46dbc1c2795ac7ef9a",
+  "environment": "Intel Mac, headless Chrome, ANGLE Metal Intel UHD Graphics 630, real wall clock",
+  "results": {
+    "baseline": {
+      "mode": "baseline",
+      "cfg": {
+        "precision": "mediump",
+        "antialias": false,
+        "activationAllowed": false
+      },
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+      "actualAA": false,
+      "samples": 0,
+      "highp": 23,
+      "summary": {
+        "frames": 8,
+        "exact": 0,
+        "pixels": 3360000,
+        "changed": 152425,
+        "changedFraction": 0.04536458333333333,
+        "maxDelta": 48,
+        "activationAllowed": false
+      },
+      "controls": {
+        "frames": 8,
+        "exact": 0,
+        "pixels": 3360000,
+        "changed": 102260,
+        "changedFraction": 0.03043452380952381,
+        "maxDelta": 16,
+        "activationAllowed": false
+      },
+      "restored": 7,
+      "stats": {
+        "ready": true,
+        "reason": "WebGL ready",
+        "batches": 224,
+        "triangles": 17024,
+        "uploads": 9,
+        "fallbacks": 0
+      },
+      "afterLoss": {
+        "ready": false,
+        "reason": "Context lost; Canvas2D fallback",
+        "batches": 224,
+        "triangles": 17024,
+        "uploads": 9,
+        "fallbacks": 28
+      },
+      "contextLost": true,
+      "fallbackBefore": {
+        "pixels": 420000,
+        "changed": 0,
+        "channels": 0,
+        "maxDelta": 0,
+        "sum": 0,
+        "exact": true
+      },
+      "fallbackAfter": {
+        "pixels": 420000,
+        "changed": 0,
+        "channels": 0,
+        "maxDelta": 0,
+        "sum": 0,
+        "exact": true
+      },
+      "cpu": {
+        "medianMs": 64,
+        "p95Ms": 74.79999999888241,
+        "samples": 8
+      },
+      "gpu": {
+        "medianMs": 98.09999999962747,
+        "p95Ms": 1219.6000000014901,
+        "samples": 8
+      },
+      "activationAllowed": false
+    },
+    "highp": {
+      "mode": "highp",
+      "cfg": {
+        "precision": "highp",
+        "antialias": false,
+        "activationAllowed": false
+      },
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+      "actualAA": false,
+      "samples": 0,
+      "highp": 23,
+      "summary": {
+        "frames": 8,
+        "exact": 0,
+        "pixels": 3360000,
+        "changed": 152425,
+        "changedFraction": 0.04536458333333333,
+        "maxDelta": 48,
+        "activationAllowed": false
+      },
+      "controls": {
+        "frames": 8,
+        "exact": 0,
+        "pixels": 3360000,
+        "changed": 102260,
+        "changedFraction": 0.03043452380952381,
+        "maxDelta": 16,
+        "activationAllowed": false
+      },
+      "restored": 7,
+      "stats": {
+        "ready": true,
+        "reason": "WebGL ready",
+        "batches": 224,
+        "triangles": 17024,
+        "uploads": 9,
+        "fallbacks": 0
+      },
+      "afterLoss": {
+        "ready": false,
+        "reason": "Context lost; Canvas2D fallback",
+        "batches": 224,
+        "triangles": 17024,
+        "uploads": 9,
+        "fallbacks": 28
+      },
+      "contextLost": true,
+      "fallbackBefore": {
+        "pixels": 420000,
+        "changed": 0,
+        "channels": 0,
+        "maxDelta": 0,
+        "sum": 0,
+        "exact": true
+      },
+      "fallbackAfter": {
+        "pixels": 420000,
+        "changed": 0,
+        "channels": 0,
+        "maxDelta": 0,
+        "sum": 0,
+        "exact": true
+      },
+      "cpu": {
+        "medianMs": 78.59999999962747,
+        "p95Ms": 824.8000000007451,
+        "samples": 8
+      },
+      "gpu": {
+        "medianMs": 96.59999999962747,
+        "p95Ms": 165.09999999962747,
+        "samples": 8
+      },
+      "activationAllowed": false
+    },
+    "msaa": {
+      "mode": "msaa",
+      "cfg": {
+        "precision": "mediump",
+        "antialias": true,
+        "activationAllowed": false
+      },
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+      "actualAA": true,
+      "samples": 4,
+      "highp": 23,
+      "summary": {
+        "frames": 8,
+        "exact": 0,
+        "pixels": 3360000,
+        "changed": 152403,
+        "changedFraction": 0.04535803571428571,
+        "maxDelta": 48,
+        "activationAllowed": false
+      },
+      "controls": {
+        "frames": 8,
+        "exact": 0,
+        "pixels": 3360000,
+        "changed": 102260,
+        "changedFraction": 0.03043452380952381,
+        "maxDelta": 16,
+        "activationAllowed": false
+      },
+      "restored": 7,
+      "stats": {
+        "ready": true,
+        "reason": "WebGL ready",
+        "batches": 224,
+        "triangles": 17024,
+        "uploads": 9,
+        "fallbacks": 0
+      },
+      "afterLoss": {
+        "ready": false,
+        "reason": "Context lost; Canvas2D fallback",
+        "batches": 224,
+        "triangles": 17024,
+        "uploads": 9,
+        "fallbacks": 28
+      },
+      "contextLost": true,
+      "fallbackBefore": {
+        "pixels": 420000,
+        "changed": 0,
+        "channels": 0,
+        "maxDelta": 0,
+        "sum": 0,
+        "exact": true
+      },
+      "fallbackAfter": {
+        "pixels": 420000,
+        "changed": 0,
+        "channels": 0,
+        "maxDelta": 0,
+        "sum": 0,
+        "exact": true
+      },
+      "cpu": {
+        "medianMs": 70.80000000074506,
+        "p95Ms": 124.30000000074506,
+        "samples": 8
+      },
+      "gpu": {
+        "medianMs": 219.40000000037253,
+        "p95Ms": 666.4000000003725,
+        "samples": 8
+      },
+      "activationAllowed": false
+    },
+    "highp-msaa": {
+      "mode": "highp-msaa",
+      "cfg": {
+        "precision": "highp",
+        "antialias": true,
+        "activationAllowed": false
+      },
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+      "actualAA": true,
+      "samples": 4,
+      "highp": 23,
+      "summary": {
+        "frames": 8,
+        "exact": 0,
+        "pixels": 3360000,
+        "changed": 152403,
+        "changedFraction": 0.04535803571428571,
+        "maxDelta": 48,
+        "activationAllowed": false
+      },
+      "controls": {
+        "frames": 8,
+        "exact": 0,
+        "pixels": 3360000,
+        "changed": 102260,
+        "changedFraction": 0.03043452380952381,
+        "maxDelta": 16,
+        "activationAllowed": false
+      },
+      "restored": 7,
+      "stats": {
+        "ready": true,
+        "reason": "WebGL ready",
+        "batches": 224,
+        "triangles": 17024,
+        "uploads": 9,
+        "fallbacks": 0
+      },
+      "afterLoss": {
+        "ready": false,
+        "reason": "Context lost; Canvas2D fallback",
+        "batches": 224,
+        "triangles": 17024,
+        "uploads": 9,
+        "fallbacks": 28
+      },
+      "contextLost": true,
+      "fallbackBefore": {
+        "pixels": 420000,
+        "changed": 0,
+        "channels": 0,
+        "maxDelta": 0,
+        "sum": 0,
+        "exact": true
+      },
+      "fallbackAfter": {
+        "pixels": 420000,
+        "changed": 0,
+        "channels": 0,
+        "maxDelta": 0,
+        "sum": 0,
+        "exact": true
+      },
+      "cpu": {
+        "medianMs": 74.80000000074506,
+        "p95Ms": 697,
+        "samples": 8
+      },
+      "gpu": {
+        "medianMs": 173.10000000149012,
+        "p95Ms": 414.90000000037253,
+        "samples": 8
+      },
+      "activationAllowed": false
+    }
+  },
+  "scope": "Eight identical sampled preview poses per shader/antialias configuration. CPU-GPU-CPU bracket, immediate source restoration and real WebGL context loss. No configuration achieved exact GPU equivalence; CPU controls themselves varied after GPU renders, limiting attribution of differences. Four-sample antialias was verified in both MSAA modes.",
+  "limitations": [
+    "CPU bracket variability unresolved; not a clean isolation of GPU raster error",
+    "No shader mode approved; no GPU performance benefit established",
+    "Fallback exact only for one sampled pose per configuration",
+    "No native Metal, sustained FPS, live audio or garment validation",
+    "Production renderer unchanged"
+  ]
+}
