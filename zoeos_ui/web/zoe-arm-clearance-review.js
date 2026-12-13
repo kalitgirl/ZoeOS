@@ -17,14 +17,18 @@
   }
   function scene(input){
     if(!input||!rect(input.torso)||!Array.isArray(input.obstacles)||input.obstacles.length>32||!input.obstacles.every(rect)||!finite(input.handRadius)||input.handRadius<=0||input.handRadius>256)throw Error('invalid_scene');
+    const hand=input.handSegments??[];
+    if(!Array.isArray(hand)||hand.length>64||!hand.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(p=>point(p)&&p.every(v=>Math.abs(v)<=5))))throw Error('invalid_hand_segments');
     const o=input.object;
     if(o!==null&&(!o||!Array.isArray(o.center)||o.center.length!==3||!o.center.every(finite)||o.center.some(x=>Math.abs(x)>5)||!finite(o.radius)||o.radius<=0||o.radius>5))throw Error('invalid_object');
-    return {boxes:[{...input.torso,kind:'torso'},...input.obstacles.map(r=>({...r,kind:'obstacle'}))],handRadius:input.handRadius,object:o&&{center:o.center.slice(),radius:o.radius}};
+    return {boxes:[{...input.torso,kind:'torso'},...input.obstacles.map(r=>({...r,kind:'obstacle'}))],handRadius:input.handRadius,hand:hand.map(pair=>pair.map(p=>p.slice())),object:o&&{center:o.center.slice(),radius:o.radius}};
   }
   function check(side,p,s,margin=0){
     const f=arm.forward(side,p),frame=arm.frame(side,p);
     if(frame.position.some(x=>!finite(x)||Math.abs(x)>5))return 'invalid_frame';
     const pieces=[[f.shoulder,f.elbow,12,'upper_arm'],[f.elbow,f.wrist,10,'forearm'],[f.wrist,f.wrist,s.handRadius,'hand']];
+    const a=f.angle*rad, project=p=>[f.wrist[0]+arm.SCALE*(p[0]*Math.cos(a)-p[1]*Math.sin(a)),f.wrist[1]+arm.SCALE*(p[0]*Math.sin(a)+p[1]*Math.cos(a))];
+    for(const [u,v] of s.hand)pieces.push([project(u),project(v),4,'finger']);
     if(s.object){
       const [x,y]=s.object.center.map(v=>v*arm.SCALE),a=f.angle*rad;
       const c=[f.wrist[0]+x*Math.cos(a)-y*Math.sin(a),f.wrist[1]+x*Math.sin(a)+y*Math.cos(a)];
@@ -35,7 +39,7 @@
   }
   function edge(side,a,b,s){
     const [shoulder,elbow,wrist]=arm.geometry(side),A=dist(shoulder,elbow),B=dist(elbow,wrist);
-    const delta=keys.map(k=>Math.abs(b[k]-a[k])*rad),offset=s.object?Math.hypot(s.object.center[0],s.object.center[1])*arm.SCALE:0;
+    const delta=keys.map(k=>Math.abs(b[k]-a[k])*rad),offset=Math.max(s.object?Math.hypot(s.object.center[0],s.object.center[1])*arm.SCALE:0,...s.hand.flat().map(p=>Math.hypot(...p)*arm.SCALE));
     // Maximum point speed per unit interpolation time, using triangle inequality.
     const speed=A*delta[0]+B*(delta[0]+delta[1])+offset*(delta[0]+delta[1]+delta[2]);
     const n=Math.max(1,Math.ceil(Math.max(...delta)/ (2*rad)));
