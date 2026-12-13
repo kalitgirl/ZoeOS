@@ -612,6 +612,12 @@ private func joinCancelledPreview(_ pending: Task<Void, Never>?, cancelDecoder: 
     await pending?.value
 }
 
+private func animationSaveSessionIsCurrent(lease: String, currentLease: String?,
+                                           epoch: UUID, currentEpoch: UUID,
+                                           visible: Bool, uncertain: Bool, cancelled: Bool) -> Bool {
+    visible && !uncertain && !cancelled && lease == currentLease && epoch == currentEpoch
+}
+
 private struct AnimationHistoryPanel: View {
     let ownerURL: URL?
     @State private var page: AnimationLibraryPage?
@@ -631,6 +637,7 @@ private struct AnimationHistoryPanel: View {
     @State private var previewCache = AnimationPreviewCache<AnimationDecodedPreview>()
     @State private var memoryPressureSource: DispatchSourceMemoryPressure?
     @State private var memoryPressureEpoch = UUID()
+    @State private var presentationEpoch = UUID()
     @State private var releaseUncertain = false
     @State private var cache: AnimationPlaybackCache?
     @State private var video: AnimationVerifiedVideo?
@@ -750,6 +757,7 @@ private struct AnimationHistoryPanel: View {
         .task { visible = true; startMemoryPressureMonitor(); await load(nil) }
         .onDisappear {
             visible = false
+            presentationEpoch = UUID()
             memoryPressureEpoch = UUID()
             memoryPressureSource?.cancel()
             memoryPressureSource = nil
@@ -885,15 +893,21 @@ private struct AnimationHistoryPanel: View {
     }
 
     @MainActor private func saveVideo(_ selected: AnimationVerifiedVideo) async {
-        guard !busy, !releaseUncertain, video?.leaseID == selected.leaseID else { return }
+        guard !busy, !releaseUncertain, visible, let lease = selected.leaseID,
+              video?.leaseID == lease, !Task.isCancelled else { return }
+        // Reserve the session before entering AppKit's nested modal event loop.
+        busy = true
+        defer { busy = false }
+        let epoch = presentationEpoch
         let panel = NSSavePanel()
         panel.nameFieldStringValue = selected.jobID + "." + selected.format
         panel.allowedFileTypes = [selected.format]
         panel.canCreateDirectories = true
         panel.message = "Choose a new file. Existing files will not be replaced."
-        guard panel.runModal() == .OK, let destination = panel.url else { return }
-        busy = true
-        defer { busy = false }
+        guard panel.runModal() == .OK, let destination = panel.url,
+              animationSaveSessionIsCurrent(lease: lease, currentLease: video?.leaseID,
+                  epoch: epoch, currentEpoch: presentationEpoch, visible: visible,
+                  uncertain: releaseUncertain, cancelled: Task.isCancelled) else { return }
         do {
             let repository = try RuntimeLocator.locateRepository()
             let receipt = try await AnimationMonitorClient.exportVideo(repository: repository, video: selected, destination: destination, approved: true)
