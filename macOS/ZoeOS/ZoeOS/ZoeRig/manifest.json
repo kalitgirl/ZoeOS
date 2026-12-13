@@ -36,6 +36,10 @@
       "path": "Candidates/Zoe_Rig_Combined_Surface_Candidate.html",
       "role": "combined v13.49 continuous knee and v13.6 shared limb raster prototype; isolated review only",
       "sha256": "372f20fa578a8705bae6dc1227ca97e64bbdc15fadf08bc18875dc81aa66b179"
+    },
+    {
+      "path": "Candidates/zoe-rig-locomotion-retarget-review.js",
+      "role": "RC162 source-calibrated locomotion retarget diagnostics; not loaded by the active renderer"
     }
   ],
   "voice": {
@@ -77,6 +81,20 @@
       "ZoeClothes",
       "ZoeTattoo",
       "ZoeScars"
+    ]
+  },
+  "locomotionReview": {
+    "status": "review-only",
+    "adapter": "Candidates/zoe-rig-locomotion-retarget-review.js",
+    "sourceRigBlob": "2bcb229277dc96d82e0f1dff5595330a165abc40",
+    "reviewCommit": "c177e06ba98b9c72ceb6c1bc0abdd7efe33c28d3",
+    "activationAllowed": false,
+    "required": [
+      "live rest-anchor verification",
+      "source-to-scene transform calibration",
+      "atomic pose ownership and rollback",
+      "wardrobe, hair and real timed viseme integration",
+      "browser and native continuous artwork validation"
     ]
   }
 }
