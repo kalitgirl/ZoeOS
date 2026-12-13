@@ -54,3 +54,17 @@ Candidate tested: `270ea9d6fff1cf233ad94745ba66baa41a5f3b14` (detached temporary
 - Hosted Actions for the candidate: seven completed runs, all failed. Animation dependency preflight job log retrieval returned HTTP 404 BlobNotFound; cause not established.
 
 No dependency installation, model load, merge, or modification of the user's main checkout was required. Native playback, decoded thumbnail and Save As UI tests remain outstanding. The passing Swift cache/lifecycle tests exercise platform-neutral helpers, not live AVFoundation or system memory-pressure events.
+
+
+## ZAS-LTX-127 — FFmpeg recovery and native media smoke (13 December 2026)
+
+- Downloaded FFmpeg and FFprobe 9.1-tessus Intel macOS ZIPs from the third-party provider linked by ffmpeg.org. Resumed interrupted transfer and checked both ZIP archives. SHA-256: ffmpeg ZIP `9962f7b3c01af9ac89673c91df9ef998343a280ac0857c295e2d2a301820598a`; ffprobe ZIP `fe81b028c213d6387a5c6b315692b3ceddcd31eb6dae55bbcae257a862573918`.
+- Both detached OpenPGP signatures verified against the provider's published fingerprint `20F6EA3E0CFD6B4C53447A73476C4B611A660874` using PGPy 0.6.0 in a temporary Python environment. PGPy warns that revocation, self-signature and key flag checks are not implemented. The FFmpeg executable was not Apple-code-signed. No Gatekeeper settings or quarantine attributes were changed.
+- Both programs returned version 9.1-tessus on the connected x86_64 Mac. Added their temporary directory to PATH for the test invocation only.
+- Repeated `python3 -m unittest Zoeanimation.tests.test_output_history Zoeanimation.tests.test_native_preview_cache -v` on the same code candidate `270ea9d6fff1cf233ad94745ba66baa41a5f3b14` (subsequent changes before this entry were documentation only): **17/17 passed**, no errors or skips, 7.155 seconds, exit 0. Both previously blocked publication tests passed, including guarded synthetic worker publication, library search, thumbnail catalogue restoration, export hash/size/no-clobber checks and explicit abandoned lease recovery.
+
+### Independent native AVFoundation smoke
+
+Compiled and executed a standalone Swift program on the connected Intel Mac. It created a 64 × 64, 24 fps H.264 MP4 using AVAssetWriter, with 48 synthetic frames. All eight assertions passed: writer completion, two-second duration, track dimensions, nominal 24 fps, AVAssetImageGenerator thumbnail, bounded JPEG (1,467 bytes), ImageIO decoding, and AVPlayer media clock advancing to 0.259430278 seconds before pause and item removal. Exit 0, process runtime 6.01 seconds including compilation.
+
+This is actual native framework execution, **not** a full interactive ZoeOS panel test. The real model, in-app playback/thumbnail UI, Save As dialogue, live memory-pressure/cancellation integration, signed release and hosted workflow recovery are still unverified. No model weights, paid services, system-wide package installation or merges were used. Temporary worktree and test tools remain available locally.
