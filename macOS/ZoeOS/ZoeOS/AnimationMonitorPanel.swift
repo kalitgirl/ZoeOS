@@ -544,6 +544,53 @@ private struct PreparedSubmissionPanel: View {
     }
 }
 
+// ZAS-LTX-118: ephemeral, content-addressed preview cache.
+private struct AnimationPreviewKey: Hashable {
+    let digest: String
+    let bytes: Int64
+    let format: String
+}
+
+private struct AnimationPreviewCache<Value> {
+    private(set) var entries: [AnimationPreviewKey: Value] = [:]
+    private var order: [AnimationPreviewKey] = []
+    let capacity: Int
+
+    init(capacity: Int = 8) {
+        self.capacity = max(1, min(8, capacity))
+    }
+
+    mutating func value(for key: AnimationPreviewKey) -> Value? {
+        guard let value = entries[key] else { return nil }
+        order.removeAll { $0 == key }
+        order.append(key)
+        return value
+    }
+
+    mutating func insert(_ value: Value, for key: AnimationPreviewKey) {
+        order.removeAll { $0 == key }
+        entries[key] = value
+        order.append(key)
+        while order.count > capacity {
+            entries.removeValue(forKey: order.removeFirst())
+        }
+    }
+
+    mutating func clear() {
+        entries.removeAll()
+        order.removeAll()
+    }
+}
+
+private struct AnimationDecodedPreview {
+    var duration: Double?
+    var width: Int?
+    var height: Int?
+    var nominalFPS: Double?
+    var embeddedCreationDate: Date?
+    var thumbnail: NSImage?
+}
+
 private struct AnimationHistoryPanel: View {
     let ownerURL: URL?
     @State private var page: AnimationLibraryPage?
@@ -551,8 +598,8 @@ private struct AnimationHistoryPanel: View {
     @State private var submittedCompletedOnly = true
     @State private var search = ""
     @State private var completedOnly = true
-    @State private var thumbnail: NSImage?
-    @State private var durationSeconds: Double?
+    @State private var decodedPreview: AnimationDecodedPreview?
+    @State private var previewCache = AnimationPreviewCache<AnimationDecodedPreview>()
     @State private var cache: AnimationPlaybackCache?
     @State private var video: AnimationVerifiedVideo?
     @State private var player: AVPlayer?
@@ -612,10 +659,19 @@ private struct AnimationHistoryPanel: View {
                     Text(video.jobID).font(.headline)
                     LabeledContent("Format", value: video.format.uppercased())
                     LabeledContent("Verified size", value: ByteCountFormatter.string(fromByteCount: video.artifactBytes, countStyle: .file))
-                    if let durationSeconds {
-                        LabeledContent("Decoded duration", value: String(format: "%.2f s", durationSeconds))
+                    if let duration = decodedPreview?.duration {
+                        LabeledContent("Decoded duration", value: String(format: "%.2f s", duration))
                     }
-                    if let thumbnail {
+                    if let width = decodedPreview?.width, let height = decodedPreview?.height {
+                        LabeledContent("Display resolution", value: "\(width) × \(height)")
+                    }
+                    if let fps = decodedPreview?.nominalFPS {
+                        LabeledContent("Nominal frame rate", value: String(format: "%.2f fps", fps))
+                    }
+                    if let date = decodedPreview?.embeddedCreationDate {
+                        LabeledContent("Embedded creation date", value: date.formatted(date: .abbreviated, time: .shortened))
+                    }
+                    if let thumbnail = decodedPreview?.thumbnail {
                         Image(nsImage: thumbnail).resizable().scaledToFit().frame(maxHeight: 140)
                             .accessibilityLabel("Preview frame of selected animation")
                     } else if video.format == "mp4" {
@@ -631,7 +687,12 @@ private struct AnimationHistoryPanel: View {
             }.padding(12)
         }
         .task { visible = true; await load(nil) }
-        .onDisappear { visible = false; player?.pause(); player?.replaceCurrentItem(with: nil); player = nil }
+        .onDisappear {
+            visible = false
+            player?.pause(); player?.replaceCurrentItem(with: nil); player = nil
+            decodedPreview = nil
+            previewCache.clear()
+        }
     }
 
     @MainActor private func inspectCache() async {
@@ -650,7 +711,7 @@ private struct AnimationHistoryPanel: View {
         busy = true
         defer { busy = false }
         player?.pause(); player = nil; video = nil; message = nil
-        thumbnail = nil; durationSeconds = nil
+        decodedPreview = nil
         do {
             guard let ownerURL else { throw AnimationMonitorError.unavailable }
             if before != nil && (before != page?.nextBeforeSeq || search != submittedQuery || completedOnly != submittedCompletedOnly) { return }
@@ -692,7 +753,7 @@ private struct AnimationHistoryPanel: View {
         player?.pause(); player?.replaceCurrentItem(with: nil); player = nil
         do {
             try await AnimationControlClient(ownerURL: ownerURL).releasePlayback(leaseID: leaseID, stopped: true)
-            video = nil; cache = nil; thumbnail = nil; durationSeconds = nil
+            video = nil; cache = nil; decodedPreview = nil
             message = "Playback lease released."
         } catch { message = "Release unconfirmed; lease retained for recovery." }
     }
@@ -702,7 +763,7 @@ private struct AnimationHistoryPanel: View {
         busy = true
         defer { busy = false }
         player?.pause(); player = nil; video = nil; message = nil
-        thumbnail = nil; durationSeconds = nil
+        decodedPreview = nil
         do {
             guard let ownerURL else { throw AnimationMonitorError.unavailable }
             let result = try await AnimationControlClient(ownerURL: ownerURL).acquirePlayback(jobID: jobID)
@@ -712,27 +773,63 @@ private struct AnimationHistoryPanel: View {
             let url = try result.localURL()
             if result.format == "mp4" {
                 player = AVPlayer(url: url)
-                await loadPreview(url: url, leaseID: result.leaseID)
+                await loadPreview(url: url, selected: result)
             } else { message = "WebM verified; native playback is not enabled for this format." }
         } catch { message = "Video missing, changed or not available for verified playback." }
     }
 
-    // Only decode the selected, verified leased snapshot. No original or cache file is modified.
-    @MainActor private func loadPreview(url: URL, leaseID: String?) async {
-        guard let leaseID, video?.leaseID == leaseID, visible, !Task.isCancelled else { return }
-        let asset = AVURLAsset(url: url)
-        if let duration = try? await asset.load(.duration) {
-            guard visible, video?.leaseID == leaseID, !Task.isCancelled else { return }
-            let seconds = CMTimeGetSeconds(duration)
-            if seconds.isFinite && seconds > 0 { durationSeconds = seconds }
+    // A cache hit is allowed only after a fresh verified playback acquisition.
+    // Embedded dates are container metadata, not proof of generation time.
+    @MainActor private func loadPreview(url: URL, selected: AnimationVerifiedVideo) async {
+        guard let leaseID = selected.leaseID, previewIsCurrent(leaseID) else { return }
+        let key = AnimationPreviewKey(digest: selected.artifactSHA256,
+                                      bytes: selected.artifactBytes, format: selected.format)
+        if let existing = previewCache.value(for: key) {
+            decodedPreview = existing
+            return
         }
-        guard visible, video?.leaseID == leaseID, !Task.isCancelled else { return }
+        let asset = AVURLAsset(url: url)
+        var preview = AnimationDecodedPreview()
+        if let duration = try? await asset.load(.duration) {
+            let seconds = CMTimeGetSeconds(duration)
+            if seconds.isFinite && seconds > 0 { preview.duration = seconds }
+        }
+        guard previewIsCurrent(leaseID) else { return }
+        if let track = try? await asset.loadTracks(withMediaType: .video).first {
+            if let size = try? await track.load(.naturalSize),
+               let transform = try? await track.load(.preferredTransform) {
+                let display = CGRect(origin: .zero, size: size).applying(transform).standardized
+                let width = display.width.rounded(), height = display.height.rounded()
+                if width.isFinite && height.isFinite && width >= 1 && height >= 1 &&
+                    width <= 1000000 && height <= 1000000 {
+                    preview.width = Int(width)
+                    preview.height = Int(height)
+                }
+            }
+            if let fps = try? await track.load(.nominalFrameRate), fps.isFinite && fps > 0 {
+                preview.nominalFPS = Double(fps)
+            }
+        }
+        guard previewIsCurrent(leaseID) else { return }
+        if let creation = try? await asset.load(.creationDate),
+           let date = try? await creation.load(.dateValue) {
+            preview.embeddedCreationDate = date
+        }
+        guard previewIsCurrent(leaseID) else { return }
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 320, height: 180)
-        if let frame = try? await generator.image(at: .zero) {
-            guard visible, video?.leaseID == leaseID, !Task.isCancelled else { return }
-            thumbnail = NSImage(cgImage: frame.image, size: .zero)
+        if let frame = try? await generator.image(at: .zero),
+           frame.image.width <= 320, frame.image.height <= 180 {
+            preview.thumbnail = NSImage(cgImage: frame.image, size: .zero)
         }
+        guard previewIsCurrent(leaseID) else { return }
+        decodedPreview = preview
+        // Failed or partial thumbnail decodes can be retried on the next selection.
+        if preview.thumbnail != nil { previewCache.insert(preview, for: key) }
+    }
+
+    private func previewIsCurrent(_ leaseID: String) -> Bool {
+        visible && !Task.isCancelled && video?.leaseID == leaseID
     }
 }
