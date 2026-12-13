@@ -721,6 +721,9 @@ private struct AnimationHistoryPanel: View {
                             Button("Cancel preview loading") { cancelPreview() }.disabled(busy)
                         } else {
                             Text("Thumbnail unavailable or not decoded.").font(.caption)
+                            Button("Retry preview loading") { retryPreview(video) }
+                                .disabled(busy || releaseUncertain || player == nil ||
+                                          previewTask != nil || previewCache.activeCapacity == 0)
                         }
                     }
                     if let player { VideoPlayer(player: player).frame(minHeight: 160) }
@@ -775,11 +778,6 @@ private struct AnimationHistoryPanel: View {
                     previewCache.setActiveCapacity(2)
                 } else if pressure.contains(.normal) {
                     previewCache.setActiveCapacity(previewCache.capacity)
-                    if let selected = video, player != nil, !busy, !releaseUncertain,
-                       decodedPreview == nil, previewTask == nil, selected.format == "mp4",
-                       let url = try? selected.localURL() {
-                        startPreview(url: url, selected: selected, saved: nil)
-                    }
                 }
             }
         }
@@ -839,7 +837,18 @@ private struct AnimationHistoryPanel: View {
             catalogue = try? await client.inspectPreviewCatalogue()
         } catch {
             previewCache.clear()
-            message = "Removal not confirmed. Inspect the catalogue before retrying."
+            // A lost response does not imply the database transaction failed.
+            if let ownerURL, let client = try? AnimationControlClient(ownerURL: ownerURL),
+               let refreshed = try? await client.inspectPreviewCatalogue() {
+                catalogue = refreshed
+                if refreshed.entries.contains(where: { $0.id == entry.id }) {
+                    message = "Saved preview still present. Review the refreshed catalogue before retrying."
+                } else {
+                    message = "Removal reconciled: the selected saved preview is absent."
+                }
+            } else {
+                message = "Removal outcome unknown. Inspect the catalogue before retrying."
+            }
         }
     }
 
@@ -977,6 +986,13 @@ private struct AnimationHistoryPanel: View {
             }
             await loadPreview(url: url, selected: selected, saved: saved)
         }
+    }
+
+    @MainActor private func retryPreview(_ selected: AnimationVerifiedVideo) {
+        guard !busy, !releaseUncertain, player != nil, previewTask == nil,
+              selected.format == "mp4", video?.leaseID == selected.leaseID,
+              let url = try? selected.localURL() else { return }
+        startPreview(url: url, selected: selected, saved: nil)
     }
 
     @MainActor private func cancelPreview() {
