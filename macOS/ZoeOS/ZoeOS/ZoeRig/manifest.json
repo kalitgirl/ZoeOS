@@ -100,6 +100,11 @@
       "path": "Candidates/zoe-rig-gpu-raster-review.js",
       "role": "RC171 shader precision and multisample raster diagnostics; isolated review only",
       "sha256": "b2bf156dcd20680daf39c306bb143a765e1a4f0e57239f4a61dab77e2c595a1e"
+    },
+    {
+      "path": "Candidates/zoe-rig-render-isolation-review.js",
+      "role": "RC172 fixed-backend isolated renderer lifecycle; review only",
+      "sha256": "1c413dbdd5daafd8788869c7caef8234a778ee16e6790f0cad36bda42d19ffd6"
     }
   ],
   "voice": {
@@ -230,6 +235,14 @@
       "validationScript": "scripts/verify-zoe-rc171-gpu-raster.cjs",
       "activationAllowed": false,
       "scope": "four isolated WebGL precision and antialias configurations; CPU control variability detected"
+    },
+    "renderIsolation": {
+      "status": "review-only",
+      "adapter": "Candidates/zoe-rig-render-isolation-review.js",
+      "validationScript": "scripts/verify-zoe-rc172-render-isolation.cjs",
+      "preferredReferencePolicy": "readback",
+      "activationAllowed": false,
+      "scope": "independent renderer realms and CPU Canvas2D readback hint; no active renderer changes"
     }
   }
 }
