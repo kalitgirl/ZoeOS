@@ -157,6 +157,46 @@ await run()
         self.assertIn("previewGenerator?.cancelAllCGImageGeneration()", source)
         self.assertIn("previewAsset?.cancelLoading()", source)
 
+    def test_save_session_rejects_stale_modal_approval(self):
+        panel = Path(__file__).resolve().parents[2] / "macOS/ZoeOS/ZoeOS/AnimationMonitorPanel.swift"
+        source = panel.read_text()
+        start = source.index("private func animationSaveSessionIsCurrent(")
+        end = source.index("private struct AnimationHistoryPanel", start)
+        helper = source[start:end]
+        smoke = r'''
+let epoch = UUID()
+let different = UUID()
+func allowed(_ lease: String?, _ current: UUID, _ visible: Bool = true,
+             _ uncertain: Bool = false, _ cancelled: Bool = false) -> Bool {
+    animationSaveSessionIsCurrent(lease: "first", currentLease: lease,
+        epoch: epoch, currentEpoch: current, visible: visible,
+        uncertain: uncertain, cancelled: cancelled)
+}
+precondition(allowed("first", epoch))
+precondition(!allowed(nil, epoch))
+precondition(!allowed("other", epoch))
+precondition(!allowed("first", different))
+precondition(!allowed("first", epoch, false))
+precondition(!allowed("first", epoch, true, true))
+precondition(!allowed("first", epoch, true, false, true))
+print("7")
+'''
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            file = root / "main.swift"
+            executable = root / "save-session-test"
+            file.write_text("import Foundation\n" + helper + smoke)
+            subprocess.run(["swiftc", str(file), "-o", str(executable)], check=True,
+                           capture_output=True, text=True, timeout=60)
+            result = subprocess.run([str(executable)], check=True, capture_output=True,
+                                    text=True, timeout=10)
+            self.assertEqual(result.stdout.strip(), "7")
+        save = source[source.index("    @MainActor private func saveVideo("):
+                      source.index("    @MainActor private func stopPlayback()")]
+        self.assertLess(save.index("busy = true"), save.index("panel.runModal()"))
+        self.assertLess(save.index("panel.runModal()"), save.index("animationSaveSessionIsCurrent("))
+        self.assertLess(save.index("animationSaveSessionIsCurrent("), save.index("AnimationMonitorClient.exportVideo("))
+
 
 if __name__ == "__main__":
     unittest.main()
