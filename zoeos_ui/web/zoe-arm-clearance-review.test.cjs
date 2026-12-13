@@ -31,4 +31,21 @@ for(let i=1;i<detour.waypoints.length;i++){
  assert.equal(api.certify('L',detour.waypoints[i-1],detour.waypoints[i],detourScene).accepted,true);count++;
 }
 
+
+const sk=require('./zoe-five-digit-review.js'), author=require('./zoe-digit-authoring-review.js'),occ=require('./zoe-digit-occlusion-review.js'),contact=require('./zoe-digit-contact-review.js'),sweep=require('./zoe-digit-sweep-review.js'),grasp=require('./zoe-object-grasp-review.js'),carry=require('./zoe-object-carry-review.js');
+for(const side of ['L','R']){
+ const c=carry.create(sk,author,occ,contact,sweep,grasp,side);
+ assert.equal(c.attach(grasp.fixture('small',side)).accepted,true);count++;
+ const s=c.snapshot(), sign=side==='L'?1:-1;
+ const fullScene={...scene,handRadius:12,handSegments:Object.values(sk.forward(s.pose,s.side)).flatMap(chain=>[[[0,0],chain[0].slice(0,2)],...chain.slice(1).map((q,i)=>[chain[i].slice(0,2),q.slice(0,2)])]),object:s.localObject};
+ const p=api.plan(side,pose(),pose(10*sign,10*sign,0),fullScene);
+ assert.equal(p.accepted,true);count++;
+ for(let i=1;i<p.waypoints.length;i++)for(let j=1;j<=20;j++){
+   assert.equal(arm.move(c,side,arm.mix(p.waypoints[i-1],p.waypoints[i],j/20)).accepted,true);count++;
+ }
+ assert.equal(c.snapshot().phase,'attached');count++;
+}
+const fingerScene={...scene,handRadius:12,handSegments:[[[0,0],[0,1]]],obstacles:[{x:239,y:559,w:2,h:2}]};
+assert.equal(api.plan('L',pose(),pose(),fingerScene).reason,'start_obstacle_finger');count++;
+
 console.log('RC155 assertions:',count);
