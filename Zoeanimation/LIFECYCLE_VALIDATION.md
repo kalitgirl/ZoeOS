@@ -40,3 +40,17 @@ This is not execution of the full library lifecycle, actual model generation, na
 | Real model | Separately approved compatible model/runtime, actual inference and output verification |
 
 No generation readiness or merge approval is inferred. Do not download models or use paid services for the synthetic regression. Do not automatically remove video files or release abandoned viewer leases.
+
+
+## ZAS-LTX-126 — Mac execution recovery (13 December 2026)
+
+Candidate tested: `270ea9d6fff1cf233ad94745ba66baa41a5f3b14` (detached temporary Git worktree, not the user's main working tree).
+
+- Fetch of the exact candidate on the connected Mac: exit 0.
+- Xcode scheme discovery: exit 0, scheme ZoeOS.
+- Python 3.13.7: `python3 -m unittest Zoeanimation.tests.test_output_history Zoeanimation.tests.test_native_preview_cache -v`: 17 tests in 10.963 seconds, 15 passed, 2 setup errors, exit 1.
+- All 12 OutputHistoryTests and all 3 NativePreviewCacheTests passed. Both PublishedVideoTests failed in fixture setup because the executable `ffmpeg` was unavailable. No guarded publication or integrated lifecycle result can be inferred from those errors.
+- Full unsigned Debug Xcode build initiated in a separate derived-data directory; its final result was not yet established at this evidence checkpoint.
+- Hosted Actions for the candidate: seven completed runs, all failed. Animation dependency preflight job log retrieval returned HTTP 404 BlobNotFound; cause not established.
+
+No dependency installation, model load, merge, or modification of the user's main checkout was required. Native playback, decoded thumbnail and Save As UI tests remain outstanding. The passing Swift cache/lifecycle tests exercise platform-neutral helpers, not live AVFoundation or system memory-pressure events.
