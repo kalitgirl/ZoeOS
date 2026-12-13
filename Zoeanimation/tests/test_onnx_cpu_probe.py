@@ -1,4 +1,5 @@
 """Optional ONNX CPU diagnostics must never promote animation generation."""
+import builtins
 import importlib.util
 import unittest
 from unittest.mock import patch
@@ -18,7 +19,14 @@ class OnnxCPUProbeTests(unittest.TestCase):
         self.assertNotEqual(_graph(32), _graph(64))
 
     def test_absent_dependency_does_not_promote(self):
-        with patch.dict("sys.modules", {"onnxruntime": None}):
+        real_import = builtins.__import__
+        def without_ort(name, *args, **kwargs):
+            if name == "onnxruntime":
+                raise ImportError("simulated missing ONNX Runtime")
+            return real_import(name, *args, **kwargs)
+        # Do not restore the entire sys.modules dictionary: unloading a newly
+        # imported NumPy extension can make a later native import fail.
+        with patch("builtins.__import__", side_effect=without_ort):
             result = benchmark(size=8, iterations=1, warmup=0)
         self.assertEqual(result["status"], "needs_setup")
         self.assertFalse(result["generation_ready"])
