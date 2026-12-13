@@ -596,6 +596,10 @@ private struct AnimationDecodedPreview {
 private struct AnimationHistoryPanel: View {
     let ownerURL: URL?
     @State private var page: AnimationLibraryPage?
+    @State private var catalogue: AnimationCatalogueInventory?
+    @State private var removal: AnimationCatalogueEntry?
+    @State private var confirmRemoval = false
+    @State private var sortCompletion = false
     @State private var submittedQuery = ""
     @State private var submittedCompletedOnly = true
     @State private var search = ""
@@ -620,6 +624,8 @@ private struct AnimationHistoryPanel: View {
                 Toggle("Completed animations only", isOn: $completedOnly).disabled(busy || video != nil)
                 Button("Search library / refresh") { Task { await load(nil) } }.disabled(busy || video != nil || search.unicodeScalars.count > 256)
                 Button("Inspect playback cache") { Task { await inspectCache() } }.disabled(busy)
+                Button("Inspect saved previews") { Task { await inspectCatalogue() } }.disabled(busy)
+                cataloguePanel
                 if let cache {
                     Text("Playback copies: \(cache.count) / \(cache.maxCopies)").font(.caption)
                     Text(ByteCountFormatter.string(fromByteCount: cache.totalBytes, countStyle: .file) + " retained").font(.caption)
@@ -632,7 +638,8 @@ private struct AnimationHistoryPanel: View {
                     if page.items.isEmpty {
                         Text(page.nextBeforeSeq == nil ? "No matches in this final block." : "No matches in this block; continue searching older records.").font(.caption)
                     }
-                    ForEach(page.items) { item in
+                    Toggle("Sort this page by completion time", isOn: $sortCompletion)
+                    ForEach(sortedItems(page.items)) { item in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(item.jobID).font(.headline)
                             Text(item.recordedStatus.replacingOccurrences(of: "_", with: " ").capitalized).font(.caption)
@@ -694,12 +701,75 @@ private struct AnimationHistoryPanel: View {
                 if let message { Text(message).font(.caption) }
             }.padding(12)
         }
+        .confirmationDialog("Remove only this saved preview?", isPresented: $confirmRemoval,
+                            titleVisibility: .visible, presenting: removal) { entry in
+            Button("Remove derived preview", role: .destructive) { Task { await removePreview(entry) } }
+            Button("Cancel", role: .cancel) { removal = nil }
+        } message: { _ in
+            Text("The original video, playback copy and playback lease will be preserved.")
+        }
         .task { visible = true; await load(nil) }
         .onDisappear {
             visible = false
             player?.pause(); player?.replaceCurrentItem(with: nil); player = nil
             decodedPreview = nil
             previewCache.clear()
+        }
+    }
+
+    private func sortedItems(_ items: [AnimationLibraryItem]) -> [AnimationLibraryItem] {
+        guard sortCompletion else { return items }
+        return items.enumerated().sorted { left, right in
+            let a = left.element.completedUnixNS ?? 0
+            let b = right.element.completedUnixNS ?? 0
+            return a == b ? left.offset < right.offset : a > b
+        }.map(\.element)
+    }
+
+    @ViewBuilder private var cataloguePanel: some View {
+        if let catalogue {
+            Text("Saved previews: \(catalogue.count) / \(catalogue.maxEntries)").font(.caption)
+            Text("Stored payload: \(catalogue.payloadBytes) / \(catalogue.maxPayloadBytes) bytes").font(.caption)
+            Text("Database overhead excluded. Video integrity is checked separately.").font(.caption)
+            ForEach(catalogue.entries) { entry in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(String(entry.digest.prefix(12))).font(.caption.monospaced())
+                    Text(entry.payloadIntegrityValid ? "Payload checksum valid" : "Payload requires review").font(.caption)
+                    Button("Remove saved preview…") {
+                        removal = entry
+                        confirmRemoval = true
+                    }.disabled(busy || video != nil)
+                }
+            }
+        }
+    }
+
+    @MainActor private func inspectCatalogue() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        catalogue = nil
+        do {
+            guard let ownerURL else { throw AnimationMonitorError.unavailable }
+            catalogue = try await AnimationControlClient(ownerURL: ownerURL).inspectPreviewCatalogue()
+        } catch { message = "Saved preview inventory unavailable." }
+    }
+
+    @MainActor private func removePreview(_ entry: AnimationCatalogueEntry) async {
+        guard !busy, video == nil, let reviewed = catalogue else { return }
+        busy = true
+        defer { busy = false; removal = nil }
+        catalogue = nil
+        do {
+            guard let ownerURL else { throw AnimationMonitorError.unavailable }
+            let client = try AnimationControlClient(ownerURL: ownerURL)
+            try await client.removeCataloguePreview(entry: entry, inventory: reviewed, approved: true)
+            previewCache.clear()
+            message = "Saved preview removed. Original video and playback copies retained."
+            catalogue = try? await client.inspectPreviewCatalogue()
+        } catch {
+            previewCache.clear()
+            message = "Removal not confirmed. Inspect the catalogue before retrying."
         }
     }
 
