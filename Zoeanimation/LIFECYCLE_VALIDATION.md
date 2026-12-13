@@ -68,3 +68,20 @@ No dependency installation, model load, merge, or modification of the user's mai
 Compiled and executed a standalone Swift program on the connected Intel Mac. It created a 64 × 64, 24 fps H.264 MP4 using AVAssetWriter, with 48 synthetic frames. All eight assertions passed: writer completion, two-second duration, track dimensions, nominal 24 fps, AVAssetImageGenerator thumbnail, bounded JPEG (1,467 bytes), ImageIO decoding, and AVPlayer media clock advancing to 0.259430278 seconds before pause and item removal. Exit 0, process runtime 6.01 seconds including compilation.
 
 This is actual native framework execution, **not** a full interactive ZoeOS panel test. The real model, in-app playback/thumbnail UI, Save As dialogue, live memory-pressure/cancellation integration, signed release and hosted workflow recovery are still unverified. No model weights, paid services, system-wide package installation or merges were used. Temporary worktree and test tools remain available locally.
+
+
+## ZAS-LTX-128/129 — Native client lifecycle and export correction (13 December 2026)
+
+The native lifecycle smoke test initially passed five checkpoints but rejected the export receipt. Diagnostic instrumentation in the detached test worktree confirmed that the digest, byte count, scope, job ID and safety flags matched; only the path spelling differed. Foundation shortened the existing destination parent from `/private/var/...` to `/var/...`, while Python's POSIX path resolution retained the canonical spelling. The temporary instrumentation was removed before retesting.
+
+The production Swift export client now uses POSIX `realpath` for the existing parent only, preserving the final filename and exact receipt comparison. The Python exporter retains its existing no-clobber, source-digest, destination and approval checks. The native test runner no longer accidentally discovers imported fixture test classes, and reports subprocess stderr on failure.
+
+Candidate tested: `25775491cf24ed0e713fc213548e6c936fcdba20` on the connected Intel Mac, using the isolated FFmpeg tools and detached worktree.
+
+```sh
+python3 -m unittest Zoeanimation.tests.test_native_media_lifecycle Zoeanimation.tests.test_output_history Zoeanimation.tests.test_native_preview_cache -v
+```
+
+**18/18 tests passed**, no errors or skips, 16.736 seconds, exit 0. The native Swift executable passed all eight checkpoints: searchable library; native JPEG creation and persistence; AVPlayer media clock; exact lease release reconciliation; JPEG restoration and ImageIO decoding; native export bridge and byte equality; no overwrite; final lease inventory empty.
+
+These tests exercise real Swift client code, native media frameworks, authenticated loopback HTTP, SQLite, and the Python export subprocess. They do not drive the interactive SwiftUI view or NSSavePanel. A full Xcode build was established for the earlier candidate; a fresh full build of this correction is not yet recorded. Real model inference, system memory-pressure integration, interactive cancellation, signed distribution and hosted Actions remain open release gates.
