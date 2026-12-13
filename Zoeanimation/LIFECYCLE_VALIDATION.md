@@ -104,3 +104,42 @@ python3 -m unittest Zoeanimation.tests.test_native_media_lifecycle Zoeanimation.
 ```
 
 Interactive automation remains blocked: the remote Swift process reported `AXIsProcessTrusted() == false`. No accessibility permissions or security settings were changed. The real NSSavePanel interaction, visible playback panel, native memory-pressure notifications and interactive decoder cancellation remain unverified. The seven hosted workflows at the preceding candidate `6dcfb588ef80cfae8cb1ac5eb59d07647bb76da3` failed; macOS shell, dependency preflight and runtime smoke job logs returned 404 BlobNotFound, with empty step lists. No CI root cause is established. No real model inference, signed distribution or merge approval is inferred.
+
+
+## ZAS-LTX-131 — Entire animation subsystem regression (13 December 2026)
+
+Candidate `a892da85ec12c6851bd4e03044fcad99095d3736`, connected Intel macOS host, Python 3.13.7, FFmpeg/FFprobe 9.1-tessus, declared preflight dependency packaging 26.4 in the isolated verifier environment.
+
+The initial full 71-module run on `a91d94b608099b93a604c1acff3b6672ca68db4e` ran 450 tests in 66.681 seconds with 39 failure reports (including subtest failures) and 2 skips. The installed system Python lacked the declared diagnostic packaging dependency, causing 36 preflight failure reports. Two installer location assertions compared unresolved macOS temporary paths with canonical paths; the test fixture now resolves its root. A real Python 3.13 compatibility defect allowed a looping model directory to be reported as missing rather than blocked because non-strict pathlib resolution changed. The model profile inspector now uses strict resolution, preserves legitimate missing-directory setup results, and rejects ELOOP/legacy symlink-loop exceptions. No change to model approval policy or actual installation was made.
+
+Targeted re-run of the affected three modules: **65/65 passed** in 0.901 seconds.
+
+Full corrected run: **450 tests, 448 passed, 2 skipped, zero failures or errors**, 65.063 seconds, exit 0. Both skips were the optional actual PyTorch CPU performance/precision probes (PyTorch absent). All eight native client checkpoints passed. The separate animation router contract smoke emitted 20 passing checks and exit 0.
+
+Python 3.13 filesystem discovery with an explicit top-level directory failed because the test folder is a namespace package. The actual run explicitly enumerated all 71 test modules:
+
+```python
+import unittest
+from pathlib import Path
+modules = ['Zoeanimation.tests.' + p.stem
+           for p in sorted(Path('Zoeanimation/tests').glob('test_*.py'))]
+result = unittest.TextTestRunner(verbosity=2).run(
+    unittest.defaultTestLoader.loadTestsFromNames(modules))
+raise SystemExit(not result.wasSuccessful())
+```
+
+Environment: temporary FFmpeg and preflight virtual-environment executables on PATH, HF_HUB_OFFLINE=1 and TRANSFORMERS_OFFLINE=1. No model weights downloaded. Logs retained in the isolated host test environment. The most recent seven hosted Actions runs reported failure; root cause is still not established. The successful unsigned Xcode build in ZAS-LTX-130 remains the latest native compilation evidence; this phase changed Python and tests only.
+
+### Interactive acceptance checklist — still open
+
+Use an isolated private test queue with a verified synthetic MP4 and the candidate app, never the user's live queue. Mark each item only with observed evidence.
+
+- [ ] Open Animation Monitor and Generation history, locate the fixture by search, and confirm the actual thumbnail and decoded duration, resolution and frame rate.
+- [ ] Play/pause, stop and release; confirm exact lease absent; reopen and verify persisted thumbnail restoration.
+- [ ] Open Save As, cancel without export, then approve a new destination. Verify identical bytes and SHA-256; reject an existing destination without modification. Close/reopen the panel during approval and confirm stale approval is refused.
+- [ ] Cancel thumbnail loading and stop playback during active decoding; verify no stale preview publication and lease release only after task completion.
+- [ ] Exercise actual normal/warning/critical memory-pressure notifications, confirm preview limits and active playback protection, then explicitly retry after recovery.
+- [ ] Simulate interrupted release and catalogue response using the isolated transport; inspect actual retained/absent state.
+- [ ] Complete signed distribution and separately approved real-model inference checks before declaring release-ready.
+
+Accessibility authorisation has not been granted to the remote automation process; no security permission changes were made. Local test success does not clear hosted CI, interactive UI, actual PyTorch performance, real model inference or signed distribution gates.
