@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import stat
 
 from .job_journal import _sync_dir
@@ -53,10 +54,10 @@ def _cache_entries(root):
     return count, total
 
 
-def prepare_playback(queue, job_id, *, lease=False):
+def prepare_playback(queue, job_id, *, lease=False, include_preview=False):
     """Reverify original, then copy verified bytes. Never delete a prior copy."""
-    if type(lease) is not bool:
-        raise ValueError("Invalid playback lease option")
+    if type(lease) is not bool or type(include_preview) is not bool or (include_preview and not lease):
+        raise ValueError("Invalid playback lease or preview option")
     root = queue.root
     from .job_journal import _job_path
     _job_path(root, job_id)
@@ -105,4 +106,11 @@ def prepare_playback(queue, job_id, *, lease=False):
         if lease:
             from .playback_leases import register_locked
             result['lease_id'] = register_locked(queue, digest, fmt, job_id)
+        if include_preview:
+            from .preview_catalogue import read_after_verified_acquisition
+            try:
+                result['saved_preview'] = read_after_verified_acquisition(queue, digest, fmt, size)
+            except (OSError, ValueError, TypeError, sqlite3.Error, RecursionError):
+                # Derivatives are optional; do not strand a successfully registered lease.
+                result['saved_preview'] = None
     return result
