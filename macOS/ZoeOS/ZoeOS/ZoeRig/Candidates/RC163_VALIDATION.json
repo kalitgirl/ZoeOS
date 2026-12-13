@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "stage": "RC163",
+  "testedCommit": "323e8b462fbd6063bcfdba42d70ac6d72ce04392",
+  "environment": "Chrome headless on Intel macOS; isolated v12.93 browser renderer",
+  "result": {
+    "sampledFrames": 163,
+    "distinctRasters": 163,
+    "minForegroundPixels": 56175,
+    "sourceCanvasRestored": 163,
+    "totalClipFrames": 163,
+    "readCompatible": true,
+    "activationAllowed": false
+  },
+  "elapsedWallSeconds": 80.8,
+  "nominalClipDurationSeconds": 2.592,
+  "scope": "All stored keyframes rendered individually; original source canvas compared byte-for-byte after each frame. Distinct raster hashes and foreground counts are coverage indicators, not anatomical or aesthetic certification.",
+  "limitations": [
+    "Not a real-time playback benchmark",
+    "No native Xcode or WKWebView validation",
+    "No live voice or lip-sync",
+    "No production activation or full-body visual seam certification"
+  ]
+}
