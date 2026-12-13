@@ -55,6 +55,16 @@
       "path": "Candidates/RC163_Canonical_Walk_Review.html",
       "role": "RC163 isolated original-artwork playback review",
       "sha256": "c135bda8f56f8aed6c7edaaa52706909b1c1fbbe712c907206a8b5a31ee22ed4"
+    },
+    {
+      "path": "Candidates/zoe-rig-frame-cache-review.js",
+      "role": "RC164 bounded lossless preview cache",
+      "sha256": "64a5289f475ebdf2b450c809198cee8b788a702b7e6c36ec0afdff41e7052185"
+    },
+    {
+      "path": "Candidates/RC164_Realtime_Review.html",
+      "role": "RC164 fixed-clip cached playback review",
+      "sha256": "eac21ef9de8019c2778449437f5c387505255ee78e38e93c44ee21f55ac89c75"
     }
   ],
   "voice": {
@@ -120,6 +130,15 @@
       "activationAllowed": false,
       "liveVoice": false,
       "nativeIntegration": false
+    },
+    "cachedPlayback": {
+      "status": "review-only",
+      "entry": "Candidates/RC164_Realtime_Review.html",
+      "sourceClip": "Candidates/RC163_Walk_Review.json",
+      "cacheBudgetBytes": 67108864,
+      "activationAllowed": false,
+      "liveDeformation": false,
+      "liveVoice": false
     }
   }
 }

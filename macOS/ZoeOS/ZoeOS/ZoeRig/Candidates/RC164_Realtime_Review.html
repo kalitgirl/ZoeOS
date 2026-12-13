@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RC164 · Cached canonical playback</title>
+<style>body{background:#241d30;color:#f3eaff;font:16px system-ui;max-width:800px;margin:2rem auto;padding:0 1rem}canvas{width:100%;height:auto;border:1px solid #ad96ce}button{padding:.5rem;margin:.2rem}iframe{position:absolute;left:-12000px;width:1100px;height:900px;border:0}pre{white-space:pre-wrap}</style></head><body>
+<h1>RC164 · Cached canonical playback</h1><p>Lossless pre-rendered artwork, for the fixed RC163 walking sequence only. Preparation is not real-time rendering. No live speech or production activation.</p>
+<button id="prepare" disabled>Prepare cache</button><button id="play" disabled>Play cached clip</button><button id="pause">Pause</button>
+<canvas id="view" width="700" height="600"></canvas><pre id="report" role="status">Loading…</pre><iframe id="rig" title="Isolated canonical renderer" aria-hidden="true" tabindex="-1"></iframe>
+<script src="zoe-rig-locomotion-retarget-review.js"></script><script src="zoe-rig-pose-clip-review.js"></script><script src="zoe-rig-frame-cache-review.js"></script><script>
+'use strict';
+const $=id=>document.getElementById(id),rig=$('rig'),view=$('view'),g=view.getContext('2d'),report=$('report'),cache=ZoeRigFrameCacheReview.create();
+let clip,times,source,preview,controller,token=0,job=0,prepared=false;
+const png=c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('png_encode_failed')),'image/png'));
+const raf=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+const pixels=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+const stats=values=>{const a=values.slice().sort((a,b)=>a-b);return {medianMs:a[Math.floor(a.length/2)]??0,p95Ms:a[Math.max(0,Math.ceil(a.length*.95)-1)]??0};};
+function stop(){job++;}
+function fail(e){stop();prepared=false;$('play').disabled=true;$('prepare').disabled=false;report.textContent='RC164 FAIL '+e.message;}
+async function prepare(){
+ const current=++job;prepared=false;$('prepare').disabled=$('play').disabled=true;token=cache.reset();const ct=token,start=performance.now(),direct=[],exact=[];
+ try{
+  const ids=clip.keyframes.map((_,i)=>i);
+  for(const i of ids){
+   if(current!==job)return null;
+   const at=performance.now();controller.render(times[i]);g.drawImage(preview,0,0);direct.push(performance.now()-at);
+   const b=await png(preview);if(current!==job)return null;
+   if(!cache.put(ct,i,b))return null;
+   // Compare decoded cached pixels to direct output for a distributed sample.
+   if(i%12===0||i===ids.length-1){const expected=pixels(preview),bitmap=await createImageBitmap(b);try{if(current!==job)return null;g.drawImage(bitmap,0,0);if(!equal(expected,pixels(view)))throw Error('cache_pixel_mismatch');exact.push(i);}finally{bitmap.close();}}
+   report.textContent='Preparing '+(i+1)+' / '+ids.length+' · '+(cache.status().bytes/1048576).toFixed(1)+' MiB';
+   await new Promise(r=>setTimeout(r,0));
+  }
+  prepared=true;$('play').disabled=false;
+  return {preparationMs:performance.now()-start,directSubmission:stats(direct),exactComparisons:exact.length,...cache.status()};
+ }finally{if(current===job)$('prepare').disabled=false;}
+}
+async function play(useCache=true){
+ if(useCache&&!prepared)throw Error('cache_not_ready');const current=++job,ct=token;
+ let displayed=-1,shown=0;const draws=[],gaps=[];let last=null,started=null;
+ // Wall-clock playback; count unique displayed source frames, not RAF callbacks.
+ while(current===job){
+  await raf();if(current!==job)return null;
+  const now=performance.now();if(started===null)started=now;
+  const wanted=ZoeRigFrameCacheReview.indexAt(times,(now-started)/1000);
+  if(wanted!==displayed){
+   const at=performance.now();
+   if(useCache){const b=cache.get(ct,wanted);if(!b)throw Error('cache_miss');const bitmap=await createImageBitmap(b);try{if(current!==job)return null;g.drawImage(bitmap,0,0);}finally{bitmap.close();}}
+   else {controller.render(times[wanted]);g.drawImage(preview,0,0);}
+   const done=performance.now();draws.push(done-at);if(last!==null)gaps.push(done-last);last=done;displayed=wanted;shown++;
+  }
+  if(displayed===times.length-1)break;
+ }
+ if(current!==job)return null;
+ const elapsed=performance.now()-started;
+ return {displayedFrames:shown,sourceFrames:times.length,skippedFrames:times.length-shown,elapsedMs:elapsed,nominalMs:times.at(-1)*1000,uniqueFramesPerSecond:1000*shown/elapsed,decodeAndSubmit:stats(draws),displayIntervals:stats(gaps)};
+}
+$('prepare').onclick=()=>prepare().then(r=>{if(r)report.textContent='Cache ready '+JSON.stringify(r);}).catch(fail);
+$('play').onclick=()=>play().then(r=>{if(r)report.textContent='Playback '+JSON.stringify(r);}).catch(fail);
+$('pause').onclick=()=>{stop();$('prepare').disabled=false;report.textContent='Paused';};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+const loaded=new Promise((resolve,reject)=>{rig.onload=resolve;rig.onerror=()=>reject(Error('rig_load_failed'));});rig.src='../Zoe_Rig_v12.93.html';
+(async()=>{
+ await loaded;const response=await fetch('RC163_Walk_Review.json');if(!response.ok)throw Error('clip_fetch_failed');clip=await response.json();times=clip.keyframes.map(f=>f.t);
+ const api=rig.contentWindow;source=rig.contentDocument.getElementById('c');preview=rig.contentDocument.getElementById('motionPreview');
+ if(!ZoeRigLocomotionRetargetReview.inspect(api).readCompatible)throw Error('calibration_not_ready');
+ controller=ZoeRigPoseClipReview.create(api);controller.load(clip);g.drawImage(preview,0,0);$('prepare').disabled=false;
+ report.textContent='Ready to prepare '+times.length+' frames';
+ if(new URLSearchParams(location.search).has('verify')){
+  const initial=pixels(source);const directPlayback=await play(false);const p=await prepare();if(!p||!equal(initial,pixels(source)))throw Error('source_restore_failed');
+  const results=[];for(let i=0;i<3;i++){const r=await play();if(!r)throw Error('playback_interrupted');results.push(r);}
+  if(results.some(r=>r.displayedFrames<2||r.elapsedMs<r.nominalMs))throw Error('playback_clock_invalid');
+  window.rc164Result={preparation:p,directPlayback,playback:results,sourceCanvasRestored:true,activationAllowed:false};
+  report.textContent='RC164 PASS '+JSON.stringify(window.rc164Result);
+ }
+})().catch(fail);
+</script></body></html>
