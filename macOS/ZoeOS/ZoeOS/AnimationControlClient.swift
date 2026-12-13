@@ -28,6 +28,7 @@ enum AnimationControlCommand: Sendable {
     case acquirePlayback(jobID: String)
     case acquirePlaybackWithPreview(jobID: String)
     case releasePlayback(leaseID: String)
+    case inspectPlaybackLease(video: AnimationVerifiedVideo)
     case launchPreflight(jobID: String)
     case startGeneration(jobID: String, approvalSHA256: String)
     case managedLaunchStatus
@@ -73,6 +74,13 @@ enum AnimationControlCommand: Sendable {
             case let .acquirePlaybackWithPreview(jobID):
                 guard AnimationMonitorClient.validJobID(jobID) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "acquire_playback", "job_id": jobID, "include_preview": true]
+            case let .inspectPlaybackLease(video):
+                guard video.valid, video.scope == "verified_playback_snapshot",
+                      let lease = video.leaseID, AnimationPreparedReview.validDigest(lease) else {
+                    throw AnimationMonitorError.invalidSelection
+                }
+                return ["action": "inspect_playback_lease", "lease_id": lease, "job_id": video.jobID,
+                        "artifact_sha256": video.artifactSHA256, "format": video.format]
             case let .releasePlayback(leaseID):
                 guard AnimationPreparedReview.validDigest(leaseID) else { throw AnimationMonitorError.invalidSelection }
                 return ["action": "release_playback", "lease_id": leaseID, "approved": true]
@@ -252,6 +260,17 @@ struct AnimationControlClient: Sendable {
         let preview = envelope?.savedPreview
         return AnimationPlaybackAcquisition(video: video,
             savedPreview: video.format == "mp4" && preview?.valid == true ? preview : nil)
+    }
+
+    func inspectPlaybackLease(video: AnimationVerifiedVideo) async throws -> Bool {
+        let value = try JSONDecoder().decode(AnimationPlaybackLeaseStatus.self,
+            from: await send(.inspectPlaybackLease(video: video)))
+        guard value.scope == "owned_playback_lease_status", value.jobID == video.jobID,
+              value.artifactSHA256 == video.artifactSHA256, value.format == video.format,
+              !value.viewersStoppedVerified, !value.automaticRelease, !value.generationReady else {
+            throw AnimationMonitorError.invalidResponse
+        }
+        return value.active
     }
 
     func releasePlayback(leaseID: String, stopped: Bool) async throws {
@@ -785,6 +804,22 @@ struct AnimationPreviewReceipt: Decodable, Sendable {
     let generationReady: Bool
     enum CodingKeys: String, CodingKey {
         case scope, artifactSHA256 = "artifact_sha256", artifactBytes = "artifact_bytes", format, preview, stored
+        case generationReady = "generation_ready"
+    }
+}
+
+struct AnimationPlaybackLeaseStatus: Decodable, Sendable {
+    let scope: String
+    let jobID: String
+    let artifactSHA256: String
+    let format: String
+    let active: Bool
+    let viewersStoppedVerified: Bool
+    let automaticRelease: Bool
+    let generationReady: Bool
+    enum CodingKeys: String, CodingKey {
+        case scope, jobID = "job_id", artifactSHA256 = "artifact_sha256", format, active
+        case viewersStoppedVerified = "viewers_stopped_verified", automaticRelease = "automatic_release"
         case generationReady = "generation_ready"
     }
 }
