@@ -250,6 +250,13 @@
       "validationScript": "scripts/verify-zoe-rc173-metal.py",
       "activationAllowed": false,
       "scope": "standalone native indexed textured mesh with nearest texel sampling and premultiplied original artwork; no canonical renderer substitution"
+    },
+    "nativeMetalComposite": {
+      "status": "review-only; exact raster gate not passed",
+      "source": "scripts/native/zoe-rc174-composite.swift",
+      "validationScript": "scripts/verify-zoe-rc174-composite.py",
+      "activationAllowed": false,
+      "scope": "17 original artwork layers; premultiplied source-over; shared translation and affine shear; no procedural seams or independent skeletal deformation"
     }
   }
 }
