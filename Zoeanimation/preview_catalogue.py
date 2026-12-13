@@ -108,3 +108,65 @@ def preview_catalogue(queue, lease_id, *, payload=None):
                       payload_sha256=excluded.payload_sha256''', (*key, raw, hashlib.sha256(raw.encode()).hexdigest()))
         result['stored'] = True
         return result
+
+def _catalogue_inventory(db):
+    exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='animation_preview_catalogue'").fetchone()
+    rows = db.execute("SELECT digest,format,size,length(CAST(payload AS BLOB)) AS payload_bytes,payload_sha256 FROM animation_preview_catalogue ORDER BY digest,format,size LIMIT ?", (MAX_ENTRIES+1,)).fetchall() if exists else []
+    if len(rows) > MAX_ENTRIES:
+        raise ValueError('Catalogue exceeds reviewed capacity')
+    entries = [dict(row) for row in rows]
+    for row in entries:
+        if (not isinstance(row['digest'], str) or not re.fullmatch(r'[a-f0-9]{64}', row['digest'])
+                or row['format'] != 'mp4' or type(row['size']) is not int
+                or not 0 < row['size'] <= 2*1024**3
+                or type(row['payload_bytes']) is not int or not 0 < row['payload_bytes'] <= MAX_PAYLOAD_BYTES
+                or not isinstance(row['payload_sha256'], str) or not re.fullmatch(r'[a-f0-9]{64}', row['payload_sha256'])):
+            raise ValueError('Catalogue inventory requires review')
+        raw = db.execute('SELECT payload FROM animation_preview_catalogue WHERE digest=? AND format=? AND size=?',
+                         (row['digest'], row['format'], row['size'])).fetchone()[0]
+        try:
+            row['payload_integrity_valid'] = (isinstance(raw, str) and
+                hashlib.sha256(raw.encode()).hexdigest() == row['payload_sha256'] and
+                bool(_validate(json.loads(raw))))
+        except (ValueError, TypeError, RecursionError, UnicodeError):
+            row['payload_integrity_valid'] = False
+        # Include actual stored bytes in the review fingerprint even if the stored checksum is stale.
+        row['observed_payload_sha256'] = hashlib.sha256(raw.encode() if isinstance(raw, str) else raw).hexdigest()
+    snapshot = hashlib.sha256(json.dumps(entries, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    return entries, snapshot
+
+
+def inspect_catalogue(queue):
+    """Read-only inventory; no source videos are opened and no files are removed."""
+    _job_path(queue.root, 'validation')
+    with _cache_lock(queue.root), closing(queue._connect()) as db, db:
+        db.execute('BEGIN')
+        entries, snapshot = _catalogue_inventory(db)
+    return dict(scope='owned_preview_catalogue_inventory', entries=entries,
+                snapshot_sha256=snapshot, count=len(entries), max_entries=MAX_ENTRIES,
+                payload_bytes=sum(row['payload_bytes'] for row in entries),
+                max_payload_bytes=MAX_ENTRIES*MAX_PAYLOAD_BYTES,
+                source_integrity_verified=False, automatic_cleanup=False, generation_ready=False)
+
+
+def remove_catalogue_preview(queue, digest, fmt, size, expected_snapshot, *, approved=False):
+    """Remove one reviewed derived database entry, never any file or playback lease."""
+    if (approved is not True or not isinstance(digest, str) or not re.fullmatch(r'[a-f0-9]{64}', digest)
+            or fmt != 'mp4' or type(size) is not int or not 0 < size <= 2*1024**3
+            or not isinstance(expected_snapshot, str) or not re.fullmatch(r'[a-f0-9]{64}', expected_snapshot)):
+        raise ValueError('Explicit preview removal approval and identity required')
+    _job_path(queue.root, 'validation')
+    with _cache_lock(queue.root), closing(queue._connect()) as db, db:
+        db.execute('BEGIN IMMEDIATE')
+        entries, snapshot = _catalogue_inventory(db)
+        if snapshot != expected_snapshot:
+            raise ValueError('Catalogue changed; review again')
+        if not any((row['digest'],row['format'],row['size']) == (digest,fmt,size) for row in entries):
+            raise ValueError('Preview not in reviewed catalogue')
+        removed = db.execute('DELETE FROM animation_preview_catalogue WHERE digest=? AND format=? AND size=?',
+                             (digest,fmt,size)).rowcount
+        if removed != 1:
+            raise ValueError('Preview removal not confirmed')
+    return dict(scope='owned_preview_catalogue_removal', removed=True, artifact_sha256=digest,
+                format=fmt, artifact_bytes=size, files_deleted=False, playback_leases_changed=False,
+                generation_ready=False)
