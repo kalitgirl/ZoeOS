@@ -41,6 +41,55 @@ class OutputHistoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             history(self.queue,before_seq=True)
 
+    def test_library_search_metadata_and_no_hashing(self):
+        from Zoeanimation.output_history import search_library
+        self.completed()
+        with patch('Zoeanimation.output_history.inspect_job') as inspect:
+            page = search_library(self.queue, query='FIRST')
+            self.assertEqual([item['job_id'] for item in page['items']], ['first'])
+            self.assertEqual(page['items'][0]['requested_metadata']['width'], 64)
+            self.assertEqual(page['items'][0]['requested_metadata']['model_revision'], self.config.model_revision)
+            self.assertFalse(page['content_integrity_verified'])
+            self.assertEqual(search_library(self.queue, query='cpu')['items'][0]['job_id'], 'first')
+            self.assertEqual(search_library(self.queue, query='second')['items'], [])
+            self.assertEqual(search_library(self.queue, query='second', completed_only=False)['items'][0]['job_id'], 'second')
+            inspect.assert_not_called()
+
+    def test_library_sparse_cursor_and_literal_search(self):
+        from Zoeanimation.output_history import search_library
+        from contextlib import closing
+        with closing(self.queue._connect()) as db, db:
+            config = db.execute("SELECT configuration FROM jobs WHERE job_id='first'").fetchone()[0]
+            db.executemany("INSERT INTO jobs(job_id,output,workload,configuration,priority) VALUES(?,?,?,?,?)",
+                           [(f'older-test-{i}', str(self.root/f'older-test-{i}.mp4'), 'a'*64, config, 0)
+                            for i in range(205)])
+        self.completed()
+        first = search_library(self.queue, query='first')
+        self.assertEqual(first['items'], [])
+        self.assertEqual(first['scanned_count'], 200)
+        self.assertIsNotNone(first['next_before_seq'])
+        second = search_library(self.queue, query='first', before_seq=first['next_before_seq'])
+        self.assertEqual([item['job_id'] for item in second['items']], ['first'])
+        self.assertIsNone(second['next_before_seq'])
+        self.assertEqual(search_library(self.queue, query='%', completed_only=False)['items'], [])
+        with self.assertRaises(ValueError):
+            search_library(self.queue, completed_only=1)
+        with self.assertRaises(ValueError):
+            search_library(self.queue, query='x'*257)
+        with self.assertRaises(ValueError):
+            search_library(self.queue, before_seq=True)
+
+    def test_library_owner_transport(self):
+        self.completed()
+        self.start(JobControlSession(self.queue))
+        command = dict(action='animation_library', query='first', completed_only=True, before_seq=None)
+        self.assertEqual(self.post(command, token='wrong')[0], 401)
+        self.assertEqual(self.post(dict(command, path=str(self.root)))[0], 400)
+        status, body = self.post(command)
+        self.assertEqual(status, 200)
+        self.assertEqual(body['result']['scope'], 'owned_animation_library')
+        self.assertEqual(body['result']['items'][0]['job_id'], 'first')
+
     def test_retrieval_and_tampering(self):
         output = self.completed()
         value = retrieve_video(self.queue,'first')
