@@ -12,6 +12,9 @@
 		A10000000000000000000005 /* RuntimeLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* RuntimeLocator.swift */; };
 		A10000000000000000000006 /* CanonicalZoeAvatarPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* CanonicalZoeAvatarPreview.swift */; };
 		A10000000000000000000007 /* NativeBackendProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* NativeBackendProtocol.swift */; };
+		A10000000000000000000008 /* AnimationMonitorClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000009 /* AnimationMonitorClient.swift */; };
+		A10000000000000000000009 /* AnimationMonitorPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000A /* AnimationMonitorPanel.swift */; };
+		A1000000000000000000000A /* AnimationControlClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000B /* AnimationControlClient.swift */; };
 /* End PBXBuildFile section */
 /* Begin PBXFileReference section */
 		B10000000000000000000001 /* ZoeOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoeOSApp.swift; sourceTree = "<group>"; };
@@ -22,13 +25,16 @@
 		B10000000000000000000006 /* ZoeOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ZoeOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000007 /* CanonicalZoeAvatarPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanonicalZoeAvatarPreview.swift; sourceTree = "<group>"; };
 		B10000000000000000000008 /* NativeBackendProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBackendProtocol.swift; sourceTree = "<group>"; };
+		B10000000000000000000009 /* AnimationMonitorClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationMonitorClient.swift; sourceTree = "<group>"; };
+		B1000000000000000000000A /* AnimationMonitorPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationMonitorPanel.swift; sourceTree = "<group>"; };
+		B1000000000000000000000B /* AnimationControlClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationControlClient.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 /* Begin PBXFrameworksBuildPhase section */
 		C10000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 /* Begin PBXGroup section */
 		D10000000000000000000001 = {isa = PBXGroup; children = (D10000000000000000000002 /* ZoeOS */, D10000000000000000000003 /* Products */,); sourceTree = "<group>"; };
-		D10000000000000000000002 /* ZoeOS */ = {isa = PBXGroup; children = (B10000000000000000000001 /* ZoeOSApp.swift */, B10000000000000000000002 /* ContentView.swift */, B10000000000000000000003 /* ZoeWebView.swift */, B10000000000000000000004 /* BackendManager.swift */, B10000000000000000000005 /* RuntimeLocator.swift */, B10000000000000000000007 /* CanonicalZoeAvatarPreview.swift */, B10000000000000000000008 /* NativeBackendProtocol.swift */,); path = ZoeOS; sourceTree = "<group>"; };
+		D10000000000000000000002 /* ZoeOS */ = {isa = PBXGroup; children = (B10000000000000000000001 /* ZoeOSApp.swift */, B10000000000000000000002 /* ContentView.swift */, B10000000000000000000003 /* ZoeWebView.swift */, B10000000000000000000004 /* BackendManager.swift */, B10000000000000000000005 /* RuntimeLocator.swift */, B10000000000000000000007 /* CanonicalZoeAvatarPreview.swift */, B10000000000000000000008 /* NativeBackendProtocol.swift */, B10000000000000000000009 /* AnimationMonitorClient.swift */, B1000000000000000000000A /* AnimationMonitorPanel.swift */, B1000000000000000000000B /* AnimationControlClient.swift */,); path = ZoeOS; sourceTree = "<group>"; };
 		D10000000000000000000003 /* Products */ = {isa = PBXGroup; children = (B10000000000000000000006 /* ZoeOS.app */,); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 /* Begin PBXNativeTarget section */
@@ -41,7 +47,7 @@
 		C10000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 /* Begin PBXSourcesBuildPhase section */
-		C10000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001 /* ZoeOSApp.swift in Sources */, A10000000000000000000002 /* ContentView.swift in Sources */, A10000000000000000000003 /* ZoeWebView.swift in Sources */, A10000000000000000000004 /* BackendManager.swift in Sources */, A10000000000000000000005 /* RuntimeLocator.swift in Sources */, A10000000000000000000006 /* CanonicalZoeAvatarPreview.swift in Sources */, A10000000000000000000007 /* NativeBackendProtocol.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+		C10000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001 /* ZoeOSApp.swift in Sources */, A10000000000000000000002 /* ContentView.swift in Sources */, A10000000000000000000003 /* ZoeWebView.swift in Sources */, A10000000000000000000004 /* BackendManager.swift in Sources */, A10000000000000000000005 /* RuntimeLocator.swift in Sources */, A10000000000000000000006 /* CanonicalZoeAvatarPreview.swift in Sources */, A10000000000000000000007 /* NativeBackendProtocol.swift in Sources */, A10000000000000000000008 /* AnimationMonitorClient.swift in Sources */, A10000000000000000000009 /* AnimationMonitorPanel.swift in Sources */, A1000000000000000000000A /* AnimationControlClient.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 /* Begin XCBuildConfiguration section */
 		F20000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; MACOSX_DEPLOYMENT_TARGET = 13.0; SWIFT_VERSION = 5.0;}; name = Debug;};

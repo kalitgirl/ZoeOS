@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlparse
 
 from Zoeanimation.runner import AnimationRunner
 from Zoeanimation.backend_manager import BackendManager
+from Zoeanimation.control_http import PATH as JOB_CONTROL_PATH, handle_control
 from skills.voicegen.module_runner import ZoeVoiceGenRunner
 from skills.voicegen.studio import create_voice_studio_handler
 from skills.zoeforge.runner import ZoeForgeRunner
@@ -448,6 +449,8 @@ class ZoeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if parsed.path == JOB_CONTROL_PATH:
+            return handle_control(self, OWNER_SESSION, getattr(self.server, "animation_job_control", None), _json)
         if parsed.path == "/api/chat/attachments" or parsed.path.startswith("/api/animation/"):
             if not self._coding_authorized():
                 return _json(self, 401, {"ok": False, "error": "owner_session_required"})
@@ -770,6 +773,19 @@ def main(argv=None):
     args = parser.parse_args(argv)
     handler, voice_studio = create_voice_studio_handler(ZoeHandler, VOICEGEN, RUNTIME)
     httpd = ThreadingHTTPServer((args.host, args.port), handler)
+    configured_queue = os.environ.get("ZOEOS_OWNED_ANIMATION_QUEUE")
+    if configured_queue:
+        try:
+            if not args.parent_lease or args.host != "127.0.0.1":
+                raise ValueError("Owned queue requires native loopback parent")
+            from Zoeanimation.owned_queue import OwnedQueue
+            owned_queue = OwnedQueue(Path(configured_queue))
+            owned_queue.attach(httpd)
+            httpd.animation_owned_queue = owned_queue
+        except Exception:
+            httpd.server_close()
+            voice_studio.close()
+            raise RuntimeError("Could not attach configured private animation queue") from None
     port = httpd.server_port
     print(f"ZoeOS visual shell: http://{args.host}:{port}")
     print(f"ZoeCode owner session: http://127.0.0.1:{port}/session/{OWNER_SESSION.token}")
@@ -807,6 +823,9 @@ def main(argv=None):
         pass
     finally:
         stopping.set()
+        owned = getattr(httpd, "animation_owned_queue", None)
+        if owned is not None and not owned.managed.close(timeout=5):
+            print("Reviewed animation shutdown remains uncertain; retaining recovery records.", flush=True)
         ANIMATION_BACKEND.close()
         EVOLUTION_CI.close()
         httpd.server_close()

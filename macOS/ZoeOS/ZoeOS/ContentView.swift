@@ -4,8 +4,26 @@ import AppKit
 struct ContentView: View {
     @EnvironmentObject private var backend: BackendManager
     @State private var showZoePreview = false
+    @State private var showAnimationMonitor = false
 
     var body: some View {
+        HStack(spacing: 0) {
+            mainSurface
+            if showAnimationMonitor {
+                Divider()
+                AnimationMonitorPanel(ownerURL: backend.webURL)
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup {
+                Button(showAnimationMonitor ? "Hide Animation Monitor" : "Animation Monitor") {
+                    showAnimationMonitor.toggle()
+                }
+            }
+        }
+    }
+
+    private var mainSurface: some View {
         ZStack(alignment: .topTrailing) {
             if let url = backend.webURL {
                 ZoeWebView(url: url)

@@ -5,6 +5,7 @@ Presence checks do not load, download or verify a model, or enable generation.
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -87,7 +88,21 @@ def inspect_profile(
     if models_root is None:
         inventory = os.environ if env is None else env
         models_root = inventory.get(profile["local_models_env"]) or None
-    root = Path(models_root).expanduser().resolve() if models_root is not None else None
+    root = None
+    if models_root is not None:
+        selected = Path(models_root).expanduser()
+        try:
+            # Python 3.13 non-strict resolution no longer raises on symlink loops.
+            root = selected.resolve(strict=True)
+        except FileNotFoundError:
+            # An absent model directory is a legitimate needs_setup result.
+            root = selected.resolve()
+        except RuntimeError as exc:
+            raise ValueError("Symlink loop in selected models directory") from exc
+        except OSError as exc:
+            if exc.errno == errno.ELOOP:
+                raise ValueError("Symlink loop in selected models directory") from exc
+            raise
     checks = []
     for item in profile["files"]:
         path = root / item["relative_path"] if root is not None else None
