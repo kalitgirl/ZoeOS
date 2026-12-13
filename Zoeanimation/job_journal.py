@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import stat
 from itertools import islice
-from time import monotonic_ns
+from time import monotonic_ns, time_ns
 
 from .isolated_worker import run_isolated
 from .worker_publication import verify_staged_artifact
@@ -54,7 +54,8 @@ def run_recoverable(request, output: Path, *, journal_root: Path, job_id: str, *
         fcntl.flock(lease, fcntl.LOCK_EX)
         started = monotonic_ns()
         record = {"schema_version": 1, "job_id": job_id, "status": "started",
-                  "output": str(output), "staging": None, "artifact": None}
+                  "output": str(output), "staging": None, "artifact": None,
+                  "started_unix_ns": time_ns()}
         _write(job, record)
 
         def event(kind, work, telemetry):
@@ -76,6 +77,8 @@ def run_recoverable(request, output: Path, *, journal_root: Path, job_id: str, *
             raise
         record["elapsed_ns"] = monotonic_ns() - started
         record["status"] = report["status"]
+        if record["status"] == "completed":
+            record["completed_unix_ns"] = time_ns()
         _write(job, record)
         return dict(report, job_id=job_id)
 
