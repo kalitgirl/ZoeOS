@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "stage": "RC165",
+  "testedCommit": "3d40fa9ae62c59b4e5b356f9a938aa006f9178e8",
+  "environment": "Intel Mac, headless Chrome, GPU disabled, real wall clock",
+  "result": {
+    "checks": 96,
+    "closed": 24,
+    "transitionChecks": 4,
+    "firstPass": {
+      "eyeRuns": 4,
+      "mouthRuns": 96,
+      "hits": 0,
+      "bytes": 239904,
+      "activationAllowed": false
+    },
+    "baseline": {
+      "medianMs": 6.200000001117587,
+      "p95Ms": 7.400000000372529,
+      "samples": 288
+    },
+    "optimized": {
+      "medianMs": 1,
+      "p95Ms": 1.3999999985098839,
+      "samples": 288
+    },
+    "dimensions": [
+      136,
+      147
+    ],
+    "activationAllowed": false
+  },
+  "scope": "Exact original source head texture and extracted canonical eye/lash and mouth kernels. 96 matched non-neutral states plus four neutral/asymmetric transitions. Timing includes texture canvas upload, excludes body rendering and display presentation.",
+  "limitations": [
+    "Review adapter not wired to active renderer",
+    "No full-body FPS claim",
+    "Synthetic mouth states, no live audio",
+    "No native or garment validation"
+  ]
+}
