@@ -593,6 +593,13 @@ private struct AnimationDecodedPreview {
     var thumbnail: NSImage?
 }
 
+@MainActor
+private func joinCancelledPreview(_ pending: Task<Void, Never>?, cancelDecoder: () -> Void) async {
+    pending?.cancel()
+    cancelDecoder()
+    await pending?.value
+}
+
 private struct AnimationHistoryPanel: View {
     let ownerURL: URL?
     @State private var page: AnimationLibraryPage?
@@ -841,9 +848,7 @@ private struct AnimationHistoryPanel: View {
         player?.pause(); player?.replaceCurrentItem(with: nil); player = nil
         // Cancellation is a request, not proof that the decoder has stopped.
         // Join the exact task before acknowledging stopped playback to the host.
-        let pending = previewTask
-        cancelPreview()
-        await pending?.value
+        await joinCancelledPreview(previewTask) { cancelPreview() }
         guard video?.leaseID == leaseID else { return }
         do {
             try await AnimationControlClient(ownerURL: ownerURL).releasePlayback(leaseID: leaseID, stopped: true)
