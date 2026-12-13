@@ -70,6 +70,11 @@
       "path": "Candidates/zoe-rig-face-regions-review.js",
       "role": "RC165 isolated exact eye and mouth region evaluator; not active renderer",
       "sha256": "6bd7265eb59c6b41ed5068a47de75622c36d41fa0fb05b8169566a4cd44265b4"
+    },
+    {
+      "path": "Candidates/zoe-rig-facial-compositor-review.js",
+      "role": "RC166 isolated body-prefix cache key and invalidation controller; not loaded by active renderer",
+      "sha256": "b334a92ca3c5695c3d46d2e743c5d8209f62ef67cfcf09083a40b4f6846f4be1"
     }
   ],
   "voice": {
@@ -152,6 +157,14 @@
       "activationAllowed": false,
       "fullBodyBypass": false,
       "liveAudio": false
+    },
+    "facialCompositor": {
+      "status": "review-only",
+      "adapter": "Candidates/zoe-rig-facial-compositor-review.js",
+      "validationScript": "scripts/verify-zoe-rc166-compositing.cjs",
+      "activationAllowed": false,
+      "liveAudio": false,
+      "scope": "isolated canonical motion preview; stationary body-prefix reuse; full body fallback on dependency changes"
     }
   }
 }
