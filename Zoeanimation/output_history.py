@@ -22,18 +22,27 @@ def _record(root, job_id):
     return record
 
 
+def _timestamp(record, key):
+    value = record.get(key)
+    return value if type(value) is int and 0 < value < 2**63 else None
+
+
 def _history_item(root, job_id):
     status = 'needs_review'
+    completed = None
     try:
         record = _record(root, job_id)
         if record.get('status') in ('started','running','prepared','completed','failed','cancelled','timed_out'):
             status = record['status']
+            if status == 'completed':
+                completed = _timestamp(record, 'completed_unix_ns')
     except FileNotFoundError:
         if not _job_path(root, job_id).exists() and not _job_path(root, job_id).is_symlink():
             status = 'not_started'
     except (OSError, ValueError, TypeError):
         pass
-    return {'job_id':job_id, 'recorded_status':status, 'artifact_candidate':status=='completed'}
+    return {'job_id':job_id, 'recorded_status':status, 'artifact_candidate':status=='completed',
+            'completed_unix_ns':completed}
 
 
 def _requested_metadata(raw):
@@ -136,5 +145,6 @@ def retrieve_video(queue, job_id):
         raise ValueError('Artifact requires review')
     return {'scope':'verified_local_video', 'job_id':job_id, 'path':str(output),
             'artifact_sha256':artifact['artifact_sha256'], 'artifact_bytes':artifact['artifact_bytes'],
+            'completed_unix_ns':_timestamp(record, 'completed_unix_ns'),
             'format':output.suffix.lower()[1:], 'content_integrity_verified':True,
             'continuous_integrity_verified':False, 'generation_ready':False}
