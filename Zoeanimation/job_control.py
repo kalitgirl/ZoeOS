@@ -65,6 +65,14 @@ class JobControlSession:
             from .output_history import search_library
             return search_library(self._queue, query=command['query'], completed_only=command['completed_only'],
                                   before_seq=command['before_seq'])
+        if action == 'preview_catalogue' and set(command) == {'action', 'lease_id'}:
+            from .preview_catalogue import preview_catalogue
+            return preview_catalogue(self._queue, command['lease_id'])
+        if action == 'store_preview' and set(command) == {'action', 'lease_id', 'payload'}:
+            from .preview_catalogue import preview_catalogue
+            if not isinstance(command['payload'], dict):
+                raise ValueError('Invalid preview')
+            return preview_catalogue(self._queue, command['lease_id'], payload=command['payload'])
         if action == 'playback_cache' and set(command) == {'action'}:
             from .output_management import inspect_cache
             return inspect_cache(self._queue)
