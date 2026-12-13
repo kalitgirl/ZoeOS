@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "stage": "RC169",
+  "testedCommit": "0dbb6456d3055392f6bf6a24781fbe5832a1235b",
+  "environment": "Intel Mac, headless Chrome, GPU disabled, real wall clock",
+  "result": {
+    "exact": 24,
+    "restored": 24,
+    "topology": {
+      "hits": 47,
+      "misses": 1,
+      "vertices": 3888,
+      "legacyVertices": 18432,
+      "triangles": 6144,
+      "entries": 1,
+      "activationAllowed": false
+    },
+    "baseline": {
+      "medianMs": 388.2999999988824,
+      "p95Ms": 457.19999999925494,
+      "samples": 24
+    },
+    "optimized": {
+      "medianMs": 385.5,
+      "p95Ms": 508.59999999962747,
+      "samples": 24
+    },
+    "baselineWalking": {
+      "medianMs": 382.7000000011176,
+      "p95Ms": 433.80000000074506,
+      "samples": 18
+    },
+    "optimizedWalking": {
+      "medianMs": 377.19999999925494,
+      "p95Ms": 508.59999999962747,
+      "samples": 18
+    },
+    "activationAllowed": false
+  },
+  "scope": "24 paired canonical motion-preview frames, alternating baseline and candidate order. Optimisation only evaluates unique torso vertices and reuses source grid topology; triangle affine arithmetic, raster submissions and draw order are unchanged. Timings include preview readback.",
+  "limitations": [
+    "Small median improvement and worse p95 in single paired run",
+    "No limb acceleration or GPU validation",
+    "No sustained display FPS, native playback, live audio or garment continuity certification",
+    "No production activation"
+  ]
+}
