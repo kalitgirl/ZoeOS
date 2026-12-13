@@ -29,24 +29,24 @@
  }
  function create(side,torso){
   const base=attention.create(side,torso);
-  let time=null,phase=0,weight=0,elapsed=0,angles=[0,0,0],velocities=[0,0,0],previousRoll=0,paused=false;
+  let time=null,lastAccepted=null,phase=0,weight=0,elapsed=0,angles=[0,0,0],velocities=[0,0,0],previousRoll=0,paused=false;
   const snapshot=()=>{const s=base.snapshot(),breath=Math.sin(elapsed*tau/4);return {attention:s,phase,walkWeight:weight,elapsed,breath,torso:torsoMesh(breath),legs:{L:leg('L',phase,weight),R:leg('R',phase,weight)},hair:{angles:angles.slice(),points:hairGeometry(s.headRoll,angles)},owners:{arm:'attention',jaw:'speech',legs:'gait',hair:'secondary_motion',torso:'breathing_proxy'},paused,activationAllowed:false};};
   function pause(){paused=true;return snapshot();}
   function resume(){paused=false;time=null;return snapshot();}
   function tick(now,obs,intent){
    const fail=reason=>({accepted:false,reason,state:snapshot()});
    if(paused)return fail('paused');
-   if(!finite(now)||now<0||(time!==null&&now<=time))return fail('invalid_clock');
+   if(!finite(now)||now<0||(lastAccepted!==null&&now<=lastAccepted))return fail('invalid_clock');
    if(!intent||typeof intent.walking!=='boolean')return fail('invalid_intent');
    if(time!==null&&now-time>100){paused=true;return fail('clock_gap');}
-   const dt=time===null?.016:Math.min(.05,(now-time)/1000);
-   const result=base.tick(now,obs,{mode:intent.mode,id:intent.id});
+   const dt=time===null?(lastAccepted===null?.016:Math.min(.016,(now-lastAccepted)/1000)):Math.min(.05,(now-time)/1000);
+   const result=base.tick(now,obs,{mode:intent.mode,id:intent.id},dt);
    if(!result.accepted)return fail(result.reason);
-   time=now;elapsed+=dt;
+   time=now;lastAccepted=now;elapsed+=dt;
    weight=approach(weight,intent.walking?1:0,dt*2);
    if(weight>0)phase=(phase+dt*1.2)%1;
    else phase=0;
-   const roll=result.state.headRoll,drive=clamp((previousRoll-roll)*5,-20,20);previousRoll=roll;
+   const roll=result.state.headRoll,drive=clamp((previousRoll-roll)/dt*.08,-20,20);previousRoll=roll;
    // Bounded semi-implicit substeps; angle and velocity are reset at a hard limit.
    const steps=Math.max(1,Math.ceil(dt/.008)),h=dt/steps;
    for(let j=0;j<steps;j++)for(let i=0;i<3;i++){
