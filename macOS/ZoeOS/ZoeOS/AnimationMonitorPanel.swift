@@ -2,6 +2,8 @@ import SwiftUI
 import AppKit
 import AVKit
 import AVFoundation
+import CryptoKit
+import ImageIO
 
 struct AnimationMonitorPanel: View {
     let ownerURL: URL?
@@ -634,6 +636,12 @@ private struct AnimationHistoryPanel: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(item.jobID).font(.headline)
                             Text(item.recordedStatus.replacingOccurrences(of: "_", with: " ").capitalized).font(.caption)
+                            if let stamp = item.completedUnixNS {
+                                Text("Recorded completion: " + Date(timeIntervalSince1970: Double(stamp) / 1e9)
+                                    .formatted(date: .abbreviated, time: .shortened)).font(.caption)
+                            } else if item.artifactCandidate {
+                                Text("Completion time not recorded").font(.caption)
+                            }
                             let settings = item.requestedMetadata
                             if let adapter = settings.adapter { Text("Requested adapter: " + adapter).font(.caption) }
                             if let revision = settings.modelRevision { Text("Requested revision: " + revision).font(.caption).lineLimit(2).textSelection(.enabled) }
@@ -788,6 +796,15 @@ private struct AnimationHistoryPanel: View {
             decodedPreview = existing
             return
         }
+        if let ownerURL, let client = try? AnimationControlClient(ownerURL: ownerURL),
+           let receipt = try? await client.previewCatalogue(video: selected),
+           let stored = receipt.preview, let recovered = decodeStoredPreview(stored) {
+            guard previewIsCurrent(leaseID) else { return }
+            previewCache.insert(recovered, for: key)
+            decodedPreview = recovered
+            return
+        }
+        guard previewIsCurrent(leaseID) else { return }
         let asset = AVURLAsset(url: url)
         var preview = AnimationDecodedPreview()
         if let duration = try? await asset.load(.duration) {
@@ -819,14 +836,55 @@ private struct AnimationHistoryPanel: View {
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 320, height: 180)
+        var encoded: Data?
         if let frame = try? await generator.image(at: .zero),
            frame.image.width <= 320, frame.image.height <= 180 {
             preview.thumbnail = NSImage(cgImage: frame.image, size: .zero)
+            let bitmap = NSBitmapImageRep(cgImage: frame.image)
+            for quality in [0.65, 0.4, 0.2] {
+                if let data = bitmap.representation(using: .jpeg, properties: [.compressionFactor: quality]),
+                   data.count <= 16000 {
+                    encoded = data
+                    break
+                }
+            }
         }
         guard previewIsCurrent(leaseID) else { return }
         decodedPreview = preview
         // Failed or partial thumbnail decodes can be retried on the next selection.
         if preview.thumbnail != nil { previewCache.insert(preview, for: key) }
+        if let encoded, let ownerURL, let client = try? AnimationControlClient(ownerURL: ownerURL) {
+            let date = preview.embeddedCreationDate?.timeIntervalSince1970
+            let stored = AnimationStoredPreview(duration: preview.duration, width: preview.width,
+                height: preview.height, nominalFPS: preview.nominalFPS,
+                embeddedCreationSeconds: date.flatMap { $0 > 0 && $0 <= 253402300799 ? $0 : nil },
+                jpeg: encoded.base64EncodedString(), thumbnailSHA256: previewDigest(encoded))
+            if stored.valid, previewIsCurrent(leaseID) {
+                // Catalogue errors or capacity exhaustion do not block playback.
+                _ = try? await client.previewCatalogue(video: selected, storing: stored)
+            }
+        }
+    }
+
+    private func previewDigest(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", Int($0)) }.joined()
+    }
+
+    private func decodeStoredPreview(_ stored: AnimationStoredPreview) -> AnimationDecodedPreview? {
+        guard stored.valid, let data = Data(base64Encoded: stored.jpeg), (4...16000).contains(data.count),
+              previewDigest(data) == stored.thumbnailSHA256,
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              CGImageSourceGetType(source) as String? == "public.jpeg", CGImageSourceGetCount(source) == 1,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int,
+              (1...320).contains(width), (1...180).contains(height),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              image.width == width, image.height == height else { return nil }
+        return AnimationDecodedPreview(duration: stored.duration, width: stored.width,
+            height: stored.height, nominalFPS: stored.nominalFPS,
+            embeddedCreationDate: stored.embeddedCreationSeconds.map { Date(timeIntervalSince1970: $0) },
+            thumbnail: NSImage(cgImage: image, size: .zero))
     }
 
     private func previewIsCurrent(_ leaseID: String) -> Bool {
