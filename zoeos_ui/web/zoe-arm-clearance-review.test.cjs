@@ -20,4 +20,15 @@ for(const side of ['L','R']){
  assert.throws(()=>api.plan(side,a,b,{...scene,handRadius:NaN}),/invalid_scene/);count++;
  assert.throws(()=>api.plan(side,a,b,{...scene,object:{center:[0,0,0],radius:-1}}),/invalid_object/);count++;
 }
+
+const start=pose(),target=pose(10,-30,-30);
+const obstacle={x:263.9800549846685,y:514.2633092187242,w:4,h:4};
+const detourScene={...scene,obstacles:[obstacle]};
+assert.equal(api.certify('L',start,target,detourScene).accepted,false);count++;
+const detour=api.plan('L',start,target,detourScene);
+assert.equal(detour.accepted,true);assert.equal(detour.waypoints.length,3);count+=2;
+for(let i=1;i<detour.waypoints.length;i++){
+ assert.equal(api.certify('L',detour.waypoints[i-1],detour.waypoints[i],detourScene).accepted,true);count++;
+}
+
 console.log('RC155 assertions:',count);
