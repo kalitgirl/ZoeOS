@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "stage": "RC172",
+  "testedCommit": "f96b6689d3e2e1ac725bf69b09be28c18704ae45",
+  "environment": "Intel Mac, headless Chrome, ANGLE Metal Intel UHD Graphics 630",
+  "results": {
+    "default": {
+      "frames": 8,
+      "renders": 40,
+      "restored": 37,
+      "poseRestored": 40,
+      "cpuIndependent": {
+        "frames": 8,
+        "exact": 6,
+        "pixels": 3360000,
+        "changed": 28120,
+        "changedFraction": 0.00836904761904762,
+        "maxDelta": 10,
+        "activationAllowed": false
+      },
+      "cpuRepeat": {
+        "frames": 8,
+        "exact": 7,
+        "pixels": 3360000,
+        "changed": 17241,
+        "changedFraction": 0.00513125,
+        "maxDelta": 7,
+        "activationAllowed": false
+      },
+      "gpuAgainstCPU": {
+        "frames": 8,
+        "exact": 0,
+        "pixels": 3360000,
+        "changed": 184687,
+        "changedFraction": 0.05496636904761905,
+        "maxDelta": 48,
+        "activationAllowed": false
+      },
+      "gpuRepeat": {
+        "frames": 8,
+        "exact": 7,
+        "pixels": 3360000,
+        "changed": 5575,
+        "changedFraction": 0.0016592261904761906,
+        "maxDelta": 3,
+        "activationAllowed": false
+      },
+      "status": {
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+        "gpu": {
+          "ready": true,
+          "reason": "WebGL ready",
+          "batches": 476,
+          "triangles": 36176,
+          "uploads": 9,
+          "fallbacks": 0
+        }
+      },
+      "activationAllowed": false
+    },
+    "readback": {
+      "frames": 8,
+      "renders": 40,
+      "restored": 39,
+      "poseRestored": 40,
+      "cpuIndependent": {
+        "frames": 8,
+        "exact": 8,
+        "pixels": 3360000,
+        "changed": 0,
+        "changedFraction": 0,
+        "maxDelta": 0,
+        "activationAllowed": false
+      },
+      "cpuRepeat": {
+        "frames": 8,
+        "exact": 8,
+        "pixels": 3360000,
+        "changed": 0,
+        "changedFraction": 0,
+        "maxDelta": 0,
+        "activationAllowed": false
+      },
+      "gpuAgainstCPU": {
+        "frames": 8,
+        "exact": 0,
+        "pixels": 3360000,
+        "changed": 406157,
+        "changedFraction": 0.12088005952380952,
+        "maxDelta": 49,
+        "activationAllowed": false
+      },
+      "gpuRepeat": {
+        "frames": 8,
+        "exact": 7,
+        "pixels": 3360000,
+        "changed": 5575,
+        "changedFraction": 0.0016592261904761906,
+        "maxDelta": 3,
+        "activationAllowed": false
+      },
+      "status": {
+        "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) UHD Graphics 630, Unspecified Version)",
+        "gpu": {
+          "ready": true,
+          "reason": "WebGL ready",
+          "batches": 476,
+          "triangles": 36176,
+          "uploads": 9,
+          "fallbacks": 0
+        }
+      },
+      "activationAllowed": false
+    }
+  },
+  "scope": "Three independent iframe realms per policy, two CPU and one GPU. Eight sampled canonical poses, forward and reverse traversal. Readback policy requests willReadFrequently on CPU Canvas2D contexts before creation. Exact CPU results obtained in tested workload; this is a browser hint, not proof of backend internals.",
+  "limitations": [
+    "GPU raster equivalence failed against both references",
+    "One canvas restoration mismatch remained in readback run; pose and hand state restored in all sampled renders",
+    "No universal determinism guarantee or proof of root cause",
+    "No native Metal, real-time FPS, live audio or garment continuity certification",
+    "Original active renderer unchanged"
+  ]
+}
