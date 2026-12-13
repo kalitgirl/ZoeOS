@@ -126,6 +126,40 @@ class OutputHistoryTests(unittest.TestCase):
             preview_catalogue(restarted, new['lease_id'])
         self.assertEqual(Path(new['path']).read_bytes(), original)
 
+    def test_known_lease_status_reconciles_lost_release(self):
+        from Zoeanimation.playback_snapshot import prepare_playback
+        from Zoeanimation.playback_leases import inspect_playback_lease, release_playback, inspect_lease_recovery
+        output = self.completed()
+        initial = output.read_bytes()
+        first = prepare_playback(self.queue, 'first', lease=True)
+        other = prepare_playback(self.queue, 'first', lease=True)
+        key = (first['lease_id'], first['job_id'], first['artifact_sha256'], first['format'])
+        before = inspect_lease_recovery(self.queue)
+        active = inspect_playback_lease(self.queue, *key)
+        self.assertTrue(active['active'])
+        self.assertFalse(active['viewers_stopped_verified'])
+        self.assertFalse(active['automatic_release'])
+        self.assertNotIn('lease_id', active)
+        self.assertEqual(inspect_lease_recovery(self.queue), before)
+        with self.assertRaises(ValueError):
+            inspect_playback_lease(self.queue, key[0], key[1], '0'*64, key[3])
+        with self.assertRaises(ValueError):
+            inspect_playback_lease(self.queue, 'invalid', *key[1:])
+        self.start(JobControlSession(self.queue))
+        command = dict(action='inspect_playback_lease',lease_id=key[0],job_id=key[1],
+                       artifact_sha256=key[2],format=key[3])
+        self.assertEqual(self.post(command, token='wrong')[0],401)
+        status, body = self.post(command)
+        self.assertEqual(status,200)
+        self.assertTrue(body['result']['active'])
+        release_playback(self.queue, key[0], approved=True)
+        # Simulate a lost release receipt, then reconcile by exact token.
+        self.assertFalse(inspect_playback_lease(self.queue, *key)['active'])
+        self.assertTrue(inspect_playback_lease(self.queue, other['lease_id'], *key[1:])['active'])
+        self.assertEqual(inspect_lease_recovery(self.queue)['count'],1)
+        self.assertEqual(output.read_bytes(), initial)
+        self.assertEqual(Path(other['path']).read_bytes(), initial)
+
     def test_combined_playback_preview_avoids_extra_verification(self):
         import base64
         import sqlite3
