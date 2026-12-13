@@ -606,6 +606,9 @@ private struct AnimationHistoryPanel: View {
     @State private var completedOnly = true
     @State private var decodedPreview: AnimationDecodedPreview?
     @State private var previewLoading = false
+    @State private var previewTask: Task<Void, Never>?
+    @State private var previewAsset: AVURLAsset?
+    @State private var previewGenerator: AVAssetImageGenerator?
     @State private var previewCache = AnimationPreviewCache<AnimationDecodedPreview>()
     @State private var cache: AnimationPlaybackCache?
     @State private var video: AnimationVerifiedVideo?
@@ -691,8 +694,12 @@ private struct AnimationHistoryPanel: View {
                         Image(nsImage: thumbnail).resizable().scaledToFit().frame(maxHeight: 140)
                             .accessibilityLabel("Preview frame of selected animation")
                     } else if video.format == "mp4" {
-                        if previewLoading { ProgressView("Loading preview…").controlSize(.small) }
-                        else { Text("Thumbnail unavailable or not decoded.").font(.caption) }
+                        if previewLoading {
+                            ProgressView("Loading preview…").controlSize(.small)
+                            Button("Cancel preview loading") { cancelPreview() }.disabled(busy)
+                        } else {
+                            Text("Thumbnail unavailable or not decoded.").font(.caption)
+                        }
                     }
                     if let player { VideoPlayer(player: player).frame(minHeight: 160) }
                     Text("Verified private playback copy; continuous integrity is not guaranteed.").font(.caption)
@@ -713,6 +720,7 @@ private struct AnimationHistoryPanel: View {
         .task { visible = true; await load(nil) }
         .onDisappear {
             visible = false
+            cancelPreview()
             player?.pause(); player?.replaceCurrentItem(with: nil); player = nil
             decodedPreview = nil
             previewCache.clear()
@@ -831,6 +839,12 @@ private struct AnimationHistoryPanel: View {
         busy = true
         defer { busy = false }
         player?.pause(); player?.replaceCurrentItem(with: nil); player = nil
+        // Cancellation is a request, not proof that the decoder has stopped.
+        // Join the exact task before acknowledging stopped playback to the host.
+        let pending = previewTask
+        cancelPreview()
+        await pending?.value
+        guard video?.leaseID == leaseID else { return }
         do {
             try await AnimationControlClient(ownerURL: ownerURL).releasePlayback(leaseID: leaseID, stopped: true)
             video = nil; cache = nil; decodedPreview = nil
@@ -854,11 +868,30 @@ private struct AnimationHistoryPanel: View {
             let url = try result.localURL()
             if result.format == "mp4" {
                 player = AVPlayer(url: url)
-                previewLoading = true
-                defer { previewLoading = false }
-                await loadPreview(url: url, selected: result, saved: acquisition.savedPreview)
+                startPreview(url: url, selected: result, saved: acquisition.savedPreview)
             } else { message = "WebM verified; native playback is not enabled for this format." }
         } catch { message = "Video missing, changed or not available for verified playback." }
+    }
+
+    // One preview task per selected lease; never run a new decoder until the old one is joined.
+    @MainActor private func startPreview(url: URL, selected: AnimationVerifiedVideo, saved: AnimationStoredPreview?) {
+        guard previewTask == nil, let leaseID = selected.leaseID, previewIsCurrent(leaseID) else { return }
+        previewLoading = true
+        previewTask = Task { @MainActor in
+            defer {
+                previewAsset = nil
+                previewGenerator = nil
+                previewLoading = false
+                previewTask = nil
+            }
+            await loadPreview(url: url, selected: selected, saved: saved)
+        }
+    }
+
+    @MainActor private func cancelPreview() {
+        previewTask?.cancel()
+        previewGenerator?.cancelAllCGImageGeneration()
+        previewAsset?.cancelLoading()
     }
 
     // A cache hit is allowed only after a fresh verified playback acquisition.
@@ -879,6 +912,7 @@ private struct AnimationHistoryPanel: View {
         }
         guard previewIsCurrent(leaseID) else { return }
         let asset = AVURLAsset(url: url)
+        previewAsset = asset
         var preview = AnimationDecodedPreview()
         if let duration = try? await asset.load(.duration) {
             let seconds = CMTimeGetSeconds(duration)
@@ -886,7 +920,7 @@ private struct AnimationHistoryPanel: View {
         }
         guard previewIsCurrent(leaseID) else { return }
         if let track = try? await asset.loadTracks(withMediaType: .video).first {
-            if let size = try? await track.load(.naturalSize),
+            if let size = try? await track.load(.naturalSize), previewIsCurrent(leaseID),
                let transform = try? await track.load(.preferredTransform) {
                 let display = CGRect(origin: .zero, size: size).applying(transform).standardized
                 let width = display.width.rounded(), height = display.height.rounded()
@@ -896,6 +930,7 @@ private struct AnimationHistoryPanel: View {
                     preview.height = Int(height)
                 }
             }
+            guard previewIsCurrent(leaseID) else { return }
             if let fps = try? await track.load(.nominalFrameRate), fps.isFinite && fps > 0 {
                 preview.nominalFPS = Double(fps)
             }
@@ -909,9 +944,10 @@ private struct AnimationHistoryPanel: View {
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 320, height: 180)
+        previewGenerator = generator
         var encoded: Data?
         if let frame = try? await generator.image(at: .zero),
-           frame.image.width <= 320, frame.image.height <= 180 {
+           previewIsCurrent(leaseID), frame.image.width <= 320, frame.image.height <= 180 {
             preview.thumbnail = NSImage(cgImage: frame.image, size: .zero)
             let bitmap = NSBitmapImageRep(cgImage: frame.image)
             for quality in [0.65, 0.4, 0.2] {
