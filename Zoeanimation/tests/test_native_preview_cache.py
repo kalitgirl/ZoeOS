@@ -56,6 +56,60 @@ run()
                                     text=True, timeout=10)
             self.assertEqual(result.stdout.strip(), "13")
 
+    def test_cancel_join_precedes_release(self):
+        panel = Path(__file__).resolve().parents[2] / "macOS/ZoeOS/ZoeOS/AnimationMonitorPanel.swift"
+        source = panel.read_text()
+        start = source.index("@MainActor\nprivate func joinCancelledPreview(")
+        end = source.index("private struct AnimationHistoryPanel", start)
+        helper = source[start:end]
+        smoke = r'''
+@MainActor
+private func run() async {
+    var checks = 0
+    for _ in 0..<20 {
+        var events: [String] = []
+        let pending = Task { @MainActor in
+            while !Task.isCancelled { await Task.yield() }
+            events.append("cancel observed")
+            // A cancelled task can still have asynchronous cleanup to perform.
+            for _ in 0..<5 { await Task.yield() }
+            events.append("decoder finished")
+        }
+        await joinCancelledPreview(pending) { events.append("cancel decoder") }
+        events.append("release allowed")
+        precondition(events == ["cancel decoder", "cancel observed", "decoder finished", "release allowed"])
+        checks += 1
+    }
+    var nilCancelled = false
+    await joinCancelledPreview(nil) { nilCancelled = true }
+    precondition(nilCancelled)
+    checks += 1
+    let alreadyFinished = Task { @MainActor in }
+    await alreadyFinished.value
+    var finishedCancelled = false
+    await joinCancelledPreview(alreadyFinished) { finishedCancelled = true }
+    precondition(finishedCancelled)
+    checks += 1
+    print(checks)
+}
+await run()
+'''
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            file = root / "main.swift"
+            executable = root / "lifecycle-test"
+            file.write_text("import Foundation\n" + helper + smoke)
+            subprocess.run(["swiftc", str(file), "-o", str(executable)], check=True,
+                           capture_output=True, text=True, timeout=60)
+            result = subprocess.run([str(executable)], check=True, capture_output=True,
+                                    text=True, timeout=10)
+            self.assertEqual(result.stdout.strip(), "22")
+        stop = source[source.index("    @MainActor private func stopPlayback()"):
+                      source.index("    @MainActor private func viewVideo(")]
+        self.assertLess(stop.index("await joinCancelledPreview"), stop.index(".releasePlayback("))
+        self.assertIn("previewGenerator?.cancelAllCGImageGeneration()", source)
+        self.assertIn("previewAsset?.cancelLoading()", source)
+
 
 if __name__ == "__main__":
     unittest.main()
