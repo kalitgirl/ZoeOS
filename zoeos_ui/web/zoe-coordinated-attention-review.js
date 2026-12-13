@@ -33,13 +33,14 @@
      if(!frame||!Number.isSafeInteger(frame.sequence)||frame.sequence<=lastAudio||!finite(frame.observedAt)||frame.observedAt<0||frame.observedAt<lastAudioTime||!finite(frame.openness)||frame.openness<0||frame.openness>1)return false;
      lastAudio=frame.sequence;lastAudioTime=frame.observedAt;speech={...frame};return true;
    }
-   function tick(now,observation,intent){
+   function tick(now,observation,intent,stepSeconds){
      const fail=reason=>({accepted:false,reason,state:snapshot()});
      if(!finite(now)||now<0||(lastNow!==null&&now<=lastNow))return fail('invalid_clock');
      if(!intent||!['listening','looking','pointing'].includes(intent.mode)||(intent.mode!=='listening'&&(typeof intent.id!=='string'||!intent.id)))return fail('invalid_intent');
      try{validate(observation,now);}catch(e){return fail(e.message);}
      if(observation.sequence<=lastSeq||observation.observedAt<lastObserved)return fail('replayed_observation');
-     const dt=lastNow===null?.016:Math.min(.05,(now-lastNow)/1000);
+     const dt=stepSeconds===undefined?(lastNow===null?.016:Math.min(.05,(now-lastNow)/1000)):stepSeconds;
+     if(!finite(dt)||dt<=0||dt>.05||(lastNow!==null&&dt>(now-lastNow)/1000+1e-9))return fail('invalid_step');
      lastNow=now;lastSeq=observation.sequence;lastObserved=observation.observedAt;
      if(speech&&now-speech.observedAt>120)speech=null;
      const mouth=speech&&speech.observedAt<=now?speech.openness:0;
