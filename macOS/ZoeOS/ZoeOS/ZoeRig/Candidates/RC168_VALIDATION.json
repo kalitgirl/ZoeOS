@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "stage": "RC168",
+  "testedCommit": "f4b18c6a20db837aa3220d3a0e4e7ed14aa5007f",
+  "environment": "Intel Mac, headless Chrome, GPU disabled, real wall clock",
+  "results": {
+    "croppedRejected": {
+      "exact": 0,
+      "compared": 24,
+      "restored": 24,
+      "differentChannels": 736,
+      "maxChannelDelta": 2,
+      "regional": {
+        "regions": 144,
+        "scratchPixels": 1398531,
+        "peakNominalBytes": 58800,
+        "activationAllowed": false
+      },
+      "legacyScratchPixels": 302400000,
+      "bypassed": 0,
+      "baseline": {
+        "medianMs": 387.30000000074506,
+        "p95Ms": 453.19999999925494,
+        "samples": 24
+      },
+      "optimized": {
+        "medianMs": 261.7999999988824,
+        "p95Ms": 323.2000000011176,
+        "samples": 24
+      },
+      "baselineWalking": {
+        "medianMs": 384.59999999962747,
+        "p95Ms": 450.40000000037253,
+        "samples": 18
+      },
+      "optimizedWalking": {
+        "medianMs": 260.6000000014901,
+        "p95Ms": 338.59999999962747,
+        "samples": 18
+      },
+      "activationAllowed": false
+    },
+    "fullCoordinateInitial": {
+      "policy": "full-coordinate",
+      "exact": 24,
+      "compared": 24,
+      "restored": 24,
+      "differentChannels": 0,
+      "maxChannelDelta": 0,
+      "regional": {
+        "regions": 144,
+        "scratchPixels": 1398531,
+        "peakNominalBytes": 58800,
+        "activationAllowed": false
+      },
+      "legacyScratchPixels": 302400000,
+      "bypassed": 0,
+      "baseline": {
+        "medianMs": 384.59999999962747,
+        "p95Ms": 447,
+        "samples": 24
+      },
+      "optimized": {
+        "medianMs": 340.09999999962747,
+        "p95Ms": 445.09999999962747,
+        "samples": 24
+      },
+      "baselineWalking": {
+        "medianMs": 389,
+        "p95Ms": 489.1000000014901,
+        "samples": 18
+      },
+      "optimizedWalking": {
+        "medianMs": 361.40000000037253,
+        "p95Ms": 456.5,
+        "samples": 18
+      },
+      "activationAllowed": false
+    },
+    "fullCoordinateFinal": {
+      "policy": "full-coordinate",
+      "exact": 24,
+      "compared": 24,
+      "restored": 24,
+      "differentChannels": 0,
+      "maxChannelDelta": 0,
+      "regional": {
+        "regions": 0,
+        "scratchPixels": 0,
+        "peakNominalBytes": 0,
+        "activationAllowed": false
+      },
+      "regions": 144,
+      "supportPixels": 466177,
+      "legacyScratchPixels": 302400000,
+      "bypassed": 0,
+      "baseline": {
+        "medianMs": 403.2999999988824,
+        "p95Ms": 549,
+        "samples": 24
+      },
+      "optimized": {
+        "medianMs": 348.1000000014901,
+        "p95Ms": 403.40000000037253,
+        "samples": 24
+      },
+      "baselineWalking": {
+        "medianMs": 416.5,
+        "p95Ms": 574.7999999988824,
+        "samples": 18
+      },
+      "optimizedWalking": {
+        "medianMs": 341.59999999962747,
+        "p95Ms": 403.40000000037253,
+        "samples": 18
+      },
+      "activationAllowed": false
+    }
+  },
+  "scope": "24 paired preview frames per run; alternating baseline and candidate order. Cropped policy rejected for exact pixel differences. Full-coordinate policy retains full original scratch surfaces and limits destination-in composition to padded radial support. Final run removes unused regional scratch allocations. Timings include preview pixel readback.",
+  "limitations": [
+    "Full-coordinate policy does not reduce original scratch allocation size",
+    "Nominal guarded support area is not measured GPU memory or actual pixel work",
+    "No sustained display FPS or production activation",
+    "No native, live audio or garment continuity certification"
+  ]
+}
