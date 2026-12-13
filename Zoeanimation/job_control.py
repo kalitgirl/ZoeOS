@@ -65,6 +65,14 @@ class JobControlSession:
             from .output_history import search_library
             return search_library(self._queue, query=command['query'], completed_only=command['completed_only'],
                                   before_seq=command['before_seq'])
+        if action == 'inspect_preview_catalogue' and set(command) == {'action'}:
+            from .preview_catalogue import inspect_catalogue
+            return inspect_catalogue(self._queue)
+        if action == 'remove_catalogue_preview' and set(command) == {'action', 'artifact_sha256', 'format', 'artifact_bytes', 'snapshot_sha256', 'approved'}:
+            from .preview_catalogue import remove_catalogue_preview
+            return remove_catalogue_preview(self._queue, command['artifact_sha256'], command['format'],
+                                            command['artifact_bytes'], command['snapshot_sha256'],
+                                            approved=command['approved'])
         if action == 'preview_catalogue' and set(command) == {'action', 'lease_id'}:
             from .preview_catalogue import preview_catalogue
             return preview_catalogue(self._queue, command['lease_id'])
