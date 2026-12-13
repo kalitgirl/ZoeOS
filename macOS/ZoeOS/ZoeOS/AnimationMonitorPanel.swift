@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import AVKit
+import AVFoundation
 
 struct AnimationMonitorPanel: View {
     let ownerURL: URL?
@@ -546,6 +547,12 @@ private struct PreparedSubmissionPanel: View {
 private struct AnimationHistoryPanel: View {
     let ownerURL: URL?
     @State private var page: AnimationHistoryPage?
+    @State private var libraryItems: [AnimationHistoryItem] = []
+    @State private var search = ""
+    @State private var completedOnly = true
+    @State private var thumbnail: NSImage?
+    @State private var durationSeconds: Double?
+    private let libraryLimit = 500
     @State private var cache: AnimationPlaybackCache?
     @State private var video: AnimationVerifiedVideo?
     @State private var player: AVPlayer?
@@ -553,11 +560,23 @@ private struct AnimationHistoryPanel: View {
     @State private var visible = false
     @State private var message: String?
 
+    private var matchingItems: [AnimationHistoryItem] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return libraryItems.filter { item in
+            (!completedOnly || item.artifactCandidate) &&
+            (query.isEmpty || item.jobID.localizedCaseInsensitiveContains(query) ||
+                item.recordedStatus.replacingOccurrences(of: "_", with: " ").localizedCaseInsensitiveContains(query))
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Generation history").font(.headline)
-                Text("Recorded job states; select a completed job to verify its output.").font(.caption)
+                Text("Animation library").font(.headline)
+                Text("Recorded job states; select a completed animation to verify its output.").font(.caption)
+                TextField("Search loaded jobs by ID or status", text: $search)
+                    .textFieldStyle(.roundedBorder)
+                Toggle("Completed animations only", isOn: $completedOnly)
                 Button("Refresh latest jobs") { Task { await load(nil) } }.disabled(busy || video != nil)
                 Button("Inspect playback cache") { Task { await inspectCache() } }.disabled(busy)
                 if let cache {
@@ -567,8 +586,9 @@ private struct AnimationHistoryPanel: View {
                     Text("Automatic cleanup disabled. Stop all viewers before trusted-host cleanup.").font(.caption)
                 }
                 if let page {
-                    if page.items.isEmpty { Text("No recorded jobs.").font(.caption) }
-                    ForEach(page.items) { item in
+                    Text("\(matchingItems.count) matches · \(libraryItems.count) loaded jobs").font(.caption)
+                    if matchingItems.isEmpty { Text("No matching loaded jobs.").font(.caption) }
+                    ForEach(matchingItems) { item in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(item.jobID).font(.headline)
                             Text(item.recordedStatus.replacingOccurrences(of: "_", with: " ").capitalized).font(.caption)
@@ -579,11 +599,27 @@ private struct AnimationHistoryPanel: View {
                         Divider()
                     }
                     if let next = page.nextBeforeSeq {
-                        Button("Older jobs") { Task { await load(next) } }.disabled(busy || video != nil)
+                        if libraryItems.count < libraryLimit {
+                            Button("Load more older jobs") { Task { await load(next) } }.disabled(busy || video != nil)
+                            Text("Search covers loaded jobs only; older jobs remain.").font(.caption)
+                        } else {
+                            Text("500-job display limit reached; older jobs are not searched.").font(.caption)
+                        }
                     }
                 }
                 if let video {
                     Text(video.jobID).font(.headline)
+                    LabeledContent("Format", value: video.format.uppercased())
+                    LabeledContent("Verified size", value: ByteCountFormatter.string(fromByteCount: video.artifactBytes, countStyle: .file))
+                    if let durationSeconds {
+                        LabeledContent("Decoded duration", value: String(format: "%.2f s", durationSeconds))
+                    }
+                    if let thumbnail {
+                        Image(nsImage: thumbnail).resizable().scaledToFit().frame(maxHeight: 140)
+                            .accessibilityLabel("Preview frame of selected animation")
+                    } else if video.format == "mp4" {
+                        Text("Thumbnail unavailable or not yet decoded.").font(.caption)
+                    }
                     if let player { VideoPlayer(player: player).frame(minHeight: 160) }
                     Text("Verified private playback copy; continuous integrity is not guaranteed.").font(.caption)
                     Button("Save verified video as…") { Task { await saveVideo(video) } }.disabled(busy)
@@ -613,12 +649,26 @@ private struct AnimationHistoryPanel: View {
         busy = true
         defer { busy = false }
         player?.pause(); player = nil; video = nil; message = nil
+        thumbnail = nil; durationSeconds = nil
         do {
             guard let ownerURL else { throw AnimationMonitorError.unavailable }
+            if before != nil && (before != page?.nextBeforeSeq || libraryItems.count >= libraryLimit) { return }
             let result = try await AnimationControlClient(ownerURL: ownerURL).generationHistory(before: before)
             guard !Task.isCancelled else { return }
+            if before == nil {
+                libraryItems = result.items
+            } else {
+                let existing = Set(libraryItems.map(\.jobID))
+                guard result.items.allSatisfy({ !existing.contains($0.jobID) }),
+                      libraryItems.count + result.items.count <= libraryLimit else {
+                    throw AnimationMonitorError.invalidResponse
+                }
+                libraryItems.append(contentsOf: result.items)
+            }
             page = result
-        } catch { page = nil; message = "Generation history unavailable." }
+        } catch {
+            message = "Animation library page unavailable. Previously loaded jobs are retained."
+        }
     }
 
     @MainActor private func saveVideo(_ selected: AnimationVerifiedVideo) async {
@@ -647,7 +697,7 @@ private struct AnimationHistoryPanel: View {
         player?.pause(); player?.replaceCurrentItem(with: nil); player = nil
         do {
             try await AnimationControlClient(ownerURL: ownerURL).releasePlayback(leaseID: leaseID, stopped: true)
-            video = nil; cache = nil
+            video = nil; cache = nil; thumbnail = nil; durationSeconds = nil
             message = "Playback lease released."
         } catch { message = "Release unconfirmed; lease retained for recovery." }
     }
@@ -657,6 +707,7 @@ private struct AnimationHistoryPanel: View {
         busy = true
         defer { busy = false }
         player?.pause(); player = nil; video = nil; message = nil
+        thumbnail = nil; durationSeconds = nil
         do {
             guard let ownerURL else { throw AnimationMonitorError.unavailable }
             let result = try await AnimationControlClient(ownerURL: ownerURL).acquirePlayback(jobID: jobID)
@@ -664,8 +715,29 @@ private struct AnimationHistoryPanel: View {
             cache = nil
             guard visible, !Task.isCancelled else { return }
             let url = try result.localURL()
-            if result.format == "mp4" { player = AVPlayer(url: url) }
-            else { message = "WebM verified; native playback is not enabled for this format." }
+            if result.format == "mp4" {
+                player = AVPlayer(url: url)
+                await loadPreview(url: url, leaseID: result.leaseID)
+            } else { message = "WebM verified; native playback is not enabled for this format." }
         } catch { message = "Video missing, changed or not available for verified playback." }
+    }
+
+    // Only decode the selected, verified leased snapshot. No original or cache file is modified.
+    @MainActor private func loadPreview(url: URL, leaseID: String?) async {
+        guard let leaseID, video?.leaseID == leaseID, visible, !Task.isCancelled else { return }
+        let asset = AVURLAsset(url: url)
+        if let duration = try? await asset.load(.duration) {
+            guard visible, video?.leaseID == leaseID, !Task.isCancelled else { return }
+            let seconds = CMTimeGetSeconds(duration)
+            if seconds.isFinite && seconds > 0 { durationSeconds = seconds }
+        }
+        guard visible, video?.leaseID == leaseID, !Task.isCancelled else { return }
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 320, height: 180)
+        if let frame = try? await generator.image(at: .zero) {
+            guard visible, video?.leaseID == leaseID, !Task.isCancelled else { return }
+            thumbnail = NSImage(cgImage: frame.image, size: .zero)
+        }
     }
 }
