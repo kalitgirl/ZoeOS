@@ -126,6 +126,46 @@ class OutputHistoryTests(unittest.TestCase):
             preview_catalogue(restarted, new['lease_id'])
         self.assertEqual(Path(new['path']).read_bytes(), original)
 
+    def test_combined_playback_preview_avoids_extra_verification(self):
+        import base64
+        import sqlite3
+        from Zoeanimation import playback_snapshot, preview_catalogue
+        from Zoeanimation.playback_leases import release_playback
+        output = self.completed()
+        original = output.read_bytes()
+        initial = playback_snapshot.prepare_playback(self.queue, 'first', lease=True)
+        jpeg = b'\xff\xd8fixture\xff\xd9'
+        payload = dict(duration=1.2,width=64,height=64,nominal_fps=24,
+                       embedded_creation_seconds=None,jpeg=base64.b64encode(jpeg).decode(),
+                       thumbnail_sha256=hashlib.sha256(jpeg).hexdigest())
+        preview_catalogue.preview_catalogue(self.queue, initial['lease_id'], payload=payload)
+        release_playback(self.queue, initial['lease_id'], approved=True)
+        with patch.object(playback_snapshot, 'retrieve_video', wraps=playback_snapshot.retrieve_video) as original_check, \
+             patch.object(playback_snapshot, 'verify_staged_artifact', wraps=playback_snapshot.verify_staged_artifact) as copy_check, \
+             patch.object(preview_catalogue, '_identity', side_effect=AssertionError('redundant verification')):
+            result = playback_snapshot.prepare_playback(self.queue, 'first', lease=True, include_preview=True)
+            self.assertEqual(result['saved_preview'], payload)
+            self.assertEqual(original_check.call_count, 1)
+            self.assertEqual(copy_check.call_count, 1)
+        release_playback(self.queue, result['lease_id'], approved=True)
+        with patch.object(preview_catalogue, 'read_after_verified_acquisition', side_effect=sqlite3.OperationalError('busy')):
+            result = playback_snapshot.prepare_playback(self.queue, 'first', lease=True, include_preview=True)
+            self.assertIsNone(result['saved_preview'])
+            self.assertTrue(release_playback(self.queue, result['lease_id'], approved=True)['released'])
+        with self.assertRaises(ValueError):
+            playback_snapshot.prepare_playback(self.queue, 'first', include_preview=True)
+        self.assertEqual(output.read_bytes(), original)
+        self.start(JobControlSession(self.queue))
+        command = dict(action='acquire_playback',job_id='first',include_preview=True)
+        self.assertEqual(self.post(command,token='wrong')[0],401)
+        self.assertEqual(self.post(dict(command,include_preview=1))[0],400)
+        status, body = self.post(command)
+        self.assertEqual(status,200)
+        self.assertEqual(body['result']['saved_preview'],payload)
+        output.write_bytes(b'tampered')
+        with self.assertRaises(ValueError):
+            playback_snapshot.prepare_playback(self.queue,'first',lease=True,include_preview=True)
+
     def test_catalogue_inspection_and_reviewed_removal(self):
         import base64
         from contextlib import closing
