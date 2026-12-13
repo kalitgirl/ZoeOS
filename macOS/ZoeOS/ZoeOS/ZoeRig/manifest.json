@@ -75,6 +75,11 @@
       "path": "Candidates/zoe-rig-facial-compositor-review.js",
       "role": "RC166 isolated body-prefix cache key and invalidation controller; not loaded by active renderer",
       "sha256": "b334a92ca3c5695c3d46d2e743c5d8209f62ef67cfcf09083a40b4f6846f4be1"
+    },
+    {
+      "path": "Candidates/zoe-rig-anatomical-cache-review.js",
+      "role": "RC167 bounded exact-key anatomical connector raster cache; isolated review only",
+      "sha256": "c9a37d72a9476ff4bb09c65fe0e10d42c473b3f65f10a51ca63a8ae4f39d056d"
     }
   ],
   "voice": {
@@ -165,6 +170,15 @@
       "activationAllowed": false,
       "liveAudio": false,
       "scope": "isolated canonical motion preview; stationary body-prefix reuse; full body fallback on dependency changes"
+    },
+    "anatomicalCache": {
+      "status": "review-only",
+      "adapter": "Candidates/zoe-rig-anatomical-cache-review.js",
+      "validationScript": "scripts/verify-zoe-rc167-anatomical-cache.cjs",
+      "activationAllowed": false,
+      "policy": "stable-arms",
+      "maxRasterBytes": 33554432,
+      "scope": "unmasked connector raster reuse only; changing regions use original renderer"
     }
   }
 }
