@@ -61,6 +61,10 @@ class JobControlSession:
         if action == 'generation_history' and set(command) == {'action', 'before_seq'}:
             from .output_history import history
             return history(self._queue, before_seq=command['before_seq'])
+        if action == 'animation_library' and set(command) == {'action', 'query', 'completed_only', 'before_seq'}:
+            from .output_history import search_library
+            return search_library(self._queue, query=command['query'], completed_only=command['completed_only'],
+                                  before_seq=command['before_seq'])
         if action == 'playback_cache' and set(command) == {'action'}:
             from .output_management import inspect_cache
             return inspect_cache(self._queue)
