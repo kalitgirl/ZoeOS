@@ -8,7 +8,8 @@ import math
 import re
 
 from .output_history import retrieve_video
-from .playback_snapshot import _cache_lock
+from .job_journal import _job_path
+from .playback_snapshot import _cache_lock, _private_folder
 from .worker_publication import verify_staged_artifact
 
 MAX_ENTRIES = 32
@@ -28,6 +29,7 @@ def _identity(queue, db, lease_id):
     if digest != lease['artifact_sha256'] or fmt != lease['format'] or fmt != 'mp4':
         raise ValueError('Preview identity changed or unsupported format')
     target = queue.root / ('.playback-'+digest+'-'+fmt) / ('video.'+fmt)
+    _private_folder(target.parent)
     verify_staged_artifact(target, dict(scope='executor_wall_time_and_artifact', generation_ready=False,
                                         artifact_sha256=digest, artifact_bytes=size))
     return digest, fmt, size
@@ -69,6 +71,7 @@ def preview_catalogue(queue, lease_id, *, payload=None):
     Native ImageIO independently validates dimensions before decoding.
     At capacity no entry is automatically deleted; existing identities may be refreshed.
     """
+    _job_path(queue.root, 'validation')
     with _cache_lock(queue.root), closing(queue._connect()) as db, db:
         digest, fmt, size = _identity(queue, db, lease_id)
         key = (digest, fmt, size)
