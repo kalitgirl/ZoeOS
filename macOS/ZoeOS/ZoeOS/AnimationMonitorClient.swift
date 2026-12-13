@@ -152,11 +152,20 @@ enum AnimationMonitorClient {
         }
         let source = try video.localURL()
         let journal = source.deletingLastPathComponent().deletingLastPathComponent()
-        let expected = destination.deletingLastPathComponent().resolvingSymlinksInPath().appendingPathComponent(destination.lastPathComponent)
+        // Foundation can shorten /private/var to /var on macOS, whereas
+        // Python Path.resolve() returns the POSIX canonical spelling.
+        // Canonicalise only the existing parent; never follow the final filename.
+        let parent = destination.deletingLastPathComponent().path
+        guard let resolved = parent.withCString({ realpath($0, nil) }) else {
+            throw AnimationMonitorError.invalidSelection
+        }
+        defer { free(resolved) }
+        let canonicalParent = String(cString: resolved)
+        let expected = (canonicalParent == "/" ? "" : canonicalParent) + "/" + destination.lastPathComponent
         let data = try await read(repository: repository, journal: journal, arguments: ["--job-id", video.jobID,
-            "--destination", expected.path, "--expected-sha256", video.artifactSHA256, "--approved"], exporting: true)
+            "--destination", expected, "--expected-sha256", video.artifactSHA256, "--approved"], exporting: true)
         let receipt = try JSONDecoder().decode(AnimationExportReceipt.self, from: data)
-        guard receipt.scope == "verified_video_export", receipt.jobID == video.jobID, receipt.path == expected.path,
+        guard receipt.scope == "verified_video_export", receipt.jobID == video.jobID, receipt.path == expected,
               receipt.artifactSHA256 == video.artifactSHA256, receipt.artifactBytes == video.artifactBytes,
               !receipt.originalModified, !receipt.generationReady else { throw AnimationMonitorError.invalidResponse }
         return receipt
