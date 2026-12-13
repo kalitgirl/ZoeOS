@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "stage": "RC166",
+  "testedCommit": "0cff40ec1439c9905e2dcf4b9fee287638be5610",
+  "environment": "Intel Mac, headless Chrome, GPU disabled, real wall clock",
+  "result": {
+    "exact": 36,
+    "restored": 36,
+    "stationaryFrames": 24,
+    "movingFrames": 12,
+    "cache": {
+      "hits": 22,
+      "misses": 14,
+      "activationAllowed": false
+    },
+    "face": {
+      "eyeRuns": 10,
+      "mouthRuns": 36,
+      "hits": 0,
+      "bytes": 239904,
+      "activationAllowed": false
+    },
+    "baselineStationary": {
+      "medianMs": 286.69999999925494,
+      "p95Ms": 295.8999999985099,
+      "samples": 24
+    },
+    "optimizedStationary": {
+      "medianMs": 9.5,
+      "p95Ms": 280.40000000037253,
+      "samples": 24
+    },
+    "baselineMoving": {
+      "medianMs": 381.5,
+      "p95Ms": 430.80000000074506,
+      "samples": 12
+    },
+    "optimizedMoving": {
+      "medianMs": 404,
+      "p95Ms": 508.5,
+      "samples": 12
+    },
+    "activationAllowed": false
+  },
+  "scope": "36 actual canonical motion-preview frames, byte-for-byte preview comparison and original canvas restoration. 24 stationary-body frames with eye, jaw, head and hair changes, 12 walking samples with synthetic facial states. Timings include preview rendering and pixel readback; single paired run.",
+  "limitations": [
+    "Injected isolated copy only; active renderer unchanged",
+    "Body cache does not speed up moving-body frames; measured regression on these samples",
+    "No sustained display FPS, live speech, native playback or garment continuity certification",
+    "No production activation"
+  ]
+}
