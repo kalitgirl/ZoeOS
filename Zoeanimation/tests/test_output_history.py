@@ -90,6 +90,53 @@ class OutputHistoryTests(unittest.TestCase):
         self.assertEqual(body['result']['scope'], 'owned_animation_library')
         self.assertEqual(body['result']['items'][0]['job_id'], 'first')
 
+    def test_preview_catalogue_restart_and_tamper(self):
+        import base64
+        from contextlib import closing
+        from Zoeanimation.generation_queue import GenerationQueue
+        from Zoeanimation.playback_snapshot import prepare_playback
+        from Zoeanimation.playback_leases import release_playback
+        from Zoeanimation.preview_catalogue import preview_catalogue
+        output = self.completed()
+        original = output.read_bytes()
+        receipt = prepare_playback(self.queue, 'first', lease=True)
+        lease = receipt['lease_id']
+        # Synthetic JPEG framing only: native ImageIO decoding is a separate test.
+        jpeg = b'\xff\xd8fixture\xff\xd9'
+        payload = dict(duration=1.2,width=64,height=64,nominal_fps=24,
+                       embedded_creation_seconds=None,jpeg=base64.b64encode(jpeg).decode(),
+                       thumbnail_sha256=hashlib.sha256(jpeg).hexdigest())
+        self.assertIsNone(preview_catalogue(self.queue, lease)['preview'])
+        self.assertTrue(preview_catalogue(self.queue, lease, payload=payload)['stored'])
+        restarted = GenerationQueue(self.root)
+        self.assertEqual(preview_catalogue(restarted, lease)['preview'], payload)
+        with self.assertRaises(ValueError):
+            preview_catalogue(restarted, lease, payload=dict(payload, thumbnail_sha256='a'*64))
+        with closing(restarted._connect()) as db, db:
+            db.execute("UPDATE animation_preview_catalogue SET payload_sha256=?", ('0'*64,))
+        self.assertIsNone(preview_catalogue(restarted, lease)['preview'])
+        self.assertTrue(preview_catalogue(restarted, lease, payload=payload)['stored'])
+        self.assertTrue(release_playback(restarted, lease, approved=True)['released'])
+        with self.assertRaises(ValueError):
+            preview_catalogue(restarted, lease)
+        new = prepare_playback(restarted, 'first', lease=True)
+        self.assertEqual(preview_catalogue(restarted, new['lease_id'])['preview'], payload)
+        output.write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            preview_catalogue(restarted, new['lease_id'])
+        self.assertEqual(Path(new['path']).read_bytes(), original)
+
+    def test_recorded_completion_and_legacy_unknown(self):
+        self.completed()
+        record_path = self.root/'first'/'record.json'
+        record = json.loads(record_path.read_text())
+        self.assertGreater(record['started_unix_ns'], 0)
+        self.assertGreater(record['completed_unix_ns'], 0)
+        self.assertEqual(retrieve_video(self.queue,'first')['completed_unix_ns'], record['completed_unix_ns'])
+        del record['completed_unix_ns']
+        record_path.write_text(json.dumps(record))
+        self.assertIsNone(retrieve_video(self.queue,'first')['completed_unix_ns'])
+
     def test_retrieval_and_tampering(self):
         output = self.completed()
         value = retrieve_video(self.queue,'first')
