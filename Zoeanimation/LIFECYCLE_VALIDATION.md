@@ -85,3 +85,22 @@ python3 -m unittest Zoeanimation.tests.test_native_media_lifecycle Zoeanimation.
 **18/18 tests passed**, no errors or skips, 16.736 seconds, exit 0. The native Swift executable passed all eight checkpoints: searchable library; native JPEG creation and persistence; AVPlayer media clock; exact lease release reconciliation; JPEG restoration and ImageIO decoding; native export bridge and byte equality; no overwrite; final lease inventory empty.
 
 These tests exercise real Swift client code, native media frameworks, authenticated loopback HTTP, SQLite, and the Python export subprocess. They do not drive the interactive SwiftUI view or NSSavePanel. A full Xcode build was established for the earlier candidate; a fresh full build of this correction is not yet recorded. Real model inference, system memory-pressure integration, interactive cancellation, signed distribution and hosted Actions remain open release gates.
+
+
+## ZAS-LTX-130 — Save As session hardening and expanded Mac validation (13 December 2026)
+
+The Save As action now reserves the busy session before entering AppKit's modal event loop. After approval, it checks the exact selected lease, panel presentation epoch, visibility, release certainty and cancellation state before invoking the export subprocess. A panel disappearing and returning invalidates its previous approval. This does not change the exporter or grant automatic file replacement.
+
+Candidate tested: `4263d65abb911046d1463aa88d1617f38401c688` on the connected Intel Mac in the detached worktree.
+
+- Unsigned Debug Xcode build (CODE_SIGNING_ALLOWED=NO): **BUILD SUCCEEDED**, exit 0, 27.75 seconds. The preceding export correction also built successfully in 12.38 seconds.
+- Expanded six-module regression suite: **34/34 passed**, no skips or errors, 25.103 seconds, exit 0.
+- Native media client: all eight checkpoints passed again.
+- New platform-neutral modal session helper: seven assertions passed for valid, absent, changed, stale, hidden, uncertain and cancelled session states.
+- Reviewed synthetic worker integration: all four tests passed, including active loading cancellation, stage trace and retry after partial failure.
+
+```sh
+python3 -m unittest Zoeanimation.tests.test_native_media_lifecycle Zoeanimation.tests.test_output_history Zoeanimation.tests.test_native_preview_cache Zoeanimation.tests.test_control_http Zoeanimation.tests.test_generation_claim Zoeanimation.tests.test_reviewed_worker_integration -v
+```
+
+Interactive automation remains blocked: the remote Swift process reported `AXIsProcessTrusted() == false`. No accessibility permissions or security settings were changed. The real NSSavePanel interaction, visible playback panel, native memory-pressure notifications and interactive decoder cancellation remain unverified. The seven hosted workflows at the preceding candidate `6dcfb588ef80cfae8cb1ac5eb59d07647bb76da3` failed; macOS shell, dependency preflight and runtime smoke job logs returned 404 BlobNotFound, with empty step lists. No CI root cause is established. No real model inference, signed distribution or merge approval is inferred.
