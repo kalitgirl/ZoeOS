@@ -143,3 +143,31 @@ Use an isolated private test queue with a verified synthetic MP4 and the candida
 - [ ] Complete signed distribution and separately approved real-model inference checks before declaring release-ready.
 
 Accessibility authorisation has not been granted to the remote automation process; no security permission changes were made. Local test success does not clear hosted CI, interactive UI, actual PyTorch performance, real model inference or signed distribution gates.
+
+
+## ZAS-LTX-132 — Actual Intel Mac hardware and ONNX CPU diagnostics (13 December 2026)
+
+Connected Mac reported x86_64, MacBookPro16,1, Intel Core i9-9980HK at 2.40 GHz, eight physical cores, sixteen logical CPUs, AVX2/FMA, 34,359,738,368 bytes installed RAM, Intel UHD 630 and AMD Radeon Pro 5500M (reported 8 GB VRAM, Metal 3). GPU free memory and compute-runtime compatibility were not measured. Optional psutil 7.2.2 installed in the isolated test environment enabled the existing host inventory to observe 13,840,068,608 bytes available RAM and 1,332,016,730,112 bytes free on the selected storage volume at benchmark start. Neither observation is a reservation.
+
+Binary-only package resolver on Python 3.13.7 found no compatible torch>=2.7,<3 distribution in the configured index. This is a specific interpreter/platform/package-range observation, not proof that every PyTorch build or source build is unavailable. ONNX Runtime 1.23.2 and NumPy 2.5.5 installed successfully in the isolated virtual environment; CPU, CoreML and Azure providers were listed. Only CPU was executed, with an explicit CPU-only provider configuration and no network inference.
+
+New optional `Zoeanimation.onnx_cpu_probe` constructs a standard single-node FP32 MatMul ONNX graph in memory with no weights or model download. It checks output shape, dtype, finite numerical error and agreement with a float64 reference. It does not modify the animation router, approve a model, or imply generation readiness.
+
+Actual median milliseconds from the Mac (15 timed runs and three warmups per configuration):
+
+| Matrix dimension | 1 thread | 2 threads | 4 threads | 8 threads |
+|---|---:|---:|---:|---:|
+| 256 | 0.748916 | 0.352379 | 0.272443 | 0.172429 |
+| 512 | 5.569883 | 2.324564 | 1.911311 | 1.156531 |
+| 1024 | 37.469835 | 21.431203 | 9.917102 | 11.037022 |
+
+All 12 configurations completed, with 180 timed calls and final-output numerical validation for each configuration. Largest observed absolute error 0.00004444204463727175; largest RMSE 0.000006751039486721999. The 1024 case favoured four threads in this short experiment; this does not establish a production threading default or video FPS. No end-to-end model latency, peak model memory, FP16/BF16, CoreML execution or GPU acceleration claim is made.
+
+After correcting the missing-dependency test's module-import fixture (restoring all sys.modules could unload NumPy's native extension), all 19 targeted tests passed in 0.264 seconds on candidate `bb801d0ad940b4768b44efe950df8600278fecc6`, including four new ONNX probe tests, host inventory and resource budgets. Previous full 450-test suite was not repeated in this phase.
+
+```sh
+python -m Zoeanimation.onnx_cpu_probe --size 1024 --threads 4 --iterations 15 --warmup 3
+python -m unittest Zoeanimation.tests.test_onnx_cpu_probe Zoeanimation.tests.test_host_inventory Zoeanimation.tests.test_resource_budget -v
+```
+
+Real animation inference remains gated on a compatible, explicitly reviewed runtime and exact model revision, licence, operator/precision support, validated model-specific memory budget, and actual end-to-end output evidence. ONNX is only a research candidate, not a replacement for the existing PyTorch/Diffusers animation executor. No model-specific licence was reapproved or changed. Interactive acceptance and hosted CI remain open.
