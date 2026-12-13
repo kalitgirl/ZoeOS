@@ -50,7 +50,7 @@ Candidate tested: `270ea9d6fff1cf233ad94745ba66baa41a5f3b14` (detached temporary
 - Xcode scheme discovery: exit 0, scheme ZoeOS.
 - Python 3.13.7: `python3 -m unittest Zoeanimation.tests.test_output_history Zoeanimation.tests.test_native_preview_cache -v`: 17 tests in 10.963 seconds, 15 passed, 2 setup errors, exit 1.
 - All 12 OutputHistoryTests and all 3 NativePreviewCacheTests passed. Both PublishedVideoTests failed in fixture setup because the executable `ffmpeg` was unavailable. No guarded publication or integrated lifecycle result can be inferred from those errors.
-- Full unsigned Debug Xcode build initiated in a separate derived-data directory; its final result was not yet established at this evidence checkpoint.
+- Full unsigned Debug Xcode build of the exact candidate: **BUILD SUCCEEDED**, exit 0, 46.78 seconds (separate derived-data directory, CODE_SIGNING_ALLOWED=NO). This establishes compilation, not runtime playback or a signed release.
 - Hosted Actions for the candidate: seven completed runs, all failed. Animation dependency preflight job log retrieval returned HTTP 404 BlobNotFound; cause not established.
 
 No dependency installation, model load, merge, or modification of the user's main checkout was required. Native playback, decoded thumbnail and Save As UI tests remain outstanding. The passing Swift cache/lifecycle tests exercise platform-neutral helpers, not live AVFoundation or system memory-pressure events.
